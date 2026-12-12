@@ -1,0 +1,21 @@
+rule	gene_id	name	biotype	pubs	predecessors	names
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000045717	DEFA4	protein_coding	4	ENSMMUG00000017957	DEFA4
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000051811	mml-mir-514a	miRNA	4	ENSMMUG00000047723;ENSMMUG00000047779;ENSMMUG00000048588	mml-mir-514a
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000054937	LANCL1	protein_coding	4	ENSMMUG00000010520;ENSMMUG00000037545	LANCL1
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000059147	CYP2A24	protein_coding	4	ENSMMUG00000006394;ENSMMUG00000021068;ENSMMUG00000046274	CYP2A24;CYP2A26
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000059297	mml-mir-1185-1	miRNA	4	ENSMMUG00000042824;ENSMMUG00000046679	mml-mir-1185-1
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000039405		protein_coding	3	ENSMMUG00000032541;ENSMMUG00000032555	
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000044622	LILRA2	protein_coding	3	ENSMMUG00000021880	LILRA2
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000046629	LILRA1	protein_coding	3	ENSMMUG00000021880	LILRA1
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000049499		protein_coding	3	ENSMMUG00000000749	
+the 10 genes of 116 with the most publications among those with id_changed	ENSMMUG00000049702	mml-mir-105-2	miRNA	3	ENSMMUG00000039192;ENSMMUG00000041309	mml-mir-105-2
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000000335	TRIM5	protein_coding	62		MMU.3751;NP_001028082.1;TRIM5;TRIM5_MACMU
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000003515	SLC6A4	protein_coding	24		MMU.3546;SC6A4_MACMU;SLC6A4
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000039346	APOBEC3G	protein_coding	21		APOBEC3D;APOBEC3F;APOBEC3G
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000009456	KIR3DH	protein_coding	13		D6CFR2_MACMU;KIR3DH;KIR3DL17;KIR3DS05;XP_001100351.1
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000001519	KIR2DL4	protein_coding	12		KIR2DL4;KIR3DL2;KIR3DL3;MMU.3554;NP_001098022.1;Q8MK10_MACMU
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000003581	TMIGD3	protein_coding	10		ADORA3;Q9BG27_MACMU;TMIGD3
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000003647	KISS1	protein_coding	10		KISS1;KISS1_MACMU;MMU.3806
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000011918	CXCR4	protein_coding	10		CXCR4;CXCR4_MACMU;MMU.2390
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000014334	DRD2	protein_coding	10		DRD2;MMU.3401;Q28497_MACMU
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMMUG00000039847	GHV	protein_coding	10		GH-1;GH1;GHV

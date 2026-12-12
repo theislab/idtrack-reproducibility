@@ -1,0 +1,21 @@
+rule	gene_id	name	biotype	pubs	predecessors	names
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000020970	IL6	protein_coding	31	ENSSSCG00000015385	IL-6;IL6
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000052950	IFNA1	protein_coding	20	ENSSSCG00000044440;ENSSSCG00000045163	IFNA1
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000036331		protein_coding	19	ENSSSCG00000022983;ENSSSCG00000023098	
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000039962	HSPB1	protein_coding	18	ENSSSCG00000024482;ENSSSCG00000028568	HSPB1
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000030921	APOA1	protein_coding	17	ENSSSCG00000015070	APOA1
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000057000	SRY	protein_coding	11	ENSSSCG00000037088;ENSSSCG00000037443	SRY
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000025414		protein_coding	10	ENSSSCG00000017363;ENSSSCG00000017369	PYY
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000025618	TAP1	protein_coding	10	ENSSSCG00000001462;ENSSSCG00000001467	TAP;TAP1
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000061081	MT1A	protein_coding	10	ENSSSCG00000023684;ENSSSCG00000043485	MT1A
+the 10 genes of 116 with the most publications among those with id_changed	ENSSSCG00000025320	ssc-mir-92a-2	miRNA	9	ENSSSCG00000019363;ENSSSCG00000019935	ssc-mir-92a-2
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000000857	IGF1	protein_coding	45		IGF1;IGF1_PIG;IGFI
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000006740	ATP1A1	protein_coding	36		AT1A1_PIG;ATP1A1;ATPA1;F1SAX3_PIG
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000016450	NOS3	protein_coding	36		ENOS;F1SSJ3_PIG;NOS;NOS3;NOS3_PIG;Q7YSG7_PIG
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000001849	ANPEP	protein_coding	33		AMPN_PIG;ANPEP;APN;F1SK03_PIG;Q9TRR2_PIG
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000020970	IL6	protein_coding	31	ENSSSCG00000015385	IL-6;IL6
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000004241	GJA1	protein_coding	27		CONNEXIN;CXA1_PIG;F1SF43_PIG;GJA1
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000008953	CXCL8	protein_coding	26		CXCL8;IL8;IL8_PIG
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000005163	IFNB1	protein_coding	24		IFN-BETA;IFNB1;INTERFERON-BETA-1;Q29412_PIG
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000013375	MYOD1	protein_coding	24		F1S9A9_PIG;MYF-3;MYOD1;MYOD1_PIG
+the 10 genes of 116 with the most publications among those with renamed_named	ENSSSCG00000010081	MAPK1	protein_coding	22		ERK2;F1RL02_PIG;MAPK1

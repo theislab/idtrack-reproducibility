@@ -1,0 +1,26 @@
+truth	organism	rows	sealed	open	not_on_the_reference	coexisting_duplicate	fold_disagrees	no_gene_absent	no_gene_approved	no_gene_merged	not_evaluable	too_few_molecules	region_PAR	library_pairs_500_PBMC_3p_LT_Chromium_X	library_pairs_human_brain_3k	library_pairs_pbmc3k	library_pairs_pbmc_10k_v3	library_pairs_pbmc_1k_v3	library_pairs_heart_1k_v3	library_pairs_neuron_1k_v3	region_haplotype_or_patch	abstains_unaligned	abstains_no_sequence	region_patch	region_par
+committees	homo_sapiens	3759	2325	2273	2910	476	18	20	336	7															
+committees	macaca_fascicularis	0																							
+committees	macaca_mulatta	0																							
+committees	mus_musculus	4441	5095	4955	694	675		64	860	4010															
+committees	sus_scrofa	0																							
+committees_any_duplicate	homo_sapiens	2918	2325	2273	2910	1317	18	20	336	7															
+committees_any_duplicate	macaca_fascicularis	0																							
+committees_any_duplicate	macaca_mulatta	0																							
+committees_any_duplicate	mus_musculus	4153	5095	4955	694	963		64	860	4010															
+committees_any_duplicate	sus_scrofa	0																							
+expression	homo_sapiens	35394	28034	28166			27				20806														
+expression	macaca_fascicularis	0																							
+expression	macaca_mulatta	0																							
+expression	mus_musculus	0																							
+expression	sus_scrofa	0																							
+molecules	homo_sapiens	281085	849137	853106								834073	1199	12	12	12	12	12							
+molecules	macaca_fascicularis	0																							
+molecules	macaca_mulatta	0																							
+molecules	mus_musculus	136339	206909	208244								180219							8	8					
+molecules	sus_scrofa	0																							
+sequence	homo_sapiens	33013	19967	19600																	5109	650	11	781	3
+sequence	macaca_fascicularis	8385	4697	4772																		1084			
+sequence	macaca_mulatta	22900	12124	12016																		1240			
+sequence	mus_musculus	14083	7302	8042																	48	332		881	
+sequence	sus_scrofa	26729	13795	14056																		1122			

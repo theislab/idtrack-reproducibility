@@ -1,0 +1,21 @@
+contest	relation	cls	organism	truth	use	half	unit	gene_id	read	target	side	other	truth_gene	truth_detail	record	content	votes	place
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	open	ENSG00000220346	ENSG00000220346	54	116	ENSG00000227779		ENSG00000227779	one				ENSG00000227779
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	open	ENSG00000207057	ENSG00000207057	51	116	ENSG00000251955		ENSG00000251955	one				ENSG00000251955
+identical_place	chain	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:35141	ENSG00000218329	54	116	ENSG00000225569		ENSG00000225569	a:approved				ENSG00000225569
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	open	ENSG00000217700	ENSG00000217700	54	116	ENSG00000232734		ENSG00000232734	one				ENSG00000232734
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	open	ENSG00000242898	ENSG00000242898	57	116	ENSG00000253946		ENSG00000253946	one				ENSG00000253946
+identical_place	chain	place_where_record_silent	mus_musculus	sequence	agreement between two alignments, never accuracy	open	ENSMUSG00000074273	ENSMUSG00000074273	75	116	ENSMUSG00000103486		ENSMUSG00000103486	one				ENSMUSG00000103486
+identical_place	chain	place_where_record_silent	mus_musculus	committees	accuracy	open	MGI:3779143	ENSMUSG00000078372	60	116	ENSMUSG00000113792		ENSMUSG00000113792	a:approved				ENSMUSG00000113792
+identical_place	chain	place_where_record_silent	mus_musculus	sequence	agreement between two alignments, never accuracy	open	ENSMUSG00000065830	ENSMUSG00000065830	51	116	ENSMUSG00000087980		ENSMUSG00000087980	one				ENSMUSG00000087980
+identical_place	chain	place_where_record_silent	homo_sapiens	sequence	agreement between two alignments, never accuracy	open	ENSG00000218886	ENSG00000218886	54	116	ENSG00000224069		ENSG00000224069	one				ENSG00000224069
+identical_place	chain	place_where_record_silent	mus_musculus	sequence	agreement between two alignments, never accuracy	open	ENSMUSG00000098307	ENSMUSG00000098307	102	116	ENSMUSG00002075999		ENSMUSG00002075999	one				ENSMUSG00002075999
+identical_place	same	place_where_record_silent	homo_sapiens	expression	accuracy	open	ENSG00000202248	ENSG00000202248	88	105	ENSG00000285626		ENSG00000285626	one				ENSG00000285626
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:35377	ENSG00000221795	84	116	ENSG00000283894		ENSG00000283894	a:approved				ENSG00000283894
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:49150	ENSG00000281445	80	116	ENSG00000282977		ENSG00000282977	a:approved				ENSG00000282977
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:43475	ENSG00000266382	84	116	ENSG00000284092		ENSG00000284092	a:approved				ENSG00000284092
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:32256	ENSG00000224710	93	116	ENSG00000285937		ENSG00000285937	a:approved				ENSG00000285937
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:52218	ENSG00000223111	95	116	ENSG00000288603		ENSG00000288603	d:approved				ENSG00000288603
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:14841	ENSG00000174942	84	116	ENSG00000279961		ENSG00000279961	a:approved				ENSG00000279961
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:51565	ENSG00000278244	84	116	ENSG00000290163		ENSG00000125351	a:merged				ENSG00000290163
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:32270	ENSG00000215365	93	116	ENSG00000285687		ENSG00000285687	a:approved				ENSG00000285687
+identical_place	same	place_where_record_silent	homo_sapiens	committees	accuracy	open	HGNC:5326	ENSG00000280777	80	116	ENSG00000283122		ENSG00000283122	a:approved				ENSG00000283122

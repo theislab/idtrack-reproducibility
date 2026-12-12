@@ -1,0 +1,16 @@
+side	biotype	half	rows	right	tie	another	indeterminate	unjudged	none	rightly_none	answered_none	undecided	judged_units	left_out_seen
+only_idtrack	lncRNA	open	21	17	0	0	4	0	0	0	0	0	21	0
+only_idtrack	misc_RNA	open	1	1	0	0	0	0	0	0	0	0	1	0
+only_idtrack	processed_pseudogene	open	11	6	0	2	3	0	0	0	0	0	11	0
+only_idtrack	protein_coding	open	5	2	0	2	1	0	0	0	0	0	5	0
+only_idtrack	several	open	3	0	0	3	0	0	0	0	0	0	3	0
+only_idtrack	transcribed_processed_pseudogene	open	6	2	0	0	3	0	0	0	0	1	6	0
+only_idtrack	transcribed_unprocessed_pseudogene	open	15	11	0	0	3	0	0	0	0	1	15	0
+only_idtrack	unprocessed_pseudogene	open	3	1	0	0	1	0	0	0	0	1	3	0
+only_coalesced	lncRNA	open	5	2	0	1	0	0	0	0	0	2	5	0
+only_coalesced	processed_pseudogene	open	8	2	0	0	4	1	0	0	0	1	8	0
+only_coalesced	protein_coding	open	15	11	0	0	4	0	0	0	0	0	15	0
+only_coalesced	snRNA	open	1	1	0	0	0	0	0	0	0	0	1	0
+only_coalesced	transcribed_processed_pseudogene	open	1	1	0	0	0	0	0	0	0	0	1	0
+only_coalesced	transcribed_unprocessed_pseudogene	open	4	3	0	0	1	0	0	0	0	0	4	0
+only_coalesced	unprocessed_pseudogene	open	3	2	0	0	1	0	0	0	0	0	3	0

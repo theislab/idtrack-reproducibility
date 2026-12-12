@@ -1,0 +1,30 @@
+task	rule	table	row	id	name	id_status	truth	idtrack	coalesced	usual	rows_with_unit	candidates	half	cohort	tumours	gene_usual	rho_usual	gene_coalesced	rho_coalesced	gene_idtrack	rho_idtrack
+legacy	idtrack_right_coalesced_another	TCGA legacy RSEM (2016-01-28 run)	GUSBL2|375513	375513	GUSBL2	live	ENSG00000215190	ENSG00000215190	ENSG00000239650	symbol_exact=	1	4	open	LUAD	517			ENSG00000239650	0.1261	ENSG00000215190	0.9766
+legacy	idtrack_right_coalesced_none	TCGA legacy RSEM (2016-01-28 run)	?|155060	155060		live	ENSG00000244560	ENSG00000244560		symbol_exact=	1	40	open	KIRC	534					ENSG00000244560	0.9497
+legacy	coalesced_right_idtrack_not	TCGA legacy RSEM (2016-01-28 run)	?|26823	26823		live	ENSG00000201659		ENSG00000201659	symbol_exact=	1	34	open	ACC	79			ENSG00000201659	0.7404		
+legacy	idtrack_another_coalesced_right	TCGA legacy RSEM (2016-01-28 run)	HERC2P4|440362	440362	HERC2P4	replaced	ENSG00000230267	ENSG00000260644|ENSG00000261599	ENSG00000230267	symbol_exact=ENSG00000230267	1	2	open	ACC	79	ENSG00000230267	0.8742	ENSG00000230267	0.8742	ENSG00000260644|ENSG00000261599	
+mutations	idtrack_right_coalesced_another	brca_tcga_pub2015	ASPRV1|151516	151516	ASPRV1	live	ENSG00000244617	ENSG00000244617	ENSG00000293615	symbol_exact=ENSG00000244617	5	34	open								
+mutations	idtrack_right_coalesced_none	brca_tcga_pub2015	RP11-1055B8.7|		RP11-1055B8.7		ENSG00000266074	ENSG00000266074		symbol_exact=	6	1607	open								
+mutations	coalesced_right_idtrack_not	hcc_clca_2024	ASPRV1|151516	151516	ASPRV1	live	ENSG00000293615	ENSG00000244617	ENSG00000293615	symbol_exact=ENSG00000244617	5	630	open								
+mutations	idtrack_another_coalesced_right	hcc_clca_2024	ASPRV1|151516	151516	ASPRV1	live	ENSG00000293615	ENSG00000244617	ENSG00000293615	symbol_exact=ENSG00000244617	5	62	open								
+arrays	idtrack_right_coalesced_another	GPL570	235987_at	441733	PRKXP1	live	ENSG00000270127	ENSG00000270127	ENSG00000259205	symbol_exact=ENSG00000259205	3	8	open								
+arrays	idtrack_right_coalesced_none	GPL10558	ILMN_1661588	653399	GSTTP2	live	ENSG00000276950	ENSG00000276950		symbol_exact=	7	170	open								
+arrays	coalesced_right_idtrack_not	GPL10558	ILMN_1727740	10492	SYNCRIP	live	ENSG00000135316	ENSG00000135316|ENSG00000271793	ENSG00000135316	symbol_exact=ENSG00000135316	8	464	open								
+arrays	idtrack_another_coalesced_right	GPL10558	ILMN_1672957	132241	RPL32P3	live	ENSG00000290993	ENSG00000251474	ENSG00000290993	symbol_exact=ENSG00000251474	5	18	open								
+guides	idtrack_right_coalesced_another	geckov2_human	CAST		CAST		ENSG00000310517	ENSG00000310517	ENSG00000153113	symbol_exact=ENSG00000153113|ENSG00000310517	1	4	open								
+guides	idtrack_right_coalesced_none	brunello	100129697	100129697	LOC100129697	live	ENSG00000205018	ENSG00000205018		symbol_exact=	1	80	open								
+guides	coalesced_right_idtrack_not	avana	114794	114794	ELFN2	live	ENSG00000166897	ENSG00000166897|ENSG00000243902	ENSG00000166897	symbol_exact=ENSG00000166897|ENSG00000243902	2	19	open								
+guides	idtrack_another_coalesced_right	geckov2_mouse	Tex16		Tex16		ENSMUSG00000034555	ENSMUSG00000079460	ENSMUSG00000034555	symbol_exact=ENSMUSG00000034555|ENSMUSG00000079460	1	1	open								
+chromatin	idtrack_right_coalesced_another	geneAnnoMm10	18286	100039213	Cphx2	replaced	ENSMUSG00000098463	ENSMUSG00000098463	ENSMUSG00000095975	symbol_exact=ENSMUSG00000098463	1	26	open								
+chromatin	idtrack_right_coalesced_none	geneAnnoHg38	13229	100126784	LOC100126784	live	ENSG00000270607	ENSG00000270607		symbol_exact=	1	94	open								
+chromatin	coalesced_right_idtrack_not	geneAnnoMm10	14813	100009664	F630206G17Rik	live	ENSMUSG00000086686		ENSMUSG00000086686	symbol_exact=ENSMUSG00000086686	1	142	open								
+chromatin	idtrack_another_coalesced_right	geneAnnoHg38	10100	100133172	FAM66A	live	ENSG00000227888	ENSG00000225725	ENSG00000227888	symbol_exact=ENSG00000227888	1	6	open								
+proteomes	idtrack_right_coalesced_another	PXD000776:txt__proteinGroups.txt	139	B7Z6Z4	MYL6	live	ENSG00000092841	ENSG00000092841	ENSG00000196465	name_exact=ENSG00000092841;uniprot_today_first=	5	19	open								
+proteomes	idtrack_right_coalesced_none	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	4128	P02088	Hbb-b1	live	ENSMUSG00000052305|ENSMUSG00000073940	ENSMUSG00000052305|ENSMUSG00000073940		name_exact=;uniprot_today_first=	3	35	open								
+proteomes	coalesced_right_idtrack_not	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	2039	P01891	HLA-A	secondary	ENSG00000206503		ENSG00000206503	name_exact=ENSG00000206503;uniprot_today_first=	3	91	open								
+proteomes	idtrack_another_coalesced_right	PXD000772:MaxQuantoutput__proteinGroups.txt	731	P23492	Pnp	live	ENSMUSG00000115338	ENSMUSG00000021871	ENSMUSG00000115338	name_exact=ENSMUSG00000115338;uniprot_today_first=	3	22	open								
+network	idtrack_right_coalesced_another	v12.0:homo_sapiens	ENSP00000398495	9606.ENSP00000398495	DIABLO-2	withdrawn	ENSG00000184047	ENSG00000184047	ENSG00000284934	id_target=	4	26	open								
+network	idtrack_right_coalesced_none	v11.0:mus_musculus	ENSMUSP00000062025	10090.ENSMUSP00000062025	Zrsr1	withdrawn	ENSMUSG00000121808	ENSMUSG00000121808		id_target=	4	4291	open								
+network	coalesced_right_idtrack_not	v11.0:mus_musculus	ENSMUSP00000098369	10090.ENSMUSP00000098369	Tmem254b	withdrawn	ENSMUSG00000072676		ENSMUSG00000072676	id_target=	4	2478	open								
+network	idtrack_another_coalesced_right	v11.0:mus_musculus	ENSMUSP00000104146	10090.ENSMUSP00000104146	Mnr	replaced	ENSMUSG00000020807	ENSMUSG00000107877	ENSMUSG00000020807	id_target=	4	103	open								
+antibodies	idtrack_right_coalesced_none	hao2021_3p	44	CD158b	CD158b (KIR2DL2/L3, NKAT2)		ENSG00000243772	ENSG00000243772		name_exact=	1	1	open								

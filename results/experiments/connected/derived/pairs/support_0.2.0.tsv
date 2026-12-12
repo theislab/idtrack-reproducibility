@@ -1,0 +1,6 @@
+route	fold	pairs_made	private	private_with_rho	judged_units	seen_left_out	judged	median_rho	wrong_low	wrong_mid	wrong_high
+symbol	open	6028	77	72	72	0	True	0.3891396604797337	0.01895719782617319	0.23735337291813205	0.7390610750782289
+uniprot_geneid	open	5289	1	1	1	0	False	0.25749265036856855			
+ensembl_table	open	5345	1	1	1	0	False	0.2284346281341478			
+idtrack	open	6266	43	43	43	0	True	0.46488329949602447	0.0	0.0	0.07842956614540596
+idtrack_base (sensitivity: pairs no main route makes)	open	6300	3	3	3	0	False	0.3817824183350173			

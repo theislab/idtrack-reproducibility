@@ -1,0 +1,21 @@
+rule	gene_id	name	biotype	pubs	predecessors	names
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000232810	TNF	protein_coding	8289	ENSG00000206328	TNF
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000049768	FOXP3	protein_coding	5742	ENSG00000269002	FOXP3
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000162711	NLRP3	protein_coding	3601	ENSG00000289728	NLRP3
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000196126	HLA-DRB1	protein_coding	2878	ENSG00000180516;ENSG00000183129;ENSG00000189374	HLA-DRB1
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000102081	FMR1	protein_coding	2482	ENSG00000268103	FMR1
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000118058	KMT2A	protein_coding	2101	ENSG00000267910	KMT2A;MLL
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000160323	ADAMTS13	protein_coding	2066	ENSG00000260099	ADAMTS13
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000010610	CD4	protein_coding	2027	ENSG00000268779	CD4
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000185010	F8	protein_coding	1810	ENSG00000269261	F8
+the 10 genes of 116 with the most publications among those with id_changed	ENSG00000196611	MMP1	protein_coding	1780	ENSG00000179738;ENSG00000182760;ENSG00000188797;ENSG00000189374	MMP1
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000112715	VEGFA	protein_coding	16682		VEGF;VEGFA
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000198793	MTOR	protein_coding	13385		FRAP1;MTOR
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000171862	PTEN	protein_coding	7993		PTEN;PTENP1
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000169429	CXCL8	protein_coding	5177		CXCL8;IL8
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000188486	H2AX	protein_coding	2984		H2AFX;H2AX
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000186318	BACE1	protein_coding	2561		BACE1;BACE1.
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000150907	FOXO1	protein_coding	2111		FOXO1;FOXO1A
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000184584	STING1	protein_coding	2107		STING1;TMEM173
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000118058	KMT2A	protein_coding	2101	ENSG00000267910	KMT2A;MLL
+the 10 genes of 116 with the most publications among those with renamed_named	ENSG00000167207	NOD2	protein_coding	1999		CARD15;NOD2

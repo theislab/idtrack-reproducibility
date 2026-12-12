@@ -1,0 +1,436 @@
+# The crossmodal experiment, IDTrack 0.2.0: the open half
+
+## legacy
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+symbol_exact	usual	9952	8056	2	80(0)	1493	80.95	[80.12, 81.69]	0.80	[0.62, 0.97]	80.96	0.81
+committee	source	9952	9113	0	98(0)	343	91.57	[91.03, 92.12]	0.98	[0.78, 1.18]	91.57	0.98
+ensembl_release	source	9952	9129	11	92(0)	372	91.73	[91.18, 92.24]	0.92	[0.73, 1.12]	91.78	0.98
+ncbi_record	source	9952	9077	0	98(0)	406	91.21	[90.65, 91.73]	0.98	[0.78, 1.19]	91.21	0.98
+coalesced	coalesced	9952	9302	1	109(0)	110	93.47	[92.99, 93.92]	1.10	[0.88, 1.30]	93.47	1.10
+coalesced_ensembl_first	coalesced_other	9952	9298	11	110(0)	110	93.43	[92.95, 93.88]	1.11	[0.89, 1.32]	93.48	1.16
+idtrack	idtrack	9952	9315	12	119(0)	82	93.60	[93.09, 94.08]	1.20	[0.97, 1.41]	93.66	1.26
+idtrack_dated	idtrack_dated	9952	9176	181	175(0)	78	92.20	[91.63, 92.76]	1.76	[1.51, 2.01]	93.04	2.74
+idtrack_recorded	idtrack_recorded	9952	9310	12	119(0)	89	93.55	[93.04, 94.03]	1.20	[0.97, 1.41]	93.61	1.26
+idtrack_name	idtrack_extra	9952	9318	19	118(0)	68	93.63	[93.13, 94.09]	1.19	[0.97, 1.40]	93.72	1.28
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 9952; right 9315.0 vs 9302.0 = 0.13 [-0.25, 0.57] [-0.07, 0.32]; another 119.0 vs 109.0 = 0.10 [0.00, 0.20]; none 82.0 vs 110.0; restored 52, harm 9, harm of the other 5; clusters 5
+idtrack - coalesced_ensembl_first: n 9952; right 9315.0 vs 9298.0 = 0.17 [-0.02, 0.67] [0.01, 0.35]; another 119.0 vs 110.0 = 0.09 [0.01, 0.18]; none 82.0 vs 110.0; restored 44, harm 8, harm of the other 3; clusters 5
+idtrack_dated - coalesced: n 9952; right 9176.0 vs 9302.0 = -1.27 [-2.32, -0.89] [-1.56, -0.96]; another 175.0 vs 109.0 = 0.66 [0.50, 0.84]; none 78.0 vs 110.0; restored 58, harm 9, harm of the other 4; clusters 5
+idtrack_dated - coalesced_ensembl_first: n 9952; right 9176.0 vs 9298.0 = -1.23 [-2.26, -0.87] [-1.51, -0.92]; another 175.0 vs 110.0 = 0.65 [0.49, 0.84]; none 78.0 vs 110.0; restored 55, harm 9, harm of the other 3; clusters 5
+idtrack_recorded - coalesced: n 9952; right 9310.0 vs 9302.0 = 0.08 [-0.25, 0.47] [-0.12, 0.27]; another 119.0 vs 109.0 = 0.10 [0.01, 0.20]; none 89.0 vs 110.0; restored 50, harm 9, harm of the other 5; clusters 5
+idtrack_recorded - coalesced_ensembl_first: n 9952; right 9310.0 vs 9298.0 = 0.12 [-0.04, 0.60] [-0.05, 0.28]; another 119.0 vs 110.0 = 0.09 [0.01, 0.17]; none 89.0 vs 110.0; restored 42, harm 8, harm of the other 3; clusters 5
+idtrack_name - coalesced: n 9952; right 9318.0 vs 9302.0 = 0.16 [-0.07, 0.72] [-0.03, 0.35]; another 118.0 vs 109.0 = 0.09 [0.02, 0.17]; none 68.0 vs 110.0; restored 53, harm 8, harm of the other 3; clusters 5
+idtrack_name - coalesced_ensembl_first: n 9952; right 9318.0 vs 9298.0 = 0.20 [-0.07, 1.07] [0.01, 0.39]; another 118.0 vs 110.0 = 0.08 [0.01, 0.16]; none 68.0 vs 110.0; restored 56, harm 7, harm of the other 1; clusters 5
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 65, 62, 40, 0, 7, 15, 3, 64.52 [51.61, 75.81]
+only_coalesced: 37, 34, 22, 0, 1, 10, 4, 64.71 [50.00, 79.41]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+ncbi_gene, replaced, idtrack: 56, 39, 16, 6, 0, 5
+ncbi_gene, withdrawn, idtrack: 19, 6, 2, 1, 0, 4
+ncbi_gene, replaced, coalesced: 56, 52, 27, 4, 0, 5
+ncbi_gene, withdrawn, coalesced: 19, 5, 2, 0, 0, 4
+
+## mutations
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+symbol_exact	usual	58416	50712	234	1548(661)	5922	86.81	[86.45, 87.23]	2.65	[2.51, 2.81]	87.01	2.85
+committee	source	58416	54064	0	1784(734)	2568	92.55	[92.31, 92.80]	3.05	[2.89, 3.22]	92.55	3.05
+ensembl_release	source	58416	36581	124	1004(423)	20707	62.62	[61.95, 63.29]	1.72	[1.59, 1.85]	62.73	1.83
+ncbi_record	source	58416	37073	55	1157(459)	20131	63.46	[62.77, 64.17]	1.98	[1.84, 2.12]	63.51	2.03
+coalesced	coalesced	58416	54072	55	1761(773)	2528	92.56	[92.31, 92.83]	3.01	[2.86, 3.18]	92.61	3.06
+coalesced_ensembl_first	coalesced_other	58416	54009	125	1754(764)	2528	92.46	[92.20, 92.73]	3.00	[2.84, 3.17]	92.56	3.11
+idtrack	idtrack	58416	55137	136	2149(907)	994	94.39	[94.17, 94.60]	3.68	[3.50, 3.87]	94.50	3.80
+idtrack_dated	idtrack_dated	58416	54881	463	2052(886)	1020	93.95	[93.71, 94.18]	3.51	[3.35, 3.70]	94.31	3.95
+idtrack_recorded	idtrack_recorded	58416	55123	135	2145(906)	1013	94.36	[94.15, 94.58]	3.67	[3.49, 3.86]	94.47	3.79
+idtrack_name	idtrack_extra	58416	55643	164	2264(897)	345	95.25	[95.05, 95.46]	3.88	[3.70, 4.07]	95.39	4.02
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 58416; right 55137.0 vs 54072.0 = 1.82 [-0.50, 5.60] [1.64, 2.02]; another 2149.0 vs 1761.0 = 0.66 [0.56, 0.78]; none 994.0 vs 2528.0; restored 1695, harm 628, harm of the other 215; clusters 16
+idtrack - coalesced_ensembl_first: n 58416; right 55137.0 vs 54009.0 = 1.93 [-0.36, 5.64] [1.76, 2.12]; another 2149.0 vs 1754.0 = 0.68 [0.57, 0.79]; none 994.0 vs 2528.0; restored 1688, harm 625, harm of the other 208; clusters 16
+idtrack_dated - coalesced: n 58416; right 54881.0 vs 54072.0 = 1.38 [-1.13, 5.08] [1.16, 1.59]; another 2052.0 vs 1761.0 = 0.50 [0.39, 0.60]; none 1020.0 vs 2528.0; restored 1842, harm 616, harm of the other 262; clusters 16
+idtrack_dated - coalesced_ensembl_first: n 58416; right 54881.0 vs 54009.0 = 1.49 [-1.03, 5.23] [1.29, 1.71]; another 2052.0 vs 1754.0 = 0.51 [0.40, 0.62]; none 1020.0 vs 2528.0; restored 1879, harm 606, harm of the other 257; clusters 16
+idtrack_recorded - coalesced: n 58416; right 55123.0 vs 54072.0 = 1.80 [-0.51, 5.50] [1.62, 1.98]; another 2145.0 vs 1761.0 = 0.66 [0.55, 0.76]; none 1013.0 vs 2528.0; restored 1685, harm 624, harm of the other 215; clusters 16
+idtrack_recorded - coalesced_ensembl_first: n 58416; right 55123.0 vs 54009.0 = 1.91 [-0.36, 6.00] [1.74, 2.09]; another 2145.0 vs 1754.0 = 0.67 [0.57, 0.77]; none 1013.0 vs 2528.0; restored 1678, harm 621, harm of the other 208; clusters 16
+idtrack_name - coalesced: n 58416; right 55643.0 vs 54072.0 = 2.69 [0.19, 6.44] [2.51, 2.84]; another 2264.0 vs 1761.0 = 0.86 [0.76, 0.97]; none 345.0 vs 2528.0; restored 1708, harm 601, harm of the other 42; clusters 16
+idtrack_name - coalesced_ensembl_first: n 58416; right 55643.0 vs 54009.0 = 2.80 [0.29, 6.71] [2.62, 2.96]; another 2264.0 vs 1754.0 = 0.87 [0.77, 0.97]; none 345.0 vs 2528.0; restored 1760, harm 597, harm of the other 35; clusters 16
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 2555, 2181, 1607, 8, 566, 0, 374, 73.68 [71.90, 75.55]
+only_coalesced: 786, 647, 465, 1, 181, 0, 139, 71.87 [68.30, 75.08]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+ncbi_gene, replaced, idtrack: 21, 20, 14, 3, 0, 2
+ncbi_gene, withdrawn, idtrack: 9, 2, 0, 1, 0, 2
+ncbi_gene, replaced, coalesced: 21, 21, 9, 10, 0, 2
+ncbi_gene, withdrawn, coalesced: 9, 1, 0, 0, 0, 2
+
+## arrays
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+symbol_exact	usual	58332	53439	126	449(299)	4318	91.61	[91.25, 91.96]	0.77	[0.69, 0.86]	91.72	0.88
+ensembl_probeset	own_key	45427	43204	2044	2(0)	177	95.11	[94.85, 95.34]	0.00	[0.00, 0.01]	97.25	2.36
+committee	source	58332	56448	0	617(452)	1267	96.77	[96.59, 96.95]	1.06	[0.96, 1.16]	96.77	1.06
+ensembl_release	source	58332	56260	45	341(207)	1686	96.45	[96.27, 96.63]	0.58	[0.51, 0.66]	96.49	0.62
+ncbi_record	source	58332	56769	13	392(240)	1158	97.32	[97.16, 97.48]	0.67	[0.59, 0.75]	97.33	0.68
+coalesced	coalesced	58332	57330	14	475(315)	513	98.28	[98.15, 98.40]	0.81	[0.73, 0.90]	98.29	0.83
+coalesced_ensembl_first	coalesced_other	58332	57300	47	472(312)	513	98.23	[98.10, 98.36]	0.81	[0.72, 0.90]	98.27	0.85
+probe_sequence	ceiling	58332	58311	0	0(0)	21	99.96	[99.95, 99.98]	0.00	[0.00, 0.00]	99.96	0.00
+idtrack	idtrack	58332	57049	46	467(311)	770	97.80	[97.66, 97.94]	0.80	[0.71, 0.89]	97.84	0.84
+idtrack_dated	idtrack_dated	58332	56740	384	439(279)	769	97.27	[97.09, 97.44]	0.75	[0.67, 0.83]	97.60	1.08
+idtrack_recorded	idtrack_recorded	58332	57037	46	467(311)	782	97.78	[97.64, 97.92]	0.80	[0.71, 0.89]	97.82	0.84
+idtrack_name	idtrack_extra	58332	57313	129	562(387)	328	98.25	[98.13, 98.37]	0.96	[0.87, 1.06]	98.36	1.08
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 58332; right 57049.0 vs 57330.0 = -0.48 [-1.83, 0.35] [-0.59, -0.38]; another 467.0 vs 475.0 = -0.01 [-0.06, 0.03]; none 770.0 vs 513.0; restored 183, harm 48, harm of the other 54; clusters 4
+idtrack - coalesced_ensembl_first: n 58332; right 57049.0 vs 57300.0 = -0.43 [-2.06, 0.41] [-0.53, -0.34]; another 467.0 vs 472.0 = -0.01 [-0.05, 0.03]; none 770.0 vs 513.0; restored 179, harm 48, harm of the other 53; clusters 4
+idtrack_dated - coalesced: n 58332; right 56740.0 vs 57330.0 = -1.01 [-2.24, -0.15] [-1.16, -0.88]; another 439.0 vs 475.0 = -0.06 [-0.12, -0.00]; none 769.0 vs 513.0; restored 191, harm 72, harm of the other 60; clusters 4
+idtrack_dated - coalesced_ensembl_first: n 58332; right 56740.0 vs 57300.0 = -0.96 [-2.24, -0.14] [-1.10, -0.82]; another 439.0 vs 472.0 = -0.06 [-0.11, 0.00]; none 769.0 vs 513.0; restored 207, harm 71, harm of the other 59; clusters 4
+idtrack_recorded - coalesced: n 58332; right 57037.0 vs 57330.0 = -0.50 [-1.61, 0.34] [-0.61, -0.40]; another 467.0 vs 475.0 = -0.01 [-0.05, 0.04]; none 782.0 vs 513.0; restored 182, harm 48, harm of the other 54; clusters 4
+idtrack_recorded - coalesced_ensembl_first: n 58332; right 57037.0 vs 57300.0 = -0.45 [-2.10, 0.40] [-0.56, -0.36]; another 467.0 vs 472.0 = -0.01 [-0.05, 0.04]; none 782.0 vs 513.0; restored 178, harm 48, harm of the other 53; clusters 4
+idtrack_name - coalesced: n 58332; right 57313.0 vs 57330.0 = -0.03 [-0.19, 0.18] [-0.12, 0.06]; another 562.0 vs 475.0 = 0.15 [0.10, 0.20]; none 328.0 vs 513.0; restored 193, harm 97, harm of the other 8; clusters 4
+idtrack_name - coalesced_ensembl_first: n 58332; right 57313.0 vs 57300.0 = 0.02 [-0.13, 0.27] [-0.07, 0.12]; another 562.0 vs 472.0 = 0.15 [0.11, 0.21]; none 328.0 vs 513.0; restored 223, harm 96, harm of the other 8; clusters 4
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 320, 200, 170, 0, 30, 0, 120, 85.00 [77.99, 91.01]
+only_coalesced: 801, 457, 411, 0, 46, 0, 344, 89.93 [86.84, 92.92]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+ncbi_gene, replaced, idtrack: 201, 68, 41, 2, 0, 82
+ncbi_gene, withdrawn, idtrack: 364, 78, 52, 2, 0, 216
+ncbi_gene, replaced, coalesced: 201, 185, 97, 14, 0, 82
+ncbi_gene, withdrawn, coalesced: 364, 9, 3, 1, 0, 216
+
+## guides
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+symbol_exact	usual	41278	36974	18	24(4)	4262	89.57	[89.27, 89.88]	0.06	[0.04, 0.08]	89.59	0.08
+committee	source	41278	41041	0	80(56)	157	99.43	[99.35, 99.49]	0.19	[0.15, 0.24]	99.43	0.19
+ensembl_release	source	41278	23507	9	6(4)	17756	56.95	[56.44, 57.46]	0.01	[0.00, 0.03]	56.96	0.03
+ncbi_record	source	41278	23531	1	6(4)	17740	57.01	[56.49, 57.52]	0.01	[0.00, 0.03]	57.01	0.02
+coalesced	coalesced	41278	41104	2	70(51)	102	99.58	[99.52, 99.64]	0.17	[0.13, 0.21]	99.58	0.17
+coalesced_ensembl_first	coalesced_other	41278	41096	10	70(51)	102	99.56	[99.49, 99.62]	0.17	[0.13, 0.21]	99.57	0.18
+guide_sequence	ceiling	41278	41275	0	0(0)	3	99.99	[99.98, 100.00]	0.00	[0.00, 0.00]	99.99	0.00
+idtrack	idtrack	41278	41170	23	73(50)	12	99.74	[99.69, 99.79]	0.18	[0.14, 0.22]	99.76	0.21
+idtrack_dated	idtrack_dated	41278	41022	126	119(53)	11	99.38	[99.30, 99.46]	0.29	[0.23, 0.34]	99.51	0.47
+idtrack_recorded	idtrack_recorded	41278	41169	23	73(50)	13	99.74	[99.68, 99.79]	0.18	[0.14, 0.22]	99.76	0.21
+idtrack_name	idtrack_extra	23558	23530	13	13(6)	2	99.88	[99.84, 99.92]	0.06	[0.03, 0.09]	99.91	0.08
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 41278; right 41170.0 vs 41104.0 = 0.16 [-0.04, 0.40] [0.11, 0.21]; another 73.0 vs 70.0 = 0.01 [-0.01, 0.02]; none 12.0 vs 102.0; restored 85, harm 8, harm of the other 4; clusters 5
+idtrack - coalesced_ensembl_first: n 41278; right 41170.0 vs 41096.0 = 0.18 [-0.01, 0.40] [0.13, 0.23]; another 73.0 vs 70.0 = 0.01 [-0.01, 0.03]; none 12.0 vs 102.0; restored 85, harm 8, harm of the other 4; clusters 5
+idtrack_dated - coalesced: n 41278; right 41022.0 vs 41104.0 = -0.20 [-0.47, 0.18] [-0.28, -0.12]; another 119.0 vs 70.0 = 0.12 [0.08, 0.16]; none 11.0 vs 102.0; restored 95, harm 59, harm of the other 7; clusters 5
+idtrack_dated - coalesced_ensembl_first: n 41278; right 41022.0 vs 41096.0 = -0.18 [-0.46, 0.24] [-0.26, -0.10]; another 119.0 vs 70.0 = 0.12 [0.08, 0.16]; none 11.0 vs 102.0; restored 96, harm 59, harm of the other 7; clusters 5
+idtrack_recorded - coalesced: n 41278; right 41169.0 vs 41104.0 = 0.16 [-0.05, 0.40] [0.11, 0.21]; another 73.0 vs 70.0 = 0.01 [-0.01, 0.02]; none 13.0 vs 102.0; restored 85, harm 8, harm of the other 4; clusters 5
+idtrack_recorded - coalesced_ensembl_first: n 41278; right 41169.0 vs 41096.0 = 0.18 [-0.00, 0.40] [0.13, 0.23]; another 73.0 vs 70.0 = 0.01 [-0.01, 0.02]; none 13.0 vs 102.0; restored 85, harm 8, harm of the other 4; clusters 5
+idtrack_name - coalesced: n 23558; right 23530.0 vs 23544.0 = -0.06 [-0.09, 0.00] [-0.11, -0.02]; another 13.0 vs 6.0 = 0.03 [0.01, 0.06]; none 2.0 vs 7.0; restored 7, harm 7, harm of the other 0; clusters 3
+idtrack_name - coalesced_ensembl_first: n 23558; right 23530.0 vs 23536.0 = -0.03 [-0.09, 0.08] [-0.08, 0.03]; another 13.0 vs 6.0 = 0.03 [0.01, 0.05]; none 2.0 vs 7.0; restored 15, harm 7, harm of the other 0; clusters 3
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 169, 93, 80, 6, 7, 0, 76, 86.02 [78.49, 92.47]
+only_coalesced: 5, 3, 3, 0, 0, 0, 2, 100.00 [100.00, 100.00]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+ncbi_gene, replaced, idtrack: 16, 13, 9, 0, 0, 4
+ncbi_gene, withdrawn, idtrack: 3, 2, 2, 0, 0, 1
+ncbi_gene, replaced, coalesced: 16, 16, 12, 0, 0, 4
+ncbi_gene, withdrawn, coalesced: 3, 2, 1, 0, 0, 1
+
+## chromatin
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+symbol_exact	usual	21756	20253	10	77(67)	669	93.09	[92.76, 93.42]	0.35	[0.28, 0.44]	93.11	0.38
+committee	source	21756	20291	0	125(84)	599	93.27	[92.95, 93.61]	0.57	[0.48, 0.68]	93.27	0.57
+ensembl_release	source	21756	18363	22	71(62)	2554	84.40	[83.90, 84.90]	0.33	[0.25, 0.40]	84.45	0.38
+ncbi_record	source	21756	20244	4	137(85)	628	93.05	[92.72, 93.38]	0.63	[0.54, 0.74]	93.06	0.64
+coalesced	coalesced	21756	20669	4	162(94)	185	95.00	[94.72, 95.28]	0.74	[0.64, 0.86]	95.01	0.75
+coalesced_ensembl_first	coalesced_other	21756	20658	23	154(91)	185	94.95	[94.67, 95.24]	0.71	[0.61, 0.83]	95.01	0.76
+coalesced_name_first	coalesced_other	21756	20717	11	107(77)	185	95.22	[94.95, 95.49]	0.49	[0.40, 0.59]	95.25	0.52
+place	ceiling	21756	21009	0	0(0)	0	96.57	[96.33, 96.80]	0.00	[0.00, 0.00]	96.57	0.00
+idtrack	idtrack	21756	20648	28	145(88)	201	94.91	[94.63, 95.19]	0.67	[0.57, 0.78]	94.97	0.73
+idtrack_dated	idtrack_dated	21756	20659	60	103(77)	200	94.96	[94.68, 95.24]	0.47	[0.38, 0.57]	95.09	0.62
+idtrack_recorded	idtrack_recorded	21756	20646	28	145(88)	203	94.90	[94.62, 95.18]	0.67	[0.57, 0.78]	94.96	0.73
+idtrack_name	idtrack_extra	21756	20799	5	103(79)	108	95.60	[95.36, 95.86]	0.47	[0.39, 0.57]	95.61	0.49
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 21756; right 20648.0 vs 20669.0 = -0.10 [-0.84, 0.62] [-0.24, 0.05]; another 145.0 vs 162.0 = -0.08 [-0.14, -0.01]; none 201.0 vs 185.0; restored 121, harm 19, harm of the other 35; clusters 2
+idtrack - coalesced_ensembl_first: n 21756; right 20648.0 vs 20658.0 = -0.05 [-0.79, 0.67] [-0.18, 0.10]; another 145.0 vs 154.0 = -0.04 [-0.10, 0.02]; none 201.0 vs 185.0; restored 111, harm 18, harm of the other 26; clusters 2
+idtrack - coalesced_name_first: n 21756; right 20648.0 vs 20717.0 = -0.32 [-1.03, 0.37] [-0.47, -0.17]; another 145.0 vs 107.0 = 0.17 [0.10, 0.25]; none 201.0 vs 185.0; restored 112, harm 56, harm of the other 16; clusters 2
+idtrack_dated - coalesced: n 21756; right 20659.0 vs 20669.0 = -0.05 [-0.78, 0.66] [-0.22, 0.12]; another 103.0 vs 162.0 = -0.27 [-0.37, -0.18]; none 200.0 vs 185.0; restored 161, harm 23, harm of the other 76; clusters 2
+idtrack_dated - coalesced_ensembl_first: n 21756; right 20659.0 vs 20658.0 = 0.00 [-0.72, 0.70] [-0.15, 0.15]; another 103.0 vs 154.0 = -0.23 [-0.31, -0.15]; none 200.0 vs 185.0; restored 155, harm 23, harm of the other 70; clusters 2
+idtrack_dated - coalesced_name_first: n 21756; right 20659.0 vs 20717.0 = -0.27 [-0.97, 0.41] [-0.41, -0.12]; another 103.0 vs 107.0 = -0.02 [-0.08, 0.04]; none 200.0 vs 185.0; restored 117, harm 24, harm of the other 23; clusters 2
+idtrack_recorded - coalesced: n 21756; right 20646.0 vs 20669.0 = -0.11 [-0.86, 0.62] [-0.25, 0.04]; another 145.0 vs 162.0 = -0.08 [-0.15, -0.02]; none 203.0 vs 185.0; restored 121, harm 19, harm of the other 35; clusters 2
+idtrack_recorded - coalesced_ensembl_first: n 21756; right 20646.0 vs 20658.0 = -0.06 [-0.81, 0.67] [-0.19, 0.08]; another 145.0 vs 154.0 = -0.04 [-0.10, 0.02]; none 203.0 vs 185.0; restored 111, harm 18, harm of the other 26; clusters 2
+idtrack_recorded - coalesced_name_first: n 21756; right 20646.0 vs 20717.0 = -0.33 [-1.05, 0.37] [-0.49, -0.17]; another 145.0 vs 107.0 = 0.17 [0.10, 0.25]; none 203.0 vs 185.0; restored 112, harm 56, harm of the other 16; clusters 2
+idtrack_name - coalesced: n 21756; right 20799.0 vs 20669.0 = 0.60 [0.24, 0.94] [0.47, 0.72]; another 103.0 vs 162.0 = -0.27 [-0.36, -0.19]; none 108.0 vs 185.0; restored 153, harm 16, harm of the other 74; clusters 2
+idtrack_name - coalesced_ensembl_first: n 21756; right 20799.0 vs 20658.0 = 0.65 [0.30, 0.98] [0.53, 0.76]; another 103.0 vs 154.0 = -0.23 [-0.32, -0.15]; none 108.0 vs 185.0; restored 163, harm 15, harm of the other 66; clusters 2
+idtrack_name - coalesced_name_first: n 21756; right 20799.0 vs 20717.0 = 0.38 [0.06, 0.68] [0.28, 0.47]; another 103.0 vs 107.0 = -0.02 [-0.06, 0.02]; none 108.0 vs 185.0; restored 98, harm 10, harm of the other 14; clusters 2
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 148, 108, 94, 1, 13, 0, 40, 87.04 [80.56, 93.52]
+only_coalesced: 157, 122, 112, 1, 9, 0, 35, 91.80 [86.89, 95.90]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+ncbi_gene, replaced, idtrack: 40, 34, 16, 0, 0, 21
+ncbi_gene, withdrawn, idtrack: 16, 5, 2, 0, 1, 9
+ncbi_gene, replaced, coalesced: 40, 39, 8, 8, 1, 21
+ncbi_gene, withdrawn, coalesced: 16, 15, 1, 0, 5, 9
+
+## proteomes
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+name_exact	usual	42803	34230	25	455(0)	7986	79.97	[79.53, 80.44]	1.06	[0.95, 1.17]	80.00	1.09
+uniprot_today_first	usual	42803	33632	99	0(0)	8663	78.57	[78.05, 79.10]	0.00	[0.00, 0.00]	78.69	0.12
+uniprot_today	usual_fair	42803	40967	155	196(0)	1238	95.71	[95.47, 95.95]	0.46	[0.39, 0.53]	95.89	0.64
+committee	source	42803	36809	0	500(0)	5410	86.00	[85.69, 86.30]	1.17	[1.06, 1.28]	86.00	1.17
+ensembl_release	source	42803	41472	17	210(0)	861	96.89	[96.70, 97.10]	0.49	[0.41, 0.56]	96.91	0.51
+uniprot_geneid	source	42803	39770	32	240(0)	2501	92.91	[92.62, 93.20]	0.56	[0.47, 0.65]	92.95	0.60
+uniprot_record	source	42803	41176	159	192(0)	1033	96.20	[95.96, 96.43]	0.45	[0.38, 0.52]	96.38	0.63
+coalesced	coalesced	42803	42150	159	386(0)	44	98.47	[98.32, 98.63]	0.90	[0.80, 1.00]	98.66	1.09
+coalesced_ensembl_first	coalesced_other	42803	42271	19	405(0)	44	98.76	[98.64, 98.87]	0.95	[0.85, 1.04]	98.78	0.97
+idtrack	idtrack	42803	42241	15	436(0)	70	98.69	[98.57, 98.81]	1.02	[0.91, 1.12]	98.70	1.04
+idtrack_dated	idtrack_dated	42803	41967	184	535(0)	77	98.05	[97.90, 98.20]	1.25	[1.13, 1.37]	98.25	1.48
+idtrack_recorded	idtrack_recorded	42803	42218	14	406(0)	95	98.63	[98.52, 98.75]	0.95	[0.85, 1.05]	98.65	0.96
+idtrack_name	idtrack_extra	37965	37285	83	562(0)	23	98.21	[98.06, 98.36]	1.48	[1.35, 1.62]	98.31	1.60
+idtrack_workaround	idtrack_extra	42803	42237	20	435(0)	70	98.68	[98.57, 98.80]	1.02	[0.91, 1.12]	98.70	1.04
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 42803; right 42241.0 vs 42150.0 = 0.21 [0.08, 0.41] [0.09, 0.34]; another 436.0 vs 386.0 = 0.12 [0.06, 0.17]; none 70.0 vs 44.0; restored 182, harm 62, harm of the other 30; clusters 19
+idtrack - coalesced_ensembl_first: n 42803; right 42241.0 vs 42271.0 = -0.07 [-0.22, 0.13] [-0.13, -0.00]; another 436.0 vs 405.0 = 0.07 [0.02, 0.12]; none 70.0 vs 44.0; restored 63, harm 63, harm of the other 32; clusters 19
+idtrack_dated - coalesced: n 42803; right 41967.0 vs 42150.0 = -0.43 [-0.66, -0.25] [-0.58, -0.28]; another 535.0 vs 386.0 = 0.35 [0.27, 0.43]; none 77.0 vs 44.0; restored 170, harm 159, harm of the other 30; clusters 19
+idtrack_dated - coalesced_ensembl_first: n 42803; right 41967.0 vs 42271.0 = -0.71 [-1.00, -0.51] [-0.84, -0.59]; another 535.0 vs 405.0 = 0.30 [0.23, 0.38]; none 77.0 vs 44.0; restored 62, harm 161, harm of the other 34; clusters 19
+idtrack_recorded - coalesced: n 42803; right 42218.0 vs 42150.0 = 0.16 [0.05, 0.33] [0.04, 0.29]; another 406.0 vs 386.0 = 0.05 [-0.01, 0.10]; none 95.0 vs 44.0; restored 174, harm 51, harm of the other 49; clusters 19
+idtrack_recorded - coalesced_ensembl_first: n 42803; right 42218.0 vs 42271.0 = -0.12 [-0.25, 0.02] [-0.20, -0.06]; another 406.0 vs 405.0 = 0.00 [-0.05, 0.05]; none 95.0 vs 44.0; restored 55, harm 52, harm of the other 51; clusters 19
+idtrack_workaround - coalesced: n 42803; right 42237.0 vs 42150.0 = 0.20 [0.07, 0.42] [0.09, 0.33]; another 435.0 vs 386.0 = 0.11 [0.06, 0.17]; none 70.0 vs 44.0; restored 177, harm 61, harm of the other 30; clusters 19
+idtrack_workaround - coalesced_ensembl_first: n 42803; right 42237.0 vs 42271.0 = -0.08 [-0.22, 0.12] [-0.14, -0.02]; another 435.0 vs 405.0 = 0.07 [0.02, 0.12]; none 70.0 vs 44.0; restored 58, harm 62, harm of the other 32; clusters 19
+idtrack_name - coalesced: n 37965; right 37285.0 vs 37396.0 = -0.29 [-0.88, -0.03] [-0.44, -0.14]; another 562.0 vs 382.0 = 0.47 [0.38, 0.56]; none 23.0 vs 31.0; restored 148, harm 177, harm of the other 16; clusters 17
+idtrack_name - coalesced_ensembl_first: n 37965; right 37285.0 vs 37493.0 = -0.55 [-1.15, -0.29] [-0.66, -0.44]; another 562.0 vs 397.0 = 0.43 [0.35, 0.53]; none 23.0 vs 31.0; restored 52, harm 178, harm of the other 18; clusters 17
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 107, 75, 35, 0, 40, 0, 32, 46.67 [33.78, 59.04]
+only_coalesced: 5761, 78, 67, 0, 11, 0, 5683, 85.90 [77.33, 92.77]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+uniprot, deleted, idtrack: 896, 851, 442, 28, 368, 15
+uniprot, secondary, idtrack: 760, 701, 668, 7, 0, 24
+uniprot, deleted, coalesced: 896, 809, 436, 14, 345, 15
+uniprot, secondary, coalesced: 760, 758, 727, 2, 0, 24
+
+## network
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+id_target	usual	168606	142814	0	830(0)	24962	84.70	[84.44, 84.97]	0.49	[0.44, 0.54]	84.70	0.49
+alias_gene	own_key	168606	147124	78	1062(0)	20342	87.26	[87.01, 87.48]	0.63	[0.57, 0.69]	87.28	0.65
+current_version	own_key	168606	153762	2918	1348(0)	10578	91.20	[90.98, 91.41]	0.80	[0.74, 0.87]	92.04	1.68
+committee	source	168606	122908	0	437(0)	45261	72.90	[72.57, 73.21]	0.26	[0.22, 0.30]	72.90	0.26
+name_exact	source	168606	138939	122	556(0)	28989	82.40	[82.13, 82.70]	0.33	[0.29, 0.37]	82.44	0.37
+coalesced	coalesced	168606	159228	30	1373(0)	7975	94.44	[94.30, 94.58]	0.81	[0.75, 0.88]	94.45	0.82
+coalesced_alias_first	coalesced_other	168606	159132	90	1409(0)	7975	94.38	[94.24, 94.53]	0.84	[0.77, 0.90]	94.41	0.86
+idtrack	idtrack	168606	161080	532	1804(0)	5190	95.54	[95.40, 95.69]	1.07	[1.00, 1.14]	95.63	1.29
+idtrack_dated	idtrack_dated	168606	160360	1236	1742(0)	5268	95.11	[94.96, 95.27]	1.03	[0.96, 1.10]	95.35	1.52
+idtrack_recorded	idtrack_recorded	168606	157534	436	1702(0)	8934	93.43	[93.25, 93.61]	1.01	[0.94, 1.08]	93.51	1.20
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 168606; right 161080.0 vs 159228.0 = 1.10 [-1.40, 4.49] [0.98, 1.21]; another 1804.0 vs 1373.0 = 0.26 [0.22, 0.30]; none 5190.0 vs 7975.0; restored 4330, harm 480, harm of the other 57; clusters 20
+idtrack - coalesced_alias_first: n 168606; right 161080.0 vs 159132.0 = 1.16 [-1.22, 4.51] [1.04, 1.29]; another 1804.0 vs 1409.0 = 0.23 [0.18, 0.28]; none 5190.0 vs 7975.0; restored 4594, harm 648, harm of the other 261; clusters 20
+idtrack_dated - coalesced: n 168606; right 160360.0 vs 159228.0 = 0.67 [-1.85, 4.42] [0.55, 0.79]; another 1742.0 vs 1373.0 = 0.22 [0.17, 0.27]; none 5268.0 vs 7975.0; restored 4397, harm 698, harm of the other 241; clusters 20
+idtrack_dated - coalesced_alias_first: n 168606; right 160360.0 vs 159132.0 = 0.73 [-1.76, 4.12] [0.60, 0.85]; another 1742.0 vs 1409.0 = 0.20 [0.15, 0.24]; none 5268.0 vs 7975.0; restored 4297, harm 506, harm of the other 85; clusters 20
+idtrack_recorded - coalesced: n 168606; right 157534.0 vs 159228.0 = -1.00 [-4.19, 2.63] [-1.15, -0.87]; another 1702.0 vs 1373.0 = 0.20 [0.16, 0.23]; none 8934.0 vs 7975.0; restored 3699, harm 405, harm of the other 88; clusters 20
+idtrack_recorded - coalesced_alias_first: n 168606; right 157534.0 vs 159132.0 = -0.95 [-3.91, 3.29] [-1.09, -0.80]; another 1702.0 vs 1409.0 = 0.17 [0.12, 0.22]; none 8934.0 vs 7975.0; restored 3963, harm 573, harm of the other 292; clusters 20
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 8138, 5076, 4291, 408, 377, 0, 3062, 84.54 [83.24, 85.90]
+only_coalesced: 4023, 2291, 2257, 3, 31, 0, 1732, 98.52 [97.86, 99.17]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+ensembl_protein, replaced, idtrack: 1250, 1188, 298, 254, 0, 280
+ensembl_protein, withdrawn, idtrack: 33006, 20308, 9464, 652, 0, 21470
+ensembl_protein, replaced, coalesced: 1250, 294, 232, 18, 0, 280
+ensembl_protein, withdrawn, coalesced: 33006, 18583, 9042, 498, 0, 21470
+
+## pqtl
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+label_exact	usual	1001	959	1	0(0)	41	95.80	[94.24, 97.21]	0.00	[0.00, 0.00]	95.85	0.05
+committee	source	1001	998	0	1(0)	2	99.70	[99.19, 100.00]	0.10	[0.00, 0.31]	99.70	0.10
+ensembl_release	source	1001	1000	0	0(0)	1	99.90	[99.69, 100.00]	0.00	[0.00, 0.00]	99.90	0.00
+uniprot_record	source	1001	995	6	0(0)	0	99.40	[98.72, 99.90]	0.00	[0.00, 0.00]	99.70	0.30
+coalesced	coalesced	1001	995	6	0(0)	0	99.40	[98.72, 99.90]	0.00	[0.00, 0.00]	99.70	0.30
+coalesced_ensembl_first	coalesced_other	1001	1001	0	0(0)	0	100.00	[100.00, 100.00]	0.00	[0.00, 0.00]	100.00	0.00
+idtrack	idtrack	1001	1001	0	0(0)	0	100.00	[100.00, 100.00]	0.00	[0.00, 0.00]	100.00	0.00
+idtrack_dated	idtrack_dated	1001	987	14	0(0)	0	98.60	[97.70, 99.40]	0.00	[0.00, 0.00]	99.32	0.68
+idtrack_recorded	idtrack_recorded	1001	1001	0	0(0)	0	100.00	[100.00, 100.00]	0.00	[0.00, 0.00]	100.00	0.00
+idtrack_name	idtrack_extra	1001	997	4	0(0)	0	99.60	[99.01, 100.00]	0.00	[0.00, 0.00]	99.78	0.22
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 1001; right 1001.0 vs 995.0 = 0.60 [0.20, 1.08] [0.09, 1.27]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 6, harm 0, harm of the other 0; clusters 1001
+idtrack - coalesced_ensembl_first: n 1001; right 1001.0 vs 1001.0 = 0.00 [0.00, 0.00] [0.00, 0.00]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 0, harm 0, harm of the other 0; clusters 1001
+idtrack_dated - coalesced: n 1001; right 987.0 vs 995.0 = -0.80 [-1.52, -0.10] [-1.69, 0.10]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 3, harm 0, harm of the other 0; clusters 1001
+idtrack_dated - coalesced_ensembl_first: n 1001; right 987.0 vs 1001.0 = -1.40 [-2.12, -0.70] [-2.40, -0.57]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 0, harm 0, harm of the other 0; clusters 1001
+idtrack_recorded - coalesced: n 1001; right 1001.0 vs 995.0 = 0.60 [0.19, 1.14] [0.09, 1.21]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 6, harm 0, harm of the other 0; clusters 1001
+idtrack_recorded - coalesced_ensembl_first: n 1001; right 1001.0 vs 1001.0 = 0.00 [0.00, 0.00] [0.00, 0.00]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 0, harm 0, harm of the other 0; clusters 1001
+idtrack_name - coalesced: n 1001; right 997.0 vs 995.0 = 0.20 [-0.40, 0.90] [-0.56, 1.04]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 6, harm 0, harm of the other 0; clusters 1001
+idtrack_name - coalesced_ensembl_first: n 1001; right 997.0 vs 1001.0 = -0.40 [-0.85, -0.10] [-0.98, 0.00]; another 0.0 vs 0.0 = 0.00 [0.00, 0.00]; none 0.0 vs 0.0; restored 0, harm 0, harm of the other 0; clusters 1001
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 0, 0, 0, 0, 0, 0, 0,  [, ]
+only_coalesced: 2, 0, 0, 0, 0, 0, 2,  [, ]
+
+identifiers their database replaced, withdrew or deleted (open): database, status, route, units, answered, right, another, answered where the truth names none, undecided
+uniprot, secondary, idtrack: 2, 2, 1, 0, 0, 1
+uniprot, secondary, coalesced: 2, 2, 1, 0, 0, 1
+
+## antibodies
+
+route	role	units	right	tie	another(near)	none	right %	[95%]	another %	[95%]	right %, several genes by expectation	another %, by expectation
+name_exact	usual	116	24	0	0(0)	92	20.69	[13.91, 27.59]	0.00	[0.00, 0.00]	20.69	0.00
+committee	source	116	98	0	1(0)	17	84.48	[77.39, 91.38]	0.86	[0.00, 2.63]	84.48	0.86
+ncbi_synonym	source	116	95	1	0(0)	20	81.90	[74.56, 89.08]	0.00	[0.00, 0.00]	82.33	0.43
+coalesced	coalesced	116	98	0	1(0)	17	84.48	[77.39, 91.38]	0.86	[0.00, 2.63]	84.48	0.86
+coalesced_ncbi_first	coalesced_other	116	97	1	1(0)	17	83.62	[76.47, 90.52]	0.86	[0.00, 2.63]	84.05	1.29
+idtrack	idtrack	116	99	3	1(0)	13	85.34	[78.45, 92.24]	0.86	[0.00, 2.63]	86.64	2.16
+idtrack_recorded	idtrack_recorded	116	99	3	1(0)	13	85.34	[78.45, 92.24]	0.86	[0.00, 2.63]	86.64	2.16
+
+paired (open; IDTrack minus the other, points of the share; [cluster bootstrap] [unit bootstrap])
+idtrack - coalesced: n 116; right 99.0 vs 98.0 = 0.86 [, ] [0.00, 2.78]; another 1.0 vs 1.0 = 0.00 [0.00, 0.00]; none 13.0 vs 17.0; restored 1, harm 0, harm of the other 0; clusters 1
+idtrack - coalesced_ncbi_first: n 116; right 99.0 vs 97.0 = 1.72 [, ] [0.00, 4.39]; another 1.0 vs 1.0 = 0.00 [0.00, 0.00]; none 13.0 vs 17.0; restored 2, harm 0, harm of the other 0; clusters 1
+idtrack_recorded - coalesced: n 116; right 99.0 vs 98.0 = 0.86 [, ] [0.00, 2.83]; another 1.0 vs 1.0 = 0.00 [0.00, 0.00]; none 13.0 vs 17.0; restored 1, harm 0, harm of the other 0; clusters 1
+idtrack_recorded - coalesced_ncbi_first: n 116; right 99.0 vs 97.0 = 1.72 [, ] [0.00, 4.42]; another 1.0 vs 1.0 = 0.00 [0.00, 0.00]; none 13.0 vs 17.0; restored 2, harm 0, harm of the other 0; clusters 1
+
+rows only one answers (open): which, rows, judged, right, tie, another, indeterminate, undecided, right % [95%]
+only_idtrack: 4, 4, 1, 3, 0, 0, 0, 25.00 [0.00, 75.00]
+only_coalesced: 0, 0, 0, 0, 0, 0, 0,  [, ]
+
+## What comes back, countable before joining (per table)
+
+task	table	target release	usual route	units	not attached by the target's own table %	open judged	usual not right	usual on another gene	read back by the default call %	default call on another gene
+legacy	all	102	symbol_exact	20531	4.43	9952	1896	80	12.87	119
+legacy	TCGA legacy RSEM (2016-01-28 run)	102	symbol_exact	20531	4.43	9952	1896	80	12.87	119
+mutations	all	116	symbol_exact	126065	9.94	58416	7704	1548	8.53	2149
+mutations	brca_metabric	116	symbol_exact	173	2.89	92	3	0	2.17	0
+mutations	brca_tcga_pub2015	116	symbol_exact	16177	1.53	7789	595	74	6.33	93
+mutations	dlbcl_duke_2017	116	symbol_exact	150	3.33	79	1	0	0.00	0
+mutations	gist_msk_2023	116	symbol_exact	202	2.48	100	5	1	4.00	1
+mutations	glioma_mskcc_2019	116	symbol_exact	485	2.27	238	14	1	5.46	1
+mutations	hcc_clca_2024	116	symbol_exact	25502	28.15	10260	3207	643	17.99	939
+mutations	kirc_tcga_pub	116	symbol_exact	14050	7.80	6788	704	177	6.20	251
+mutations	luad_broad	116	symbol_exact	14814	1.25	7148	557	90	6.13	108
+mutations	luad_oncosg_2020	116	symbol_exact	18624	13.63	8487	1293	286	9.53	416
+mutations	luad_tsp	116	symbol_exact	359	2.51	174	6	2	2.30	2
+mutations	ov_tcga_pub	116	symbol_exact	9900	7.00	4760	417	85	5.95	123
+mutations	paad_cptac_2021	116	symbol_exact	4383	3.35	2158	122	46	3.24	49
+mutations	prad_p1000	116	symbol_exact	15938	1.02	7700	602	102	6.10	122
+mutations	sarc_mskcc	116	symbol_exact	21	0.00	15	0	0	0.00	0
+mutations	sarcoma_msk_2022	116	symbol_exact	553	2.71	260	15	8	2.31	9
+mutations	thca_tcga_pub	116	symbol_exact	4734	4.94	2368	163	33	5.11	35
+arrays	all	116	symbol_exact	137587	5.36	58332	4893	449	6.85	467
+arrays	GPL10558	116	symbol_exact	31253	3.21	12905	830	83	5.39	101
+arrays	GPL1261	116	symbol_exact	38651	9.93	16205	1132	139	4.94	107
+arrays	GPL570	116	symbol_exact	42894	5.63	17407	1815	206	8.10	237
+arrays	GPL6885	116	symbol_exact	24789	0.46	11815	1116	21	9.21	22
+guides	all	116	symbol_exact	100022	7.89	41278	4304	24	10.18	73
+guides	avana	116	symbol_exact	18531	0.15	7143	29	1	0.38	1
+guides	brie	116	symbol_exact	19674	0.17	8688	1057	6	12.11	3
+guides	brunello	116	symbol_exact	19114	0.71	7727	460	2	5.88	2
+guides	geckov2_human	116	symbol_exact	20915	16.63	8272	1127	4	12.96	37
+guides	geckov2_mouse	116	symbol_exact	21788	19.34	9448	1631	11	16.90	30
+chromatin	all	98	symbol_exact	49385	20.03	21756	1503	77	2.62	145
+chromatin	geneAnnoHg38	98	symbol_exact	25017	23.69	11096	987	55	4.38	93
+chromatin	geneAnnoMm10	98	symbol_exact	24368	16.27	10660	516	22	0.79	52
+proteomes	all	116	name_exact	100713	16.82	42803	8573	455	18.85	436
+proteomes	all	116	uniprot_today_first	100713	16.82	42803	9171	0	20.11	436
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	116	name_exact	5494	100.00	0	0	0		0
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	116	uniprot_today_first	5494	100.00	0	0	0		0
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	116	name_exact	4791	1.52	2346	226	25	8.74	21
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	116	uniprot_today_first	4791	1.52	2346	400	0	16.07	21
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	116	name_exact	1863	0.86	937	76	12	7.47	6
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	116	uniprot_today_first	1863	0.86	937	157	0	16.12	6
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	116	name_exact	4985	0.74	2547	2547	0	99.57	6
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	116	uniprot_today_first	4985	0.74	2547	261	0	9.82	6
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	116	name_exact	1423	0.63	716	376	11	52.23	2
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	116	uniprot_today_first	1423	0.63	716	9	0	0.98	2
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	116	name_exact	2333	100.00	0	0	0		0
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	116	uniprot_today_first	2333	100.00	0	0	0		0
+proteomes	PXD000512:txt__txt__proteinGroups.txt	116	name_exact	4003	100.00	0	0	0		0
+proteomes	PXD000512:txt__txt__proteinGroups.txt	116	uniprot_today_first	4003	100.00	0	0	0		0
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	116	name_exact	6824	0.75	3410	295	0	8.56	3
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	116	uniprot_today_first	6824	0.75	3410	37	0	0.79	3
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	116	name_exact	2305	2.91	1152	118	15	9.11	14
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	116	uniprot_today_first	2305	2.91	1152	145	0	11.37	14
+proteomes	PXD000776:txt__proteinGroups.txt	116	name_exact	874	1.72	420	32	7	6.19	5
+proteomes	PXD000776:txt__proteinGroups.txt	116	uniprot_today_first	874	1.72	420	67	0	14.29	5
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	116	name_exact	609	0.49	297	24	7	7.07	3
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	116	uniprot_today_first	609	0.49	297	48	0	15.15	3
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	116	name_exact	3311	1.30	1608	155	20	8.52	18
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	116	uniprot_today_first	3311	1.30	1608	269	0	15.49	18
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	116	name_exact	11237	4.02	5595	666	88	10.28	86
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	116	uniprot_today_first	11237	4.02	5595	1638	0	27.61	86
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	116	name_exact	3599	0.58	1767	158	42	6.73	40
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	116	uniprot_today_first	3599	0.58	1767	479	0	24.84	40
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	116	name_exact	5514	7.22	2808	255	4	9.01	2
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	116	uniprot_today_first	5514	7.22	2808	371	0	13.00	2
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	116	name_exact	3968	0.71	2000	2000	0	99.90	1
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	116	uniprot_today_first	3968	0.71	2000	2000	0	99.90	1
+proteomes	PXD001810:_proteins1_proteinGroups.txt	116	name_exact	2231	100.00	0	0	0		0
+proteomes	PXD001810:_proteins1_proteinGroups.txt	116	uniprot_today_first	2231	100.00	0	0	0		0
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	116	name_exact	2104	0.62	1035	86	20	6.76	16
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	116	uniprot_today_first	2104	0.62	1035	252	0	22.71	16
+proteomes	PXD002252:proteinGroups.txt	116	name_exact	745	0.67	342	33	12	6.14	11
+proteomes	PXD002252:proteinGroups.txt	116	uniprot_today_first	745	0.67	342	102	0	26.32	11
+proteomes	PXD002918:proteinGroups.txt	116	name_exact	1418	36.53	678	256	50	23.01	73
+proteomes	PXD002918:proteinGroups.txt	116	uniprot_today_first	1418	36.53	678	333	0	33.19	73
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	116	name_exact	2555	7.16	1308	95	0	7.26	1
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	116	uniprot_today_first	2555	7.16	1308	71	0	5.35	1
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	116	name_exact	7533	2.10	3750	314	20	7.97	13
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	116	uniprot_today_first	7533	2.10	3750	378	0	9.63	13
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	116	name_exact	315	47.94	83	56	2	59.04	7
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	116	uniprot_today_first	315	47.94	83	33	0	30.12	7
+proteomes	PXD004452:SearchResults__proteinGroups.txt	116	name_exact	20679	3.09	10004	805	120	6.67	108
+proteomes	PXD004452:SearchResults__proteinGroups.txt	116	uniprot_today_first	20679	3.09	10004	2121	0	19.58	108
+network	all	116	id_target	423216	21.26	168606	25792	830	10.83	1804
+network	v11.0:homo_sapiens	116	id_target	19566	5.45	9483	344	10	3.25	33
+network	v11.0:macaca_fascicularis	116	id_target	20704	73.56	6226	6226	0	68.29	34
+network	v11.0:macaca_mulatta	116	id_target	21894	42.50	5988	1707	73	23.28	123
+network	v11.0:mus_musculus	116	id_target	22048	6.67	10562	291	29	1.23	131
+network	v11.0:sus_scrofa	116	id_target	21597	46.48	5552	1965	103	24.95	230
+network	v11.5:homo_sapiens	116	id_target	19566	5.45	9483	344	10	3.25	33
+network	v11.5:macaca_fascicularis	116	id_target	20704	32.00	6226	6226	0	68.29	34
+network	v11.5:macaca_mulatta	116	id_target	21894	42.50	5988	1707	73	23.28	123
+network	v11.5:mus_musculus	116	id_target	22048	6.67	10562	291	29	1.23	131
+network	v11.5:sus_scrofa	116	id_target	21597	46.48	5552	1965	103	24.95	230
+network	v12.0:homo_sapiens	116	id_target	19699	2.36	9676	149	3	1.32	20
+network	v12.0:macaca_fascicularis	116	id_target	21404	31.74	6621	1125	98	12.31	139
+network	v12.0:macaca_mulatta	116	id_target	21578	0.00	10867	0	0	0.00	0
+network	v12.0:mus_musculus	116	id_target	21840	2.71	10794	113	4	0.65	32
+network	v12.0:sus_scrofa	116	id_target	21278	20.39	8534	976	95	7.63	160
+network	v12.5:homo_sapiens	116	id_target	19699	2.36	9676	149	3	1.32	20
+network	v12.5:macaca_fascicularis	116	id_target	21404	31.74	6621	1125	98	12.31	139
+network	v12.5:macaca_mulatta	116	id_target	21578	0.00	10867	0	0	0.00	0
+network	v12.5:mus_musculus	116	id_target	21840	2.71	10794	113	4	0.65	32
+network	v12.5:sus_scrofa	116	id_target	21278	20.39	8534	976	95	7.63	160
+pqtl	all	116	label_exact	1957	1.02	1001	42	0	4.20	0
+pqtl	sun2018_st4	116	label_exact	1957	1.02	1001	42	0	4.20	0
+antibodies	all	116	name_exact	223	77.13	116	92	0	64.66	1
+antibodies	hao2021_3p	116	name_exact	223	77.13	116	92	0	64.66	1
+
+## The denominator: distinct identifier strings by kind (both halves)
+
+task	kind	read by the package	strings	share %
+legacy	ncbi_gene	1	20525	100.00
+mutations	ncbi_gene	1	22650	100.00
+arrays	ncbi_gene	1	47436	100.00
+guides	ncbi_gene	1	38950	100.00
+chromatin	ncbi_gene	1	49382	100.00
+proteomes	ipi	0	9266	16.85
+proteomes	name	1	21	0.04
+proteomes	ncbi_gene	1	99	0.18
+proteomes	uniprot	1	35325	64.23
+proteomes	uniprot_header	0	3966	7.21
+proteomes	uniprot_isoform	0	6317	11.49
+network	name	1	20704	12.77
+network	string_protein	0	141382	87.23
+pqtl	uniprot	1	1452	100.00
+antibodies	name	1	212	100.00

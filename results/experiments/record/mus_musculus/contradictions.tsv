@@ -1,0 +1,15 @@
+organism	class	n	ids	examples	rule
+mus_musculus	session_release_not_after_old	0	0		a mapping session whose new release is not after its old release
+mus_musculus	retired_but_listed_after	0	0		an event retires an id (no new id) that the gene set just after the session still lists
+mus_musculus	born_but_listed_before	1	1	ENSMUSG00000121012 session 65 (112 -> 113)	an event creates an id (no old id) that the gene set just before the session already lists
+mus_musculus	old_id_not_listed_before	0	0		an event leaves from an id that the gene set just before the session does not list
+mus_musculus	new_id_not_listed_after	0	0		an event leads to an id that the gene set just after the session does not list
+mus_musculus	missing_self_event	0	0		an id listed on both sides of a session with events to other ids there but none to itself
+mus_musculus	equal_scores_to_several	2153	2153	ENSMUSG00000078474 session 18: 2 ids at 1.0; ENSMUSG00000078072 session 18: 2 ids at 1.0; ENSMUSG00000078473 session 18: 2 ids at 1.0; ENSMUSG00000078071 session 18: 2 ids at 1.0; ENSMUSG00000078477 session 18: 2 ids at 1.0	an id mapped in one session to two or more other ids at identical scores, none to itself
+mus_musculus	returned_after_retirement	2	2	ENSMUSG00000118483 absent at 108..108, back by 116; ENSMUSG00000119939 absent at 104..106, back by 116	an id that the gene sets list again after a release that did not list it
+mus_musculus	mito_nuclear_step	0	0		a step between the mitochondrial genome and a nuclear sequence (rule no_mito_nuclear_step)
+mus_musculus	chromosome_changed_same_assembly	215	215	ENSMUSG00000079871 51 2 -> 52 X; ENSMUSG00000079889 51 7 -> 52 11; ENSMUSG00000079890 51 7 -> 52 11; ENSMUSG00000079903 51 17 -> 52 13; ENSMUSG00000079906 51 1 -> 52 5	a primary gene on another sequence at the next release of the same assembly
+mus_musculus	strand_changed_same_assembly	113	111	ENSMUSG00000080071 51 - -> 52 +; ENSMUSG00000080223 51 - -> 52 +; ENSMUSG00000080300 51 + -> 52 -; ENSMUSG00000010492 56 - -> 57 +; ENSMUSG00000044867 56 + -> 57 -	a primary gene on the other strand at the next release of the same assembly
+mus_musculus	moved_same_version	1	1	ENSMUSG00000121012.1 112 -> 113	a primary id.version whose sequence, strand or coordinates differ at the next release of one assembly
+mus_musculus	biotype_changed_same_version	2192	1378	ENSMUSG00000025644.10 77 processed_transcript -> 78 protein_coding; ENSMUSG00000066752.4 77 protein_coding -> 78 TEC; ENSMUSG00000068957.1 77 protein_coding -> 78 lincRNA; ENSMUSG00000069074.2 77 sense_intronic -> 78 TEC; ENSMUSG00000085527.1 77 processed_transcript -> 78 sense_intronic	an id.version whose biotype moves to another biotype group between two releases
+mus_musculus	biotype_renamed_same_version	32665	18167	ENSMUSG00000019836.5 77 pseudogene -> 78 processed_pseudogene; ENSMUSG00000021631.8 77 pseudogene -> 78 processed_pseudogene; ENSMUSG00000021741.3 77 pseudogene -> 78 processed_pseudogene; ENSMUSG00000021927.7 77 pseudogene -> 78 processed_pseudogene; ENSMUSG00000024205.7 77 pseudogene -> 78 processed_pseudogene	an id.version whose biotype changes within its group (lincRNA to lncRNA and the like)

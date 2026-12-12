@@ -1,0 +1,721 @@
+input	organism	fold	rows	a	b	n	a_right	b_right	a_only	b_only	diff	lo	hi	units	judged_units	seen_left_out
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	exact_target	38495	38325	36960	1377	12	0.035459			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	exact_target	1535	1377	0	1377	0	0.897068			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	committee	38495	38325	25294	13043	12	0.338511			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	committee	1535	1377	348	1039	10	0.670358			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	updater_target	38495	38325	37176	1160	11	0.029848			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	updater_target	1535	1377	301	1077	1	0.700977			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	two_line	38495	38325	37176	1160	11	0.029848			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	two_line	1535	1377	301	1077	1	0.700977			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	table_right	38495	38325	38184	158	17	0.003663			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	table_right	1535	1377	1229	153	5	0.096417			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	table_right_join	38495	38325	37175	1167	17	0.029874			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_join	1535	1377	227	1155	5	0.749186			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	table_right_tiers	38495	38325	38189	153	17	0.003533			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_tiers	1535	1377	1234	148	5	0.09316			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	table_before	38495	38325	38072	270	17	0.006572			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	table_before	1535	1377	1247	135	5	0.084691			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	table_after	38495	38325	38117	226	18	0.005403			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	table_after	1535	1377	1159	224	6	0.14202			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_selfdated	table_hand	38495	38325	38184	158	17	0.003663			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_selfdated	table_hand	1535	1377	1229	153	5	0.096417			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	exact_target	38495	38325	36960	1377	12	0.035459			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	exact_target	1535	1377	0	1377	0	0.897068			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	committee	38495	38325	25294	13043	12	0.338511			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	committee	1535	1377	348	1039	10	0.670358			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	updater_target	38495	38325	37176	1160	11	0.029848			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	updater_target	1535	1377	301	1077	1	0.700977			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	two_line	38495	38325	37176	1160	11	0.029848			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	two_line	1535	1377	301	1077	1	0.700977			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	table_right	38495	38325	38184	158	17	0.003663			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	table_right	1535	1377	1229	153	5	0.096417			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	table_right_join	38495	38325	37175	1167	17	0.029874			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	table_right_join	1535	1377	227	1155	5	0.749186			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	table_right_tiers	38495	38325	38189	153	17	0.003533			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	table_right_tiers	1535	1377	1234	148	5	0.09316			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	table_before	38495	38325	38072	270	17	0.006572			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	table_before	1535	1377	1247	135	5	0.084691			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	table_after	38495	38325	38117	226	18	0.005403			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	table_after	1535	1377	1159	224	6	0.14202			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_given	table_hand	38495	38325	38184	158	17	0.003663			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_given	table_hand	1535	1377	1229	153	5	0.096417			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	exact_target	38495	38320	36960	1362	2	0.035329			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	exact_target	1535	1362	0	1362	0	0.887296			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	committee	38495	38320	25294	13040	14	0.338382			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	committee	1535	1362	348	1028	14	0.660586			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	updater_target	38495	38320	37176	1146	2	0.029718			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	updater_target	1535	1362	301	1063	2	0.691205			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	two_line	38495	38320	37176	1146	2	0.029718			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	two_line	1535	1362	301	1063	2	0.691205			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	table_right	38495	38320	38184	151	15	0.003533			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	table_right	1535	1362	1229	146	13	0.086645			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	table_right_join	38495	38320	37175	1157	12	0.029744			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	table_right_join	1535	1362	227	1145	10	0.739414			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	table_right_tiers	38495	38320	38189	147	16	0.003403			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	table_right_tiers	1535	1362	1234	142	14	0.083388			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	table_before	38495	38320	38072	263	15	0.006442			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	table_before	1535	1362	1247	128	13	0.074919			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	table_after	38495	38320	38117	217	14	0.005273			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	table_after	1535	1362	1159	215	12	0.132248			1	1	0
+deposit_order	homo_sapiens	open	all	idtrack_undated	table_hand	38495	38320	38184	151	15	0.003533			1	1	0
+deposit_order	homo_sapiens	open	at_issue	idtrack_undated	table_hand	1535	1362	1229	146	13	0.086645			1	1	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	exact_target	129643	128536	117612	11770	846	0.084262	0.053735	0.12168	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	exact_target	12031	11770	0	11770	0	0.978306	0.965769	0.98985	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	committee	129643	128536	112508	16914	886	0.123632	0.027196	0.219885	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	committee	12031	11770	8453	3363	46	0.275704	0.223268	0.340093	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	updater_target	129643	128536	125381	4026	871	0.024336	0.016219	0.034133	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	updater_target	12031	11770	8253	3542	25	0.292328	0.235815	0.362596	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	two_line	129643	128536	125381	4026	871	0.024336	0.016219	0.034133	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	two_line	12031	11770	8253	3542	25	0.292328	0.235815	0.362596	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	table_right	129643	128536	128181	355	0	0.002738	0.002009	0.004337	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	table_right	12031	11770	11480	290	0	0.024104	0.018314	0.028252	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	table_right_join	129643	128536	127061	1476	1	0.011377	0.009999	0.012904	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	table_right_join	12031	11770	10404	1366	0	0.11354	0.090744	0.137924	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	table_right_tiers	129643	128536	128373	174	11	0.001257	0.000703	0.001591	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	table_right_tiers	12031	11770	11640	141	11	0.010805	0.003972	0.018635	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	table_before	129643	128536	126727	1812	3	0.013954	0.006865	0.022114	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	table_before	12031	11770	10904	869	3	0.071981	0.043557	0.096316	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	table_after	129643	128536	126912	1683	59	0.012527	0.009227	0.01747	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	table_after	12031	11770	10186	1592	8	0.13166	0.09444	0.163257	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_selfdated	table_hand	129643	128536	128228	308	0	0.002376	0.001252	0.004337	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_selfdated	table_hand	12031	11770	11527	243	0	0.020198	0.014523	0.028034	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	exact_target	129643	128536	117612	11770	846	0.084262	0.053735	0.12168	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	exact_target	12031	11770	0	11770	0	0.978306	0.965769	0.98985	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	committee	129643	128536	112508	16914	886	0.123632	0.027196	0.219885	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	committee	12031	11770	8453	3363	46	0.275704	0.223268	0.340093	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	updater_target	129643	128536	125381	4026	871	0.024336	0.016219	0.034133	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	updater_target	12031	11770	8253	3542	25	0.292328	0.235815	0.362596	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	two_line	129643	128536	125381	4026	871	0.024336	0.016219	0.034133	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	two_line	12031	11770	8253	3542	25	0.292328	0.235815	0.362596	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	table_right	129643	128536	128181	355	0	0.002738	0.002009	0.004337	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	table_right	12031	11770	11480	290	0	0.024104	0.018314	0.028252	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	table_right_join	129643	128536	127061	1476	1	0.011377	0.009999	0.012904	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	table_right_join	12031	11770	10404	1366	0	0.11354	0.090744	0.137924	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	table_right_tiers	129643	128536	128373	174	11	0.001257	0.000703	0.001591	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	table_right_tiers	12031	11770	11640	141	11	0.010805	0.003972	0.018635	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	table_before	129643	128536	126727	1812	3	0.013954	0.006865	0.022114	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	table_before	12031	11770	10904	869	3	0.071981	0.043557	0.096316	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	table_after	129643	128536	126912	1683	59	0.012527	0.009227	0.01747	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	table_after	12031	11770	10186	1592	8	0.13166	0.09444	0.163257	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_given	table_hand	129643	128536	128228	308	0	0.002376	0.001252	0.004337	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_given	table_hand	12031	11770	11527	243	0	0.020198	0.014523	0.028034	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	exact_target	129643	128791	117612	11179	0	0.086229	0.06083	0.117493	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	exact_target	12031	11179	0	11179	0	0.929183	0.897233	0.951809	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	committee	129643	128791	112508	16434	151	0.125599	0.023707	0.228109	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	committee	12031	11179	8453	2877	151	0.226581	0.186424	0.272981	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	updater_target	129643	128791	125381	3441	31	0.026303	0.023314	0.029911	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	updater_target	12031	11179	8253	2957	31	0.243205	0.19964	0.295421	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	two_line	129643	128791	125381	3441	31	0.026303	0.023314	0.029911	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	two_line	12031	11179	8253	2957	31	0.243205	0.19964	0.295421	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	table_right	129643	128791	128181	1221	611	0.004705	-0.001469	0.010676	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	table_right	12031	11179	11480	310	611	-0.025019	-0.043278	-0.008811	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	table_right_join	129643	128791	127061	2307	577	0.013344	0.006703	0.019231	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	table_right_join	12031	11179	10404	1352	577	0.064417	0.054725	0.073257	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	table_right_tiers	129643	128791	128373	1052	634	0.003224	-0.003252	0.00985	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	table_right_tiers	12031	11179	11640	173	634	-0.038318	-0.050343	-0.028236	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	table_before	129643	128791	126727	2650	586	0.015921	0.014287	0.017892	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	table_before	12031	11179	10904	861	586	0.022858	-0.023556	0.059624	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	table_after	129643	128791	126912	2410	531	0.014494	0.005586	0.020231	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	table_after	12031	11179	10186	1524	531	0.082537	0.054281	0.099613	4	4	0
+deposit_order	mus_musculus	open	all	idtrack_undated	table_hand	129643	128791	128228	1177	614	0.004343	-0.001469	0.009925	4	4	0
+deposit_order	mus_musculus	open	at_issue	idtrack_undated	table_hand	12031	11179	11527	266	614	-0.028925	-0.053105	-0.008811	4	4	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	exact_target	309433	309378	302354	7033	9	0.0227	0.00239	0.267948	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	exact_target	7079	7033	0	7033	0	0.993502	0.991354	0.993735	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	committee	309433	309378	176094	133323	39	0.430736	0.236805	0.446796	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	committee	7079	7033	1313	5755	35	0.808024	0.168588	0.877525	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	updater_target	309433	309378	303011	6384	17	0.020576	0.002247	0.241918	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	updater_target	7079	7033	1238	5808	13	0.818618	0.18732	0.887236	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	two_line	309433	309378	303017	6378	17	0.020557	0.002226	0.241918	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	two_line	7079	7033	1238	5808	13	0.818618	0.18732	0.887236	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	table_right	309433	309378	309363	63	48	4.8e-05	-3.8e-05	0.001099	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	table_right	7079	7033	7012	60	39	0.002967	-0.008646	0.004229	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	table_right_join	309433	309378	308881	545	48	0.001606	0.000287	0.017536	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_join	7079	7033	6543	529	39	0.069219	0.064056	0.116715	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	table_right_tiers	309433	309378	309411	15	48	-0.000107	-0.00093	-3.8e-05	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_tiers	7079	7033	7060	13	40	-0.003814	-0.008646	-0.003289	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	table_before	309433	309378	247264	62160	46	0.200735	0.019269	0.215762	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	table_before	7079	7033	6736	334	37	0.041955	0.027378	0.04354	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	table_after	309433	309378	308620	800	42	0.00245	0.00021	0.029495	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	table_after	7079	7033	6287	779	33	0.105382	0.09366	0.106656	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_selfdated	table_hand	309433	309378	309363	63	48	4.8e-05	-3.8e-05	0.001099	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_selfdated	table_hand	7079	7033	7012	60	39	0.002967	-0.008646	0.004229	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	exact_target	309433	309378	302354	7033	9	0.0227	0.00239	0.267948	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	exact_target	7079	7033	0	7033	0	0.993502	0.991354	0.993735	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	committee	309433	309378	176094	133323	39	0.430736	0.236805	0.446796	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	committee	7079	7033	1313	5755	35	0.808024	0.168588	0.877525	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	updater_target	309433	309378	303011	6384	17	0.020576	0.002247	0.241918	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	updater_target	7079	7033	1238	5808	13	0.818618	0.18732	0.887236	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	two_line	309433	309378	303017	6378	17	0.020557	0.002226	0.241918	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	two_line	7079	7033	1238	5808	13	0.818618	0.18732	0.887236	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	table_right	309433	309378	309363	63	48	4.8e-05	-3.8e-05	0.001099	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	table_right	7079	7033	7012	60	39	0.002967	-0.008646	0.004229	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	table_right_join	309433	309378	308881	545	48	0.001606	0.000287	0.017536	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	table_right_join	7079	7033	6543	529	39	0.069219	0.064056	0.116715	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	table_right_tiers	309433	309378	309411	15	48	-0.000107	-0.00093	-3.8e-05	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	table_right_tiers	7079	7033	7060	13	40	-0.003814	-0.008646	-0.003289	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	table_before	309433	309378	247264	62160	46	0.200735	0.019269	0.215762	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	table_before	7079	7033	6736	334	37	0.041955	0.027378	0.04354	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	table_after	309433	309378	308620	800	42	0.00245	0.00021	0.029495	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	table_after	7079	7033	6287	779	33	0.105382	0.09366	0.106656	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_given	table_hand	309433	309378	309363	63	48	4.8e-05	-3.8e-05	0.001099	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_given	table_hand	7079	7033	7012	60	39	0.002967	-0.008646	0.004229	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	exact_target	309433	309108	302354	6759	5	0.021827	0.002355	0.256962	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	exact_target	7079	6759	0	6759	0	0.954796	0.952388	0.976945	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	committee	309433	309108	176094	133059	45	0.429864	0.225819	0.446761	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	committee	7079	6759	1313	5491	45	0.769318	0.154179	0.836179	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	updater_target	309433	309108	303011	6105	8	0.019704	0.002212	0.230932	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	updater_target	7079	6759	1238	5529	8	0.779912	0.172911	0.845889	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	two_line	309433	309108	303017	6099	8	0.019684	0.002191	0.230932	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	two_line	7079	6759	1238	5529	8	0.779912	0.172911	0.845889	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	table_right	309433	309108	309363	55	310	-0.000824	-0.009888	-7.3e-05	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	table_right	7079	6759	7012	52	305	-0.03574	-0.037118	-0.023055	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	table_right_join	309433	309108	308881	517	290	0.000734	0.000252	0.00655	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	table_right_join	7079	6759	6543	501	285	0.030513	0.022709	0.102305	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	table_right_tiers	309433	309108	309411	19	322	-0.000979	-0.011916	-7.3e-05	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	table_right_tiers	7079	6759	7060	16	317	-0.04252	-0.044636	-0.023055	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	table_before	309433	309108	247264	62140	296	0.199862	0.008282	0.215727	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	table_before	7079	6759	6736	314	291	0.003249	0.002193	0.012968	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	table_after	309433	309108	308620	685	197	0.001577	0.000175	0.018508	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	table_after	7079	6759	6287	664	192	0.066676	0.065309	0.079251	2	2	0
+deposit_set	homo_sapiens	open	all	idtrack_undated	table_hand	309433	309108	309363	55	310	-0.000824	-0.009888	-7.3e-05	2	2	0
+deposit_set	homo_sapiens	open	at_issue	idtrack_undated	table_hand	7079	6759	7012	52	305	-0.03574	-0.037118	-0.023055	2	2	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	exact_target	237425	237418	224195	13223	0	0.055693	0.044565	0.082289	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	exact_target	13230	13223	0	13223	0	0.999471	0.993821	1.0	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	committee	237425	237418	233995	3426	3	0.014417	0.01136	0.024637	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	committee	13230	13223	10240	2986	3	0.225472	0.189744	0.236869	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	updater_target	237425	237418	233053	4365	0	0.018385	0.016948	0.022807	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	updater_target	13230	13223	10018	3205	0	0.242252	0.211111	0.260556	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	two_line	237425	237418	233053	4365	0	0.018385	0.016948	0.022807	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	two_line	13230	13223	10018	3205	0	0.242252	0.211111	0.260556	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	table_right	237425	237418	237318	100	0	0.000421	0.000263	0.002605	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	table_right	13230	13223	13145	78	0	0.005896	0.004148	0.022222	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	table_right_join	237425	237418	235166	2252	0	0.009485	0.005209	0.009848	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	table_right_join	13230	13223	11035	2188	0	0.165382	0.053846	0.190525	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	table_right_tiers	237425	237418	237412	7	1	2.5e-05	-7e-05	0.000323	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	table_right_tiers	13230	13223	13220	4	1	0.000227	-0.000855	0.004119	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	table_before	237425	237418	234808	2610	0	0.010993	0.006828	0.01149	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	table_before	13230	13223	12915	308	0	0.02328	0.020597	0.04359	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	table_after	237425	237418	236204	1214	0	0.005113	0.003833	0.005308	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	table_after	13230	13223	12035	1188	0	0.089796	0.039316	0.095861	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_selfdated	table_hand	237425	237418	237318	100	0	0.000421	0.000263	0.002605	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_selfdated	table_hand	13230	13223	13145	78	0	0.005896	0.004148	0.022222	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	exact_target	237425	237418	224195	13223	0	0.055693	0.044565	0.082289	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	exact_target	13230	13223	0	13223	0	0.999471	0.993821	1.0	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	committee	237425	237418	233995	3426	3	0.014417	0.01136	0.024637	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	committee	13230	13223	10240	2986	3	0.225472	0.189744	0.236869	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	updater_target	237425	237418	233053	4365	0	0.018385	0.016948	0.022807	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	updater_target	13230	13223	10018	3205	0	0.242252	0.211111	0.260556	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	two_line	237425	237418	233053	4365	0	0.018385	0.016948	0.022807	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	two_line	13230	13223	10018	3205	0	0.242252	0.211111	0.260556	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	table_right	237425	237418	237318	100	0	0.000421	0.000263	0.002605	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	table_right	13230	13223	13145	78	0	0.005896	0.004148	0.022222	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	table_right_join	237425	237418	235166	2252	0	0.009485	0.005209	0.009848	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	table_right_join	13230	13223	11035	2188	0	0.165382	0.053846	0.190525	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	table_right_tiers	237425	237418	237412	7	1	2.5e-05	-7e-05	0.000323	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	table_right_tiers	13230	13223	13220	4	1	0.000227	-0.000855	0.004119	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	table_before	237425	237418	234808	2610	0	0.010993	0.006828	0.01149	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	table_before	13230	13223	12915	308	0	0.02328	0.020597	0.04359	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	table_after	237425	237418	236204	1214	0	0.005113	0.003833	0.005308	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	table_after	13230	13223	12035	1188	0	0.089796	0.039316	0.095861	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_given	table_hand	237425	237418	237318	100	0	0.000421	0.000263	0.002605	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_given	table_hand	13230	13223	13145	78	0	0.005896	0.004148	0.022222	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	exact_target	237425	237008	224195	12813	0	0.053967	0.043179	0.07877	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	exact_target	13230	12813	0	12813	0	0.968481	0.95641	0.970241	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	committee	237425	237008	233995	3204	191	0.01269	0.009975	0.021118	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	committee	13230	12813	10240	2764	191	0.194482	0.147009	0.205973	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	updater_target	237425	237008	233053	4033	78	0.016658	0.015563	0.019288	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	updater_target	13230	12813	10018	2873	78	0.211262	0.168376	0.22966	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	two_line	237425	237008	233053	4033	78	0.016658	0.015563	0.019288	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	two_line	13230	12813	10018	2873	78	0.211262	0.168376	0.22966	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	table_right	237425	237008	237318	99	409	-0.001306	-0.001374	-0.000915	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	table_right	13230	12813	13145	77	409	-0.025094	-0.025611	-0.020513	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	table_right_join	237425	237008	235166	2250	408	0.007758	0.001689	0.008211	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	table_right_join	13230	12813	11035	2186	408	0.134392	0.011111	0.159629	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	table_right_tiers	237425	237008	237412	6	410	-0.001702	-0.00359	-0.001062	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	table_right_tiers	13230	12813	13220	3	410	-0.030763	-0.04359	-0.026777	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	table_before	237425	237008	234808	2583	383	0.009266	0.003308	0.009853	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	table_before	13230	12813	12915	281	383	-0.00771	-0.010299	0.000855	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	table_after	237425	237008	236204	1132	328	0.003386	0.000774	0.003671	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	table_after	13230	12813	12035	1106	328	0.058806	-0.003419	0.066102	3	3	0
+deposit_set	mus_musculus	open	all	idtrack_undated	table_hand	237425	237008	237318	99	409	-0.001306	-0.001374	-0.000915	3	3	0
+deposit_set	mus_musculus	open	at_issue	idtrack_undated	table_hand	13230	12813	13145	77	409	-0.025094	-0.025611	-0.020513	3	3	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	exact_target	30070	29955	24579	5388	12	0.178783	0.162224	0.192284	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	exact_target	5491	5388	0	5388	0	0.981242	0.974367	0.991418	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	committee	30070	29955	26657	3367	69	0.109677	0.086184	0.128834	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	committee	5491	5388	2085	3360	57	0.60153	0.526649	0.652121	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	updater_target	30070	29955	26449	3546	40	0.116595	0.093218	0.135656	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	updater_target	5491	5388	1966	3451	29	0.623202	0.551039	0.671956	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	two_line	30070	29955	26449	3546	40	0.116595	0.093218	0.135656	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	two_line	5491	5388	1966	3451	29	0.623202	0.551039	0.671956	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	table_right	30070	29955	29780	255	80	0.00582	0.002294	0.010144	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	table_right	5491	5388	5283	178	73	0.019122	0.008544	0.034779	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	table_right_join	30070	29955	29553	482	80	0.013369	0.010988	0.016289	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_join	5491	5388	5069	392	73	0.058095	0.051572	0.067751	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	table_right_tiers	30070	29955	29988	52	85	-0.001097	-0.004226	0.00274	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_tiers	5491	5388	5457	9	78	-0.012566	-0.021361	0.000452	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	table_before	30070	29955	29720	315	80	0.007815	0.003441	0.013179	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	table_before	5491	5388	5265	196	73	0.0224	0.009765	0.041102	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	table_after	30070	29955	29536	506	87	0.013934	0.008331	0.020806	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	table_after	5491	5388	5046	422	80	0.062284	0.038755	0.097109	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_selfdated	table_hand	30070	29955	29780	255	80	0.00582	0.002294	0.010144	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_selfdated	table_hand	5491	5388	5283	178	73	0.019122	0.008544	0.034779	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	exact_target	30070	29955	24579	5388	12	0.178783	0.162224	0.192284	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	exact_target	5491	5388	0	5388	0	0.981242	0.974367	0.991418	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	committee	30070	29955	26657	3367	69	0.109677	0.086184	0.128834	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	committee	5491	5388	2085	3360	57	0.60153	0.526649	0.652121	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	updater_target	30070	29955	26449	3546	40	0.116595	0.093218	0.135656	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	updater_target	5491	5388	1966	3451	29	0.623202	0.551039	0.671956	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	two_line	30070	29955	26449	3546	40	0.116595	0.093218	0.135656	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	two_line	5491	5388	1966	3451	29	0.623202	0.551039	0.671956	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	table_right	30070	29955	29780	255	80	0.00582	0.002294	0.010144	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	table_right	5491	5388	5283	178	73	0.019122	0.008544	0.034779	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	table_right_join	30070	29955	29553	482	80	0.013369	0.010988	0.016289	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	table_right_join	5491	5388	5069	392	73	0.058095	0.051572	0.067751	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	table_right_tiers	30070	29955	29988	52	85	-0.001097	-0.004226	0.00274	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	table_right_tiers	5491	5388	5457	9	78	-0.012566	-0.021361	0.000452	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	table_before	30070	29955	29720	315	80	0.007815	0.003441	0.013179	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	table_before	5491	5388	5265	196	73	0.0224	0.009765	0.041102	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	table_after	30070	29955	29536	506	87	0.013934	0.008331	0.020806	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	table_after	5491	5388	5046	422	80	0.062284	0.038755	0.097109	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_given	table_hand	30070	29955	29780	255	80	0.00582	0.002294	0.010144	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_given	table_hand	5491	5388	5283	178	73	0.019122	0.008544	0.034779	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	exact_target	30070	29791	24579	5212	0	0.173329	0.153858	0.189206	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	exact_target	5491	5212	0	5212	0	0.94919	0.938573	0.956363	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	committee	30070	29791	26657	3208	74	0.104223	0.077817	0.125755	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	committee	5491	5212	2085	3201	74	0.569477	0.473803	0.634117	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	updater_target	30070	29791	26449	3358	16	0.111141	0.084851	0.132577	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	updater_target	5491	5212	1966	3262	16	0.591149	0.498193	0.653952	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	two_line	30070	29791	26449	3358	16	0.111141	0.084851	0.132577	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	two_line	5491	5212	1966	3262	16	0.591149	0.498193	0.653952	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	table_right	30070	29791	29780	259	248	0.000366	-0.000785	0.001777	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	table_right	5491	5212	5283	177	248	-0.01293	-0.018067	-0.00946	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	table_right_join	30070	29791	29553	471	233	0.007915	0.007909	0.007922	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	table_right_join	5491	5212	5069	376	233	0.026043	0.014905	0.033567	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	table_right_tiers	30070	29791	29988	63	260	-0.006551	-0.007305	-0.005627	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	table_right_tiers	5491	5212	5457	15	260	-0.044618	-0.052394	-0.039365	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	table_before	30070	29791	29720	318	247	0.002361	0.000362	0.004813	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	table_before	5491	5212	5265	194	247	-0.009652	-0.011743	-0.008239	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	table_after	30070	29791	29536	474	219	0.00848	0.005252	0.012439	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	table_after	5491	5212	5046	385	219	0.030231	0.020751	0.044264	2	2	0
+vendor_detected	homo_sapiens	open	all	idtrack_undated	table_hand	30070	29791	29780	259	248	0.000366	-0.000785	0.001777	2	2	0
+vendor_detected	homo_sapiens	open	at_issue	idtrack_undated	table_hand	5491	5212	5283	177	248	-0.01293	-0.018067	-0.00946	2	2	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	exact_target	16461	16456	15593	863	0	0.052427			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	exact_target	868	863	0	863	0	0.99424			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	committee	16461	16456	16268	190	2	0.011421			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	committee	868	863	711	154	2	0.175115			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	updater_target	16461	16456	16183	273	0	0.016585			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	updater_target	868	863	691	172	0	0.198157			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	two_line	16461	16456	16183	273	0	0.016585			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	two_line	868	863	691	172	0	0.198157			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	table_right	16461	16456	16435	21	0	0.001276			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	table_right	868	863	846	17	0	0.019585			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	table_right_join	16461	16456	16384	72	0	0.004374			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	table_right_join	868	863	797	66	0	0.076037			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	table_right_tiers	16461	16456	16450	6	0	0.000364			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	table_right_tiers	868	863	861	2	0	0.002304			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	table_before	16461	16456	16313	144	1	0.008687			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	table_before	868	863	811	53	1	0.059908			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	table_after	16461	16456	16339	117	0	0.007108			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	table_after	868	863	751	112	0	0.129032			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_selfdated	table_hand	16461	16456	16435	21	0	0.001276			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_selfdated	table_hand	868	863	846	17	0	0.019585			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	exact_target	16461	16456	15593	863	0	0.052427			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	exact_target	868	863	0	863	0	0.99424			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	committee	16461	16456	16268	190	2	0.011421			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	committee	868	863	711	154	2	0.175115			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	updater_target	16461	16456	16183	273	0	0.016585			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	updater_target	868	863	691	172	0	0.198157			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	two_line	16461	16456	16183	273	0	0.016585			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	two_line	868	863	691	172	0	0.198157			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	table_right	16461	16456	16435	21	0	0.001276			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	table_right	868	863	846	17	0	0.019585			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	table_right_join	16461	16456	16384	72	0	0.004374			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	table_right_join	868	863	797	66	0	0.076037			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	table_right_tiers	16461	16456	16450	6	0	0.000364			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	table_right_tiers	868	863	861	2	0	0.002304			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	table_before	16461	16456	16313	144	1	0.008687			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	table_before	868	863	811	53	1	0.059908			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	table_after	16461	16456	16339	117	0	0.007108			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	table_after	868	863	751	112	0	0.129032			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_given	table_hand	16461	16456	16435	21	0	0.001276			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_given	table_hand	868	863	846	17	0	0.019585			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	exact_target	16461	16413	15593	820	0	0.049815			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	exact_target	868	820	0	820	0	0.9447			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	committee	16461	16413	16268	161	16	0.008809			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	committee	868	820	711	125	16	0.125576			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	updater_target	16461	16413	16183	237	7	0.013972			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	updater_target	868	820	691	136	7	0.148618			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	two_line	16461	16413	16183	237	7	0.013972			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	two_line	868	820	691	136	7	0.148618			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	table_right	16461	16413	16435	20	42	-0.001336			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	table_right	868	820	846	16	42	-0.029954			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	table_right_join	16461	16413	16384	70	41	0.001762			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	table_right_join	868	820	797	64	41	0.026498			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	table_right_tiers	16461	16413	16450	6	43	-0.002248			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	table_right_tiers	868	820	861	2	43	-0.047235			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	table_before	16461	16413	16313	139	39	0.006075			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	table_before	868	820	811	48	39	0.010369			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	table_after	16461	16413	16339	111	37	0.004495			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	table_after	868	820	751	106	37	0.079493			1	1	0
+vendor_detected	mus_musculus	open	all	idtrack_undated	table_hand	16461	16413	16435	20	42	-0.001336			1	1	0
+vendor_detected	mus_musculus	open	at_issue	idtrack_undated	table_hand	868	820	846	16	42	-0.029954			1	1	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	exact_target	3899	3883	2388	1499	4	0.383432	0.364282	0.403008	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	exact_target	1511	1499	0	1499	0	0.992058	0.989026	0.994885	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	committee	3899	3883	2614	1276	7	0.325468	0.313546	0.337656	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	committee	1511	1499	228	1274	3	0.841165	0.83376	0.849108	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	updater_target	3899	3883	2596	1292	5	0.330085	0.316083	0.344398	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	updater_target	1511	1499	217	1283	1	0.848445	0.84399	0.853224	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	two_line	3899	3883	2596	1292	5	0.330085	0.316083	0.344398	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	two_line	1511	1499	217	1283	1	0.848445	0.84399	0.853224	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	table_right	3899	3883	3829	64	10	0.01385	0.010147	0.017635	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	table_right	1511	1499	1452	55	8	0.031105	0.027435	0.034527	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	table_right_join	3899	3883	3748	145	10	0.034624	0.030949	0.038382	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_join	1511	1499	1373	134	8	0.083388	0.08312	0.083676	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	table_right_tiers	3899	3883	3886	8	11	-0.000769	-0.004059	0.002593	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_tiers	1511	1499	1506	2	9	-0.004633	-0.009602	0.0	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	table_before	3899	3883	3822	71	10	0.015645	0.011162	0.020228	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	table_before	1511	1499	1451	56	8	0.031767	0.027435	0.035806	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	table_after	3899	3883	3793	100	10	0.023083	0.011669	0.034751	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	table_after	1511	1499	1413	94	8	0.056916	0.032922	0.079284	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_selfdated	table_hand	3899	3883	3829	64	10	0.01385	0.010147	0.017635	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_selfdated	table_hand	1511	1499	1452	55	8	0.031105	0.027435	0.034527	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	exact_target	3899	3883	2388	1499	4	0.383432	0.364282	0.403008	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	exact_target	1511	1499	0	1499	0	0.992058	0.989026	0.994885	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	committee	3899	3883	2614	1276	7	0.325468	0.313546	0.337656	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	committee	1511	1499	228	1274	3	0.841165	0.83376	0.849108	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	updater_target	3899	3883	2596	1292	5	0.330085	0.316083	0.344398	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	updater_target	1511	1499	217	1283	1	0.848445	0.84399	0.853224	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	two_line	3899	3883	2596	1292	5	0.330085	0.316083	0.344398	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	two_line	1511	1499	217	1283	1	0.848445	0.84399	0.853224	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	table_right	3899	3883	3829	64	10	0.01385	0.010147	0.017635	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	table_right	1511	1499	1452	55	8	0.031105	0.027435	0.034527	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	table_right_join	3899	3883	3748	145	10	0.034624	0.030949	0.038382	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	table_right_join	1511	1499	1373	134	8	0.083388	0.08312	0.083676	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	table_right_tiers	3899	3883	3886	8	11	-0.000769	-0.004059	0.002593	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	table_right_tiers	1511	1499	1506	2	9	-0.004633	-0.009602	0.0	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	table_before	3899	3883	3822	71	10	0.015645	0.011162	0.020228	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	table_before	1511	1499	1451	56	8	0.031767	0.027435	0.035806	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	table_after	3899	3883	3793	100	10	0.023083	0.011669	0.034751	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	table_after	1511	1499	1413	94	8	0.056916	0.032922	0.079284	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_given	table_hand	3899	3883	3829	64	10	0.01385	0.010147	0.017635	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_given	table_hand	1511	1499	1452	55	8	0.031105	0.027435	0.034527	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	exact_target	3899	3832	2388	1444	0	0.370351	0.358194	0.38278	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	exact_target	1511	1444	0	1444	0	0.955659	0.943734	0.96845	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	committee	3899	3832	2614	1227	9	0.312388	0.307458	0.317427	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	committee	1511	1444	228	1225	9	0.804765	0.782609	0.828532	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	updater_target	3899	3832	2596	1238	2	0.317004	0.309995	0.32417	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	updater_target	1511	1444	217	1229	2	0.812045	0.792839	0.832647	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	two_line	3899	3832	2596	1238	2	0.317004	0.309995	0.32417	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	two_line	1511	1444	217	1229	2	0.812045	0.792839	0.832647	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	table_right	3899	3832	3829	63	60	0.000769	-0.002593	0.004059	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	table_right	1511	1444	1452	52	60	-0.005295	-0.016624	0.006859	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	table_right_join	3899	3832	3748	139	55	0.021544	0.018154	0.02486	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	table_right_join	1511	1444	1373	126	55	0.046989	0.031969	0.0631	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	table_right_tiers	3899	3832	3886	9	63	-0.01385	-0.017635	-0.010147	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	table_right_tiers	1511	1444	1506	1	63	-0.041032	-0.051151	-0.030178	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	table_before	3899	3832	3822	70	60	0.002565	0.0	0.005074	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	table_before	1511	1444	1451	53	60	-0.004633	-0.015345	0.006859	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	table_after	3899	3832	3793	97	58	0.010003	0.005581	0.014523	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	table_after	1511	1444	1413	89	58	0.020516	0.012346	0.028133	2	2	0
+vendor_random	homo_sapiens	open	all	idtrack_undated	table_hand	3899	3832	3829	63	60	0.000769	-0.002593	0.004059	2	2	0
+vendor_random	homo_sapiens	open	at_issue	idtrack_undated	table_hand	1511	1444	1452	52	60	-0.005295	-0.016624	0.006859	2	2	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	exact_target	1978	1976	1740	236	0	0.119312			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	exact_target	238	236	0	236	0	0.991597			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	committee	1978	1976	1895	83	2	0.04095			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	committee	238	236	169	69	2	0.281513			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	updater_target	1978	1976	1896	80	0	0.040445			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	updater_target	238	236	164	72	0	0.302521			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	two_line	1978	1976	1896	80	0	0.040445			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	two_line	238	236	164	72	0	0.302521			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	table_right	1978	1976	1974	2	0	0.001011			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	table_right	238	236	235	1	0	0.004202			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	table_right_join	1978	1976	1941	35	0	0.017695			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	table_right_join	238	236	202	34	0	0.142857			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	table_right_tiers	1978	1976	1975	1	0	0.000506			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	table_right_tiers	238	236	236	0	0	0.0			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	table_before	1978	1976	1929	47	0	0.023761			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	table_before	238	236	216	20	0	0.084034			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	table_after	1978	1976	1956	20	0	0.010111			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	table_after	238	236	218	18	0	0.07563			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_selfdated	table_hand	1978	1976	1974	2	0	0.001011			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_selfdated	table_hand	238	236	235	1	0	0.004202			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	exact_target	1978	1976	1740	236	0	0.119312			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	exact_target	238	236	0	236	0	0.991597			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	committee	1978	1976	1895	83	2	0.04095			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	committee	238	236	169	69	2	0.281513			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	updater_target	1978	1976	1896	80	0	0.040445			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	updater_target	238	236	164	72	0	0.302521			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	two_line	1978	1976	1896	80	0	0.040445			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	two_line	238	236	164	72	0	0.302521			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	table_right	1978	1976	1974	2	0	0.001011			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	table_right	238	236	235	1	0	0.004202			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	table_right_join	1978	1976	1941	35	0	0.017695			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	table_right_join	238	236	202	34	0	0.142857			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	table_right_tiers	1978	1976	1975	1	0	0.000506			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	table_right_tiers	238	236	236	0	0	0.0			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	table_before	1978	1976	1929	47	0	0.023761			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	table_before	238	236	216	20	0	0.084034			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	table_after	1978	1976	1956	20	0	0.010111			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	table_after	238	236	218	18	0	0.07563			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_given	table_hand	1978	1976	1974	2	0	0.001011			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_given	table_hand	238	236	235	1	0	0.004202			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	exact_target	1978	1971	1740	231	0	0.116785			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	exact_target	238	231	0	231	0	0.970588			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	committee	1978	1971	1895	79	3	0.038423			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	committee	238	231	169	65	3	0.260504			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	updater_target	1978	1971	1896	75	0	0.037917			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	updater_target	238	231	164	67	0	0.281513			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	two_line	1978	1971	1896	75	0	0.037917			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	two_line	238	231	164	67	0	0.281513			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	table_right	1978	1971	1974	2	5	-0.001517			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	table_right	238	231	235	1	5	-0.016807			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	table_right_join	1978	1971	1941	34	4	0.015167			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	table_right_join	238	231	202	33	4	0.121849			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	table_right_tiers	1978	1971	1975	1	5	-0.002022			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	table_right_tiers	238	231	236	0	5	-0.021008			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	table_before	1978	1971	1929	46	4	0.021234			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	table_before	238	231	216	19	4	0.063025			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	table_after	1978	1971	1956	20	5	0.007583			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	table_after	238	231	218	18	5	0.054622			1	1	0
+vendor_random	mus_musculus	open	all	idtrack_undated	table_hand	1978	1971	1974	2	5	-0.001517			1	1	0
+vendor_random	mus_musculus	open	at_issue	idtrack_undated	table_hand	238	231	235	1	5	-0.016807			1	1	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	exact_target	3990	3976	3709	269	2	0.066917	0.0655	0.068342	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	exact_target	281	269	0	269	0	0.957295	0.944828	0.970588	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	committee	3990	3976	3960	25	9	0.00401	0.004	0.00402	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	committee	281	269	251	25	7	0.064057	0.062069	0.066176	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	updater_target	3990	3976	3941	37	2	0.008772	0.007035	0.0105	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	updater_target	281	269	236	33	0	0.117438	0.096552	0.139706	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	two_line	3990	3976	3941	37	2	0.008772	0.007035	0.0105	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	two_line	281	269	236	33	0	0.117438	0.096552	0.139706	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	table_right	3990	3976	3973	15	12	0.000752	-0.002	0.003518	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	table_right	281	269	280	1	12	-0.039146	-0.048276	-0.029412	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	table_right_join	3990	3976	3967	21	12	0.002256	-0.001	0.005528	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_join	281	269	278	3	12	-0.032028	-0.041379	-0.022059	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	table_right_tiers	3990	3976	3977	11	12	-0.000251	-0.002	0.001508	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_tiers	281	269	281	0	12	-0.042705	-0.055172	-0.029412	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	table_before	3990	3976	3967	21	12	0.002256	-0.001	0.005528	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	table_before	281	269	276	5	12	-0.024911	-0.029412	-0.02069	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	table_after	3990	3976	3948	37	9	0.007018	0.002	0.01206	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	table_after	281	269	260	18	9	0.032028	0.029412	0.034483	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_selfdated	table_hand	3990	3976	3973	15	12	0.000752	-0.002	0.003518	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_selfdated	table_hand	281	269	280	1	12	-0.039146	-0.048276	-0.029412	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	exact_target	3990	3984	3709	277	2	0.068922	0.0655	0.072362	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	exact_target	281	277	0	277	0	0.985765	0.970588	1.0	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	committee	3990	3984	3960	30	6	0.006015	0.004	0.00804	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	committee	281	277	251	30	4	0.092527	0.066176	0.117241	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	updater_target	3990	3984	3941	45	2	0.010777	0.0105	0.011055	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	updater_target	281	277	236	41	0	0.145907	0.139706	0.151724	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	two_line	3990	3984	3941	45	2	0.010777	0.0105	0.011055	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	two_line	281	277	236	41	0	0.145907	0.139706	0.151724	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	table_right	3990	3984	3973	15	4	0.002757	-0.002	0.007538	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	table_right	281	277	280	1	4	-0.010676	-0.029412	0.006897	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	table_right_join	3990	3984	3967	21	4	0.004261	-0.001	0.009548	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	table_right_join	281	277	278	3	4	-0.003559	-0.022059	0.013793	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	table_right_tiers	3990	3984	3977	11	4	0.001754	-0.002	0.005528	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	table_right_tiers	281	277	281	0	4	-0.014235	-0.029412	0.0	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	table_before	3990	3984	3967	21	4	0.004261	-0.001	0.009548	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	table_before	281	277	276	5	4	0.003559	-0.029412	0.034483	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	table_after	3990	3984	3948	40	4	0.009023	0.002	0.01608	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	table_after	281	277	260	21	4	0.060498	0.029412	0.089655	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_given	table_hand	3990	3984	3973	15	4	0.002757	-0.002	0.007538	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_given	table_hand	281	277	280	1	4	-0.010676	-0.029412	0.006897	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	exact_target	3990	3967	3709	258	0	0.064662	0.063	0.066332	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	exact_target	281	258	0	258	0	0.918149	0.910345	0.926471	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	committee	3990	3967	3960	21	14	0.001754	0.0015	0.00201	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	committee	281	258	251	21	14	0.024911	0.022059	0.027586	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	updater_target	3990	3967	3941	31	5	0.006516	0.005025	0.008	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	updater_target	281	258	236	27	5	0.078292	0.062069	0.095588	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	two_line	3990	3967	3941	31	5	0.006516	0.005025	0.008	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	two_line	281	258	236	27	5	0.078292	0.062069	0.095588	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	table_right	3990	3967	3973	17	23	-0.001504	-0.0045	0.001508	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	table_right	281	258	280	1	23	-0.078292	-0.082759	-0.073529	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	table_right_join	3990	3967	3967	23	23	0.0	-0.0035	0.003518	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	table_right_join	281	258	278	3	23	-0.071174	-0.075862	-0.066176	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	table_right_tiers	3990	3967	3977	13	23	-0.002506	-0.0045	-0.000503	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	table_right_tiers	281	258	281	0	23	-0.081851	-0.089655	-0.073529	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	table_before	3990	3967	3967	23	23	0.0	-0.0035	0.003518	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	table_before	281	258	276	5	23	-0.064057	-0.073529	-0.055172	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	table_after	3990	3967	3948	39	20	0.004762	-0.0005	0.01005	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	table_after	281	258	260	18	20	-0.007117	-0.014706	0.0	2	2	0
+vendor_variable	homo_sapiens	open	all	idtrack_undated	table_hand	3990	3967	3973	17	23	-0.001504	-0.0045	0.001508	2	2	0
+vendor_variable	homo_sapiens	open	at_issue	idtrack_undated	table_hand	281	258	280	1	23	-0.078292	-0.082759	-0.073529	2	2	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	exact_target	1996	1995	1912	83	0	0.041583			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	exact_target	84	83	0	83	0	0.988095			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	committee	1996	1995	1992	4	1	0.001503			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	committee	84	83	80	4	1	0.035714			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	updater_target	1996	1995	1986	9	0	0.004509			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	updater_target	84	83	79	4	0	0.047619			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	two_line	1996	1995	1986	9	0	0.004509			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	two_line	84	83	79	4	0	0.047619			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	table_right	1996	1995	1993	3	1	0.001002			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	table_right	84	83	83	1	1	0.0			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	table_right_join	1996	1995	1993	3	1	0.001002			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	table_right_join	84	83	83	1	1	0.0			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	table_right_tiers	1996	1995	1993	3	1	0.001002			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	table_right_tiers	84	83	83	1	1	0.0			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	table_before	1996	1995	1991	5	1	0.002004			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	table_before	84	83	84	0	1	-0.011905			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	table_after	1996	1995	1987	8	0	0.004008			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	table_after	84	83	77	6	0	0.071429			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_selfdated	table_hand	1996	1995	1993	3	1	0.001002			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_selfdated	table_hand	84	83	83	1	1	0.0			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	exact_target	1996	1996	1912	84	0	0.042084			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	exact_target	84	84	0	84	0	1.0			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	committee	1996	1996	1992	4	0	0.002004			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	committee	84	84	80	4	0	0.047619			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	updater_target	1996	1996	1986	10	0	0.00501			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	updater_target	84	84	79	5	0	0.059524			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	two_line	1996	1996	1986	10	0	0.00501			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	two_line	84	84	79	5	0	0.059524			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	table_right	1996	1996	1993	3	0	0.001503			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	table_right	84	84	83	1	0	0.011905			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	table_right_join	1996	1996	1993	3	0	0.001503			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	table_right_join	84	84	83	1	0	0.011905			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	table_right_tiers	1996	1996	1993	3	0	0.001503			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	table_right_tiers	84	84	83	1	0	0.011905			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	table_before	1996	1996	1991	5	0	0.002505			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	table_before	84	84	84	0	0	0.0			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	table_after	1996	1996	1987	9	0	0.004509			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	table_after	84	84	77	7	0	0.083333			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_given	table_hand	1996	1996	1993	3	0	0.001503			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_given	table_hand	84	84	83	1	0	0.011905			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	exact_target	1996	1993	1912	81	0	0.040581			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	exact_target	84	81	0	81	0	0.964286			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	committee	1996	1993	1992	2	1	0.000501			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	committee	84	81	80	2	1	0.011905			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	updater_target	1996	1993	1986	8	1	0.003507			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	updater_target	84	81	79	3	1	0.02381			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	two_line	1996	1993	1986	8	1	0.003507			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	two_line	84	81	79	3	1	0.02381			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	table_right	1996	1993	1993	2	2	0.0			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	table_right	84	81	83	0	2	-0.02381			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	table_right_join	1996	1993	1993	2	2	0.0			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	table_right_join	84	81	83	0	2	-0.02381			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	table_right_tiers	1996	1993	1993	2	2	0.0			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	table_right_tiers	84	81	83	0	2	-0.02381			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	table_before	1996	1993	1991	5	3	0.001002			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	table_before	84	81	84	0	3	-0.035714			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	table_after	1996	1993	1987	8	2	0.003006			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	table_after	84	81	77	6	2	0.047619			1	1	0
+vendor_variable	mus_musculus	open	all	idtrack_undated	table_hand	1996	1993	1993	2	2	0.0			1	1	0
+vendor_variable	mus_musculus	open	at_issue	idtrack_undated	table_hand	84	81	83	0	2	-0.02381			1	1	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	exact_target	64586	64276	39368	24962	54	0.385656	0.37205	0.40007	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	exact_target	25218	24962	0	24962	0	0.989849	0.984513	0.995169	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	committee	64586	64276	42936	21503	163	0.330412	0.321996	0.339328	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	committee	25218	24962	3611	21462	111	0.846657	0.842956	0.850369	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	updater_target	64586	64276	42632	21754	110	0.335119	0.326481	0.34427	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	updater_target	25218	24962	3401	21620	59	0.854985	0.851192	0.858788	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	two_line	64586	64276	42632	21754	110	0.335119	0.326481	0.34427	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	two_line	25218	24962	3401	21620	59	0.854985	0.851192	0.858788	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	table_right	64586	64276	63413	1065	202	0.013362	0.008367	0.018653	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	table_right	25218	24962	24162	977	177	0.031723	0.021364	0.042053	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	table_right_join	64586	64276	61994	2483	201	0.035333	0.029888	0.041101	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_join	25218	24962	22785	2353	176	0.086327	0.077357	0.095272	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	table_right_tiers	64586	64276	64468	25	217	-0.002973	-0.005508	-0.000287	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	table_right_tiers	25218	24962	25140	14	192	-0.007058	-0.013422	-0.000713	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	table_before	64586	64276	63214	1259	197	0.016443	0.009481	0.023819	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	table_before	25218	24962	24109	1028	175	0.033825	0.021841	0.045775	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	table_after	64586	64276	62650	1848	222	0.025176	0.013033	0.03804	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	table_after	25218	24962	23424	1730	192	0.060988	0.033834	0.088065	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_selfdated	table_hand	64586	64276	63413	1065	202	0.013362	0.008367	0.018653	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_selfdated	table_hand	25218	24962	24162	977	177	0.031723	0.021364	0.042053	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	exact_target	64586	64276	39368	24962	54	0.385656	0.37205	0.40007	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	exact_target	25218	24962	0	24962	0	0.989849	0.984513	0.995169	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	committee	64586	64276	42936	21503	163	0.330412	0.321996	0.339328	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	committee	25218	24962	3611	21462	111	0.846657	0.842956	0.850369	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	updater_target	64586	64276	42632	21754	110	0.335119	0.326481	0.34427	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	updater_target	25218	24962	3401	21620	59	0.854985	0.851192	0.858788	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	two_line	64586	64276	42632	21754	110	0.335119	0.326481	0.34427	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	two_line	25218	24962	3401	21620	59	0.854985	0.851192	0.858788	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	table_right	64586	64276	63413	1065	202	0.013362	0.008367	0.018653	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	table_right	25218	24962	24162	977	177	0.031723	0.021364	0.042053	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	table_right_join	64586	64276	61994	2483	201	0.035333	0.029888	0.041101	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	table_right_join	25218	24962	22785	2353	176	0.086327	0.077357	0.095272	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	table_right_tiers	64586	64276	64468	25	217	-0.002973	-0.005508	-0.000287	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	table_right_tiers	25218	24962	25140	14	192	-0.007058	-0.013422	-0.000713	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	table_before	64586	64276	63214	1259	197	0.016443	0.009481	0.023819	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	table_before	25218	24962	24109	1028	175	0.033825	0.021841	0.045775	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	table_after	64586	64276	62650	1848	222	0.025176	0.013033	0.03804	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	table_after	25218	24962	23424	1730	192	0.060988	0.033834	0.088065	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_given	table_hand	64586	64276	63413	1065	202	0.013362	0.008367	0.018653	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_given	table_hand	25218	24962	24162	977	177	0.031723	0.021364	0.042053	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	exact_target	64586	63314	39368	23948	2	0.370761	0.361877	0.380173	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	exact_target	25218	23948	0	23948	0	0.949639	0.944326	0.954968	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	committee	64586	63314	42936	20531	153	0.315517	0.311823	0.319431	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	committee	25218	23948	3611	20490	153	0.806448	0.792112	0.820824	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	updater_target	64586	63314	42632	20716	34	0.320224	0.316307	0.324373	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	updater_target	25218	23948	3401	20581	34	0.814775	0.800348	0.829243	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	two_line	64586	63314	42632	20716	34	0.320224	0.316307	0.324373	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	two_line	25218	23948	3401	20581	34	0.814775	0.800348	0.829243	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	table_right	64586	63314	63413	1058	1157	-0.001533	-0.001806	-0.001244	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	table_right	25218	23948	24162	941	1155	-0.008486	-0.008791	-0.00818	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	table_right_join	64586	63314	61994	2407	1087	0.020438	0.019715	0.021204	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	table_right_join	25218	23948	22785	2248	1085	0.046118	0.044429	0.047812	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	table_right_tiers	64586	63314	64468	80	1234	-0.017868	-0.020184	-0.015681	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	table_right_tiers	25218	23948	25140	40	1232	-0.047268	-0.051556	-0.042967	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	table_before	64586	63314	63214	1243	1143	0.001548	-0.000692	0.003922	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	table_before	25218	23948	24109	980	1141	-0.006384	-0.007704	-0.005069	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	table_after	64586	63314	62650	1715	1051	0.010281	0.002859	0.018143	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	table_after	25218	23948	23424	1573	1049	0.020779	0.004289	0.037222	2	2	0
+vendor_whole	homo_sapiens	open	all	idtrack_undated	table_hand	64586	63314	63413	1058	1157	-0.001533	-0.001806	-0.001244	2	2	0
+vendor_whole	homo_sapiens	open	at_issue	idtrack_undated	table_hand	25218	23948	24162	941	1155	-0.008486	-0.008791	-0.00818	2	2	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	exact_target	30533	30517	27185	3337	5	0.109128			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	exact_target	3348	3337	0	3337	0	0.996714			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	committee	30533	30517	29378	1145	6	0.037304			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	committee	3348	3337	2479	859	1	0.256272			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	updater_target	30533	30517	29500	1022	5	0.033308			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	updater_target	3348	3337	2445	892	0	0.266428			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	two_line	30533	30517	29500	1022	5	0.033308			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	two_line	3348	3337	2445	892	0	0.266428			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	table_right	30533	30517	30468	49	0	0.001605			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	table_right	3348	3337	3294	43	0	0.012843			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	table_right_join	30533	30517	30138	379	0	0.012413			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	table_right_join	3348	3337	2970	367	0	0.109618			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	table_right_tiers	30533	30517	30516	3	2	3.3e-05			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	table_right_tiers	3348	3337	3337	2	2	0.0			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	table_before	30533	30517	29870	648	1	0.02119			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	table_before	3348	3337	3083	255	1	0.075866			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	table_after	30533	30517	30213	304	0	0.009956			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	table_after	3348	3337	3044	293	0	0.087515			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_selfdated	table_hand	30533	30517	30468	49	0	0.001605			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_selfdated	table_hand	3348	3337	3294	43	0	0.012843			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	exact_target	30533	30517	27185	3337	5	0.109128			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	exact_target	3348	3337	0	3337	0	0.996714			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	committee	30533	30517	29378	1145	6	0.037304			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	committee	3348	3337	2479	859	1	0.256272			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	updater_target	30533	30517	29500	1022	5	0.033308			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	updater_target	3348	3337	2445	892	0	0.266428			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	two_line	30533	30517	29500	1022	5	0.033308			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	two_line	3348	3337	2445	892	0	0.266428			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	table_right	30533	30517	30468	49	0	0.001605			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	table_right	3348	3337	3294	43	0	0.012843			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	table_right_join	30533	30517	30138	379	0	0.012413			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	table_right_join	3348	3337	2970	367	0	0.109618			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	table_right_tiers	30533	30517	30516	3	2	3.3e-05			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	table_right_tiers	3348	3337	3337	2	2	0.0			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	table_before	30533	30517	29870	648	1	0.02119			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	table_before	3348	3337	3083	255	1	0.075866			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	table_after	30533	30517	30213	304	0	0.009956			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	table_after	3348	3337	3044	293	0	0.087515			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_given	table_hand	30533	30517	30468	49	0	0.001605			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_given	table_hand	3348	3337	3294	43	0	0.012843			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	exact_target	30533	30394	27185	3209	0	0.105099			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	exact_target	3348	3209	0	3209	0	0.958483			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	committee	30533	30394	29378	1045	29	0.033275			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	committee	3348	3209	2479	759	29	0.218041			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	updater_target	30533	30394	29500	903	9	0.02928			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	updater_target	3348	3209	2445	773	9	0.228196			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	two_line	30533	30394	29500	903	9	0.02928			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	two_line	3348	3209	2445	773	9	0.228196			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	table_right	30533	30394	30468	51	125	-0.002424			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	table_right	3348	3209	3294	40	125	-0.025388			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	table_right_join	30533	30394	30138	375	119	0.008384			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	table_right_join	3348	3209	2970	358	119	0.071386			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	table_right_tiers	30533	30394	30516	8	130	-0.003996			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	table_right_tiers	3348	3209	3337	2	130	-0.038232			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	table_before	30533	30394	29870	633	109	0.017162			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	table_before	3348	3209	3083	235	109	0.037634			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	table_after	30533	30394	30213	285	104	0.005928			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	table_after	3348	3209	3044	269	104	0.049283			1	1	0
+vendor_whole	mus_musculus	open	all	idtrack_undated	table_hand	30533	30394	30468	51	125	-0.002424			1	1	0
+vendor_whole	mus_musculus	open	at_issue	idtrack_undated	table_hand	3348	3209	3294	40	125	-0.025388			1	1	0

@@ -3239,7 +3239,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 62	ENSMUSG00000074473	109	110	sealed	chromosome	protein_coding	none			
 62	ENSMUSG00000074735	109	110	open	chromosome	protein_coding	none			
 62	ENSMUSG00000075006	109	110	sealed	chromosome	protein_coding	none			
-62	ENSMUSG00000078091	109	110	sealed	chromosome	TEC	tier2			
+62	ENSMUSG00000078091	109	110	sealed	chromosome	TEC	tier1			
 62	ENSMUSG00000078197	109	110	sealed	chromosome	protein_coding	none			
 62	ENSMUSG00000078481	109	110	sealed	chromosome	protein_coding	none			
 62	ENSMUSG00000078488	109	110	open	chromosome	protein_coding	none			
@@ -3395,8 +3395,8 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 65	ENSMUSG00000040715	112	113	open	chromosome	protein_coding	rule			
 65	ENSMUSG00000040838	112	113	sealed	chromosome	protein_coding	tier1			
 65	ENSMUSG00000044387	112	113	open	chromosome	lncRNA	tier1			
-65	ENSMUSG00000045008	112	113	open	chromosome	lncRNA	tier2			
-65	ENSMUSG00000045075	112	113	open	chromosome	lncRNA	tier2			
+65	ENSMUSG00000045008	112	113	open	chromosome	lncRNA	tier1			
+65	ENSMUSG00000045075	112	113	open	chromosome	lncRNA	tier1			
 65	ENSMUSG00000053545	112	113	sealed	chromosome	lncRNA	tier1			
 65	ENSMUSG00000054589	112	113	sealed	chromosome	lncRNA	tier1			
 65	ENSMUSG00000054944	112	113	open	chromosome	lncRNA	tier1			
@@ -3850,7 +3850,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 65	ENSMUSG00000121498	112	113	sealed	chromosome	lncRNA	tier1			
 65	ENSMUSG00000121506	112	113	sealed	chromosome	lncRNA	tier1			
 65	ENSMUSG00000121613	112	113	sealed	chromosome	lncRNA	tier1			
-65	ENSMUSG00000121638	112	113	sealed	chromosome	lncRNA	tier2			
+65	ENSMUSG00000121638	112	113	sealed	chromosome	lncRNA	tier1			
 65	ENSMUSG00000121682	112	113	sealed	chromosome	lncRNA	tier1			
 65	ENSMUSG00000121698	112	113	open	chromosome	lncRNA	tier1			
 65	ENSMUSG00000121732	112	113	open	chromosome	lncRNA	tier1			
@@ -3871,7 +3871,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 66	ENSMUSG00000101963	113	114	sealed	chromosome	transcribed_processed_pseudogene	rule			
 66	ENSMUSG00000116244	113	114	sealed	chromosome	transcribed_unprocessed_pseudogene	rule			
 66	ENSMUSG00000120803	113	114	sealed	chromosome	lncRNA	rule			
-66	ENSMUSG00000121336	113	114	sealed	chromosome	lncRNA	tier2			
+66	ENSMUSG00000121336	113	114	sealed	chromosome	lncRNA	tier1			
 66	ENSMUSG00000121684	113	114	sealed	chromosome	lncRNA	rule			
 66	ENSMUSG00000122130	113	114	sealed	chromosome	lncRNA	none			
 66	ENSMUSG00000123952	113	114	open	chromosome	lncRNA	none			
@@ -3919,3 +3919,15 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 67	ENSMUSG00000121322	114	115	sealed	chromosome	lncRNA	rule			
 67	ENSMUSG00000121881	114	115	open	chromosome	lncRNA	tier1			
 67	ENSMUSG00000144272	114	115	open	chromosome	unitary_pseudogene	none			
+68	ENSMUSG00000079741	115	116	sealed	chromosome	transcribed_unprocessed_pseudogene	rule			
+68	ENSMUSG00000099854	115	116	open	chromosome	lncRNA	rule			
+68	ENSMUSG00000111350	115	116	open	chromosome	unprocessed_pseudogene	rule			
+68	ENSMUSG00000116057	115	116	sealed	chromosome	protein_coding	rule			
+68	ENSMUSG00000116158	115	116	sealed	chromosome	protein_coding	rule			
+68	ENSMUSG00000116179	115	116	sealed	chromosome	protein_coding	rule			
+68	ENSMUSG00000116207	115	116	sealed	chromosome	protein_coding	rule			
+68	ENSMUSG00000116610	115	116	open	chromosome	lncRNA	tier1			
+68	ENSMUSG00000118193	115	116	open	chromosome	lncRNA	rule			
+68	ENSMUSG00000118660	115	116	sealed	chromosome	transcribed_unprocessed_pseudogene	rule			
+68	ENSMUSG00000120191	115	116	open	chromosome	lncRNA	rule			
+68	ENSMUSG00000121447	115	116	open	chromosome	lncRNA	rule			

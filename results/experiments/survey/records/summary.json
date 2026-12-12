@@ -1,0 +1,1645 @@
+{
+ "dating": {
+  "dated_and_stated": 2,
+  "dated_series": 19,
+  "half": "open",
+  "ids": {
+   "band_n": {
+    "mean": 1.811,
+    "n": 37,
+    "p100": 5,
+    "p50": 2,
+    "p90": 2,
+    "sum": 67
+   },
+   "band_n_counts": {
+    "1": 16,
+    "2": 18,
+    "5": 3
+   },
+   "dated": 37,
+   "errors": [],
+   "share_not_found": {
+    "mean": 0.0,
+    "n": 37,
+    "p100": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "sum": 0.0
+   }
+  },
+  "ids_vs_symbols": {
+   "bands_meet": 37,
+   "lists": 37,
+   "same_band": 16,
+   "symbols_narrower": 21
+  },
+  "judged_units": 19,
+  "symbols": {
+   "band_n": {
+    "mean": 1.048,
+    "n": 42,
+    "p100": 3,
+    "p50": 1,
+    "p90": 1,
+    "sum": 44
+   },
+   "band_n_counts": {
+    "1": 41,
+    "3": 1
+   },
+   "dated": 42,
+   "errors": [],
+   "share_not_found": {
+    "mean": 0.0,
+    "n": 42,
+    "p100": 0.0025768551555123077,
+    "p50": 9.190331770976932e-05,
+    "p90": 0.0006801990477213332,
+    "sum": 0.014
+   }
+  },
+  "units_left_out": 0
+ },
+ "fetches": {
+  "bytes": {
+   "mean": 245353.015,
+   "n": 133,
+   "p100": 417164,
+   "p50": 272951,
+   "p90": 310002,
+   "sum": 32631951
+  },
+  "failures": [],
+  "n": 133,
+  "ok": 133
+ },
+ "index_bytes": 48110004180,
+ "per_series": {
+  "bytes_listed": {
+   "mean": 3953052615.101,
+   "n": 288,
+   "p100": 732423073622,
+   "p50": 78628869,
+   "p90": 2078277632,
+   "sum": 1138479153149
+  },
+  "files": {
+   "mean": 65.493,
+   "n": 288,
+   "p100": 6171,
+   "p50": 6,
+   "p90": 42,
+   "sum": 18862
+  },
+  "list_bytes_listed": {
+   "mean": 1544754.678,
+   "n": 59,
+   "p100": 21257693,
+   "p50": 740428,
+   "p90": 3087436,
+   "sum": 91140526
+  },
+  "list_files": {
+   "mean": 1.233,
+   "n": 288,
+   "p100": 67,
+   "p50": 0,
+   "p90": 3,
+   "sum": 355
+  },
+  "list_places": {
+   "mean": 5.864,
+   "n": 59,
+   "p100": 67,
+   "p50": 3,
+   "p90": 12,
+   "sum": 346
+  },
+  "soft_bytes": {
+   "mean": 417372.938,
+   "n": 288,
+   "p100": 44728094,
+   "p50": 3731,
+   "p90": 81902,
+   "sum": 120203406
+  }
+ },
+ "range_trials": [
+  {
+   "bytes": 218369,
+   "file": "GSE109049_RAW.tar",
+   "kind": "tar",
+   "member": "GSM2928504_P6-Id4-eGFP-bright1_genes.tsv.gz",
+   "members": 9,
+   "problem": null,
+   "requests": 1,
+   "same_as_sample_file": true,
+   "series": "GSE109049",
+   "status": 206
+  },
+  {
+   "bytes": 1048576,
+   "file": "GSM5525487_C57_FA_filtered_feature_bc_matrix.tar.gz",
+   "form": "ensembl",
+   "kind": "bundle",
+   "member": "C57_normal_FA/features.tsv.gz",
+   "n_ids": 27998,
+   "problem": null,
+   "requests": 1,
+   "series": "GSE182232",
+   "size": 80100343
+  },
+  {
+   "bytes": 786432,
+   "file": "GSM3019610_day0_gene_bc_matrices.h5",
+   "first_ids": [
+    "ENSG00000243485",
+    "ENSG00000237613",
+    "ENSG00000186092"
+   ],
+   "first_symbols": [
+    "MIR1302-10",
+    "FAM138A",
+    "OR4F5"
+   ],
+   "kind": "h5",
+   "n_ids": 32738,
+   "n_symbols": 32738,
+   "problem": null,
+   "requests": 3,
+   "series": "GSE110973",
+   "size": 1884653
+  },
+  {
+   "bytes": 1048576,
+   "file": "GSM3019611_day2_gene_bc_matrices.h5",
+   "first_ids": [
+    "ENSG00000243485",
+    "ENSG00000237613",
+    "ENSG00000186092"
+   ],
+   "first_symbols": [
+    "MIR1302-10",
+    "FAM138A",
+    "OR4F5"
+   ],
+   "kind": "h5",
+   "n_ids": 32738,
+   "n_symbols": 32738,
+   "problem": null,
+   "requests": 4,
+   "series": "GSE110973",
+   "size": 14875812
+  },
+  {
+   "bytes": 2007183,
+   "file": "GSE337265_raw_matrix_Tribolium_NBs.h5ad",
+   "first_ids": [],
+   "first_symbols": [
+    "TC031459",
+    "Hey",
+    "Asph"
+   ],
+   "kind": "h5ad",
+   "n_ids": 0,
+   "n_symbols": 16629,
+   "problem": null,
+   "requests": 8,
+   "series": "GSE337265",
+   "size": 335192207
+  },
+  {
+   "bytes": 2031768,
+   "file": "GSE337265_raw_matrix_Drosophila_NBs.h5ad",
+   "first_ids": [],
+   "first_symbols": [
+    "abd-A",
+    "Abd-B",
+    "Abl"
+   ],
+   "kind": "h5ad",
+   "n_ids": 0,
+   "n_symbols": 9229,
+   "problem": null,
+   "requests": 8,
+   "series": "GSE337265",
+   "size": 1187446936
+  }
+ ],
+ "reach": {
+  "counts": {
+   "alone": 59,
+   "none": 41,
+   "range": 36,
+   "table": 152
+  },
+  "estimated_series": {
+   "alone": 11263,
+   "none": 4574,
+   "range": 6365,
+   "table": 12584
+  },
+  "listing_problems": [
+   [
+    "GSE86473",
+    "listing HTTP 404"
+   ],
+   [
+    "GSE109742",
+    "listing HTTP 404"
+   ],
+   [
+    "GSE140774",
+    "listing HTTP 404"
+   ],
+   [
+    "GSE154411",
+    "listing HTTP 404"
+   ],
+   [
+    "GSE276759",
+    "listing HTTP 404"
+   ]
+  ],
+  "weighted": {
+   "alone": 0.3238,
+   "none": 0.1315,
+   "range": 0.183,
+   "table": 0.3618
+  }
+ },
+ "reach_by_organism": {
+  "homo_sapiens": {
+   "alone": 0.3233,
+   "none": 0.2037,
+   "range": 0.1015,
+   "table": 0.3715
+  },
+  "mus_musculus": {
+   "alone": 0.3357,
+   "none": 0.0722,
+   "range": 0.2518,
+   "table": 0.3403
+  },
+  "other": {
+   "alone": 0.2802,
+   "none": 0.1496,
+   "range": 0.1552,
+   "table": 0.415
+  }
+ },
+ "reach_by_year": {
+  "2015": {
+   "none": 8,
+   "range": 2,
+   "table": 14
+  },
+  "2016": {
+   "none": 2,
+   "table": 22
+  },
+  "2017": {
+   "none": 4,
+   "range": 1,
+   "table": 19
+  },
+  "2018": {
+   "alone": 1,
+   "none": 3,
+   "range": 2,
+   "table": 18
+  },
+  "2019": {
+   "alone": 4,
+   "none": 1,
+   "range": 2,
+   "table": 17
+  },
+  "2020": {
+   "alone": 8,
+   "none": 2,
+   "range": 1,
+   "table": 13
+  },
+  "2021": {
+   "alone": 5,
+   "none": 3,
+   "range": 5,
+   "table": 11
+  },
+  "2022": {
+   "alone": 5,
+   "none": 2,
+   "range": 4,
+   "table": 13
+  },
+  "2023": {
+   "alone": 7,
+   "none": 3,
+   "range": 7,
+   "table": 7
+  },
+  "2024": {
+   "alone": 11,
+   "none": 6,
+   "range": 4,
+   "table": 3
+  },
+  "2025": {
+   "alone": 10,
+   "none": 4,
+   "range": 2,
+   "table": 8
+  },
+  "2026": {
+   "alone": 8,
+   "none": 3,
+   "range": 6,
+   "table": 7
+  }
+ },
+ "reach_hts_expression": {
+  "counts": {
+   "alone": 57,
+   "none": 15,
+   "range": 29,
+   "table": 119
+  },
+  "series": 220,
+  "universe": 29749,
+  "weighted": {
+   "alone": 0.3889,
+   "none": 0.0744,
+   "range": 0.1828,
+   "table": 0.3538
+  }
+ },
+ "reach_not_hts": {
+  "alone": 2,
+  "none": 26,
+  "range": 7,
+  "table": 33
+ },
+ "reader": {
+  "forms": {
+   "ensembl": 108,
+   "symbols": 25
+  },
+  "header_lists": 0,
+  "lists": 133,
+  "lists_with_set_apart": 18,
+  "organisms": {
+   "bos_taurus": 4,
+   "danio_rerio": 3,
+   "gallus_gallus": 5,
+   "homo_sapiens": 49,
+   "macaca_mulatta": 3,
+   "maylandia_estherae": 3,
+   "mus_musculus": 47,
+   "octopus_bimaculoides": 1,
+   "oikopleura_dioica": 3,
+   "rattus_norvegicus": 2,
+   "saccharomyces_cerevisiae": 3,
+   "sus_scrofa": 5,
+   "toxoplasma_gondii": 2,
+   "xenopus_laevis": 1,
+   "xenopus_tropicalis": 2
+  },
+  "problems": [],
+  "set_apart": {
+   "no_identifier_form": 81,
+   "spike_in": 92,
+   "type:Antibody Capture": 605,
+   "type:Antigen Capture": 11,
+   "type:Multiplexing Capture": 24
+  },
+  "versioned_lists": 1
+ },
+ "requests": {
+  "eutils": 235,
+  "filelist": 25738,
+  "list": 33691,
+  "listing": 38719,
+  "range": 29564,
+  "soft": 37430
+ },
+ "series_with_kind": {
+  "barcodes": 66,
+  "bundle": 19,
+  "h5": 21,
+  "h5ad": 1,
+  "hdf5_gz": 3,
+  "list": 59,
+  "mtx": 65,
+  "other": 69,
+  "rds": 15,
+  "table": 183
+ },
+ "stated": {
+  "partial_soft": 14,
+  "patterns": {
+   "assembly_dot_release": 7,
+   "ensembl_gtf": 3,
+   "ensembl_release": 18,
+   "gencode_release": 7,
+   "tenx_genome_package": 2,
+   "tenx_refdata": 3
+  },
+  "reading_sample": [
+   "GSE100058",
+   "GSE108275",
+   "GSE120190",
+   "GSE130500",
+   "GSE139249",
+   "GSE143647",
+   "GSE156733",
+   "GSE169305",
+   "GSE196337",
+   "GSE199639",
+   "GSE215874",
+   "GSE239903",
+   "GSE267416",
+   "GSE270427",
+   "GSE277618",
+   "GSE285641",
+   "GSE299927",
+   "GSE302470",
+   "GSE337902",
+   "GSE63682"
+  ],
+  "series": 288,
+  "stated": 32,
+  "weighted_share_stated": {
+   "false": 0.8855,
+   "true": 0.1145
+  },
+  "with_assembly_only": 176
+ },
+ "table_heads": {
+  "counts": {
+   "genes_as_rows": 47,
+   "neither": 104
+  },
+  "tables": [
+   {
+    "file": "GSM1163070_HD291_p13_FPKM_FMI_values_comparisons.txt.gz",
+    "first_column_in_vocabulary": 0.999,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE47946"
+   },
+   {
+    "file": "GSM1378165_US45103088_255052410005_S01_GE1_105_Dec08_2_4.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE57271"
+   },
+   {
+    "file": "GSE60909_signal_intensities.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE60909"
+   },
+   {
+    "file": "GSE66507_human_blastocyst_rnaseq_counts.txt.gz",
+    "first_column_in_vocabulary": 0.998,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE66507"
+   },
+   {
+    "file": "GSE67328_Non-normalized_data_PEO4.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE67328"
+   },
+   {
+    "file": "GSM1657953_1772078236.C57.csv.gz",
+    "first_column_in_vocabulary": 0.858,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE67835"
+   },
+   {
+    "file": "GSE73119_normalized_data_with_featurenumbers.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE73119"
+   },
+   {
+    "file": "GSE63682_bcatnormreadcount.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE63682"
+   },
+   {
+    "file": "GSE70930_Freeman_Processed_Data_PLOSone.txt.gz",
+    "first_column_in_vocabulary": 0.735,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE70930"
+   },
+   {
+    "file": "GSM1904554_sample9.fpkm.txt.gz",
+    "first_column_in_vocabulary": 0.975,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE73861"
+   },
+   {
+    "file": "GSM1599497_ES_d2_LIFminus.csv.bz2",
+    "first_column_in_vocabulary": 0.001,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE65525"
+   },
+   {
+    "file": "GSM1629193_hg19_ERCC.dict.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE66694"
+   },
+   {
+    "file": "GSE67259_expression_mouse.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE67259"
+   },
+   {
+    "file": "GSM1647123_GM12878vsHL.indextable.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE68103"
+   },
+   {
+    "file": "GSE67848_FPKM_data.txt.gz",
+    "first_column_in_vocabulary": 0.997,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE67848"
+   },
+   {
+    "file": "GSE71315_bulk_tpm.polya.txt.gz",
+    "first_column_in_vocabulary": 0.811,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE71315"
+   },
+   {
+    "file": "GSE77288_reads-raw-bulk-per-sample.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE77288"
+   },
+   {
+    "file": "GSM2071484_ENCLB402YMB_README.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE78421"
+   },
+   {
+    "file": "GSE79779_gene_expression.txt.gz",
+    "first_column_in_vocabulary": 0.991,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE79779"
+   },
+   {
+    "file": "GSM2345085_chip01_Cell1_20130725_1000_1Color_NormalizedResult_sample_3.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE88753"
+   },
+   {
+    "file": "GSE67602_Joost_et_al_expression.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE67602"
+   },
+   {
+    "file": "GSM1721242_Gfi1_Tg_chr7_random.tags.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE70237"
+   },
+   {
+    "file": "GSM2044418_CTC3_S3.coutt.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE77107"
+   },
+   {
+    "file": "GSE77736_bulk_RNAseq_LMPP_TPM20160129.csv.gz",
+    "first_column_in_vocabulary": 0.997,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE77736"
+   },
+   {
+    "file": "GSM2071363_ENCLB096HAH_README.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE78352"
+   },
+   {
+    "file": "GSM2071385_ENCLB587ZYP_README.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE78366"
+   },
+   {
+    "file": "GSM2071505_ENCLB449JEZ_README.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE78425"
+   },
+   {
+    "file": "GSM2071587_ENCLB841OTT_README.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE78466"
+   },
+   {
+    "file": "GSM1707672_Single_reads_DNASeq_mapped_to_pTG96FR_junctions.bed.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE69704"
+   },
+   {
+    "file": "GSE74533_Bulk_RNAseq.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE74533"
+   },
+   {
+    "file": "GSE74767_SC3seq_Ms_ProcessedData.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE74767"
+   },
+   {
+    "file": "GSM2061945_st378_RPKM.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE77944"
+   },
+   {
+    "file": "GSE79552_merge.FPKM.mouse.txt.gz",
+    "first_column_in_vocabulary": 0.667,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE79552"
+   },
+   {
+    "file": "GSE83466_Williams-RNASeq-Normalized-Data.xlsx",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE83466"
+   },
+   {
+    "file": "GSM2396859_k562_tfs_13_cbc_gbc_dict.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE90063"
+   },
+   {
+    "file": "GSE92247_rawcounts.csv.gz",
+    "first_column_in_vocabulary": 0.993,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE92247"
+   },
+   {
+    "file": "GSE100866_CD8_merged-ADT_umi.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE100866"
+   },
+   {
+    "file": "GSE102066_normalized_counts.experiment2.DataMatrix.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE102066"
+   },
+   {
+    "file": "GSM2151798_US45102909_252665220406_S01_GE1_107_Sep09_1_4.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE81394"
+   },
+   {
+    "file": "GSE81748_Mosaic-Seq_pilot_of_beta_globin_locus_separate_infection_control.full_matrix.final.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE81748"
+   },
+   {
+    "file": "GSE93511_RSEM_results.xlsx",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE93511"
+   },
+   {
+    "file": "GSE96563_raw_counts_clone_bulk.txt.gz",
+    "first_column_in_vocabulary": 0.997,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE96563"
+   },
+   {
+    "file": "GSM2666223_1001000289.B10_htseq_out.csv.gz",
+    "first_column_in_vocabulary": 0.838,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE99951"
+   },
+   {
+    "file": "GSE102455_counts_selected_365.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE102455"
+   },
+   {
+    "file": "GSE104068_non-normalized.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE104068"
+   },
+   {
+    "file": "GSM2386626_E145_2_h2az.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE89678"
+   },
+   {
+    "file": "GSM2467582_mm10.hh.gene.meta.RefSeq.V2.sorted.tobed6.intersect.B6p141.No5.count.sort.txt.gz",
+    "first_column_in_vocabulary": 0.985,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE94054"
+   },
+   {
+    "file": "GSE95133_raw_data_genometagged.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE95133"
+   },
+   {
+    "file": "GSE98451_uterus_single_cell_RNA-Seq_counts.txt.gz",
+    "first_column_in_vocabulary": 0.999,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE98451"
+   },
+   {
+    "file": "GSE100058_STAR.tab.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE100058"
+   },
+   {
+    "file": "GSE101601_molecules_mouse.xlsx",
+    "first_column_in_vocabulary": 0.001,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE101601"
+   },
+   {
+    "file": "GSM2042729_53996_myCpG.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE77026"
+   },
+   {
+    "file": "GSE84920_README.txt",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE84920"
+   },
+   {
+    "file": "GSE92542_bmb_zf_processed_data.xlsx",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE92542"
+   },
+   {
+    "file": "GSE108275_SF_Gene_TPM_matrix.txt.gz",
+    "first_column_in_vocabulary": 0.483,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE108275"
+   },
+   {
+    "file": "GSM2982850_Adenoma-case12-A12.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE110221"
+   },
+   {
+    "file": "GSM3096388_H10_expression.csv.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE113089"
+   },
+   {
+    "file": "GSM3165108_013116_112-270_IL-33_Clone_1_No_Dox.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE115097"
+   },
+   {
+    "file": "GSM3348313_TB10040600_CD31_S1.counts.umiCounts.table.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE118828"
+   },
+   {
+    "file": "GSM2492870_icell8_mrccsc_demo.CGTTCTGCAAT.Counts.txt.gz",
+    "first_column_in_vocabulary": 0.874,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE94979"
+   },
+   {
+    "file": "GSE96811_RNAseq_counts.txt.gz",
+    "first_column_in_vocabulary": 0.968,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE96811"
+   },
+   {
+    "file": "GSM2772978_JC71.coutt.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE103516"
+   },
+   {
+    "file": "GSE103892_Sample_Cell_Cluster_Information.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE103892"
+   },
+   {
+    "file": "GSM3034756_Homeostatic_glands.txt.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE111598"
+   },
+   {
+    "file": "GSE117080_normalized_data_allsamples.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE117080"
+   },
+   {
+    "file": "GSM2706365_10to12.indextable.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE101581"
+   },
+   {
+    "file": "GSM2863094_32952.count.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE107229"
+   },
+   {
+    "file": "GSM3027636_1000_element_library_sample_Day12_replicate2.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE111269"
+   },
+   {
+    "file": "GSE112417_vsmc_singlecell_info.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE112417"
+   },
+   {
+    "file": "GSE116341_single_and_population_P_falciparum_iRBCs_expression.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE116341"
+   },
+   {
+    "file": "GSM3243804_LIB1_counts.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE116614"
+   },
+   {
+    "file": "GSE121039_AR_scRNAseq_README_revised.txt",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE121039"
+   },
+   {
+    "file": "GSE105452_Rodriguez-Meira_et.al_RPKM_FLTARGETseq.txt.gz",
+    "first_column_in_vocabulary": 0.811,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE105452"
+   },
+   {
+    "file": "GSE120190_README_InstructionsForDemultiplexing.txt",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE120190"
+   },
+   {
+    "file": "GSE122511_README_list_of_all_re-analyzed_GSMs.txt",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE122511"
+   },
+   {
+    "file": "GSM3594569_Feb13_Cell_92_ucsc.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE126250"
+   },
+   {
+    "file": "GSE128639_MNC_BULK_RNA_SampleIndices.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE128639"
+   },
+   {
+    "file": "GSE133161_processed_data.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE133161"
+   },
+   {
+    "file": "GSM4008955_GBM2_GBM_2_6.coutt.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE135437"
+   },
+   {
+    "file": "GSE129114_E10.5_trunk_Wnt1_counts.txt.gz",
+    "first_column_in_vocabulary": 0.968,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE129114"
+   },
+   {
+    "file": "GSE130966_TPM_sub_RNA0187.txt.gz",
+    "first_column_in_vocabulary": 0.964,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE130966"
+   },
+   {
+    "file": "GSM3272307_K27M2_Expr_raw.csv.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE131675"
+   },
+   {
+    "file": "GSE132504_cellsData.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE132504"
+   },
+   {
+    "file": "GSM3898336_raw_QCgene_counts.txt.gz",
+    "first_column_in_vocabulary": 0.991,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE133015"
+   },
+   {
+    "file": "GSM4222794_OVX1.3000_barcodes.dge.txt.gz",
+    "first_column_in_vocabulary": 0.552,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE142212"
+   },
+   {
+    "file": "GSE115301_Growing_Sen_10x_metadata.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE115301"
+   },
+   {
+    "file": "GSE130500_chicken-7-8ss.counts.txt.gz",
+    "first_column_in_vocabulary": 0.499,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE130500"
+   },
+   {
+    "file": "GSM3909772_counts8mpf.csv.gz",
+    "first_column_in_vocabulary": 0.784,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE133466"
+   },
+   {
+    "file": "GSE141425_FGF.mRNAseq.raw_counts.tsv.gz",
+    "first_column_in_vocabulary": 0.988,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE141425"
+   },
+   {
+    "file": "GSM4271121_clone1.integration.list.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE143647"
+   },
+   {
+    "file": "GSM4367221_APLNR+_2.txt.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE146147"
+   },
+   {
+    "file": "GSE147338_peakome_hi_lo.counts.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE147338"
+   },
+   {
+    "file": "GSE151310_Tcells_PP.UMI_matrix.csv.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE151310"
+   },
+   {
+    "file": "GSE156733_HOMER_knownResults_00h.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE156733"
+   },
+   {
+    "file": "GSE147668_table_cellmetadata_lungimmune.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE147668"
+   },
+   {
+    "file": "GSM4749315_US11030397_257480912597_S01_GE1_107_Sep09_1_4.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE156982"
+   },
+   {
+    "file": "GSE162182_d3.umap.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE162182"
+   },
+   {
+    "file": "GSM3854801_L2-mNG-10d_S20_L001_R1_001_Counted.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE132250"
+   },
+   {
+    "file": "GSE137770_lckgfp_counts.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE137770"
+   },
+   {
+    "file": "GSE141573_ATACSEQ_DGRP_COUNTS.norm.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE141573"
+   },
+   {
+    "file": "GSM4801997_mCortex_2_cmpt_res50kb.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE146731"
+   },
+   {
+    "file": "GSE157202_L3_metadata.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE157202"
+   },
+   {
+    "file": "GSE163160_T1D_snATAC.cluster_labels.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE163160"
+   },
+   {
+    "file": "GSE169190_RNAseq_RawCountTable.txt.gz",
+    "first_column_in_vocabulary": 0.664,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE169190"
+   },
+   {
+    "file": "GSM5195016_CT_I_counts.txt.gz",
+    "first_column_in_vocabulary": 0.942,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE169305"
+   },
+   {
+    "file": "GSM5222732_s200707a7.expression_matrix.txt.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE171314"
+   },
+   {
+    "file": "GSE148032_Metadata_Male_Mouse_Germline.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE148032"
+   },
+   {
+    "file": "GSE158962_NFF-2020_READS-update-v2.xlsx",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE158962"
+   },
+   {
+    "file": "GSM5567853_merged_s6_01.txt.gz",
+    "first_column_in_vocabulary": 0.968,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE183692"
+   },
+   {
+    "file": "GSM5719390_ampk3.csv.gz",
+    "first_column_in_vocabulary": 0.927,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE190297"
+   },
+   {
+    "file": "GSM5924276_Eye_3_dge.txt.gz",
+    "first_column_in_vocabulary": 0.243,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE130487"
+   },
+   {
+    "file": "GSE143791_cell.annotation.human.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE143791"
+   },
+   {
+    "file": "GSE161204_cell.cultures.FPKMs.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE161204"
+   },
+   {
+    "file": "GSM4809849_FAPkd_CAF1.gene.fpkm.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE158755"
+   },
+   {
+    "file": "GSE205611_README.txt",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE205611"
+   },
+   {
+    "file": "GSM6781684_feature_ref.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE219275"
+   },
+   {
+    "file": "GSE182582_forGEO_controlVSded_metadata.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE182582"
+   },
+   {
+    "file": "GSM5872769_VMNA_Maf_ko_Treg_metadata.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE196337"
+   },
+   {
+    "file": "GSM5929217_h48_wt_con_counts.csv.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE197731"
+   },
+   {
+    "file": "GSM6037814_2169-14dpi_count_covid.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE200561"
+   },
+   {
+    "file": "GSE215874_Raw_sgRNA_count.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE215874"
+   },
+   {
+    "file": "GSM4663946_BodywallBarcodes.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE154477"
+   },
+   {
+    "file": "GSM5529254_EpCAM_7c.counts.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE182438"
+   },
+   {
+    "file": "GSE193131_BY2_bulk_datamatrix.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE193131"
+   },
+   {
+    "file": "GSE198145_RNA-seq-V65.csv.gz",
+    "first_column_in_vocabulary": 0.985,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE198145"
+   },
+   {
+    "file": "GSE200503_barcodes_of_cell_with_more_than_1000reads.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE200503"
+   },
+   {
+    "file": "GSM6744035_P166_RNA_counts.csv.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE218385"
+   },
+   {
+    "file": "GSE243360_Processed_bulk_RNAseq.txt.gz",
+    "first_column_in_vocabulary": 0.67,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE243360"
+   },
+   {
+    "file": "GSM5979708_MT1_2_20211129142631_TCM.tsv.gz",
+    "first_column_in_vocabulary": 0.998,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE199639"
+   },
+   {
+    "file": "GSM7057388_MCWR_2019_000368.counts.txt.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE225831"
+   },
+   {
+    "file": "GSE211213_Exp1_DEseq.csv.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE211213"
+   },
+   {
+    "file": "GSE218524_RNAid_DNAid_celltype.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE218524"
+   },
+   {
+    "file": "GSE237210_Rhabdomys_count_mat.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE237210"
+   },
+   {
+    "file": "GSE249611_Metadata_Microglia_Nlrp3.KO_APPPS1_3m_6m_9m.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE249611"
+   },
+   {
+    "file": "GSE264321_4032_2.txt.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE264321"
+   },
+   {
+    "file": "GSE172333_633_brq_raw_counts.tsv.gz",
+    "first_column_in_vocabulary": 0.998,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE172333"
+   },
+   {
+    "file": "GSE247531_BCR_filtered_contig_annotations.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE247531"
+   },
+   {
+    "file": "GSE285641_data_matrix_hypoxia.txt.gz",
+    "first_column_in_vocabulary": 1.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE285641"
+   },
+   {
+    "file": "GSE303130_H3K27ac_raw_counts.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE303130"
+   },
+   {
+    "file": "GSE270191_Annot_normalized_ATAC.xlsx",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE270191"
+   },
+   {
+    "file": "GSM9117603_ExT2.4_day21_Tim3_13.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE303086"
+   },
+   {
+    "file": "GSM6943634_CD41_wt_rep1.counts.txt.gz",
+    "first_column_in_vocabulary": 0.994,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE223226"
+   },
+   {
+    "file": "GSM8993674_ReadCount_CG-qcChIC-RPE-exp1-k9me3-pl10.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE232637"
+   },
+   {
+    "file": "GSE255990_genes_counts_edit_240210.csv.gz",
+    "first_column_in_vocabulary": 0.673,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE255990"
+   },
+   {
+    "file": "GSE331276_processed_data_file.csv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE331276"
+   },
+   {
+    "file": "GSM9754534_ENCLB360EJW_README.txt.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE332873"
+   },
+   {
+    "file": "GSE346801_HECD1_122D1_153D1_184D1_raw_counts.txt.gz",
+    "first_column_in_vocabulary": 0.997,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "genes_as_rows",
+    "series": "GSE346801"
+   },
+   {
+    "file": "GSE219182_Differentially_Expressed_Genes.xlsx",
+    "first_column_in_vocabulary": 0.001,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE219182"
+   },
+   {
+    "file": "GSM9050198_CPA32barcodes.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE299927"
+   },
+   {
+    "file": "GSM9199049_STA_MEM15min2.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE306416"
+   },
+   {
+    "file": "GSE313816_count_table_bulk_with_genesymbol.tsv.gz",
+    "first_column_in_vocabulary": 0.0,
+    "first_row_in_vocabulary": 0.0,
+    "orientation": "neither",
+    "series": "GSE313816"
+   }
+  ],
+  "vocabulary": 550147
+ },
+ "universe": {
+  "any_mtx_h5_h5ad": 16331,
+  "in_2015_2026": 34783,
+  "series": 35430,
+  "suppfile": {
+   "CSV": 7189,
+   "H5": 3931,
+   "H5AD": 804,
+   "LOOM": 110,
+   "MTX": 12358,
+   "RDS": 2135,
+   "TAR": 2085,
+   "TSV": 14980,
+   "TXT": 8989
+  }
+ },
+ "validation": {
+  "checks": 8,
+  "disagreements": [
+   {
+    "all_held": false,
+    "band_hi": 93,
+    "band_lo": 93,
+    "count_at_newest": 31053,
+    "count_at_stated": {
+     "97": 30958
+    },
+    "evidence": {
+     "97": [
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975212",
+       "text": "GRCm38.97"
+      },
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975213",
+       "text": "GRCm38.97"
+      }
+     ]
+    },
+    "held": false,
+    "kind": "ids",
+    "list": "GSE163218/GSE163218_features.tsv.gz",
+    "n": 31053,
+    "organism": "mus_musculus",
+    "series": "GSE163218",
+    "stated": [
+     97
+    ]
+   },
+   {
+    "all_held": false,
+    "band_hi": 93,
+    "band_lo": 93,
+    "count_at_newest": 31001,
+    "count_at_stated": {
+     "97": 30453
+    },
+    "evidence": {
+     "97": [
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975212",
+       "text": "GRCm38.97"
+      },
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975213",
+       "text": "GRCm38.97"
+      }
+     ]
+    },
+    "held": false,
+    "kind": "symbols",
+    "list": "GSE163218/GSE163218_features.tsv.gz",
+    "n": 31017,
+    "organism": "mus_musculus",
+    "series": "GSE163218",
+    "stated": [
+     97
+    ]
+   }
+  ],
+  "half": "open",
+  "held": {
+   "ids": 3,
+   "symbols": 3
+  },
+  "judged_units": 2,
+  "of": {
+   "ids": 4,
+   "symbols": 4
+  },
+  "units_left_out": 0
+ }
+}

@@ -1,0 +1,11 @@
+organism	family	mode	fold	identical	table_genes_on_alternative_loci	one_of_several	tie_beyond_table	other_gene	unanswered	not_in_graph	total	judged_units	seen_left_out
+mus_musculus	ncbi_gene	inferred	open	14307	0	0	0	0	0	0	14307	14307	0
+mus_musculus	ncbi_gene	recorded	open	14307	0	0	0	0	0	0	14307	14307	0
+mus_musculus	refseq_protein	inferred	open	24808	0	0	0	0	0	0	24808	24808	0
+mus_musculus	refseq_protein	recorded	open	24808	0	0	0	0	0	0	24808	24808	0
+mus_musculus	refseq_protein_predicted	inferred	open	22355	0	0	0	0	0	0	22355	22355	0
+mus_musculus	refseq_protein_predicted	recorded	open	22355	0	0	0	0	0	0	22355	22355	0
+mus_musculus	uniprot_reviewed	inferred	open	7955	0	0	0	0	0	0	7955	7955	0
+mus_musculus	uniprot_reviewed	recorded	open	7955	0	0	0	0	0	0	7955	7955	0
+mus_musculus	uniprot_unreviewed	inferred	open	20468	0	0	0	0	0	0	20468	20468	0
+mus_musculus	uniprot_unreviewed	recorded	open	20468	0	0	0	0	0	0	20468	20468	0

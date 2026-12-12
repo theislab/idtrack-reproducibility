@@ -1,0 +1,14 @@
+library	group	place_class	fold	units_judged	molecules_judged	place_names	place_top	place_half	place_share_molecules	sequence_names	sequence_top	sequence_half	sequence_share_molecules	idtrack_names	idtrack_top	idtrack_half	idtrack_share_molecules	share_recorded	share_no_gene	share_several	judged_units	left_out_seen
+heart_1k_v3	record_ends	below_share	open	3	66	0	0	0	0.0	0	0	0	0.0	0	0	0	0.0	0.0	0.5151515151515151	0.0	3	0
+heart_1k_v3	record_ends	dominant	open	2	2953	2	1	1	0.008127328140873687	1	1	1	0.008127328140873687	2	1	1	0.008127328140873687	0.0	0.9908567558415171	0.0003386386725364037	2	0
+heart_1k_v3	record_ends	none	open	4	214	0	0	0	0.0	0	0	0	0.0	0	0	0	0.0	0.0	0.9906542056074766	0.0	4	0
+heart_1k_v3	record_ends	one	open	11	1309	11	11	11	1.0	11	11	11	1.0	9	9	9	0.8113063407181055	0.0	0.0	0.0	11	0
+heart_1k_v3	record_ends	unmapped	open	3	588	0	0	0	0.0	2	2	2	0.9506802721088435	2	2	2	0.9506802721088435	0.0	0.04931972789115646	0.0	3	0
+neuron_1k_v3	record_ends	below_share	open	2	215	0	0	0	0.0	0	0	0	0.0	0	0	0	0.0	0.0	0.2372093023255814	0.0	2	0
+neuron_1k_v3	record_ends	dominant	open	1	4253	1	0	0	0.0	0	0	0	0.0	1	0	0	0.0	0.0	0.9995297437103221	0.0	1	0
+neuron_1k_v3	record_ends	none	open	2	78	0	0	0	0.0	0	0	0	0.0	0	0	0	0.0	0.0	0.9743589743589743	0.0	2	0
+neuron_1k_v3	record_ends	one	open	12	1951	12	12	12	1.0	12	12	12	1.0	10	10	10	0.64633521271143	0.0	0.0	0.0	12	0
+neuron_1k_v3	record_ends	unmapped	open	2	666	0	0	0	0.0	2	2	2	1.0	2	2	2	1.0	0.0	0.0	0.0	2	0
+heart_1k_v3	recorded_successor	one	open	8	898	8	8	8	0.9988864142538976	8	8	8	0.9988864142538976	6	6	6	0.7605790645879733	0.9988864142538976	0.0	0.0	8	0
+neuron_1k_v3	recorded_successor	dominant	open	2	77	2	1	1	0.2597402597402597	2	1	1	0.2597402597402597	1	1	1	0.2597402597402597	0.2597402597402597	0.0	0.2077922077922078	2	0
+neuron_1k_v3	recorded_successor	one	open	14	1781	14	14	14	0.9994385176866929	14	14	14	0.9994385176866929	13	13	13	0.9124087591240876	0.9994385176866929	0.0005614823133071309	0.0	14	0

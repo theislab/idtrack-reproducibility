@@ -1,5 +1,13 @@
-primary_ids_with_tier1	primary_ids_found	primary_ids_only_other	primary_ids_silent	primary_silent_linked	session	old_release	new_release	assembly_change	retired	tier1	tier2_only	events	cascade_found	c_found	cascade_links	cascade_tier1	cascade_tier2	cascade_elsewhere	cascade_silent	c_links	c_elsewhere	c_silent
-781	0	0	3127	0	4	89	90	True	4720	781	812	3797	0	0	0	0	0	0	0	0	0	0
-346	242	54	1865	239	5	97	98	False	2452	346	241	1515	242	239	746	242	212	48	244	300	22	12
-500	386	19	3395	333	7	106	107	False	3981	500	86	2280	387	380	844	387	67	39	351	474	24	46
-1	1	0	13	9	8	112	113	False	14	1	0	1	1	1	10	1	0	0	9	1	0	0
+primary_ids_with_tier1	primary_ids_found	primary_ids_only_other	primary_ids_silent	primary_silent_linked	session	old_release	new_release	assembly_change	retired	tier1	tier2_only	events	cascade_found	c_found	cascade_links	cascade_tier1	cascade_tier2	cascade_elsewhere	cascade_silent	c_links	c_elsewhere	c_silent	judged_units	fold	seen_left_out
+781	0	0	3127	0	4	89	90	True	4720	781	812	3797	0	0	0	0	0	0	0	0	0	0	4038	open	0
+346	242	54	1865	239	5	97	98	False	2452	346	241	1515	242	239	746	242	212	48	244	300	22	12	2144	open	0
+500	386	19	3395	333	7	106	107	False	3981	500	86	2280	387	380	844	387	67	39	351	474	24	46	3589	open	0
+1	1	0	13	9	8	112	113	False	14	1	0	1	1	1	10	1	0	0	9	1	0	0	14	open	0
+684	0	0	3147	0	4	89	90	True	4641	684	810	2757	0	0	0	0	0	0	0	0	0	0	4046	sealed	0
+228	159	25	1897	234	5	97	98	False	2329	228	204	736	159	156	602	159	177	26	240	192	11	14	2142	sealed	0
+581	544	7	3352	327	7	106	107	False	4014	581	81	3736	545	519	968	545	49	23	351	602	10	57	3565	sealed	0
+0	0	0	10	8	8	112	113	False	11	0	1	0	0	0	9	0	1	0	8	1	0	1	11	sealed	0
+1465	0	0	6274	0	4	89	90	True	9361	1465	1622	6554	0	0	0	0	0	0	0	0	0	0	8084	both	0
+574	401	79	3762	473	5	97	98	False	4781	574	445	2251	401	395	1348	401	389	74	484	492	33	26	4286	both	0
+1081	930	26	6747	660	7	106	107	False	7995	1081	167	6016	932	899	1812	932	116	62	702	1076	34	103	7154	both	0
+1	1	0	23	17	8	112	113	False	25	1	1	1	1	1	19	1	1	0	17	2	0	1	25	both	0

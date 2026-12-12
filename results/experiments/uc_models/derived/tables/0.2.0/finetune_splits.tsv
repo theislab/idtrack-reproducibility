@@ -1,0 +1,4 @@
+seed	test_conditions	test_conditions_target_padded_exact	padded_targets_in_test	padded_targets
+1	22	2	DARS TARS	11
+2	22	5	ATP5B CARS MARS QARS TARS	11
+3	22	3	AARS DARS TARS	11

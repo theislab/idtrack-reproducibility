@@ -1,0 +1,80 @@
+{
+ "series": "GSE243981",
+ "organism": "homo_sapiens",
+ "matrix_bytes": 4387003280,
+ "candidates": [
+  [
+   "GSE243981",
+   "homo_sapiens",
+   4387003280
+  ],
+  [
+   "GSE325801",
+   "homo_sapiens",
+   2854116918
+  ],
+  [
+   "GSE249894",
+   "homo_sapiens",
+   1421843195
+  ],
+  [
+   "GSE251912",
+   "homo_sapiens",
+   1273297225
+  ],
+  [
+   "GSE272700",
+   "mus_musculus",
+   1250689408
+  ],
+  [
+   "GSE309239",
+   "homo_sapiens",
+   1020147260
+  ],
+  [
+   "GSE293360",
+   "homo_sapiens",
+   986383317
+  ],
+  [
+   "GSE210369",
+   "mus_musculus",
+   891145620
+  ],
+  [
+   "GSE274987",
+   "homo_sapiens",
+   879170405
+  ],
+  [
+   "GSE272094",
+   "homo_sapiens",
+   843714009
+  ]
+ ],
+ "samples": [
+  {
+   "sample": "GSM7883943",
+   "list": "GSM7883943/GSM7883943_PSC018_SN_3pr_features.tsv.gz",
+   "band": [
+    83,
+    84
+   ],
+   "matrix_bytes": 244369718,
+   "content": "d290bb978227cbc4f2fd913fc144900c3412186022537d7389b6bb2d27b54df2"
+  },
+  {
+   "sample": "GSM7883941",
+   "list": "GSM7883941/GSM7883941_PSC016_SC_5pr_features.tsv.gz",
+   "band": [
+    92,
+    93
+   ],
+   "matrix_bytes": 202060480,
+   "content": "f597977185e27b3621f800cbefa11a4ccf0d4e25eaf427798ec4d856b690b4d3"
+  }
+ ],
+ "rule": "the series with most matrix bytes (molecules recorded) among those two of whose whole lists' ids' bands do not meet; its two samples whose bands do not meet with most matrix bytes together, the older first"
+}

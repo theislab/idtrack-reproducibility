@@ -1,0 +1,2 @@
+label	idtrack	graph	list	strings	distinct	releases	first_release	last_release	to_release	graph_load_seconds	seconds	cpu_seconds	cores
+0.2.0	0.2.0	graph_homo_sapiens_assembly38_min48_max116.npz	routes/homo_sapiens/93_116/a_genes.tsv	58395	58395	69	48	116	116	12.6	71.5	71.0	1

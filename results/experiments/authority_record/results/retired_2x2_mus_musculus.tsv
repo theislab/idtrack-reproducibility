@@ -1,31 +1,31 @@
 organism	reading	reference	committee	record	n
 mus_musculus	a	1	alive	gene	2255
-mus_musculus	a	1	alive	transcript	628
-mus_musculus	a	1	alive	none	2065
+mus_musculus	a	1	alive	transcript	625
+mus_musculus	a	1	alive	none	2070
 mus_musculus	a	1	alive, merged record	gene	24
 mus_musculus	a	1	alive, merged record	transcript	44
 mus_musculus	a	1	alive, merged record	none	88
 mus_musculus	a	1	committee_withdrawn	gene	0
 mus_musculus	a	1	committee_withdrawn	transcript	0
 mus_musculus	a	1	committee_withdrawn	none	0
-mus_musculus	a	1	committee_merged	gene	293
-mus_musculus	a	1	committee_merged	transcript	85
+mus_musculus	a	1	committee_merged	gene	294
+mus_musculus	a	1	committee_merged	transcript	84
 mus_musculus	a	1	committee_merged	none	3632
 mus_musculus	a	1	committee_absent	gene	1
 mus_musculus	a	1	committee_absent	transcript	17
 mus_musculus	a	1	committee_absent	none	46
-mus_musculus	a	1	committee_no_ensembl	gene	238
-mus_musculus	a	1	committee_no_ensembl	transcript	75
+mus_musculus	a	1	committee_no_ensembl	gene	240
+mus_musculus	a	1	committee_no_ensembl	transcript	73
 mus_musculus	a	1	committee_no_ensembl	none	547
-mus_musculus	a	1	committee_dead_id	gene	0
+mus_musculus	a	1	committee_dead_id	gene	2
 mus_musculus	a	1	committee_dead_id	transcript	0
-mus_musculus	a	1	committee_dead_id	none	0
+mus_musculus	a	1	committee_dead_id	none	8
 mus_musculus	a	0	alive	gene	0
 mus_musculus	a	0	alive	transcript	2
-mus_musculus	a	0	alive	none	645
+mus_musculus	a	0	alive	none	644
 mus_musculus	a	0	alive, merged record	gene	0
 mus_musculus	a	0	alive, merged record	transcript	0
-mus_musculus	a	0	alive, merged record	none	9
+mus_musculus	a	0	alive, merged record	none	7
 mus_musculus	a	0	committee_withdrawn	gene	0
 mus_musculus	a	0	committee_withdrawn	transcript	0
 mus_musculus	a	0	committee_withdrawn	none	0
@@ -40,4 +40,4 @@ mus_musculus	a	0	committee_no_ensembl	transcript	0
 mus_musculus	a	0	committee_no_ensembl	none	7
 mus_musculus	a	0	committee_dead_id	gene	0
 mus_musculus	a	0	committee_dead_id	transcript	0
-mus_musculus	a	0	committee_dead_id	none	0
+mus_musculus	a	0	committee_dead_id	none	3

@@ -1,7 +1,19 @@
-organism	subset	lines	followed_eq_walk	converter_all_eq_walk	converter_best_eq_walk	all_three_equal
-homo_sapiens	a1+astar	19999	19917	19999	17772	19917
-homo_sapiens	all	19999	19917	19999	17772	19917
-mus_musculus	a1+astar	19999	19967	19999	17895	19967
-mus_musculus	all	19999	19967	19999	17895	19967
-sus_scrofa	a1+astar	20000	19942	20000	15068	19942
-sus_scrofa	all	20000	19942	20000	15068	19942
+organism	subset	block	lines	followed_eq_walk	converter_all_eq_walk	converter_best_eq_walk	all_three_equal
+homo_sapiens	a1+astar	all	19999	19999	19999	17772	19999
+homo_sapiens	a1+astar	history	18521	18521	18521	16294	18521
+homo_sapiens	a1+astar	no_history	1478	1478	1478	1478	1478
+homo_sapiens	all	all	19999	19999	19999	17772	19999
+homo_sapiens	all	history	18521	18521	18521	16294	18521
+homo_sapiens	all	no_history	1478	1478	1478	1478	1478
+mus_musculus	a1+astar	all	19999	19998	19999	17895	19998
+mus_musculus	a1+astar	history	18278	18277	18278	16174	18277
+mus_musculus	a1+astar	no_history	1721	1721	1721	1721	1721
+mus_musculus	all	all	19999	19998	19999	17895	19998
+mus_musculus	all	history	18278	18277	18278	16174	18277
+mus_musculus	all	no_history	1721	1721	1721	1721	1721
+sus_scrofa	a1+astar	all	20000	19942	20000	15068	19942
+sus_scrofa	a1+astar	history	18827	18769	18827	13895	18769
+sus_scrofa	a1+astar	no_history	1173	1173	1173	1173	1173
+sus_scrofa	all	all	20000	19942	20000	15068	19942
+sus_scrofa	all	history	18827	18769	18827	13895	18769
+sus_scrofa	all	no_history	1173	1173	1173	1173	1173

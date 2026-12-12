@@ -1,0 +1,4 @@
+contest	relation	cls	organism	truth	note
+second_origin_against_record	chain	with_keys	danio_rerio		not run: not judged on an organism held out: it is judged once, for the contests declared for it
+second_origin_against_record	chain	with_place	danio_rerio		not run: not judged on an organism held out: it is judged once, for the contests declared for it
+second_origin_against_record	chain	with_place_and_keys	danio_rerio		not run: not judged on an organism held out: it is judged once, for the contests declared for it

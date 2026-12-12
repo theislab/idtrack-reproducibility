@@ -1,0 +1,1471 @@
+{
+ "articles": 138,
+ "eligible": 38,
+ "frames": [
+  {
+   "cost": {
+    "100": {
+     "articles": 363,
+     "hours_per_reader_at_pilot_pace": 15.4,
+     "hours_per_reader_whole_methods": 38.6
+    },
+    "300": {
+     "articles": 1089,
+     "hours_per_reader_at_pilot_pace": 46.3,
+     "hours_per_reader_whole_methods": 115.8
+    }
+   },
+   "frame": "version 2 (as read)",
+   "kept": 138,
+   "precision": {
+    "hi": 0.3552,
+    "k": 38,
+    "lo": 0.2077,
+    "n": 138,
+    "share": 0.2754
+   }
+  },
+  {
+   "cost": {
+    "100": {
+     "articles": 197,
+     "hours_per_reader_at_pilot_pace": 9.9,
+     "hours_per_reader_whole_methods": 24.7
+    },
+    "300": {
+     "articles": 590,
+     "hours_per_reader_at_pilot_pace": 29.7,
+     "hours_per_reader_whole_methods": 74.2
+    }
+   },
+   "dropped_eligible": [
+    "PMC11208407",
+    "PMC11239014",
+    "PMC7383722",
+    "PMC8619140",
+    "PMC9052621",
+    "PMC9245422",
+    "PMC9284053",
+    "PMC9965576"
+   ],
+   "eligible_kept": {
+    "hi": 0.8893,
+    "k": 30,
+    "lo": 0.6365,
+    "n": 38,
+    "share": 0.7895
+   },
+   "frame": "tool",
+   "kept": 59,
+   "not_stated_among_dropped": {
+    "hi": 0.9776,
+    "k": 7,
+    "lo": 0.5291,
+    "n": 8,
+    "share": 0.875
+   },
+   "not_stated_among_kept": {
+    "hi": 0.8582,
+    "k": 22,
+    "lo": 0.5555,
+    "n": 30,
+    "share": 0.7333
+   },
+   "others_dropped": {
+    "hi": 0.7899,
+    "k": 71,
+    "lo": 0.6146,
+    "n": 100,
+    "share": 0.71
+   },
+   "precision": {
+    "hi": 0.6316,
+    "k": 30,
+    "lo": 0.3844,
+    "n": 59,
+    "share": 0.5085
+   }
+  },
+  {
+   "cost": {
+    "100": {
+     "articles": 347,
+     "hours_per_reader_at_pilot_pace": 14.9,
+     "hours_per_reader_whole_methods": 37.2
+    },
+    "300": {
+     "articles": 1041,
+     "hours_per_reader_at_pilot_pace": 44.7,
+     "hours_per_reader_whole_methods": 111.7
+    }
+   },
+   "dropped_eligible": [
+    "PMC11239014",
+    "PMC12513844",
+    "PMC7291011",
+    "PMC8617248",
+    "PMC9245422",
+    "PMC9284053"
+   ],
+   "eligible_kept": {
+    "hi": 0.9256,
+    "k": 32,
+    "lo": 0.6958,
+    "n": 38,
+    "share": 0.8421
+   },
+   "frame": "geo",
+   "kept": 111,
+   "not_stated_among_dropped": {
+    "hi": 0.9032,
+    "k": 4,
+    "lo": 0.3,
+    "n": 6,
+    "share": 0.6667
+   },
+   "not_stated_among_kept": {
+    "hi": 0.8898,
+    "k": 25,
+    "lo": 0.6125,
+    "n": 32,
+    "share": 0.7812
+   },
+   "others_dropped": {
+    "hi": 0.2998,
+    "k": 21,
+    "lo": 0.1417,
+    "n": 100,
+    "share": 0.21
+   },
+   "precision": {
+    "hi": 0.3785,
+    "k": 32,
+    "lo": 0.2122,
+    "n": 111,
+    "share": 0.2883
+   }
+  },
+  {
+   "cost": {
+    "100": {
+     "articles": 344,
+     "hours_per_reader_at_pilot_pace": 14.8,
+     "hours_per_reader_whole_methods": 37.0
+    },
+    "300": {
+     "articles": 1033,
+     "hours_per_reader_at_pilot_pace": 44.4,
+     "hours_per_reader_whole_methods": 111.1
+    }
+   },
+   "dropped_eligible": [
+    "PMC11239014",
+    "PMC9284053"
+   ],
+   "eligible_kept": {
+    "hi": 0.9854,
+    "k": 36,
+    "lo": 0.8271,
+    "n": 38,
+    "share": 0.9474
+   },
+   "frame": "accession",
+   "kept": 124,
+   "not_stated_among_dropped": {
+    "hi": 1.0,
+    "k": 2,
+    "lo": 0.3424,
+    "n": 2,
+    "share": 1.0
+   },
+   "not_stated_among_kept": {
+    "hi": 0.8625,
+    "k": 27,
+    "lo": 0.5893,
+    "n": 36,
+    "share": 0.75
+   },
+   "others_dropped": {
+    "hi": 0.1981,
+    "k": 12,
+    "lo": 0.07,
+    "n": 100,
+    "share": 0.12
+   },
+   "precision": {
+    "hi": 0.3756,
+    "k": 36,
+    "lo": 0.2177,
+    "n": 124,
+    "share": 0.2903
+   }
+  },
+  {
+   "cost": {
+    "100": {
+     "articles": 185,
+     "hours_per_reader_at_pilot_pace": 9.5,
+     "hours_per_reader_whole_methods": 23.8
+    },
+    "300": {
+     "articles": 556,
+     "hours_per_reader_at_pilot_pace": 28.5,
+     "hours_per_reader_whole_methods": 71.3
+    }
+   },
+   "dropped_eligible": [
+    "PMC11208407",
+    "PMC11239014",
+    "PMC12513844",
+    "PMC7291011",
+    "PMC7383722",
+    "PMC8617248",
+    "PMC8619140",
+    "PMC9052621",
+    "PMC9245422",
+    "PMC9284053",
+    "PMC9965576"
+   ],
+   "eligible_kept": {
+    "hi": 0.83,
+    "k": 27,
+    "lo": 0.5524,
+    "n": 38,
+    "share": 0.7105
+   },
+   "frame": "tool+geo",
+   "kept": 50,
+   "not_stated_among_dropped": {
+    "hi": 0.9025,
+    "k": 8,
+    "lo": 0.4344,
+    "n": 11,
+    "share": 0.7273
+   },
+   "not_stated_among_kept": {
+    "hi": 0.8939,
+    "k": 21,
+    "lo": 0.5924,
+    "n": 27,
+    "share": 0.7778
+   },
+   "others_dropped": {
+    "hi": 0.8416,
+    "k": 77,
+    "lo": 0.6785,
+    "n": 100,
+    "share": 0.77
+   },
+   "precision": {
+    "hi": 0.6703,
+    "k": 27,
+    "lo": 0.404,
+    "n": 50,
+    "share": 0.54
+   }
+  },
+  {
+   "cost": {
+    "100": {
+     "articles": 183,
+     "hours_per_reader_at_pilot_pace": 9.4,
+     "hours_per_reader_whole_methods": 23.6
+    },
+    "300": {
+     "articles": 550,
+     "hours_per_reader_at_pilot_pace": 28.3,
+     "hours_per_reader_whole_methods": 70.8
+    }
+   },
+   "dropped_eligible": [
+    "PMC11208407",
+    "PMC11239014",
+    "PMC7383722",
+    "PMC8619140",
+    "PMC9052621",
+    "PMC9245422",
+    "PMC9284053",
+    "PMC9965576"
+   ],
+   "eligible_kept": {
+    "hi": 0.8893,
+    "k": 30,
+    "lo": 0.6365,
+    "n": 38,
+    "share": 0.7895
+   },
+   "frame": "tool+accession",
+   "kept": 55,
+   "not_stated_among_dropped": {
+    "hi": 0.9776,
+    "k": 7,
+    "lo": 0.5291,
+    "n": 8,
+    "share": 0.875
+   },
+   "not_stated_among_kept": {
+    "hi": 0.8582,
+    "k": 22,
+    "lo": 0.5555,
+    "n": 30,
+    "share": 0.7333
+   },
+   "others_dropped": {
+    "hi": 0.8245,
+    "k": 75,
+    "lo": 0.657,
+    "n": 100,
+    "share": 0.75
+   },
+   "precision": {
+    "hi": 0.6697,
+    "k": 30,
+    "lo": 0.4152,
+    "n": 55,
+    "share": 0.5455
+   }
+  }
+ ],
+ "full_methods_factor": 2.5,
+ "minutes_first_reader": {
+  "eligible_median": 4,
+  "other_median": 2
+ },
+ "missing_texts": [],
+ "per_article": [
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10027397",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10037308",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10073649",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC10145221",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10186610",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10359415",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10399040",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10416425",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10543705",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC10685511",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC10734432",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10750783",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC10879703",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC10980593",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC11003185",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC11106236",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11119547",
+   "tool": true
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC11163672",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC11171588",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC11208407",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11208785",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": true,
+   "geo": false,
+   "not_stated": true,
+   "pmcid": "PMC11239014",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC11245537",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11247783",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11366017",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11367526",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11369779",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC11500609",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11531753",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC11638175",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11743277",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC11800532",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11865319",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11867110",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11871282",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC11912770",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC11972500",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12009028",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12056121",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12098907",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12125446",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC12169510",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12189802",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC12274411",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12278823",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12314965",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12332160",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12426895",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC12513844",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12520976",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12522035",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC12548165",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12572761",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12585065",
+   "tool": true
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC12591104",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12692537",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC12718242",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12812633",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12935947",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12946038",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC12988277",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13039860",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC13041374",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13048885",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13090161",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC13121808",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13144471",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13221110",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13254102",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13293847",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13311998",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC13318531",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13327658",
+   "tool": true
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC13331871",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13346766",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13399849",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13429757",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13533763",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13576788",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13580798",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13584363",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13654588",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC13668852",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC6345028",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6349937",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6417803",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6505295",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC6693154",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC6734286",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC6771546",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC6821429",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6863530",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC6901932",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6920394",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6937944",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC6966673",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC7230872",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC7251024",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": false,
+   "not_stated": true,
+   "pmcid": "PMC7291011",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC7383722",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC7544237",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC7586670",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC7847033",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8019230",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC8216762",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8340371",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8397558",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8551262",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8558465",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC8602834",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8616761",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC8617248",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8619140",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8667531",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC8719356",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8765283",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC8941949",
+   "tool": true
+  },
+  {
+   "accession": false,
+   "eligible": false,
+   "geo": false,
+   "not_stated": false,
+   "pmcid": "PMC8980964",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC9052621",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC9078813",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9120724",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": false,
+   "not_stated": true,
+   "pmcid": "PMC9245422",
+   "tool": false
+  },
+  {
+   "accession": false,
+   "eligible": true,
+   "geo": false,
+   "not_stated": true,
+   "pmcid": "PMC9284053",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9313451",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9403193",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9409872",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9482279",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9520597",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9663930",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9724299",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9732005",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9732043",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9769123",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9795529",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9846156",
+   "tool": false
+  },
+  {
+   "accession": true,
+   "eligible": false,
+   "geo": true,
+   "not_stated": false,
+   "pmcid": "PMC9897923",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC9941170",
+   "tool": true
+  },
+  {
+   "accession": true,
+   "eligible": true,
+   "geo": true,
+   "not_stated": true,
+   "pmcid": "PMC9965576",
+   "tool": false
+  }
+ ],
+ "tools": [
+  "harmony",
+  "IntegrateData",
+  "FindIntegrationAnchors",
+  "integration anchors",
+  "anchors",
+  "reciprocal PCA",
+  "RPCA",
+  "canonical correlation analysis",
+  "CCA",
+  "scVI",
+  "scANVI",
+  "scArches",
+  "BBKNN",
+  "LIGER",
+  "rliger",
+  "Scanorama",
+  "fastMNN",
+  "mnnCorrect",
+  "MNN",
+  "Symphony",
+  "Azimuth",
+  "CellTypist",
+  "Conos",
+  "Seurat v3 integration",
+  "label transfer",
+  "TransferData",
+  "MapQuery",
+  "ingest"
+ ]
+}

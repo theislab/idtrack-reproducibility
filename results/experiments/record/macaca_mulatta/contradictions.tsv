@@ -1,0 +1,15 @@
+organism	class	n	ids	examples	rule
+macaca_mulatta	session_release_not_after_old	0	0		a mapping session whose new release is not after its old release
+macaca_mulatta	retired_but_listed_after	0	0		an event retires an id (no new id) that the gene set just after the session still lists
+macaca_mulatta	born_but_listed_before	0	0		an event creates an id (no old id) that the gene set just before the session already lists
+macaca_mulatta	old_id_not_listed_before	0	0		an event leaves from an id that the gene set just before the session does not list
+macaca_mulatta	new_id_not_listed_after	0	0		an event leads to an id that the gene set just after the session does not list
+macaca_mulatta	missing_self_event	0	0		an id listed on both sides of a session with events to other ids there but none to itself
+macaca_mulatta	equal_scores_to_several	732	732	ENSMMUG00000028150 session 11: 38 ids at 1.0; ENSMMUG00000027836 session 11: 38 ids at 1.0; ENSMMUG00000027704 session 11: 38 ids at 1.0; ENSMMUG00000027338 session 11: 3 ids at 1.0; ENSMMUG00000027959 session 11: 2 ids at 1.0	an id mapped in one session to two or more other ids at identical scores, none to itself
+macaca_mulatta	returned_after_retirement	0	0		an id that the gene sets list again after a release that did not list it
+macaca_mulatta	mito_nuclear_step	5	5	ENSMMUG00000028672; ENSMMUG00000028689; ENSMMUG00000028695; ENSMMUG00000028699; ENSMMUG00000028701	a step between the mitochondrial genome and a nuclear sequence (rule no_mito_nuclear_step)
+macaca_mulatta	chromosome_changed_same_assembly	0	0		a primary gene on another sequence at the next release of the same assembly
+macaca_mulatta	strand_changed_same_assembly	0	0		a primary gene on the other strand at the next release of the same assembly
+macaca_mulatta	moved_same_version	0	0		a primary id.version whose sequence, strand or coordinates differ at the next release of one assembly
+macaca_mulatta	biotype_changed_same_version	0	0		an id.version whose biotype moves to another biotype group between two releases
+macaca_mulatta	biotype_renamed_same_version	7	7	ENSMMUG00000024017.3 101 vaultRNA -> 102 vault_RNA; ENSMMUG00000025999.3 101 vaultRNA -> 102 vault_RNA; ENSMMUG00000028464.3 101 vaultRNA -> 102 vault_RNA; ENSMMUG00000035552.3 101 vaultRNA -> 102 vault_RNA; ENSMMUG00000036766.3 101 vaultRNA -> 102 vault_RNA	an id.version whose biotype changes within its group (lincRNA to lncRNA and the like)

@@ -1,0 +1,74 @@
+task	table	reading	strings	band	margin	release	not_found	band_lo	band_hi
+arrays	GPL10558	idtrack_dated	20750	94	43	94	388	94	94
+arrays	GPL570	idtrack_dated	20848	78	10	78	1266	78	78
+arrays	GPL1261	idtrack_dated	20886	103|104|105|106|107|108|109|110|111|112	36	103-112	2958	103	112
+arrays	GPL6885	idtrack_dated	17126	93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116	13	93-116	60	93	116
+chromatin	geneAnnoHg38	idtrack_dated	25017	94	339	94	483	94	94
+chromatin	geneAnnoMm10	idtrack_dated	24368	97|98|99|100|101|102|103|104|105|106|107|108|109|110|111	28	97-111	690	97	111
+guides	avana	idtrack_dated	18505	107|108|109|110|111|112|113|114|115|116	25	107-116	0	107	116
+guides	brunello	idtrack_dated	19114	94	15	94	37	94	94
+guides	geckov2_human	idtrack_dated	20915	76|77	16	76-77	409	76	77
+guides	brie	idtrack_dated	19674	80|81|82|83|84	6	80-84	1	80	84
+guides	geckov2_mouse	idtrack_dated	21788	74|75|76|77|78|79|80|81	107	74-81	129	74	81
+legacy	TCGA legacy RSEM (2016-01-28 run)	idtrack_dated	20531	77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94	61	77-94	309	77	94
+mutations	brca_metabric	idtrack_dated	173	55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116	5	55-116	0	55	116
+mutations	brca_tcga_pub2015	idtrack_dated	16165	88|89	62	88-89	127	88	89
+mutations	dlbcl_duke_2017	idtrack_dated	150	50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116	10	50-116	0	50	116
+mutations	gist_msk_2023	idtrack_dated	202	48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116		48-116	0	48	116
+mutations	glioma_mskcc_2019	idtrack_dated	485	51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88	5	51-88	0	51	88
+mutations	hcc_clca_2024	idtrack_dated	25502	75	33	75	2201	75	75
+mutations	kirc_tcga_pub	idtrack_dated	14050	75	27	75	126	75	75
+mutations	luad_broad	idtrack_dated	14799	94	27	94	94	94	94
+mutations	luad_oncosg_2020	idtrack_dated	18582	75	11	75	1204	75	75
+mutations	luad_tsp	idtrack_dated	359	64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89	6	64-89	1	64	89
+mutations	ov_tcga_pub	idtrack_dated	9900	75	13	75	71	75	75
+mutations	paad_cptac_2021	idtrack_dated	4383	85|86|87|88	15	85-88	21	85	88
+mutations	prad_p1000	idtrack_dated	15916	74|75|76|77|78	12	74-78	70	74	78
+mutations	sarc_mskcc	idtrack_dated	21	48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116		48-116	0	48	116
+mutations	sarcoma_msk_2022	idtrack_dated	553	67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88	5	67-88	1	67	88
+mutations	thca_tcga_pub	idtrack_dated	4734	74|75|76|77	5	74-77	30	74	77
+network	v11.0:homo_sapiens	idtrack_dated	19566	77|78	72	77-78	0	77	78
+network	v11.5:homo_sapiens	idtrack_dated	19566	77|78	72	77-78	0	77	78
+network	v12.0:homo_sapiens	idtrack_dated	19699	99	26	99	0	99	99
+network	v12.5:homo_sapiens	idtrack_dated	19699	99	26	99	0	99	99
+network	v11.0:macaca_fascicularis	idtrack_dated	20704	93|94|95|96|97|98|99|100|101|102	64	93-102	9161	93	102
+network	v11.5:macaca_fascicularis	idtrack_dated	20704	93|94|95|96|97|98|99|100|101|102	64	93-102	9161	93	102
+network	v12.0:macaca_fascicularis	idtrack_dated	21404	91|92|93|94|95|96|97|98|99|100|101|102	6793	91-102	0	91	102
+network	v12.5:macaca_fascicularis	idtrack_dated	21404	91|92|93|94|95|96|97|98|99|100|101|102	6793	91-102	0	91	102
+network	v11.0:macaca_mulatta	idtrack_dated	21894	48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85	6156	48-85	0	48	85
+network	v11.5:macaca_mulatta	idtrack_dated	21894	48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85	6156	48-85	0	48	85
+network	v12.0:macaca_mulatta	idtrack_dated	21578	98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116	8973	98-116	0	98	116
+network	v12.5:macaca_mulatta	idtrack_dated	21578	98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116	8973	98-116	0	98	116
+network	v11.0:mus_musculus	idtrack_dated	22048	76|77	91	76-77	0	76	77
+network	v11.5:mus_musculus	idtrack_dated	22048	76|77	91	76-77	0	76	77
+network	v12.0:mus_musculus	idtrack_dated	21840	99	10	99	0	99	99
+network	v12.5:mus_musculus	idtrack_dated	21840	99	10	99	0	99	99
+network	v11.0:sus_scrofa	idtrack_dated	21597	69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89	428	69-89	0	69	89
+network	v11.5:sus_scrofa	idtrack_dated	21597	69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89	428	69-89	0	69	89
+network	v12.0:sus_scrofa	idtrack_dated	21278	98|99|100|101|102|103|104|105|106	4248	98-106	0	98	106
+network	v12.5:sus_scrofa	idtrack_dated	21278	98|99|100|101|102|103|104|105|106	4248	98-106	0	98	106
+pqtl	sun2018_st4	idtrack_dated	1453	70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116	5	70-116	2	70	116
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	idtrack_dated	15503	67	694	67	3661	67	67
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	idtrack_dated	6420	67	316	67	1375	67	67
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	idtrack_dated	8669	57|58|59|60|61	6	57-61	3538	57	61
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	idtrack_dated	1593	51|52|53|54|55|56|57|58|59|60	8	51-60	2	51	60
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	idtrack_dated	7057	56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76	6	56-76	5	56	76
+proteomes	PXD000776:txt__proteinGroups.txt	idtrack_dated	3300	70	72	70	757	70	70
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	idtrack_dated	2298	67	116	67	377	67	67
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	idtrack_dated	10636	67	435	67	3085	67	67
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	idtrack_dated	11838	73	16	73	3671	73	73
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	idtrack_dated	4173				4173		
+proteomes	PXD001810:_proteins1_proteinGroups.txt	idtrack_dated	7011				7011		
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	idtrack_dated	7280	75	18	75	2267	75	75
+proteomes	PXD002252:proteinGroups.txt	idtrack_dated	2712	67	134	67	543	67	67
+proteomes	PXD004452:SearchResults__proteinGroups.txt	idtrack_dated	43069	84	78	84	14809	84	84
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	idtrack_dated	12645				12645		
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	idtrack_dated	5708				5708		
+proteomes	PXD000512:txt__txt__proteinGroups.txt	idtrack_dated	9203				9203		
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	idtrack_dated	4713	67|68|69|70|71	9	67-71	900	67	71
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	idtrack_dated	26756	67	85	67	5515	67	67
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	idtrack_dated	8224	59|60|61|62	10	59-62	2772	59	62
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	idtrack_dated	2645	57|58|59|60|61|62	11	57-62	15	57	62
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	idtrack_dated	12720	80|81	28	80-81	681	80	81
+proteomes	PXD002918:proteinGroups.txt	idtrack_dated	2788	67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82	145	67-82	385	67	82
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	idtrack_dated	663	72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89	30	72-89	344	72	89

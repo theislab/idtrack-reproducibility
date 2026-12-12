@@ -1,0 +1,11 @@
+organism	case	rank	class_size	gene_id	last_release	change	old_name	old_biotype	gene_at_target	name_at_target	new_biotype	pubmed_articles	tier2_next	place_rule	idtrack_best	idtrack_route	identical_transcript	transcripts	aligned	identity_min	sequence_hits
+homo_sapiens	A_second_tier_only	1	509	ENSG00000262251	93	within	AC087388.1	sense_intronic	ENSG00000141510	TP53	protein_coding	20407	ENSG00000141510	ENSG00000141510	ENSG00000141510	recorded	0	1	1	1.0	ENSG00000141510:1112
+homo_sapiens	A_second_tier_only	2	509	ENSG00000224745	104	within		lncRNA	ENSG00000171862	PTEN	protein_coding	7993	ENSG00000171862	ENSG00000171862	ENSG00000171862	recorded	1	1	1	1.0	ENSG00000171862:499
+homo_sapiens	A_second_tier_only	3	509	ENSG00000238202	98	within	AC002465.1	lncRNA	ENSG00000001626	CFTR	protein_coding	7067	ENSG00000001626	ENSG00000001626	ENSG00000001626	recorded	0	1	1	1.0	ENSG00000001626:348
+homo_sapiens	A_second_tier_only	4	509	ENSG00000256919	62	across	AL662844.1	protein_coding	ENSG00000204531	POU5F1	protein_coding	2164	ENSG00000204531	ENSG00000204531		none	0	1	1	1.0	ENSG00000204531:798
+homo_sapiens	A_second_tier_only	5	509	ENSG00000271895	102	within	AL109811.2	lncRNA	ENSG00000120948	TARDBP	protein_coding	2112	ENSG00000120948	ENSG00000120948	ENSG00000120948	recorded	1	2	2	1.0	ENSG00000120948:870
+homo_sapiens	B_record_ends_place_agrees	1	6562	ENSG00000212988	56	across	AC103819.2	protein_coding	ENSG00000136997	MYC	protein_coding	5765		ENSG00000136997		none	1	1	1	1.0	ENSG00000136997:345
+homo_sapiens	B_record_ends_place_agrees	2	6562	ENSG00000280956	84	within	AL049564.1	miRNA	ENSG00000169083	AR	protein_coding	5008		ENSG00000169083		none	0	1	1	1.0	ENSG00000169083:146
+homo_sapiens	B_record_ends_place_agrees	3	6562	ENSG00000199004	84	within	MIR21	miRNA	ENSG00000284190	MIR21	miRNA	3580		ENSG00000284190	ENSG00000284190	recorded	1	1	1	1.0	ENSG00000062716:72;ENSG00000284190:72
+homo_sapiens	B_record_ends_place_agrees	4	6562	ENSG00000265969	72	across	BACE1	protein_coding	ENSG00000186318	BACE1	protein_coding	2561		ENSG00000186318	ENSG00000186318	inferred	0	1	1	0.9992	ENSG00000186318:1206
+homo_sapiens	B_record_ends_place_agrees	5	6562	ENSG00000167279	61	across	AP001267.1	protein_coding	ENSG00000118058	KMT2A	protein_coding	2101		ENSG00000118058		none	0	1	1	1.0	ENSG00000118058:411

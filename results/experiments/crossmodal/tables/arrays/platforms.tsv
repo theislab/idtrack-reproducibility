@@ -1,0 +1,28 @@
+organism	rank	platform	title	technology	samples	fetched	chosen	why
+homo_sapiens	1	GPL24676	Illumina NovaSeq 6000 (Homo sapiens)	high-throughput sequencing	1183899	2026-11-30	0	not an array technology
+homo_sapiens	2	GPL18573	Illumina NextSeq 500 (Homo sapiens)	high-throughput sequencing	391923	2026-11-30	0	not an array technology
+homo_sapiens	3	GPL16791	Illumina HiSeq 2500 (Homo sapiens)	high-throughput sequencing	378786	2026-11-30	0	not an array technology
+homo_sapiens	4	GPL20301	Illumina HiSeq 4000 (Homo sapiens)	high-throughput sequencing	227269	2026-11-30	0	not an array technology
+homo_sapiens	5	GPL11154	Illumina HiSeq 2000 (Homo sapiens)	high-throughput sequencing	195255	2026-11-30	0	not an array technology
+homo_sapiens	6	GPL570	[HG-U133_Plus_2] Affymetrix Human Genome U133 Plus 2.0 Array	in situ oligonucleotide	177699	2026-11-30	1	
+homo_sapiens	7	GPL13534	Illumina HumanMethylation450 BeadChip (HumanMethylation450_15017482)	oligonucleotide beads	122597	2026-11-30	0	measures no gene expression
+homo_sapiens	8	GPL21145	Infinium MethylationEPIC	oligonucleotide beads	108281	2026-11-30	0	measures no gene expression
+homo_sapiens	9	GPL10558	Illumina HumanHT-12 V4.0 expression beadchip	oligonucleotide beads	105930	2026-11-30	1	
+mus_musculus	1	GPL24247	Illumina NovaSeq 6000 (Mus musculus)	high-throughput sequencing	919174	2026-11-30	0	not an array technology
+mus_musculus	2	GPL19057	Illumina NextSeq 500 (Mus musculus)	high-throughput sequencing	330905	2026-11-30	0	not an array technology
+mus_musculus	3	GPL17021	Illumina HiSeq 2500 (Mus musculus)	high-throughput sequencing	316087	2026-11-30	0	not an array technology
+mus_musculus	4	GPL13112	Illumina HiSeq 2000 (Mus musculus)	high-throughput sequencing	195892	2026-11-30	0	not an array technology
+mus_musculus	5	GPL21103	Illumina HiSeq 4000 (Mus musculus)	high-throughput sequencing	162680	2026-11-30	0	not an array technology
+mus_musculus	6	GPL21626	NextSeq 550 (Mus musculus)	high-throughput sequencing	70617	2026-11-30	0	not an array technology
+mus_musculus	7	GPL1261	[Mouse430_2] Affymetrix Mouse Genome 430 2.0 Array	in situ oligonucleotide	59178	2026-11-30	1	
+mus_musculus	8	GPL21493	Illumina HiSeq 3000 (Mus musculus)	high-throughput sequencing	46796	2026-11-30	0	not an array technology
+mus_musculus	9	GPL21273	HiSeq X Ten (Mus musculus)	high-throughput sequencing	44807	2026-11-30	0	not an array technology
+mus_musculus	10	GPL30172	NextSeq 2000 (Mus musculus)	high-throughput sequencing	41706	2026-11-30	0	not an array technology
+mus_musculus	11	GPL34290	Illumina NovaSeq X Plus (Mus musculus)	high-throughput sequencing	32064	2026-11-30	0	not an array technology
+mus_musculus	12	GPL6246	[MoGene-1_0-st] Affymetrix Mouse Gene 1.0 ST Array [transcript (gene) version]	in situ oligonucleotide	30737	2026-11-30	0	its probe sequences are keyed by other probe sets (0.000 of the platform's)
+mus_musculus	13	GPL16417	Illumina MiSeq (Mus musculus)	high-throughput sequencing	25991	2026-11-30	0	not an array technology
+mus_musculus	14	GPL28271	Illumina HorvathMammalianMethylChip40 BeadChip	oligonucleotide beads	23148	2026-11-30	0	measures no gene expression
+mus_musculus	15	GPL28457	DNBSEQ-G400 (Mus musculus)	high-throughput sequencing	20230	2026-11-30	0	not an array technology
+mus_musculus	16	GPL34328	Illumina NovaSeq X (Mus musculus)	high-throughput sequencing	17524	2026-11-30	0	not an array technology
+mus_musculus	17	GPL6887	Illumina MouseWG-6 v2.0 expression beadchip	oligonucleotide beads	17512	2026-11-30	0	no public probe sequences
+mus_musculus	18	GPL6885	Illumina MouseRef-8 v2.0 expression beadchip	oligonucleotide beads	17157	2026-11-30	1	

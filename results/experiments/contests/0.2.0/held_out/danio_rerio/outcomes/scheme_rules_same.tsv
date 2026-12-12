@@ -1,0 +1,2 @@
+contest	relation	cls	organism	truth	note
+scheme_rules	same	-	danio_rerio		not run: its units are the association catalogue's strings, not the reference's gene ids: run with `--schemes` (the step `scheme_readings` reads them; the papers' lead variants judge them)

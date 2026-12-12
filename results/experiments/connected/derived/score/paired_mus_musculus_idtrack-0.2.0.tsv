@@ -1,0 +1,97 @@
+family	stratum	route	against	fold	organism	units	judged_units	seen_left_out	difference	difference_low	difference_high	route_right_share	against_right_share	right_only_route	right_only_against
+ncbi_gene	main	idtrack_inferred	release_walk	open	mus_musculus	3398	1070	0	0.04672897196261682	0.03285637009526886	0.060666883133638966	0.5906542056074766	0.5439252336448598	51	1
+ncbi_gene	main	idtrack_inferred	today_table	open	mus_musculus	3398	1070	0	0.5906542056074766	0.5454424026552254	0.6316372376929332	0.5906542056074766	0.0	632	0
+ncbi_gene	main	idtrack_recorded	release_walk	open	mus_musculus	3398	1070	0	0.012149532710280374	0.005564964988928123	0.0195904676384433	0.5560747663551402	0.5439252336448598	15	2
+ncbi_gene	main	idtrack_recorded	today_table	open	mus_musculus	3398	1070	0	0.5560747663551402	0.5158063608937976	0.599616122704472	0.5560747663551402	0.0	595	0
+refseq_protein	main	idtrack_inferred	release_walk	open	mus_musculus	624	125	0	0.024	0.0	0.056	0.816	0.792	3	0
+refseq_protein	main	idtrack_inferred	today_table	open	mus_musculus	624	125	0	0.816	0.7380735140771637	0.8913357887172115	0.816	0.0	102	0
+refseq_protein	main	idtrack_recorded	release_walk	open	mus_musculus	624	125	0	0.008	0.0	0.026554598609355242	0.8	0.792	1	0
+refseq_protein	main	idtrack_recorded	today_table	open	mus_musculus	624	125	0	0.8	0.7190018078512397	0.8782801542776999	0.8	0.0	100	0
+refseq_protein	old_version_of_current_accession	idtrack_inferred	release_walk	open	mus_musculus	149	149	0	0.08053691275167785	0.040268456375838924	0.12751677852348994	0.8187919463087249	0.738255033557047	12	0
+refseq_protein	old_version_of_current_accession	idtrack_inferred	today_table	open	mus_musculus	149	149	0	-0.18120805369127516	-0.2483221476510067	-0.11409395973154363	0.8187919463087249	1.0	0	27
+refseq_protein	old_version_of_current_accession	idtrack_recorded	release_walk	open	mus_musculus	149	149	0	0.013422818791946308	0.0	0.03355704697986577	0.7516778523489933	0.738255033557047	2	0
+refseq_protein	old_version_of_current_accession	idtrack_recorded	today_table	open	mus_musculus	149	149	0	-0.2483221476510067	-0.3288590604026846	-0.174496644295302	0.7516778523489933	1.0	0	37
+refseq_protein_predicted	main	idtrack_inferred	release_walk	open	mus_musculus	26981	340	0	0.011764705882352941	0.0	0.026549849369233665	0.8323529411764706	0.8205882352941176	4	0
+refseq_protein_predicted	main	idtrack_inferred	today_table	open	mus_musculus	26981	340	0	0.8323529411764706	0.7597427970623313	0.8919860525082044	0.8323529411764706	0.0	283	0
+refseq_protein_predicted	main	idtrack_recorded	release_walk	open	mus_musculus	26981	340	0	0.0029411764705882353	0.0	0.009174311926605505	0.8235294117647058	0.8205882352941176	1	0
+refseq_protein_predicted	main	idtrack_recorded	today_table	open	mus_musculus	26981	340	0	0.8235294117647058	0.7550403864106832	0.8854489164086687	0.8235294117647058	0.0	280	0
+uniprot_reviewed	main	idtrack_inferred	release_walk	open	mus_musculus	813	700	0	0.02	0.010057110522930787	0.03142969548334355	0.9742857142857143	0.9542857142857143	14	0
+uniprot_reviewed	main	idtrack_inferred	today_table	open	mus_musculus	813	700	0	0.9742857142857143	0.9614822192785816	0.9846397694524496	0.9742857142857143	0.0	682	0
+uniprot_reviewed	main	idtrack_recorded	release_walk	open	mus_musculus	813	700	0	0.0014285714285714286	-0.0028735632183908046	0.005821299175826965	0.9557142857142857	0.9542857142857143	2	1
+uniprot_reviewed	main	idtrack_recorded	today_table	open	mus_musculus	813	700	0	0.9557142857142857	0.939939074485224	0.9699161891117478	0.9557142857142857	0.0	669	0
+uniprot_unreviewed	main	idtrack_inferred	release_walk	open	mus_musculus	23541	13824	0	0.008391203703703705	0.006390692372968542	0.010640379365123891	0.9795283564814815	0.9711371527777778	116	0
+uniprot_unreviewed	main	idtrack_inferred	today_table	open	mus_musculus	23541	13824	0	0.9795283564814815	0.9764139367877197	0.9824969350751724	0.9795283564814815	0.0	13541	0
+uniprot_unreviewed	main	idtrack_recorded	release_walk	open	mus_musculus	23541	13824	0	0.004123263888888889	0.002561503915064846	0.0058894747147937125	0.9752604166666666	0.9711371527777778	64	7
+uniprot_unreviewed	main	idtrack_recorded	today_table	open	mus_musculus	23541	13824	0	0.9752604166666666	0.9716713062037122	0.9785072679570397	0.9752604166666666	0.0	13482	0
+ncbi_gene	record_status:current	idtrack_inferred	release_walk	open	mus_musculus	1451	526	0	0.03231939163498099	0.017208413001912046	0.04815038136466708	0.6178707224334601	0.5855513307984791	17	0
+ncbi_gene	record_status:current	idtrack_inferred	today_table	open	mus_musculus	1451	526	0	0.6178707224334601	0.5634032209812524	0.6745951417004048	0.6178707224334601	0.0	325	0
+ncbi_gene	record_status:current	idtrack_recorded	release_walk	open	mus_musculus	1451	526	0	0.0038022813688212928	0.0	0.009652976408295556	0.5893536121673004	0.5855513307984791	2	0
+ncbi_gene	record_status:current	idtrack_recorded	today_table	open	mus_musculus	1451	526	0	0.5893536121673004	0.5340501792114696	0.6437107822233052	0.5893536121673004	0.0	310	0
+ncbi_gene	record_status:replaced	idtrack_inferred	release_walk	open	mus_musculus	779	544	0	0.06066176470588235	0.04073885808174164	0.08333728652751422	0.5643382352941176	0.5036764705882353	34	1
+ncbi_gene	record_status:replaced	idtrack_inferred	today_table	open	mus_musculus	779	544	0	0.5643382352941176	0.5117488493250123	0.6219322877742121	0.5643382352941176	0.0	307	0
+ncbi_gene	record_status:replaced	idtrack_recorded	release_walk	open	mus_musculus	779	544	0	0.02022058823529412	0.005607476635514018	0.03430226452248113	0.5238970588235294	0.5036764705882353	13	2
+ncbi_gene	record_status:replaced	idtrack_recorded	today_table	open	mus_musculus	779	544	0	0.5238970588235294	0.47340156145919043	0.5779108318649726	0.5238970588235294	0.0	285	0
+ncbi_gene	record_status:withdrawn	idtrack_inferred	release_walk	open	mus_musculus	1168	0	0						0	0
+ncbi_gene	record_status:withdrawn	idtrack_inferred	today_table	open	mus_musculus	1168	0	0						0	0
+ncbi_gene	record_status:withdrawn	idtrack_recorded	release_walk	open	mus_musculus	1168	0	0						0	0
+ncbi_gene	record_status:withdrawn	idtrack_recorded	today_table	open	mus_musculus	1168	0	0						0	0
+refseq_protein	record_status:current	idtrack_inferred	release_walk	open	mus_musculus	148	125	0	0.024	0.0	0.052643223102002784	0.816	0.792	3	0
+refseq_protein	record_status:current	idtrack_inferred	today_table	open	mus_musculus	148	125	0	0.816	0.7380825734549139	0.8869600280504909	0.816	0.0	102	0
+refseq_protein	record_status:current	idtrack_recorded	release_walk	open	mus_musculus	148	125	0	0.008	0.0	0.02727272727272727	0.8	0.792	1	0
+refseq_protein	record_status:current	idtrack_recorded	today_table	open	mus_musculus	148	125	0	0.8	0.7153904329740972	0.8739020270270269	0.8	0.0	100	0
+refseq_protein	record_status:removed	idtrack_inferred	release_walk	open	mus_musculus	476	0	0						0	0
+refseq_protein	record_status:removed	idtrack_inferred	today_table	open	mus_musculus	476	0	0						0	0
+refseq_protein	record_status:removed	idtrack_recorded	release_walk	open	mus_musculus	476	0	0						0	0
+refseq_protein	record_status:removed	idtrack_recorded	today_table	open	mus_musculus	476	0	0						0	0
+refseq_protein_predicted	record_status:current	idtrack_inferred	release_walk	open	mus_musculus	375	340	0	0.011764705882352941	0.0	0.028411114348614347	0.8323529411764706	0.8205882352941176	4	0
+refseq_protein_predicted	record_status:current	idtrack_inferred	today_table	open	mus_musculus	375	340	0	0.8323529411764706	0.7661851106639839	0.8913091291597602	0.8323529411764706	0.0	283	0
+refseq_protein_predicted	record_status:current	idtrack_recorded	release_walk	open	mus_musculus	375	340	0	0.0029411764705882353	0.0	0.009120638857292033	0.8235294117647058	0.8205882352941176	1	0
+refseq_protein_predicted	record_status:current	idtrack_recorded	today_table	open	mus_musculus	375	340	0	0.8235294117647058	0.7596423128214899	0.8868000608642727	0.8235294117647058	0.0	280	0
+refseq_protein_predicted	record_status:removed	idtrack_inferred	release_walk	open	mus_musculus	26606	0	0						0	0
+refseq_protein_predicted	record_status:removed	idtrack_inferred	today_table	open	mus_musculus	26606	0	0						0	0
+refseq_protein_predicted	record_status:removed	idtrack_recorded	release_walk	open	mus_musculus	26606	0	0						0	0
+refseq_protein_predicted	record_status:removed	idtrack_recorded	today_table	open	mus_musculus	26606	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_inferred	release_walk	open	mus_musculus	6	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_inferred	today_table	open	mus_musculus	6	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_recorded	release_walk	open	mus_musculus	6	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_recorded	today_table	open	mus_musculus	6	0	0						0	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_inferred	release_walk	open	mus_musculus	21	20	0	0.05	0.0	0.15	0.9	0.85	1	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_inferred	today_table	open	mus_musculus	21	20	0	0.9	0.75	1.0	0.9	0.0	18	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_recorded	release_walk	open	mus_musculus	21	20	0	0.0	0.0	0.0	0.85	0.85	0	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_recorded	today_table	open	mus_musculus	21	20	0	0.85	0.7	1.0	0.85	0.0	17	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_inferred	release_walk	open	mus_musculus	4	0	0						0	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_inferred	today_table	open	mus_musculus	4	0	0						0	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_recorded	release_walk	open	mus_musculus	4	0	0						0	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_recorded	today_table	open	mus_musculus	4	0	0						0	0
+uniprot_reviewed	record_status:primary	idtrack_inferred	release_walk	open	mus_musculus	753	651	0	0.016897081413210446	0.007692012288786482	0.026235581601694428	0.9769585253456221	0.9600614439324117	11	0
+uniprot_reviewed	record_status:primary	idtrack_inferred	today_table	open	mus_musculus	753	651	0	0.9769585253456221	0.9661499227202472	0.9877300613496932	0.9769585253456221	0.0	636	0
+uniprot_reviewed	record_status:primary	idtrack_recorded	release_walk	open	mus_musculus	753	651	0	0.0015360983102918587	0.0	0.0046439628482972135	0.9615975422427036	0.9600614439324117	1	0
+uniprot_reviewed	record_status:primary	idtrack_recorded	today_table	open	mus_musculus	753	651	0	0.9615975422427036	0.9441860465116279	0.9752714332054878	0.9615975422427036	0.0	626	0
+uniprot_reviewed	record_status:secondary	idtrack_inferred	release_walk	open	mus_musculus	29	29	0	0.06896551724137931	0.0	0.1724137931034483	0.9655172413793104	0.896551724137931	2	0
+uniprot_reviewed	record_status:secondary	idtrack_inferred	today_table	open	mus_musculus	29	29	0	0.9655172413793104	0.896551724137931	1.0	0.9655172413793104	0.0	28	0
+uniprot_reviewed	record_status:secondary	idtrack_recorded	release_walk	open	mus_musculus	29	29	0	0.0	-0.10344827586206896	0.10344827586206896	0.896551724137931	0.896551724137931	1	1
+uniprot_reviewed	record_status:secondary	idtrack_recorded	today_table	open	mus_musculus	29	29	0	0.896551724137931	0.7586206896551724	1.0	0.896551724137931	0.0	26	0
+uniprot_unreviewed	record_status:absent_from_files	idtrack_inferred	release_walk	open	mus_musculus	2	2	0	0.0	0.0	0.0	1.0	1.0	0	0
+uniprot_unreviewed	record_status:absent_from_files	idtrack_inferred	today_table	open	mus_musculus	2	2	0	1.0	1.0	1.0	1.0	0.0	2	0
+uniprot_unreviewed	record_status:absent_from_files	idtrack_recorded	release_walk	open	mus_musculus	2	2	0	0.0	0.0	0.0	1.0	1.0	0	0
+uniprot_unreviewed	record_status:absent_from_files	idtrack_recorded	today_table	open	mus_musculus	2	2	0	1.0	1.0	1.0	1.0	0.0	2	0
+uniprot_unreviewed	record_status:deleted	idtrack_inferred	release_walk	open	mus_musculus	7462	0	0						0	0
+uniprot_unreviewed	record_status:deleted	idtrack_inferred	today_table	open	mus_musculus	7462	0	0						0	0
+uniprot_unreviewed	record_status:deleted	idtrack_recorded	release_walk	open	mus_musculus	7462	0	0						0	0
+uniprot_unreviewed	record_status:deleted	idtrack_recorded	today_table	open	mus_musculus	7462	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_inferred	release_walk	open	mus_musculus	80	55	0	0.10909090909090909	0.03636363636363636	0.2	0.8	0.6909090909090909	6	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_inferred	today_table	open	mus_musculus	80	55	0	0.8	0.6909090909090909	0.8909090909090909	0.8	0.0	44	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_recorded	release_walk	open	mus_musculus	80	55	0	0.07272727272727272	0.01818181818181818	0.14545454545454545	0.7636363636363637	0.6909090909090909	4	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_recorded	today_table	open	mus_musculus	80	55	0	0.7636363636363637	0.6545454545454545	0.8727272727272727	0.7636363636363637	0.0	42	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_inferred	release_walk	open	mus_musculus	81	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_inferred	today_table	open	mus_musculus	81	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_recorded	release_walk	open	mus_musculus	81	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_recorded	today_table	open	mus_musculus	81	0	0						0	0
+uniprot_unreviewed	record_status:primary	idtrack_inferred	release_walk	open	mus_musculus	10424	8314	0	0.00926148664902574	0.006843548296449369	0.0117776978603449	0.9835217705075776	0.9742602838585518	77	0
+uniprot_unreviewed	record_status:primary	idtrack_inferred	today_table	open	mus_musculus	10424	8314	0	0.9835217705075776	0.9801986015033365	0.9866284447013189	0.9835217705075776	0.0	8177	0
+uniprot_unreviewed	record_status:primary	idtrack_recorded	release_walk	open	mus_musculus	10424	8314	0	0.004570603800817898	0.0028651414479908214	0.006634402254733113	0.9788308876593698	0.9742602838585518	40	2
+uniprot_unreviewed	record_status:primary	idtrack_recorded	today_table	open	mus_musculus	10424	8314	0	0.9788308876593698	0.9749909463050144	0.9822915034354971	0.9788308876593698	0.0	8138	0
+uniprot_unreviewed	record_status:secondary	idtrack_inferred	release_walk	open	mus_musculus	5492	5453	0	0.0060517146524848705	0.0035871918951359007	0.008817248258418151	0.9752429855125619	0.9691912708600771	33	0
+uniprot_unreviewed	record_status:secondary	idtrack_inferred	today_table	open	mus_musculus	5492	5453	0	0.9752429855125619	0.9701987198200686	0.9796150653100533	0.9752429855125619	0.0	5318	0
+uniprot_unreviewed	record_status:secondary	idtrack_recorded	release_walk	open	mus_musculus	5492	5453	0	0.002750779387493123	0.0007378712414683637	0.004895761090783175	0.9719420502475702	0.9691912708600771	20	5
+uniprot_unreviewed	record_status:secondary	idtrack_recorded	today_table	open	mus_musculus	5492	5453	0	0.9719420502475702	0.9668366405567577	0.9764343745849469	0.9719420502475702	0.0	5300	0

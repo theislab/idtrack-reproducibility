@@ -1,0 +1,97 @@
+organism	scope	fold	retired_every_region	retired_primary	units	left_out	strict_left_out	record_gene	record_second_tier_only	record_none	record_none_one_gene	idtrack_inferred_exact	idtrack_inferred_includes
+homo_sapiens	all	open	19600	16788	16093	0	0	970	964	14854	6889	2925	43
+homo_sapiens	last_step	open	14	14	14	0	0	4	0	10	8	1	0
+homo_sapiens	all	sealed	19926	16857	15940	18	0	1004	936	14917	6879		
+homo_sapiens	last_step	sealed	17	17	17	18	0	6	0	11	8		
+homo_sapiens	all	both	39526	33645	32033	18	0	1974	1900	29771	13768		
+homo_sapiens	last_step	both	31	31	31	18	0	10	0	21	16		
+homo_sapiens	all	sealed_strict	17143	14939	14610	18	1903	296	818	13825	6184		
+homo_sapiens	last_step	sealed_strict	13	13	13	18	1903	5	0	8	6		
+mus_musculus	all	open	8042	7592	5369	0	0	2107	442	5043	2739	1824	26
+mus_musculus	last_step	open	6	6	6	0	0	1	0	5	1	1	0
+mus_musculus	all	sealed	7274	6795	5424	9	0	1502	438	4855	2729		
+mus_musculus	last_step	sealed	6	6	6	9	0	0	0	6	4		
+mus_musculus	all	both	15316	14387	10793	9	0	3609	880	9898	5468		
+mus_musculus	last_step	both	12	12	12	9	0	1	0	11	5		
+mus_musculus	all	sealed_strict	3837	3470	3337	9	2199	186	258	3026	1651		
+mus_musculus	last_step	sealed_strict	3	3	3	9	2199	0	0	3	2		
+sus_scrofa	all	open	14056	14056	11578	0	0	2281	1145	10630	4384	1951	91
+sus_scrofa	last_step	open	0	0	0	0	0	0	0	0	0	0	0
+sus_scrofa	all	sealed	13795	13795	11455	0	0	2144	1097	10554	4264		
+sus_scrofa	last_step	sealed	0	0	0	0	0	0	0	0	0		
+sus_scrofa	all	both	27851	27851	23033	0	0	4425	2242	21184	8648		
+sus_scrofa	last_step	both	0	0	0	0	0	0	0	0	0		
+sus_scrofa	all	sealed_strict	13795	13795	11455	0	0	2144	1097	10554	4264		
+sus_scrofa	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+macaca_mulatta	all	open	12016	12016	10992	0	0	933	739	10344	3091	1094	32
+macaca_mulatta	last_step	open	0	0	0	0	0	0	0	0	0	0	0
+macaca_mulatta	all	sealed	12124	12124	10871	0	0	966	817	10341	3254		
+macaca_mulatta	last_step	sealed	0	0	0	0	0	0	0	0	0		
+macaca_mulatta	all	both	24140	24140	21863	0	0	1899	1556	20685	6345		
+macaca_mulatta	last_step	both	0	0	0	0	0	0	0	0	0		
+macaca_mulatta	all	sealed_strict	12124	12124	10871	0	0	966	817	10341	3254		
+macaca_mulatta	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+macaca_fascicularis	all	open	4772	4772	4392	0	0	479	432	3861	766	213	1
+macaca_fascicularis	last_step	open	0	0	0	0	0	0	0	0	0	0	0
+macaca_fascicularis	all	sealed	4697	4697	4311	0	0	507	411	3779	727		
+macaca_fascicularis	last_step	sealed	0	0	0	0	0	0	0	0	0		
+macaca_fascicularis	all	both	9469	9469	8703	0	0	986	843	7640	1493		
+macaca_fascicularis	last_step	both	0	0	0	0	0	0	0	0	0		
+macaca_fascicularis	all	sealed_strict	4697	4697	4311	0	0	507	411	3779	727		
+macaca_fascicularis	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+rattus_norvegicus	all	open	17513	17513	14241	0	0	2918	927	13668	5096		
+rattus_norvegicus	last_step	open	0	0	0	0	0	0	0	0	0		
+rattus_norvegicus	all	sealed	16697	16697	14315	0	0	2069	903	13725	5120		
+rattus_norvegicus	last_step	sealed	0	0	0	0	0	0	0	0	0		
+rattus_norvegicus	all	both	34210	34210	28556	0	0	4987	1830	27393	10216		
+rattus_norvegicus	last_step	both	0	0	0	0	0	0	0	0	0		
+rattus_norvegicus	all	sealed_strict	16697	16697	14315	0	0	2069	903	13725	5120		
+rattus_norvegicus	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+callithrix_jacchus	all	open	23725	23725	20225	0	0	205	1596	21924	10462		
+callithrix_jacchus	last_step	open	0	0	0	0	0	0	0	0	0		
+callithrix_jacchus	all	sealed	23420	23420	20276	0	0	124	1605	21691	10138		
+callithrix_jacchus	last_step	sealed	0	0	0	0	0	0	0	0	0		
+callithrix_jacchus	all	both	47145	47145	40501	0	0	329	3201	43615	20600		
+callithrix_jacchus	last_step	both	0	0	0	0	0	0	0	0	0		
+callithrix_jacchus	all	sealed_strict	23420	23420	20276	0	0	124	1605	21691	10138		
+callithrix_jacchus	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+pan_troglodytes	all	open	6491	6491	5553	0	0	934	296	5261	1691		
+pan_troglodytes	last_step	open	0	0	0	0	0	0	0	0	0		
+pan_troglodytes	all	sealed	6451	6451	5485	0	0	925	283	5243	1649		
+pan_troglodytes	last_step	sealed	0	0	0	0	0	0	0	0	0		
+pan_troglodytes	all	both	12942	12942	11038	0	0	1859	579	10504	3340		
+pan_troglodytes	last_step	both	0	0	0	0	0	0	0	0	0		
+pan_troglodytes	all	sealed_strict	6451	6451	5485	0	0	925	283	5243	1649		
+pan_troglodytes	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+gorilla_gorilla	all	open	6913	6913	6296	0	0	805	408	5700	2235		
+gorilla_gorilla	last_step	open	0	0	0	0	0	0	0	0	0		
+gorilla_gorilla	all	sealed	6966	6966	6297	0	0	824	405	5737	2249		
+gorilla_gorilla	last_step	sealed	0	0	0	0	0	0	0	0	0		
+gorilla_gorilla	all	both	13879	13879	12593	0	0	1629	813	11437	4484		
+gorilla_gorilla	last_step	both	0	0	0	0	0	0	0	0	0		
+gorilla_gorilla	all	sealed_strict	6966	6966	6297	0	0	824	405	5737	2249		
+gorilla_gorilla	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+oryctolagus_cuniculus	all	open	5026	5026	4123	0	0	585	512	3929	691		
+oryctolagus_cuniculus	last_step	open	0	0	0	0	0	0	0	0	0		
+oryctolagus_cuniculus	all	sealed	4880	4880	4096	0	0	782	508	3590	696		
+oryctolagus_cuniculus	last_step	sealed	0	0	0	0	0	0	0	0	0		
+oryctolagus_cuniculus	all	both	9906	9906	8219	0	0	1367	1020	7519	1387		
+oryctolagus_cuniculus	last_step	both	0	0	0	0	0	0	0	0	0		
+oryctolagus_cuniculus	all	sealed_strict	4880	4880	4096	0	0	782	508	3590	696		
+oryctolagus_cuniculus	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+microcebus_murinus	all	open	11466	11466	11466	0	0	0	865	10601	4946		
+microcebus_murinus	last_step	open	0	0	0	0	0	0	0	0	0		
+microcebus_murinus	all	sealed	11313	11313	11313	0	0	0	793	10520	4931		
+microcebus_murinus	last_step	sealed	0	0	0	0	0	0	0	0	0		
+microcebus_murinus	all	both	22779	22779	22779	0	0	0	1658	21121	9877		
+microcebus_murinus	last_step	both	0	0	0	0	0	0	0	0	0		
+microcebus_murinus	all	sealed_strict	11313	11313	11313	0	0	0	793	10520	4931		
+microcebus_murinus	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		
+danio_rerio	all	open	17768	17768	12959	0	0	3551	666	13551	6113		
+danio_rerio	last_step	open	0	0	0	0	0	0	0	0	0		
+danio_rerio	all	sealed	16285	16285	12970	0	0	2336	723	13226	5783		
+danio_rerio	last_step	sealed	0	0	0	0	0	0	0	0	0		
+danio_rerio	all	both	34053	34053	25929	0	0	5887	1389	26777	11896		
+danio_rerio	last_step	both	0	0	0	0	0	0	0	0	0		
+danio_rerio	all	sealed_strict	16285	16285	12970	0	0	2336	723	13226	5783		
+danio_rerio	last_step	sealed_strict	0	0	0	0	0	0	0	0	0		

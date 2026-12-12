@@ -1,0 +1,21 @@
+rule	gene_id	name	biotype	pubs	predecessors	names
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000066551	Hmgb1	protein_coding	1262	ENSMUSG00000062945	Hmgb1;MGI:96113
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000079227	Ccr5	protein_coding	537	ENSMUSG00000073993;ENSMUSG00000075434	Ccr5;MGI:107182
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000090877	Hspa1b	protein_coding	452	ENSMUSG00000067283;ENSMUSG00000067284;ENSMUSG00000073416	Hspa1b
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000101483	1700016L21Rik	lncRNA	427	ENSMUSG00000101722	1700016L21Rik;RP23-440M14.1
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000074695	Il22	protein_coding	419	ENSMUSG00000061120;ENSMUSG00000064240	Il22;Iltifb;MGI:1355307
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000070691	Runx3	protein_coding	361	ENSMUSG00000058633;ENSMUSG00000063041	MGI:102672;Runx3
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000115958	Gm28040	protein_coding	257	ENSMUSG00000102367	Gm28040;Kiss1
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000052516	Robo2	protein_coding	253	ENSMUSG00000116610;ENSMUSG00000120670	MGI:1890110;Robo2
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000052837	Junb	protein_coding	249	ENSMUSG00000118643	Junb;MGI:96647
+the 10 genes of 116 with the most publications among those with id_changed	ENSMUSG00000069601	Ank3	protein_coding	213	ENSMUSG00000037802;ENSMUSG00000055160	Ank3;MGI:88026
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000028991	Mtor	protein_coding	4257		Frap1;MGI:1928394;Mtor
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000069516	Lyz2	protein_coding	3687		Lyz2;Lyzs;MGI:96897
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000024349	Sting1	protein_coding	1740		MGI:1919762;Sting1;Tmem173
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000025576	Rbfox3	protein_coding	1395		D11Bwg0517e;MGI:106368;Rbfox3
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000025499	Hras	protein_coding	1339		Hras;Hras1;MGI:96224
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000055116	Bmal1	protein_coding	1315		Arntl;Bmal1;MGI:1096381
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000079037	Prnp	protein_coding	1182		MGI:97769;Prnd;Prnp
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000049932	H2ax	protein_coding	1179		H2afx;H2ax;MGI:102688
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000021457	Syk	protein_coding	1042		MGI:99515;Syk;Sykb
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMUSG00000048251	Bcl11b	protein_coding	1006		Bcl11b;MGI:1929913;Rit1

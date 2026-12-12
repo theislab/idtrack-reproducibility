@@ -1,0 +1,10 @@
+organism	relation	half	judged_units	left_out_seen	judged	keys_right	keys_another_gene	keys_none	shared_right	shared_another_gene	shared_none	verdict	outcome	command	commit	label
+homo_sapiens	chain	open	5898	0	5924	2717.44	1242.56	1964.0	829.53	73.47	5021.0	shared_identifiers_stay				
+homo_sapiens	same	open	489	0	491	82.48	156.52	252.0	76.0	5.0	410.0	shared_identifiers_stay				
+macaca_fascicularis	none	open	766	0	766	244.24	106.76	415.0	213.5	1.5	551.0	shared_identifiers_stay				
+macaca_mulatta	none	open	3029	0	3110	1097.47	357.53	1655.0	1128.25	40.75	1941.0	shared_identifiers_stay				
+mus_musculus	chain	open	2445	0	2572	746.3	182.7	1643.0	727.34	33.66	1811.0	shared_identifiers_stay				
+mus_musculus	same	open	53	0	53	9.0	0.0	44.0	11.0	0.0	42.0	shared_identifiers_stay				
+sus_scrofa	none	open	3883	0	4042	1749.49	133.51	2159.0	1805.3	119.7	2117.0	shared_identifiers_stay				
+sus_scrofa	same	open	568	0	579	221.5	11.5	346.0	167.08	5.92	406.0	shared_identifiers_stay				
+all		open											keep_shared_identifiers_one_release	python -m idtrack_reproducibility.experiments.contests.contest --label 0.2.0 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store> --released 0.2.0	8688294	0.2.0

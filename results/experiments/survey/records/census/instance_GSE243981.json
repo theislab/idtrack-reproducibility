@@ -1,0 +1,3151 @@
+{
+ "series": "GSE243981",
+ "series_fold": "sealed",
+ "half": "open",
+ "lists": {
+  "older": {
+   "sample": "GSM7883943",
+   "list": "GSM7883943_PSC018_SN_3pr_features.tsv.gz",
+   "matrix": "GSM7883943_PSC018_SN_3pr_matrix.mtx.gz",
+   "rows": 33694,
+   "molecules": 131398289.0,
+   "low": 83,
+   "high": 84,
+   "dated_by": "the ends of the band of its gene ids by overlap with every release's gene table (survey.overlap)",
+   "dating_by_overlap": {
+    "sample": "GSM7883943",
+    "ids": {
+     "band": [
+      83,
+      84
+     ],
+     "n": 33694,
+     "count_at_newest": 33694,
+     "coding_share": 1.0
+    },
+    "names": {
+     "band": [
+      84
+     ],
+     "n": 33660,
+     "count_at_newest": 33660,
+     "coding_share": 1.0
+    }
+   }
+  },
+  "newer": {
+   "sample": "GSM7883941",
+   "list": "GSM7883941_PSC016_SC_5pr_features.tsv.gz",
+   "matrix": "GSM7883941_PSC016_SC_5pr_matrix.mtx.gz",
+   "rows": 33538,
+   "molecules": 155877434.0,
+   "low": 92,
+   "high": 93,
+   "dated_by": "the ends of the band of its gene ids by overlap with every release's gene table (survey.overlap)",
+   "dating_by_overlap": {
+    "sample": "GSM7883941",
+    "ids": {
+     "band": [
+      92,
+      93
+     ],
+     "n": 33538,
+     "count_at_newest": 33538,
+     "coding_share": 1.0
+    },
+    "names": {
+     "band": [
+      93
+     ],
+     "n": 33514,
+     "count_at_newest": 33514,
+     "coding_share": 1.0
+    }
+   }
+  }
+ },
+ "join": "by name, keeping every row: a name absent from a sample counts 0 there",
+ "measures": {
+  "per_million_difference": {
+   "top": {
+    "MT-CO1": {
+     "rank": 1,
+     "molecules": {
+      "older": 1468930.0,
+      "newer": 5956721.0
+     },
+     "per_million": {
+      "older": 11179.2,
+      "newer": 38214.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198804"
+      ],
+      "newer": [
+       "ENSG00000198804"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 11179.2,
+      "newer": 38214.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "FTL": {
+     "rank": 2,
+     "molecules": {
+      "older": 167827.0,
+      "newer": 2501294.0
+     },
+     "per_million": {
+      "older": 1277.2,
+      "newer": 16046.5
+     },
+     "ids": {
+      "older": [
+       "ENSG00000087086"
+      ],
+      "newer": [
+       "ENSG00000087086"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1277.2,
+      "newer": 16046.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "MT-CO2": {
+     "rank": 3,
+     "molecules": {
+      "older": 917120.0,
+      "newer": 2673882.0
+     },
+     "per_million": {
+      "older": 6979.7,
+      "newer": 17153.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198712"
+      ],
+      "newer": [
+       "ENSG00000198712"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 6979.7,
+      "newer": 17153.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "CD74": {
+     "rank": 4,
+     "molecules": {
+      "older": 12284.0,
+      "newer": 1378449.0
+     },
+     "per_million": {
+      "older": 93.5,
+      "newer": 8843.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000019582"
+      ],
+      "newer": [
+       "ENSG00000019582"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 93.5,
+      "newer": 8843.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "B2M": {
+     "rank": 5,
+     "molecules": {
+      "older": 100265.0,
+      "newer": 1432126.0
+     },
+     "per_million": {
+      "older": 763.1,
+      "newer": 9187.5
+     },
+     "ids": {
+      "older": [
+       "ENSG00000166710"
+      ],
+      "newer": [
+       "ENSG00000166710"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 763.1,
+      "newer": 9187.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "NEAT1": {
+     "rank": 6,
+     "molecules": {
+      "older": 1282387.0,
+      "newer": 228942.0
+     },
+     "per_million": {
+      "older": 9759.5,
+      "newer": 1468.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000245532"
+      ],
+      "newer": [
+       "ENSG00000245532"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 9759.5,
+      "newer": 1468.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "MT-CYB": {
+     "rank": 7,
+     "molecules": {
+      "older": 736629.0,
+      "newer": 2121482.0
+     },
+     "per_million": {
+      "older": 5606.1,
+      "newer": 13609.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198727"
+      ],
+      "newer": [
+       "ENSG00000198727"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 5606.1,
+      "newer": 13609.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "FTH1": {
+     "rank": 8,
+     "molecules": {
+      "older": 27509.0,
+      "newer": 1032043.0
+     },
+     "per_million": {
+      "older": 209.4,
+      "newer": 6620.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000167996"
+      ],
+      "newer": [
+       "ENSG00000167996"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 209.4,
+      "newer": 6620.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "EEF1A1": {
+     "rank": 9,
+     "molecules": {
+      "older": 19124.0,
+      "newer": 966172.0
+     },
+     "per_million": {
+      "older": 145.5,
+      "newer": 6198.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000156508"
+      ],
+      "newer": [
+       "ENSG00000156508"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 145.5,
+      "newer": 6198.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "TMSB4X": {
+     "rank": 10,
+     "molecules": {
+      "older": 24055.0,
+      "newer": 906962.0
+     },
+     "per_million": {
+      "older": 183.1,
+      "newer": 5818.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000205542"
+      ],
+      "newer": [
+       "ENSG00000205542"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 183.1,
+      "newer": 5818.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "MT-ND4L": {
+     "rank": 11,
+     "molecules": {
+      "older": 129245.0,
+      "newer": 1028389.0
+     },
+     "per_million": {
+      "older": 983.6,
+      "newer": 6597.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000212907"
+      ],
+      "newer": [
+       "ENSG00000212907"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 983.6,
+      "newer": 6597.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ZBTB20": {
+     "rank": 12,
+     "molecules": {
+      "older": 700201.0,
+      "newer": 14267.0
+     },
+     "per_million": {
+      "older": 5328.8,
+      "newer": 91.5
+     },
+     "ids": {
+      "older": [
+       "ENSG00000181722"
+      ],
+      "newer": [
+       "ENSG00000181722"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 5328.8,
+      "newer": 91.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "MALAT1": {
+     "rank": 13,
+     "molecules": {
+      "older": 2222556.0,
+      "newer": 3387009.0
+     },
+     "per_million": {
+      "older": 16914.6,
+      "newer": 21728.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000251562"
+      ],
+      "newer": [
+       "ENSG00000251562"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 16914.6,
+      "newer": 21728.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPLP1": {
+     "rank": 14,
+     "molecules": {
+      "older": 10399.0,
+      "newer": 754366.0
+     },
+     "per_million": {
+      "older": 79.1,
+      "newer": 4839.5
+     },
+     "ids": {
+      "older": [
+       "ENSG00000137818"
+      ],
+      "newer": [
+       "ENSG00000137818"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 79.1,
+      "newer": 4839.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPL41": {
+     "rank": 15,
+     "molecules": {
+      "older": 1642.0,
+      "newer": 735293.0
+     },
+     "per_million": {
+      "older": 12.5,
+      "newer": 4717.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000229117"
+      ],
+      "newer": [
+       "ENSG00000229117"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 12.5,
+      "newer": 4717.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "MTRNR2L12": {
+     "rank": 16,
+     "molecules": {
+      "older": 134283.0,
+      "newer": 875252.0
+     },
+     "per_million": {
+      "older": 1022.0,
+      "newer": 5615.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000269028"
+      ],
+      "newer": [
+       "ENSG00000269028"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1022.0,
+      "newer": 5615.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "ALB": {
+     "rank": 17,
+     "molecules": {
+      "older": 714879.0,
+      "newer": 181382.0
+     },
+     "per_million": {
+      "older": 5440.6,
+      "newer": 1163.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000163631"
+      ],
+      "newer": [
+       "ENSG00000163631"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 5440.6,
+      "newer": 1163.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPL10": {
+     "rank": 18,
+     "molecules": {
+      "older": 7536.0,
+      "newer": 643664.0
+     },
+     "per_million": {
+      "older": 57.4,
+      "newer": 4129.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000147403"
+      ],
+      "newer": [
+       "ENSG00000147403"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 57.4,
+      "newer": 4129.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "TPT1": {
+     "rank": 19,
+     "molecules": {
+      "older": 40318.0,
+      "newer": 675684.0
+     },
+     "per_million": {
+      "older": 306.8,
+      "newer": 4334.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000133112"
+      ],
+      "newer": [
+       "ENSG00000133112"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 306.8,
+      "newer": 4334.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "HSPA1A": {
+     "rank": 20,
+     "molecules": {
+      "older": 6475.0,
+      "newer": 624786.0
+     },
+     "per_million": {
+      "older": 49.3,
+      "newer": 4008.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000204389"
+      ],
+      "newer": [
+       "ENSG00000204389"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 49.3,
+      "newer": 4008.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ACTB": {
+     "rank": 21,
+     "molecules": {
+      "older": 20014.0,
+      "newer": 632074.0
+     },
+     "per_million": {
+      "older": 152.3,
+      "newer": 4054.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000075624"
+      ],
+      "newer": [
+       "ENSG00000075624"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 152.3,
+      "newer": 4054.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "FOS": {
+     "rank": 22,
+     "molecules": {
+      "older": 2509.0,
+      "newer": 611146.0
+     },
+     "per_million": {
+      "older": 19.1,
+      "newer": 3920.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000170345"
+      ],
+      "newer": [
+       "ENSG00000170345"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 19.1,
+      "newer": 3920.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "MT-ND5": {
+     "rank": 23,
+     "molecules": {
+      "older": 206717.0,
+      "newer": 850617.0
+     },
+     "per_million": {
+      "older": 1573.2,
+      "newer": 5457.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198786"
+      ],
+      "newer": [
+       "ENSG00000198786"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1573.2,
+      "newer": 5457.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "HLA-B": {
+     "rank": 24,
+     "molecules": {
+      "older": 30446.0,
+      "newer": 631708.0
+     },
+     "per_million": {
+      "older": 231.7,
+      "newer": 4052.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000234745"
+      ],
+      "newer": [
+       "ENSG00000234745"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 231.7,
+      "newer": 4052.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "TMSB10": {
+     "rank": 25,
+     "molecules": {
+      "older": 6462.0,
+      "newer": 601233.0
+     },
+     "per_million": {
+      "older": 49.2,
+      "newer": 3857.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000034510"
+      ],
+      "newer": [
+       "ENSG00000034510"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 49.2,
+      "newer": 3857.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "MT-ND3": {
+     "rank": 26,
+     "molecules": {
+      "older": 1206831.0,
+      "newer": 856637.0
+     },
+     "per_million": {
+      "older": 9184.5,
+      "newer": 5495.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198840"
+      ],
+      "newer": [
+       "ENSG00000198840"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 9184.5,
+      "newer": 5495.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RORA": {
+     "rank": 27,
+     "molecules": {
+      "older": 480722.0,
+      "newer": 16275.0
+     },
+     "per_million": {
+      "older": 3658.5,
+      "newer": 104.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000069667"
+      ],
+      "newer": [
+       "ENSG00000069667"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 3658.5,
+      "newer": 104.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPS12": {
+     "rank": 28,
+     "molecules": {
+      "older": 9434.0,
+      "newer": 561525.0
+     },
+     "per_million": {
+      "older": 71.8,
+      "newer": 3602.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000112306"
+      ],
+      "newer": [
+       "ENSG00000112306"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 71.8,
+      "newer": 3602.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPL13": {
+     "rank": 29,
+     "molecules": {
+      "older": 18736.0,
+      "newer": 544735.0
+     },
+     "per_million": {
+      "older": 142.6,
+      "newer": 3494.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000167526"
+      ],
+      "newer": [
+       "ENSG00000167526"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 142.6,
+      "newer": 3494.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RPL28": {
+     "rank": 30,
+     "molecules": {
+      "older": 6814.0,
+      "newer": 524858.0
+     },
+     "per_million": {
+      "older": 51.9,
+      "newer": 3367.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000108107"
+      ],
+      "newer": [
+       "ENSG00000108107"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 51.9,
+      "newer": 3367.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "HSPA1B": {
+     "rank": 31,
+     "molecules": {
+      "older": 839.0,
+      "newer": 499101.0
+     },
+     "per_million": {
+      "older": 6.4,
+      "newer": 3201.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000204388"
+      ],
+      "newer": [
+       "ENSG00000204388"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 6.4,
+      "newer": 3201.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "CST3": {
+     "rank": 32,
+     "molecules": {
+      "older": 17871.0,
+      "newer": 516605.0
+     },
+     "per_million": {
+      "older": 136.0,
+      "newer": 3314.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000101439"
+      ],
+      "newer": [
+       "ENSG00000101439"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 136.0,
+      "newer": 3314.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "MT-CO3": {
+     "rank": 33,
+     "molecules": {
+      "older": 1414584.0,
+      "newer": 2162656.0
+     },
+     "per_million": {
+      "older": 10765.6,
+      "newer": 13874.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198938"
+      ],
+      "newer": [
+       "ENSG00000198938"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 10765.6,
+      "newer": 13874.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "GPC6": {
+     "rank": 34,
+     "molecules": {
+      "older": 403897.0,
+      "newer": 247.0
+     },
+     "per_million": {
+      "older": 3073.8,
+      "newer": 1.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000183098"
+      ],
+      "newer": [
+       "ENSG00000183098"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 3073.8,
+      "newer": 1.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "CP": {
+     "rank": 35,
+     "molecules": {
+      "older": 407202.0,
+      "newer": 4177.0
+     },
+     "per_million": {
+      "older": 3099.0,
+      "newer": 26.8
+     },
+     "ids": {
+      "older": [
+       "ENSG00000047457"
+      ],
+      "newer": [
+       "ENSG00000047457"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 3099.0,
+      "newer": 26.8
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "DUSP1": {
+     "rank": 36,
+     "molecules": {
+      "older": 36976.0,
+      "newer": 491979.0
+     },
+     "per_million": {
+      "older": 281.4,
+      "newer": 3156.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000120129"
+      ],
+      "newer": [
+       "ENSG00000120129"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 281.4,
+      "newer": 3156.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "HLA-DRA": {
+     "rank": 37,
+     "molecules": {
+      "older": 10004.0,
+      "newer": 446727.0
+     },
+     "per_million": {
+      "older": 76.1,
+      "newer": 2865.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000204287"
+      ],
+      "newer": [
+       "ENSG00000204287"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 76.1,
+      "newer": 2865.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "GPHN": {
+     "rank": 38,
+     "molecules": {
+      "older": 367880.0,
+      "newer": 3941.0
+     },
+     "per_million": {
+      "older": 2799.7,
+      "newer": 25.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000171723"
+      ],
+      "newer": [
+       "ENSG00000171723"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 2799.7,
+      "newer": 25.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RPS27": {
+     "rank": 39,
+     "molecules": {
+      "older": 2600.0,
+      "newer": 432883.0
+     },
+     "per_million": {
+      "older": 19.8,
+      "newer": 2777.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000177954"
+      ],
+      "newer": [
+       "ENSG00000177954"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 19.8,
+      "newer": 2777.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPL30": {
+     "rank": 40,
+     "molecules": {
+      "older": 6512.0,
+      "newer": 434356.0
+     },
+     "per_million": {
+      "older": 49.6,
+      "newer": 2786.5
+     },
+     "ids": {
+      "older": [
+       "ENSG00000156482"
+      ],
+      "newer": [
+       "ENSG00000156482"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 49.6,
+      "newer": 2786.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPS19": {
+     "rank": 41,
+     "molecules": {
+      "older": 10643.0,
+      "newer": 438935.0
+     },
+     "per_million": {
+      "older": 81.0,
+      "newer": 2815.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000105372"
+      ],
+      "newer": [
+       "ENSG00000105372"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 81.0,
+      "newer": 2815.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPS8": {
+     "rank": 42,
+     "molecules": {
+      "older": 6579.0,
+      "newer": 427372.0
+     },
+     "per_million": {
+      "older": 50.1,
+      "newer": 2741.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000142937"
+      ],
+      "newer": [
+       "ENSG00000142937"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 50.1,
+      "newer": 2741.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RPS18": {
+     "rank": 43,
+     "molecules": {
+      "older": 4417.0,
+      "newer": 423451.0
+     },
+     "per_million": {
+      "older": 33.6,
+      "newer": 2716.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000231500"
+      ],
+      "newer": [
+       "ENSG00000231500"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 33.6,
+      "newer": 2716.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "HLA-A": {
+     "rank": 44,
+     "molecules": {
+      "older": 25996.0,
+      "newer": 440765.0
+     },
+     "per_million": {
+      "older": 197.8,
+      "newer": 2827.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000206503"
+      ],
+      "newer": [
+       "ENSG00000206503"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 197.8,
+      "newer": 2827.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPS27A": {
+     "rank": 45,
+     "molecules": {
+      "older": 6423.0,
+      "newer": 407195.0
+     },
+     "per_million": {
+      "older": 48.9,
+      "newer": 2612.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000143947"
+      ],
+      "newer": [
+       "ENSG00000143947"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 48.9,
+      "newer": 2612.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "MT-ATP8": {
+     "rank": 46,
+     "molecules": {
+      "older": 42571.0,
+      "newer": 444979.0
+     },
+     "per_million": {
+      "older": 324.0,
+      "newer": 2854.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000228253"
+      ],
+      "newer": [
+       "ENSG00000228253"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 324.0,
+      "newer": 2854.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPL32": {
+     "rank": 47,
+     "molecules": {
+      "older": 4001.0,
+      "newer": 394258.0
+     },
+     "per_million": {
+      "older": 30.4,
+      "newer": 2529.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000144713"
+      ],
+      "newer": [
+       "ENSG00000144713"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 30.4,
+      "newer": 2529.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "EXT1": {
+     "rank": 48,
+     "molecules": {
+      "older": 329472.0,
+      "newer": 4008.0
+     },
+     "per_million": {
+      "older": 2507.4,
+      "newer": 25.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000182197"
+      ],
+      "newer": [
+       "ENSG00000182197"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 2507.4,
+      "newer": 25.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RP5-857K21.4": {
+     "rank": 49,
+     "molecules": {
+      "older": 323053.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 2458.6,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000230021"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 2458.6,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ZFP36": {
+     "rank": 50,
+     "molecules": {
+      "older": 6803.0,
+      "newer": 386161.0
+     },
+     "per_million": {
+      "older": 51.8,
+      "newer": 2477.3
+     },
+     "ids": {
+      "older": [
+       "ENSG00000128016"
+      ],
+      "newer": [
+       "ENSG00000128016"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 51.8,
+      "newer": 2477.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    }
+   },
+   "one_gene_two_names": 0,
+   "remain_by_id": 50
+  },
+  "log2_ratio": {
+   "top": {
+    "RP5-857K21.4": {
+     "rank": 1,
+     "molecules": {
+      "older": 323053.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 2458.6,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000230021"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 2458.6,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "AC105402.4": {
+     "rank": 2,
+     "molecules": {
+      "older": 279329.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 2125.8,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000231079"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AC105402.3"
+     ],
+     "by_id_per_million": {
+      "older": 2125.8,
+      "newer": 0.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "C10orf11": {
+     "rank": 3,
+     "molecules": {
+      "older": 248944.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 1894.6,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000148655"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "LRMDA"
+     ],
+     "by_id_per_million": {
+      "older": 1894.6,
+      "newer": 21.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "XIST": {
+     "rank": 4,
+     "molecules": {
+      "older": 159201.0,
+      "newer": 2.0
+     },
+     "per_million": {
+      "older": 1211.6,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000229807"
+      ],
+      "newer": [
+       "ENSG00000229807"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1211.6,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "GPC6": {
+     "rank": 5,
+     "molecules": {
+      "older": 403897.0,
+      "newer": 247.0
+     },
+     "per_million": {
+      "older": 3073.8,
+      "newer": 1.6
+     },
+     "ids": {
+      "older": [
+       "ENSG00000183098"
+      ],
+      "newer": [
+       "ENSG00000183098"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 3073.8,
+      "newer": 1.6
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RACK1": {
+     "rank": 6,
+     "molecules": {
+      "older": 0,
+      "newer": 167527.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 1074.7
+     },
+     "ids": {
+      "older": [],
+      "newer": [
+       "ENSG00000204628"
+      ]
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "GNB2L1"
+     ],
+     "by_id_per_million": {
+      "older": 46.4,
+      "newer": 1074.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "LINC-PINT": {
+     "rank": 7,
+     "molecules": {
+      "older": 127980.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 974.0,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000231721"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 974.0,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RPL26": {
+     "rank": 8,
+     "molecules": {
+      "older": 6.0,
+      "newer": 143511.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 920.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000161970"
+      ],
+      "newer": [
+       "ENSG00000161970"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.0,
+      "newer": 920.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RP11-1151B14.3": {
+     "rank": 9,
+     "molecules": {
+      "older": 97085.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 738.9,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000267391"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "MIR122HG"
+     ],
+     "by_id_per_million": {
+      "older": 738.9,
+      "newer": 2.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "KLHL29": {
+     "rank": 10,
+     "molecules": {
+      "older": 169448.0,
+      "newer": 119.0
+     },
+     "per_million": {
+      "older": 1289.6,
+      "newer": 0.8
+     },
+     "ids": {
+      "older": [
+       "ENSG00000119771"
+      ],
+      "newer": [
+       "ENSG00000119771"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1289.6,
+      "newer": 0.8
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ATP5F1E": {
+     "rank": 11,
+     "molecules": {
+      "older": 0,
+      "newer": 113604.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 728.8
+     },
+     "ids": {
+      "older": [],
+      "newer": [
+       "ENSG00000124172"
+      ]
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "ATP5E"
+     ],
+     "by_id_per_million": {
+      "older": 39.9,
+      "newer": 728.8
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "SEPP1": {
+     "rank": 12,
+     "molecules": {
+      "older": 94246.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 717.3,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000250722"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "SELENOP"
+     ],
+     "by_id_per_million": {
+      "older": 717.3,
+      "newer": 427.2
+     },
+     "remains_by_id": false,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "OAZ1": {
+     "rank": 13,
+     "molecules": {
+      "older": 10.0,
+      "newer": 112718.0
+     },
+     "per_million": {
+      "older": 0.1,
+      "newer": 723.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000104904"
+      ],
+      "newer": [
+       "ENSG00000104904"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.1,
+      "newer": 723.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "CCL4": {
+     "rank": 14,
+     "molecules": {
+      "older": 350.0,
+      "newer": 373354.0
+     },
+     "per_million": {
+      "older": 2.7,
+      "newer": 2395.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000275302"
+      ],
+      "newer": [
+       "ENSG00000275302"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 2.7,
+      "newer": 2395.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RP11-64D24.2": {
+     "rank": 15,
+     "molecules": {
+      "older": 79627.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 606.0,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000256947"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AP002518.2"
+     ],
+     "by_id_per_million": {
+      "older": 606.0,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "IGKC": {
+     "rank": 16,
+     "molecules": {
+      "older": 5.0,
+      "newer": 85947.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 551.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000211592"
+      ],
+      "newer": [
+       "ENSG00000211592"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.0,
+      "newer": 551.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "CH507-513H4.1": {
+     "rank": 17,
+     "molecules": {
+      "older": 69250.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 527.0,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000278996"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "FP671120.1"
+     ],
+     "by_id_per_million": {
+      "older": 527.0,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "ABCB11": {
+     "rank": 18,
+     "molecules": {
+      "older": 161687.0,
+      "newer": 211.0
+     },
+     "per_million": {
+      "older": 1230.5,
+      "newer": 1.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000073734"
+      ],
+      "newer": [
+       "ENSG00000073734"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1230.5,
+      "newer": 1.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ADRA1A": {
+     "rank": 19,
+     "molecules": {
+      "older": 117951.0,
+      "newer": 112.0
+     },
+     "per_million": {
+      "older": 897.7,
+      "newer": 0.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000120907"
+      ],
+      "newer": [
+       "ENSG00000120907"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 897.7,
+      "newer": 0.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "DUSP2": {
+     "rank": 20,
+     "molecules": {
+      "older": 159.0,
+      "newer": 177203.0
+     },
+     "per_million": {
+      "older": 1.2,
+      "newer": 1136.8
+     },
+     "ids": {
+      "older": [
+       "ENSG00000158050"
+      ],
+      "newer": [
+       "ENSG00000158050"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1.2,
+      "newer": 1136.8
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ATP5MC2": {
+     "rank": 21,
+     "molecules": {
+      "older": 0,
+      "newer": 79321.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 508.9
+     },
+     "ids": {
+      "older": [],
+      "newer": [
+       "ENSG00000135390"
+      ]
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "ATP5G2"
+     ],
+     "by_id_per_million": {
+      "older": 17.8,
+      "newer": 508.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "CCL4L2": {
+     "rank": 22,
+     "molecules": {
+      "older": 41.0,
+      "newer": 102956.0
+     },
+     "per_million": {
+      "older": 0.3,
+      "newer": 660.5
+     },
+     "ids": {
+      "older": [
+       "ENSG00000276070"
+      ],
+      "newer": [
+       "ENSG00000276070"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.3,
+      "newer": 660.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "RP11-96H19.1": {
+     "rank": 23,
+     "molecules": {
+      "older": 65158.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 495.9,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000257261"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AC008014.1"
+     ],
+     "by_id_per_million": {
+      "older": 495.9,
+      "newer": 1.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RPL18A": {
+     "rank": 24,
+     "molecules": {
+      "older": 399.0,
+      "newer": 312097.0
+     },
+     "per_million": {
+      "older": 3.0,
+      "newer": 2002.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000105640"
+      ],
+      "newer": [
+       "ENSG00000105640"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 3.0,
+      "newer": 2002.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "IFITM1": {
+     "rank": 25,
+     "molecules": {
+      "older": 0,
+      "newer": 73791.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 473.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000185885"
+      ],
+      "newer": [
+       "ENSG00000185885"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.0,
+      "newer": 473.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "AC016768.1": {
+     "rank": 26,
+     "molecules": {
+      "older": 59822.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 455.3,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000232451"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AC018467.1"
+     ],
+     "by_id_per_million": {
+      "older": 455.3,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "AC144449.1": {
+     "rank": 27,
+     "molecules": {
+      "older": 59800.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 455.1,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000231969"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AC007364.1"
+     ],
+     "by_id_per_million": {
+      "older": 455.1,
+      "newer": 1.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "MLLT4": {
+     "rank": 28,
+     "molecules": {
+      "older": 58940.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 448.6,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000130396"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AFDN"
+     ],
+     "by_id_per_million": {
+      "older": 448.6,
+      "newer": 38.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "TMEM2": {
+     "rank": 29,
+     "molecules": {
+      "older": 58519.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 445.4,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000135048"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "CEMIP2"
+     ],
+     "by_id_per_million": {
+      "older": 445.4,
+      "newer": 193.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "HSPA6": {
+     "rank": 30,
+     "molecules": {
+      "older": 123.0,
+      "newer": 133866.0
+     },
+     "per_million": {
+      "older": 0.9,
+      "newer": 858.8
+     },
+     "ids": {
+      "older": [
+       "ENSG00000173110"
+      ],
+      "newer": [
+       "ENSG00000173110"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.9,
+      "newer": 858.8
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "HSPA1B": {
+     "rank": 31,
+     "molecules": {
+      "older": 839.0,
+      "newer": 499101.0
+     },
+     "per_million": {
+      "older": 6.4,
+      "newer": 3201.9
+     },
+     "ids": {
+      "older": [
+       "ENSG00000204388"
+      ],
+      "newer": [
+       "ENSG00000204388"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 6.4,
+      "newer": 3201.9
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "SELENOP": {
+     "rank": 32,
+     "molecules": {
+      "older": 0,
+      "newer": 66594.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 427.2
+     },
+     "ids": {
+      "older": [],
+      "newer": [
+       "ENSG00000250722"
+      ]
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "SEPP1"
+     ],
+     "by_id_per_million": {
+      "older": 717.3,
+      "newer": 427.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "GMDS-AS1": {
+     "rank": 33,
+     "molecules": {
+      "older": 54862.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 417.5,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000250903"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "GMDS-DT"
+     ],
+     "by_id_per_million": {
+      "older": 417.5,
+      "newer": 18.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "TENM2": {
+     "rank": 34,
+     "molecules": {
+      "older": 57235.0,
+      "newer": 8.0
+     },
+     "per_million": {
+      "older": 435.6,
+      "newer": 0.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000145934"
+      ],
+      "newer": [
+       "ENSG00000145934"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 435.6,
+      "newer": 0.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RPL39": {
+     "rank": 35,
+     "molecules": {
+      "older": 569.0,
+      "newer": 338253.0
+     },
+     "per_million": {
+      "older": 4.3,
+      "newer": 2170.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000198918"
+      ],
+      "newer": [
+       "ENSG00000198918"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 4.3,
+      "newer": 2170.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "MS4A7": {
+     "rank": 36,
+     "molecules": {
+      "older": 0,
+      "newer": 61691.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 395.8
+     },
+     "ids": {
+      "older": [
+       "ENSG00000166927"
+      ],
+      "newer": [
+       "ENSG00000166927"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.0,
+      "newer": 395.8
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "NRG1": {
+     "rank": 37,
+     "molecules": {
+      "older": 174188.0,
+      "newer": 368.0
+     },
+     "per_million": {
+      "older": 1325.6,
+      "newer": 2.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000157168"
+      ],
+      "newer": [
+       "ENSG00000157168"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1325.6,
+      "newer": 2.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "MT1X": {
+     "rank": 38,
+     "molecules": {
+      "older": 0,
+      "newer": 60227.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 386.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000187193"
+      ],
+      "newer": [
+       "ENSG00000187193"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 0.0,
+      "newer": 386.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "UPP2": {
+     "rank": 39,
+     "molecules": {
+      "older": 123370.0,
+      "newer": 224.0
+     },
+     "per_million": {
+      "older": 938.9,
+      "newer": 1.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000007001"
+      ],
+      "newer": [
+       "ENSG00000007001"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 938.9,
+      "newer": 1.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "ATP5MG": {
+     "rank": 40,
+     "molecules": {
+      "older": 0,
+      "newer": 59466.0
+     },
+     "per_million": {
+      "older": 0.0,
+      "newer": 381.5
+     },
+     "ids": {
+      "older": [],
+      "newer": [
+       "ENSG00000167283"
+      ]
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "ATP5L"
+     ],
+     "by_id_per_million": {
+      "older": 37.1,
+      "newer": 381.5
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "TAT-AS1": {
+     "rank": 41,
+     "molecules": {
+      "older": 68513.0,
+      "newer": 61.0
+     },
+     "per_million": {
+      "older": 521.4,
+      "newer": 0.4
+     },
+     "ids": {
+      "older": [
+       "ENSG00000260886"
+      ],
+      "newer": [
+       "ENSG00000260886"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 521.4,
+      "newer": 0.4
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "LARGE": {
+     "rank": 42,
+     "molecules": {
+      "older": 48779.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 371.2,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000133424"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "LARGE1"
+     ],
+     "by_id_per_million": {
+      "older": 371.2,
+      "newer": 1.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RP11-767I20.1": {
+     "rank": 43,
+     "molecules": {
+      "older": 47068.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 358.2,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000257259"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "LINC02388"
+     ],
+     "by_id_per_million": {
+      "older": 358.2,
+      "newer": 2.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RP11-545J16.1": {
+     "rank": 44,
+     "molecules": {
+      "older": 46338.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 352.7,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000257046"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AC011604.2"
+     ],
+     "by_id_per_million": {
+      "older": 352.7,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "RPL41": {
+     "rank": 45,
+     "molecules": {
+      "older": 1642.0,
+      "newer": 735293.0
+     },
+     "per_million": {
+      "older": 12.5,
+      "newer": 4717.1
+     },
+     "ids": {
+      "older": [
+       "ENSG00000229117"
+      ],
+      "newer": [
+       "ENSG00000229117"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 12.5,
+      "newer": 4717.1
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "SHANK2": {
+     "rank": 46,
+     "molecules": {
+      "older": 97624.0,
+      "newer": 181.0
+     },
+     "per_million": {
+      "older": 743.0,
+      "newer": 1.2
+     },
+     "ids": {
+      "older": [
+       "ENSG00000162105"
+      ],
+      "newer": [
+       "ENSG00000162105"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 743.0,
+      "newer": 1.2
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "SHROOM3": {
+     "rank": 47,
+     "molecules": {
+      "older": 165809.0,
+      "newer": 417.0
+     },
+     "per_million": {
+      "older": 1261.9,
+      "newer": 2.7
+     },
+     "ids": {
+      "older": [
+       "ENSG00000138771"
+      ],
+      "newer": [
+       "ENSG00000138771"
+      ]
+     },
+     "one_gene_two_names": false,
+     "other_names": [],
+     "by_id_per_million": {
+      "older": 1261.9,
+      "newer": 2.7
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "CH507-528H12.1": {
+     "rank": 48,
+     "molecules": {
+      "older": 44665.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 339.9,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000280441"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "FP236383.1"
+     ],
+     "by_id_per_million": {
+      "older": 339.9,
+      "newer": 0.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    },
+    "AP000304.12": {
+     "rank": 49,
+     "molecules": {
+      "older": 43968.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 334.6,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000249209"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "AP000311.1"
+     ],
+     "by_id_per_million": {
+      "older": 334.6,
+      "newer": 0.3
+     },
+     "remains_by_id": true,
+     "folds": [
+      "sealed"
+     ]
+    },
+    "INADL": {
+     "rank": 50,
+     "molecules": {
+      "older": 43456.0,
+      "newer": 0
+     },
+     "per_million": {
+      "older": 330.7,
+      "newer": 0.0
+     },
+     "ids": {
+      "older": [
+       "ENSG00000132849"
+      ],
+      "newer": []
+     },
+     "one_gene_two_names": true,
+     "other_names": [
+      "PATJ"
+     ],
+     "by_id_per_million": {
+      "older": 330.7,
+      "newer": 16.0
+     },
+     "remains_by_id": true,
+     "folds": [
+      "open"
+     ]
+    }
+   },
+   "one_gene_two_names": 23,
+   "remain_by_id": 49
+  }
+ },
+ "min_molecules_for_log2_ratio": 50,
+ "remain_rule": "joined by gene id over the same ids, the difference is at least half the difference by name",
+ "whole_lists": {
+  "older_to_newer": {
+   "by_name": {
+    "meet_same_gene": {
+     "all": 21875,
+     "open": 11032,
+     "sealed": 10843
+    },
+    "meet_on_another_genes_row": {
+     "all": 319,
+     "open": 150,
+     "sealed": 169
+    },
+    "no_partner": {
+     "all": 11500,
+     "open": 5750,
+     "sealed": 5750
+    }
+   },
+   "by_id": {
+    "meet": {
+     "all": 32991,
+     "open": 16605,
+     "sealed": 16386
+    },
+    "no_partner": {
+     "all": 703,
+     "open": 327,
+     "sealed": 376
+    }
+   }
+  },
+  "newer_to_older": {
+   "by_name": {
+    "meet_same_gene": {
+     "all": 21875,
+     "open": 11032,
+     "sealed": 10843
+    },
+    "meet_on_another_genes_row": {
+     "all": 308,
+     "open": 144,
+     "sealed": 164
+    },
+    "no_partner": {
+     "all": 11355,
+     "open": 5684,
+     "sealed": 5671
+    }
+   },
+   "by_id": {
+    "meet": {
+     "all": 32991,
+     "open": 16605,
+     "sealed": 16386
+    },
+    "no_partner": {
+     "all": 547,
+     "open": 255,
+     "sealed": 292
+    }
+   }
+  }
+ },
+ "idtrack_names_only": {
+  "dating": {
+   "older": {
+    "band": [
+     84
+    ],
+    "read_at": "84"
+   },
+   "newer": {
+    "band": [
+     93
+    ],
+    "read_at": "93"
+   }
+  },
+  "half": "open",
+  "rows_older_to_newer": {
+   "meet_on_another_genes_row": 133,
+   "meet_same_gene": 16461,
+   "meet_same_gene_among_several": 67,
+   "no_answer": 150,
+   "no_partner": 118,
+   "no_partner_though_the_gene_is_there": 3
+  },
+  "judged_units": 16932,
+  "pairs_one_gene_two_names": 13,
+  "pairs_read_as_one_gene": 13,
+  "pairs_read": [
+   {
+    "name": "AC105402.4",
+    "other_names": [
+     "AC105402.3"
+    ]
+   },
+   {
+    "name": "ATP5F1E",
+    "other_names": [
+     "ATP5E"
+    ]
+   },
+   {
+    "name": "CH507-513H4.1",
+    "other_names": [
+     "FP671120.1"
+    ]
+   },
+   {
+    "name": "ATP5MC2",
+    "other_names": [
+     "ATP5G2"
+    ]
+   },
+   {
+    "name": "RP11-96H19.1",
+    "other_names": [
+     "AC008014.1"
+    ]
+   },
+   {
+    "name": "MLLT4",
+    "other_names": [
+     "AFDN"
+    ]
+   },
+   {
+    "name": "TMEM2",
+    "other_names": [
+     "CEMIP2"
+    ]
+   },
+   {
+    "name": "GMDS-AS1",
+    "other_names": [
+     "GMDS-DT"
+    ]
+   },
+   {
+    "name": "LARGE",
+    "other_names": [
+     "LARGE1"
+    ]
+   },
+   {
+    "name": "RP11-767I20.1",
+    "other_names": [
+     "LINC02388"
+    ]
+   },
+   {
+    "name": "RP11-545J16.1",
+    "other_names": [
+     "AC011604.2"
+    ]
+   },
+   {
+    "name": "CH507-528H12.1",
+    "other_names": [
+     "FP236383.1"
+    ]
+   },
+   {
+    "name": "INADL",
+    "other_names": [
+     "PATJ"
+    ]
+   }
+  ],
+  "rule": "a row of the first list meets the rows of the second whose names IDTrack reads to a gene it reads the first row's name to; right when those rows carry the first row's own gene id"
+ }
+}

@@ -1,0 +1,1149 @@
+{
+ "articles": 138,
+ "both_eligible": 34,
+ "codebook_sha256": "d32dd4186a29591e818c2bc20ae5befb084628828ea19c098803caef402f465a",
+ "eligible": {
+  "after": 38,
+  "first": 37,
+  "second": 40
+ },
+ "eligible_after": [
+  "PMC6734286",
+  "PMC6693154",
+  "PMC6901932",
+  "PMC6345028",
+  "PMC7251024",
+  "PMC7544237",
+  "PMC7383722",
+  "PMC7230872",
+  "PMC7291011",
+  "PMC8667531",
+  "PMC8619140",
+  "PMC8602834",
+  "PMC8617248",
+  "PMC8216762",
+  "PMC9409872",
+  "PMC9078813",
+  "PMC9052621",
+  "PMC9284053",
+  "PMC9245422",
+  "PMC9965576",
+  "PMC10734432",
+  "PMC10685511",
+  "PMC10027397",
+  "PMC9941170",
+  "PMC11208407",
+  "PMC11369779",
+  "PMC11119547",
+  "PMC11239014",
+  "PMC10879703",
+  "PMC11106236",
+  "PMC11500609",
+  "PMC11171588",
+  "PMC12513844",
+  "PMC11972500",
+  "PMC12548165",
+  "PMC13041374",
+  "PMC13346766",
+  "PMC13121808"
+ ],
+ "faults_second": {},
+ "headline": {
+  "every_article_read": {
+   "after": {
+    "eligible": 38,
+    "loss_with_a_number": {
+     "hi": 0.3635,
+     "k": 8,
+     "lo": 0.1107,
+     "n": 38,
+     "share": 0.2105
+    },
+    "not_stated": {
+     "hi": 0.8701,
+     "k": 29,
+     "lo": 0.6079,
+     "n": 38,
+     "share": 0.7632
+    },
+    "not_stated_for_some_join": {
+     "hi": 0.8893,
+     "k": 30,
+     "lo": 0.6365,
+     "n": 38,
+     "share": 0.7895
+    },
+    "not_told_even_with_tools_and_code": {
+     "hi": 0.744,
+     "k": 23,
+     "lo": 0.4472,
+     "n": 38,
+     "share": 0.6053
+    },
+    "release_any": {
+     "hi": 0.3042,
+     "k": 6,
+     "lo": 0.0744,
+     "n": 38,
+     "share": 0.1579
+    },
+    "release_every_input": {
+     "hi": 0.1729,
+     "k": 2,
+     "lo": 0.0146,
+     "n": 38,
+     "share": 0.0526
+    },
+    "release_every_input_human_mouse": {
+     "hi": 0.1015,
+     "k": 0,
+     "lo": 0.0,
+     "n": 34,
+     "share": 0.0
+    },
+    "release_or_assembly_nothing": {
+     "hi": 0.7662,
+     "k": 24,
+     "lo": 0.4728,
+     "n": 38,
+     "share": 0.6316
+    },
+    "release_or_assembly_nothing_human_mouse": {
+     "hi": 0.8317,
+     "k": 24,
+     "lo": 0.5383,
+     "n": 34,
+     "share": 0.7059
+    },
+    "symbol_where_told": {
+     "hi": 0.6988,
+     "k": 7,
+     "lo": 0.2481,
+     "n": 15,
+     "share": 0.4667
+    }
+   },
+   "first": {
+    "eligible": 37,
+    "loss_with_a_number": {
+     "hi": 0.2471,
+     "k": 4,
+     "lo": 0.0429,
+     "n": 37,
+     "share": 0.1081
+    },
+    "not_stated": {
+     "hi": 0.8664,
+     "k": 28,
+     "lo": 0.5988,
+     "n": 37,
+     "share": 0.7568
+    },
+    "not_stated_for_some_join": {
+     "hi": 0.8861,
+     "k": 29,
+     "lo": 0.628,
+     "n": 37,
+     "share": 0.7838
+    },
+    "not_told_even_with_tools_and_code": {
+     "hi": 0.8037,
+     "k": 25,
+     "lo": 0.5146,
+     "n": 37,
+     "share": 0.6757
+    },
+    "release_any": {
+     "hi": 0.342,
+     "k": 7,
+     "lo": 0.0948,
+     "n": 37,
+     "share": 0.1892
+    },
+    "release_every_input": {
+     "hi": 0.177,
+     "k": 2,
+     "lo": 0.015,
+     "n": 37,
+     "share": 0.0541
+    },
+    "release_every_input_human_mouse": {
+     "hi": 0.1015,
+     "k": 0,
+     "lo": 0.0,
+     "n": 34,
+     "share": 0.0
+    },
+    "release_or_assembly_nothing": {
+     "hi": 0.7594,
+     "k": 23,
+     "lo": 0.461,
+     "n": 37,
+     "share": 0.6216
+    },
+    "release_or_assembly_nothing_human_mouse": {
+     "hi": 0.8087,
+     "k": 23,
+     "lo": 0.5084,
+     "n": 34,
+     "share": 0.6765
+    },
+    "symbol_where_told": {
+     "hi": 0.448,
+     "k": 2,
+     "lo": 0.047,
+     "n": 12,
+     "share": 0.1667
+    }
+   },
+   "second": {
+    "eligible": 40,
+    "loss_with_a_number": {
+     "hi": 0.3476,
+     "k": 8,
+     "lo": 0.105,
+     "n": 40,
+     "share": 0.2
+    },
+    "not_stated": {
+     "hi": 0.8768,
+     "k": 31,
+     "lo": 0.625,
+     "n": 40,
+     "share": 0.775
+    },
+    "not_stated_for_some_join": {
+     "hi": 0.895,
+     "k": 32,
+     "lo": 0.6524,
+     "n": 40,
+     "share": 0.8
+    },
+    "not_told_even_with_tools_and_code": {
+     "hi": 0.7578,
+     "k": 25,
+     "lo": 0.4703,
+     "n": 40,
+     "share": 0.625
+    },
+    "release_any": {
+     "hi": 0.2907,
+     "k": 6,
+     "lo": 0.0706,
+     "n": 40,
+     "share": 0.15
+    },
+    "release_every_input": {
+     "hi": 0.165,
+     "k": 2,
+     "lo": 0.0138,
+     "n": 40,
+     "share": 0.05
+    },
+    "release_every_input_human_mouse": {
+     "hi": 0.0964,
+     "k": 0,
+     "lo": 0.0,
+     "n": 36,
+     "share": 0.0
+    },
+    "release_or_assembly_nothing": {
+     "hi": 0.7787,
+     "k": 26,
+     "lo": 0.4951,
+     "n": 40,
+     "share": 0.65
+    },
+    "release_or_assembly_nothing_human_mouse": {
+     "hi": 0.8415,
+     "k": 26,
+     "lo": 0.5601,
+     "n": 36,
+     "share": 0.7222
+    },
+    "symbol_where_told": {
+     "hi": 0.7519,
+     "k": 8,
+     "lo": 0.3012,
+     "n": 15,
+     "share": 0.5333
+    }
+   }
+  },
+  "sample": {
+   "after": {
+    "eligible": 37,
+    "loss_with_a_number": {
+     "hi": 0.372,
+     "k": 8,
+     "lo": 0.1139,
+     "n": 37,
+     "share": 0.2162
+    },
+    "not_stated": {
+     "hi": 0.8664,
+     "k": 28,
+     "lo": 0.5988,
+     "n": 37,
+     "share": 0.7568
+    },
+    "not_stated_for_some_join": {
+     "hi": 0.8861,
+     "k": 29,
+     "lo": 0.628,
+     "n": 37,
+     "share": 0.7838
+    },
+    "not_told_even_with_tools_and_code": {
+     "hi": 0.7365,
+     "k": 22,
+     "lo": 0.4349,
+     "n": 37,
+     "share": 0.5946
+    },
+    "release_any": {
+     "hi": 0.3114,
+     "k": 6,
+     "lo": 0.0765,
+     "n": 37,
+     "share": 0.1622
+    },
+    "release_every_input": {
+     "hi": 0.177,
+     "k": 2,
+     "lo": 0.015,
+     "n": 37,
+     "share": 0.0541
+    },
+    "release_every_input_human_mouse": {
+     "hi": 0.1043,
+     "k": 0,
+     "lo": 0.0,
+     "n": 33,
+     "share": 0.0
+    },
+    "release_or_assembly_nothing": {
+     "hi": 0.7594,
+     "k": 23,
+     "lo": 0.461,
+     "n": 37,
+     "share": 0.6216
+    },
+    "release_or_assembly_nothing_human_mouse": {
+     "hi": 0.8262,
+     "k": 23,
+     "lo": 0.5266,
+     "n": 33,
+     "share": 0.697
+    },
+    "symbol_where_told": {
+     "hi": 0.6988,
+     "k": 7,
+     "lo": 0.2481,
+     "n": 15,
+     "share": 0.4667
+    }
+   },
+   "first": {
+    "eligible": 36,
+    "loss_with_a_number": {
+     "hi": 0.2531,
+     "k": 4,
+     "lo": 0.0441,
+     "n": 36,
+     "share": 0.1111
+    },
+    "not_stated": {
+     "hi": 0.8625,
+     "k": 27,
+     "lo": 0.5893,
+     "n": 36,
+     "share": 0.75
+    },
+    "not_stated_for_some_join": {
+     "hi": 0.8828,
+     "k": 28,
+     "lo": 0.6192,
+     "n": 36,
+     "share": 0.7778
+    },
+    "not_told_even_with_tools_and_code": {
+     "hi": 0.7979,
+     "k": 24,
+     "lo": 0.5033,
+     "n": 36,
+     "share": 0.6667
+    },
+    "release_any": {
+     "hi": 0.3503,
+     "k": 7,
+     "lo": 0.0975,
+     "n": 36,
+     "share": 0.1944
+    },
+    "release_every_input": {
+     "hi": 0.1814,
+     "k": 2,
+     "lo": 0.0154,
+     "n": 36,
+     "share": 0.0556
+    },
+    "release_every_input_human_mouse": {
+     "hi": 0.1043,
+     "k": 0,
+     "lo": 0.0,
+     "n": 33,
+     "share": 0.0
+    },
+    "release_or_assembly_nothing": {
+     "hi": 0.7522,
+     "k": 22,
+     "lo": 0.4486,
+     "n": 36,
+     "share": 0.6111
+    },
+    "release_or_assembly_nothing_human_mouse": {
+     "hi": 0.8025,
+     "k": 22,
+     "lo": 0.4961,
+     "n": 33,
+     "share": 0.6667
+    },
+    "symbol_where_told": {
+     "hi": 0.448,
+     "k": 2,
+     "lo": 0.047,
+     "n": 12,
+     "share": 0.1667
+    }
+   },
+   "second": {
+    "eligible": 39,
+    "loss_with_a_number": {
+     "hi": 0.3553,
+     "k": 8,
+     "lo": 0.1078,
+     "n": 39,
+     "share": 0.2051
+    },
+    "not_stated": {
+     "hi": 0.8735,
+     "k": 30,
+     "lo": 0.6166,
+     "n": 39,
+     "share": 0.7692
+    },
+    "not_stated_for_some_join": {
+     "hi": 0.8922,
+     "k": 31,
+     "lo": 0.6447,
+     "n": 39,
+     "share": 0.7949
+    },
+    "not_told_even_with_tools_and_code": {
+     "hi": 0.7511,
+     "k": 24,
+     "lo": 0.459,
+     "n": 39,
+     "share": 0.6154
+    },
+    "release_any": {
+     "hi": 0.2973,
+     "k": 6,
+     "lo": 0.0725,
+     "n": 39,
+     "share": 0.1538
+    },
+    "release_every_input": {
+     "hi": 0.1689,
+     "k": 2,
+     "lo": 0.0142,
+     "n": 39,
+     "share": 0.0513
+    },
+    "release_every_input_human_mouse": {
+     "hi": 0.0989,
+     "k": 0,
+     "lo": 0.0,
+     "n": 35,
+     "share": 0.0
+    },
+    "release_or_assembly_nothing": {
+     "hi": 0.7726,
+     "k": 25,
+     "lo": 0.4842,
+     "n": 39,
+     "share": 0.641
+    },
+    "release_or_assembly_nothing_human_mouse": {
+     "hi": 0.8367,
+     "k": 25,
+     "lo": 0.5495,
+     "n": 35,
+     "share": 0.7143
+    },
+    "symbol_where_told": {
+     "hi": 0.7519,
+     "k": 8,
+     "lo": 0.3012,
+     "n": 15,
+     "share": 0.5333
+    }
+   }
+  }
+ },
+ "items": {
+  "eligibility": {
+   "agree": {
+    "hi": 0.8433,
+    "k": 108,
+    "lo": 0.7066,
+    "n": 138,
+    "share": 0.7826
+   },
+   "kappa": 0.6905,
+   "kappa_hi": 0.7833,
+   "kappa_lo": 0.5919,
+   "kappa_resamples": 2000,
+   "n": 138,
+   "table": [
+    {
+     "first": "no_join",
+     "n": 16,
+     "second": "no_join"
+    },
+    {
+     "first": "no_join",
+     "n": 1,
+     "second": "one_dataset"
+    },
+    {
+     "first": "no_join",
+     "n": 3,
+     "second": "public_only"
+    },
+    {
+     "first": "not_single_cell_rna",
+     "n": 2,
+     "second": "no_join"
+    },
+    {
+     "first": "not_single_cell_rna",
+     "n": 3,
+     "second": "not_single_cell_rna"
+    },
+    {
+     "first": "not_single_cell_rna",
+     "n": 6,
+     "second": "one_dataset"
+    },
+    {
+     "first": "not_single_cell_rna",
+     "n": 1,
+     "second": "other"
+    },
+    {
+     "first": "not_single_cell_rna",
+     "n": 1,
+     "second": "public_only"
+    },
+    {
+     "first": "one_dataset",
+     "n": 4,
+     "second": "no_join"
+    },
+    {
+     "first": "one_dataset",
+     "n": 57,
+     "second": "one_dataset"
+    },
+    {
+     "first": "one_dataset",
+     "n": 1,
+     "second": "other"
+    },
+    {
+     "first": "one_dataset",
+     "n": 1,
+     "second": "own_and_public"
+    },
+    {
+     "first": "one_dataset",
+     "n": 1,
+     "second": "public_only"
+    },
+    {
+     "first": "other",
+     "n": 1,
+     "second": "no_join"
+    },
+    {
+     "first": "other",
+     "n": 2,
+     "second": "one_dataset"
+    },
+    {
+     "first": "other",
+     "n": 1,
+     "second": "other"
+    },
+    {
+     "first": "own_and_public",
+     "n": 1,
+     "second": "no_join"
+    },
+    {
+     "first": "own_and_public",
+     "n": 1,
+     "second": "other"
+    },
+    {
+     "first": "own_and_public",
+     "n": 9,
+     "second": "own_and_public"
+    },
+    {
+     "first": "own_and_public",
+     "n": 1,
+     "second": "public_only"
+    },
+    {
+     "first": "public_only",
+     "n": 1,
+     "second": "one_dataset"
+    },
+    {
+     "first": "public_only",
+     "n": 2,
+     "second": "own_and_public"
+    },
+    {
+     "first": "public_only",
+     "n": 22,
+     "second": "public_only"
+    }
+   ]
+  },
+  "eligible": {
+   "agree": {
+    "hi": 0.9653,
+    "k": 129,
+    "lo": 0.8807,
+    "n": 138,
+    "share": 0.9348
+   },
+   "kappa": 0.838,
+   "kappa_hi": 0.9361,
+   "kappa_lo": 0.7258,
+   "kappa_resamples": 2000,
+   "n": 138,
+   "table": [
+    {
+     "first": "eligible",
+     "n": 34,
+     "second": "eligible"
+    },
+    {
+     "first": "eligible",
+     "n": 3,
+     "second": "not eligible"
+    },
+    {
+     "first": "not eligible",
+     "n": 6,
+     "second": "eligible"
+    },
+    {
+     "first": "not eligible",
+     "n": 95,
+     "second": "not eligible"
+    }
+   ]
+  },
+  "from": {
+   "agree": {
+    "hi": 0.7851,
+    "k": 22,
+    "lo": 0.4791,
+    "n": 34,
+    "share": 0.6471
+   },
+   "kappa": 0.5916,
+   "kappa_hi": 0.7591,
+   "kappa_lo": 0.3959,
+   "kappa_resamples": 2000,
+   "n": 34,
+   "table": [
+    {
+     "first": "not_stated",
+     "n": 4,
+     "second": "processed_deposit"
+    },
+    {
+     "first": "not_stated+own_data",
+     "n": 4,
+     "second": "not_stated+own_data"
+    },
+    {
+     "first": "not_stated+own_data",
+     "n": 1,
+     "second": "not_stated+own_data+portal_object+processed_deposit"
+    },
+    {
+     "first": "not_stated+portal_object+processed_deposit",
+     "n": 1,
+     "second": "portal_object+processed_deposit"
+    },
+    {
+     "first": "not_stated+processed_deposit",
+     "n": 1,
+     "second": "not_stated+portal_object+processed_deposit"
+    },
+    {
+     "first": "own_data+processed_deposit",
+     "n": 1,
+     "second": "not_stated+own_data"
+    },
+    {
+     "first": "own_data+processed_deposit",
+     "n": 3,
+     "second": "own_data+processed_deposit"
+    },
+    {
+     "first": "own_data+processed_deposit+reads",
+     "n": 1,
+     "second": "portal_object+processed_deposit+reads"
+    },
+    {
+     "first": "portal_object+processed_deposit",
+     "n": 5,
+     "second": "portal_object+processed_deposit"
+    },
+    {
+     "first": "processed_deposit",
+     "n": 2,
+     "second": "own_data+processed_deposit"
+    },
+    {
+     "first": "processed_deposit",
+     "n": 5,
+     "second": "processed_deposit"
+    },
+    {
+     "first": "processed_deposit+reads",
+     "n": 2,
+     "second": "processed_deposit+reads"
+    },
+    {
+     "first": "processed_deposit+reads",
+     "n": 1,
+     "second": "reads"
+    },
+    {
+     "first": "reads",
+     "n": 3,
+     "second": "reads"
+    }
+   ]
+  },
+  "loss_reported": {
+   "agree": {
+    "hi": 0.9533,
+    "k": 30,
+    "lo": 0.7338,
+    "n": 34,
+    "share": 0.8824
+   },
+   "kappa": 0.6047,
+   "kappa_hi": 0.9146,
+   "kappa_lo": 0.1793,
+   "kappa_resamples": 1998,
+   "n": 34,
+   "table": [
+    {
+     "first": "count",
+     "n": 4,
+     "second": "count"
+    },
+    {
+     "first": "none",
+     "n": 4,
+     "second": "count"
+    },
+    {
+     "first": "none",
+     "n": 26,
+     "second": "none"
+    }
+   ]
+  },
+  "match": {
+   "agree": {
+    "hi": 0.9837,
+    "k": 32,
+    "lo": 0.8091,
+    "n": 34,
+    "share": 0.9412
+   },
+   "kappa": 0.8589,
+   "kappa_hi": 1.0,
+   "kappa_lo": 0.6421,
+   "kappa_resamples": 2000,
+   "n": 34,
+   "table": [
+    {
+     "first": "not_stated",
+     "n": 25,
+     "second": "not_stated"
+    },
+    {
+     "first": "not_stated+recount",
+     "n": 1,
+     "second": "not_stated+recount"
+    },
+    {
+     "first": "orthologs",
+     "n": 1,
+     "second": "orthologs"
+    },
+    {
+     "first": "orthologs",
+     "n": 1,
+     "second": "orthologs+symbol"
+    },
+    {
+     "first": "recount",
+     "n": 1,
+     "second": "not_stated"
+    },
+    {
+     "first": "recount",
+     "n": 4,
+     "second": "recount"
+    },
+    {
+     "first": "symbol",
+     "n": 1,
+     "second": "symbol"
+    }
+   ]
+  },
+  "match_stated": {
+   "agree": {
+    "hi": 0.9948,
+    "k": 33,
+    "lo": 0.8508,
+    "n": 34,
+    "share": 0.9706
+   },
+   "kappa": 0.9217,
+   "kappa_hi": 1.0,
+   "kappa_lo": 0.719,
+   "kappa_resamples": 2000,
+   "n": 34,
+   "table": [
+    {
+     "first": "not stated",
+     "n": 25,
+     "second": "not stated"
+    },
+    {
+     "first": "stated",
+     "n": 1,
+     "second": "not stated"
+    },
+    {
+     "first": "stated",
+     "n": 8,
+     "second": "stated"
+    }
+   ]
+  },
+  "match_told": {
+   "agree": {
+    "hi": 0.8756,
+    "k": 26,
+    "lo": 0.6,
+    "n": 34,
+    "share": 0.7647
+   },
+   "kappa": 0.5994,
+   "kappa_hi": 0.8145,
+   "kappa_lo": 0.3585,
+   "kappa_resamples": 2000,
+   "n": 34,
+   "table": [
+    {
+     "first": "converted",
+     "n": 1,
+     "second": "symbol"
+    },
+    {
+     "first": "not_stated",
+     "n": 18,
+     "second": "not_stated"
+    },
+    {
+     "first": "not_stated",
+     "n": 4,
+     "second": "symbol"
+    },
+    {
+     "first": "not_stated+recount",
+     "n": 1,
+     "second": "not_stated+recount"
+    },
+    {
+     "first": "orthologs",
+     "n": 1,
+     "second": "orthologs"
+    },
+    {
+     "first": "orthologs",
+     "n": 1,
+     "second": "orthologs+symbol"
+    },
+    {
+     "first": "other",
+     "n": 1,
+     "second": "not_stated"
+    },
+    {
+     "first": "recount",
+     "n": 1,
+     "second": "not_stated"
+    },
+    {
+     "first": "recount",
+     "n": 4,
+     "second": "recount"
+    },
+    {
+     "first": "symbol",
+     "n": 2,
+     "second": "symbol"
+    }
+   ]
+  },
+  "release_stated": {
+   "agree": {
+    "hi": 0.9355,
+    "k": 29,
+    "lo": 0.6987,
+    "n": 34,
+    "share": 0.8529
+   },
+   "kappa": 0.7381,
+   "kappa_hi": 0.9374,
+   "kappa_lo": 0.5291,
+   "kappa_resamples": 2000,
+   "n": 34,
+   "table": [
+    {
+     "first": "all_inputs",
+     "n": 1,
+     "second": "all_inputs"
+    },
+    {
+     "first": "all_inputs",
+     "n": 1,
+     "second": "assembly_only"
+    },
+    {
+     "first": "assembly_only",
+     "n": 6,
+     "second": "assembly_only"
+    },
+    {
+     "first": "assembly_only",
+     "n": 1,
+     "second": "none"
+    },
+    {
+     "first": "none",
+     "n": 1,
+     "second": "assembly_only"
+    },
+    {
+     "first": "none",
+     "n": 20,
+     "second": "none"
+    },
+    {
+     "first": "output_only",
+     "n": 2,
+     "second": "output_only"
+    },
+    {
+     "first": "some_inputs",
+     "n": 2,
+     "second": "output_only"
+    }
+   ]
+  },
+  "unshared": {
+   "agree": {
+    "hi": 0.761,
+    "k": 21,
+    "lo": 0.4504,
+    "n": 34,
+    "share": 0.6176
+   },
+   "kappa": 0.5247,
+   "kappa_hi": 0.7004,
+   "kappa_lo": 0.3435,
+   "kappa_resamples": 2000,
+   "n": 34,
+   "table": [
+    {
+     "first": "intersection",
+     "n": 8,
+     "second": "intersection"
+    },
+    {
+     "first": "intersection",
+     "n": 1,
+     "second": "selected_features"
+    },
+    {
+     "first": "not_applicable",
+     "n": 5,
+     "second": "not_applicable"
+    },
+    {
+     "first": "not_stated",
+     "n": 6,
+     "second": "not_stated"
+    },
+    {
+     "first": "not_stated",
+     "n": 6,
+     "second": "selected_features"
+    },
+    {
+     "first": "not_stated",
+     "n": 5,
+     "second": "union_zero"
+    },
+    {
+     "first": "other",
+     "n": 1,
+     "second": "intersection"
+    },
+    {
+     "first": "selected_features",
+     "n": 2,
+     "second": "selected_features"
+    }
+   ]
+  },
+  "updater_named": {
+   "agree": {
+    "hi": 0.9837,
+    "k": 32,
+    "lo": 0.8091,
+    "n": 34,
+    "share": 0.9412
+   },
+   "kappa": 0.7167,
+   "kappa_hi": 1.0,
+   "kappa_lo": 0.0,
+   "kappa_resamples": 1990,
+   "n": 34,
+   "table": [
+    {
+     "first": "named",
+     "n": 3,
+     "second": "named"
+    },
+    {
+     "first": "named",
+     "n": 1,
+     "second": "none"
+    },
+    {
+     "first": "none",
+     "n": 1,
+     "second": "named"
+    },
+    {
+     "first": "none",
+     "n": 29,
+     "second": "none"
+    }
+   ]
+  }
+ },
+ "read_beyond_the_cut": [
+  "PMC11531753",
+  "PMC11171588",
+  "PMC11003185",
+  "PMC11247783"
+ ],
+ "sample": 134,
+ "third_reading": {
+  "by_item": {
+   "eligibility": {
+    "n": 30,
+    "neither": 1,
+    "r1": 7,
+    "r2": 22
+   },
+   "from": {
+    "n": 12,
+    "neither": 0,
+    "r1": 1,
+    "r2": 11
+   },
+   "loss_reported": {
+    "n": 4,
+    "neither": 0,
+    "r1": 0,
+    "r2": 4
+   },
+   "match": {
+    "n": 2,
+    "neither": 0,
+    "r1": 0,
+    "r2": 2
+   },
+   "match_stated": {
+    "n": 1,
+    "neither": 0,
+    "r1": 0,
+    "r2": 1
+   },
+   "match_told": {
+    "n": 8,
+    "neither": 0,
+    "r1": 1,
+    "r2": 7
+   },
+   "release_stated": {
+    "n": 5,
+    "neither": 0,
+    "r1": 0,
+    "r2": 5
+   },
+   "unshared": {
+    "n": 13,
+    "neither": 0,
+    "r1": 9,
+    "r2": 4
+   },
+   "updater_named": {
+    "n": 2,
+    "neither": 0,
+    "r1": 1,
+    "r2": 1
+   }
+  },
+  "codebook_does_not_decide": 40,
+  "disagreements": 77,
+  "sure": {
+   "high": 14,
+   "low": 21,
+   "medium": 42
+  }
+ }
+}

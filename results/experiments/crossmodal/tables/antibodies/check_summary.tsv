@@ -1,0 +1,2 @@
+cells	genes	cell_types	decided	truth_expressed	truth_r_median	truth_rho_median	truth_rank_le_10	truth_rank_le_100	random_r_median	random_rho_median
+28584	12756	25	215	167	0.1982	0.5277	34	71	-0.0033	-0.0569

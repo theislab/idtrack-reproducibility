@@ -3955,7 +3955,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 401	ENSG00000281142	84	85	sealed	chromosome	miRNA	none			
 401	ENSG00000281143	84	85	open	chromosome	miRNA	none			
 401	ENSG00000281146	84	85	open	chromosome	miRNA	rule			
-401	ENSG00000281147	84	85	open	chromosome	snoRNA	rule			
+401	ENSG00000281147	84	85	open	chromosome	snoRNA	rule	ENSG00000310752	116.0	31.0
 401	ENSG00000281148	84	85	sealed	chromosome	miRNA	none			
 401	ENSG00000281155	84	85	sealed	chromosome	miRNA	none			
 401	ENSG00000281158	84	85	open	chromosome	miRNA	rule			
@@ -5601,22 +5601,22 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 418	ENSG00000278927	107	108	open	chromosome	artifact	none			
 418	ENSG00000278955	107	108	sealed	chromosome	artifact	rule			
 418	ENSG00000279226	107	108	open	chromosome	artifact	none			
-418	ENSG00000279765	107	108	open	chromosome	protein_coding	tier2			
+418	ENSG00000279765	107	108	open	chromosome	protein_coding	tier1			
 418	ENSG00000279769	107	108	open	chromosome	artifact	none			
 418	ENSG00000280058	107	108	open	chromosome	TEC	tier1			
 418	ENSG00000280095	107	108	sealed	chromosome	artifact	none			
 418	ENSG00000280346	107	108	sealed	chromosome	artifact	none			
 418	ENSG00000282965	107	108	open	chromosome	lncRNA	tier1			
-418	ENSG00000283658	107	108	sealed	patch_or_haplotype	transcribed_unprocessed_pseudogene	tier2	ENSG00000290626	109.0	1.0
+418	ENSG00000283658	107	108	sealed	patch_or_haplotype	transcribed_unprocessed_pseudogene	tier1	ENSG00000290626	109.0	1.0
 418	ENSG00000284299	107	108	sealed	chromosome	protein_coding	tier1			
 418	ENSG00000285762	107	108	open	chromosome	protein_coding	tier1			
-418	ENSG00000288131	107	108	open	patch_or_haplotype	transcribed_unprocessed_pseudogene	tier2			
+418	ENSG00000288131	107	108	open	patch_or_haplotype	transcribed_unprocessed_pseudogene	tier1			
 418	ENSG00000288686	107	108	open	chromosome	transcribed_unprocessed_pseudogene	tier2	ENSG00000290840	109.0	1.0
 419	ENSG00000262668	108	109	open	chromosome	lncRNA	tier1			
 419	ENSG00000272040	108	109	sealed	chromosome	lncRNA	rule			
 419	ENSG00000273370	108	109	sealed	chromosome	lncRNA	rule			
 419	ENSG00000280710	108	109	sealed	chromosome	lncRNA	tier1			
-419	ENSG00000285162	108	109	open	chromosome	protein_coding	tier2			
+419	ENSG00000285162	108	109	open	chromosome	protein_coding	tier1			
 419	ENSG00000286949	108	109	sealed	chromosome	lncRNA	tier1			
 419	ENSG00000290661	108	109	open	chromosome	lncRNA	tier1			
 420	ENSG00000205485	109	110	open	chromosome	transcribed_unprocessed_pseudogene	rule			
@@ -5721,7 +5721,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 420	ENSG00000285001	109	110	sealed	patch_or_haplotype	lncRNA	none			
 420	ENSG00000285005	109	110	sealed	patch_or_haplotype	protein_coding	none			
 420	ENSG00000285072	109	110	sealed	patch_or_haplotype	protein_coding	none			
-420	ENSG00000285120	109	110	open	patch_or_haplotype	protein_coding	tier2			
+420	ENSG00000285120	109	110	open	patch_or_haplotype	protein_coding	tier1			
 420	ENSG00000285134	109	110	sealed	patch_or_haplotype	lncRNA	none			
 420	ENSG00000285137	109	110	sealed	patch_or_haplotype	protein_coding	none			
 420	ENSG00000285178	109	110	open	patch_or_haplotype	protein_coding	none			
@@ -5785,7 +5785,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 421	ENSG00000229611	110	111	sealed	chromosome	lncRNA	tier1			
 421	ENSG00000233213	110	111	sealed	chromosome	lncRNA	rule			
 421	ENSG00000237093	110	111	open	patch_or_haplotype	transcribed_unprocessed_pseudogene	tier1			
-421	ENSG00000248671	110	111	open	chromosome	lncRNA	tier2	ENSG00000293546	112.0	1.0
+421	ENSG00000248671	110	111	open	chromosome	lncRNA	tier1	ENSG00000293546	112.0	1.0
 421	ENSG00000255495	110	111	sealed	chromosome	lncRNA	none			
 421	ENSG00000258631	110	111	open	chromosome	lncRNA	tier1			
 421	ENSG00000258831	110	111	sealed	chromosome	lncRNA	tier1			
@@ -5793,7 +5793,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 421	ENSG00000260182	110	111	sealed	chromosome	lncRNA	rule			
 421	ENSG00000260780	110	111	sealed	chromosome	lncRNA	tier1			
 421	ENSG00000261720	110	111	open	chromosome	lncRNA	tier1			
-421	ENSG00000275313	110	111	open	patch_or_haplotype	protein_coding	tier2			
+421	ENSG00000275313	110	111	open	patch_or_haplotype	protein_coding	tier1			
 421	ENSG00000277010	110	111	open	chromosome	lncRNA	tier1			
 421	ENSG00000277796	110	111	sealed	patch_or_haplotype	protein_coding	tier1			
 421	ENSG00000278815	110	111	open	chromosome	misc_RNA	rule			
@@ -5819,13 +5819,13 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 421	ENSG00000283886	110	111	sealed	chromosome	protein_coding	rule			
 421	ENSG00000283911	110	111	open	patch_or_haplotype	TEC	rule			
 421	ENSG00000284106	110	111	sealed	patch_or_haplotype	pseudogene	rule			
-421	ENSG00000284156	110	111	sealed	patch_or_haplotype	protein_coding	tier2			
+421	ENSG00000284156	110	111	sealed	patch_or_haplotype	protein_coding	tier1			
 421	ENSG00000284420	110	111	sealed	patch_or_haplotype	TEC	rule			
 421	ENSG00000284947	110	111	open	patch_or_haplotype	protein_coding	none			
 421	ENSG00000284973	110	111	sealed	patch_or_haplotype	lncRNA	rule			
 421	ENSG00000288396	110	111	sealed	patch_or_haplotype	protein_coding	rule			
 421	ENSG00000288991	110	111	open	chromosome	lncRNA	rule			
-421	ENSG00000290375	110	111	sealed	patch_or_haplotype	lncRNA	tier2			
+421	ENSG00000290375	110	111	sealed	patch_or_haplotype	lncRNA	tier1			
 421	ENSG00000292290	110	111	open	patch_or_haplotype	lncRNA	tier1			
 421	ENSG00000292291	110	111	sealed	patch_or_haplotype	lncRNA	tier1			
 421	ENSG00000292292	110	111	sealed	patch_or_haplotype	lncRNA	rule			
@@ -5841,7 +5841,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 422	ENSG00000224247	111	112	open	chromosome	lncRNA	rule			
 422	ENSG00000225205	111	112	open	chromosome	lncRNA	tier1			
 422	ENSG00000226032	111	112	sealed	chromosome	lncRNA	tier1			
-422	ENSG00000226277	111	112	open	chromosome	lncRNA	tier2			
+422	ENSG00000226277	111	112	open	chromosome	lncRNA	tier1			
 422	ENSG00000226747	111	112	open	chromosome	lncRNA	tier1			
 422	ENSG00000226822	111	112	sealed	chromosome	lncRNA	tier1			
 422	ENSG00000226849	111	112	open	chromosome	lncRNA	tier1			
@@ -5931,7 +5931,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 422	ENSG00000285155	111	112	sealed	chromosome	lncRNA	tier1			
 422	ENSG00000285544	111	112	open	chromosome	lncRNA	tier1			
 422	ENSG00000285596	111	112	open	chromosome	lncRNA	tier1			
-422	ENSG00000285622	111	112	sealed	chromosome	lncRNA	tier2			
+422	ENSG00000285622	111	112	sealed	chromosome	lncRNA	tier1			
 422	ENSG00000285808	111	112	sealed	chromosome	lncRNA	tier1			
 422	ENSG00000286026	111	112	sealed	chromosome	lncRNA	tier1			
 422	ENSG00000286603	111	112	sealed	chromosome	lncRNA	tier1			
@@ -6111,7 +6111,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000234405	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000234540	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000234677	112	113	sealed	chromosome	lncRNA	tier1			
-423	ENSG00000234698	112	113	sealed	chromosome	lncRNA	tier2			
+423	ENSG00000234698	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000234810	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000234902	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000234936	112	113	sealed	chromosome	lncRNA	tier1			
@@ -6157,7 +6157,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000237899	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000237954	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000238009	112	113	open	chromosome	lncRNA	tier1			
-423	ENSG00000238102	112	113	open	chromosome	lncRNA	tier2			
+423	ENSG00000238102	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000238158	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000238266	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000238358	112	113	open	chromosome	lncRNA	rule			
@@ -6218,7 +6218,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000248942	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000248991	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000249008	112	113	open	chromosome	lncRNA	tier1			
-423	ENSG00000249069	112	113	open	chromosome	lncRNA	tier2			
+423	ENSG00000249069	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000249091	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000249122	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000249125	112	113	open	chromosome	lncRNA	tier1			
@@ -6338,7 +6338,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000255325	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000255328	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000255479	112	113	sealed	chromosome	lncRNA	tier1			
-423	ENSG00000255507	112	113	sealed	chromosome	lncRNA	tier2			
+423	ENSG00000255507	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000255568	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000255599	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000255644	112	113	sealed	chromosome	lncRNA	rule			
@@ -6372,7 +6372,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000257918	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000257962	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000258028	112	113	open	chromosome	lncRNA	tier1			
-423	ENSG00000258081	112	113	open	chromosome	lncRNA	tier2			
+423	ENSG00000258081	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000258088	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000258092	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000258131	112	113	sealed	chromosome	lncRNA	rule			
@@ -6414,7 +6414,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000259407	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000259423	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000259436	112	113	sealed	chromosome	lncRNA	tier1			
-423	ENSG00000259587	112	113	sealed	chromosome	lncRNA	tier2			
+423	ENSG00000259587	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000259594	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000259604	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000259616	112	113	open	chromosome	lncRNA	tier1			
@@ -6686,7 +6686,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000282111	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000282440	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000282863	112	113	open	chromosome	lncRNA	tier1			
-423	ENSG00000282887	112	113	sealed	chromosome	lncRNA	tier2			
+423	ENSG00000282887	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000283003	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000283164	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000283255	112	113	open	chromosome	lncRNA	tier1			
@@ -6928,7 +6928,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000289830	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000289840	112	113	sealed	chromosome	lncRNA	rule			
 423	ENSG00000289862	112	113	sealed	chromosome	lncRNA	tier1			
-423	ENSG00000289867	112	113	open	chromosome	lncRNA	tier2			
+423	ENSG00000289867	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000289905	112	113	sealed	chromosome	lncRNA	rule			
 423	ENSG00000289917	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000289919	112	113	sealed	chromosome	lncRNA	rule			
@@ -6973,7 +6973,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000290666	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000290680	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000290682	112	113	sealed	chromosome	lncRNA	tier1			
-423	ENSG00000290697	112	113	sealed	chromosome	lncRNA	tier2			
+423	ENSG00000290697	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000290699	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000290759	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000290784	112	113	sealed	chromosome	lncRNA	tier1			
@@ -6995,7 +6995,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000291026	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000291048	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291055	112	113	open	chromosome	lncRNA	tier1			
-423	ENSG00000291058	112	113	sealed	chromosome	lncRNA	tier2			
+423	ENSG00000291058	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291059	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291090	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291107	112	113	open	chromosome	lncRNA	tier1			
@@ -7005,7 +7005,7 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 423	ENSG00000291215	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291246	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291247	112	113	sealed	chromosome	lncRNA	tier1			
-423	ENSG00000291258	112	113	open	chromosome	lncRNA	tier2			
+423	ENSG00000291258	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000291259	112	113	sealed	chromosome	lncRNA	tier1			
 423	ENSG00000291260	112	113	open	chromosome	lncRNA	tier1			
 423	ENSG00000291279	112	113	sealed	chromosome	lncRNA	tier1			
@@ -7102,3 +7102,34 @@ session	gene_id	old_release	new_release	fold	seq_kind	biotype	at_step	gap_genes	
 425	ENSG00000293097	114	115	sealed	chromosome	lncRNA	rule			
 425	ENSG00000300550	114	115	open	chromosome	lncRNA	tier1			
 425	ENSG00000301184	114	115	open	chromosome	lncRNA	tier1			
+426	ENSG00000184293	115	116	open	chromosome	transcribed_unitary_pseudogene	rule			
+426	ENSG00000241539	115	116	open	chromosome	processed_pseudogene	rule			
+426	ENSG00000260160	115	116	sealed	chromosome	lncRNA	tier1			
+426	ENSG00000260206	115	116	sealed	chromosome	lncRNA	none			
+426	ENSG00000261114	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000261270	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000261730	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000269392	115	116	sealed	chromosome	lncRNA	tier1			
+426	ENSG00000272529	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000281376	115	116	sealed	chromosome	lncRNA	none			
+426	ENSG00000287652	115	116	open	chromosome	lncRNA	tier1			
+426	ENSG00000288744	115	116	open	chromosome	lncRNA	tier1			
+426	ENSG00000288797	115	116	sealed	chromosome	lncRNA	tier1			
+426	ENSG00000288827	115	116	open	chromosome	lncRNA	tier1			
+426	ENSG00000288855	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000288917	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000288931	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000288984	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000288992	115	116	sealed	chromosome	lncRNA	tier1			
+426	ENSG00000289001	115	116	open	chromosome	lncRNA	tier1			
+426	ENSG00000289006	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000289273	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000289316	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000289361	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000289613	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000289626	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000289642	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000293014	115	116	open	chromosome	lncRNA	rule			
+426	ENSG00000300506	115	116	sealed	chromosome	lncRNA	rule			
+426	ENSG00000302529	115	116	sealed	chromosome	lncRNA	tier1			
+426	ENSG00000306509	115	116	sealed	chromosome	lncRNA	tier1			

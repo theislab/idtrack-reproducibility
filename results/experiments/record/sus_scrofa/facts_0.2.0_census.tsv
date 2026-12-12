@@ -1,0 +1,11 @@
+gene_set	measure	n
+all	named symbols, two or more lineages by record	5859
+all	... of which passed from one lineage to another (record)	4437
+all	... passed between genes apart by record and by place	3432
+all	... of these with every pair of places compared	108
+all	... held by two or more lineages at one release (record)	1175
+protein_coding	named symbols, two or more lineages by record	5850
+protein_coding	... of which passed from one lineage to another (record)	4435
+protein_coding	... passed between genes apart by record and by place	3430
+protein_coding	... of these with every pair of places compared	108
+protein_coding	... held by two or more lineages at one release (record)	1169

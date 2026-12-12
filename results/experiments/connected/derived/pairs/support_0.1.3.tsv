@@ -1,6 +1,0 @@
-route	pairs_made	private_open	private_open_with_rho	judged	median_rho	wrong_low	wrong_mid	wrong_high
-symbol	12044	779	747	True	0.4595928546657377	0.0	0.0	0.0
-uniprot_geneid	10599	1	1	False	0.25749265036856855			
-ensembl_table	10722	0	0	False				
-idtrack	11101	15	15	False	0.529799916828886			
-idtrack_base (sensitivity: pairs no main route makes)	12571	30	30	True	0.39800572742899076	0.0	0.14319412581425792	0.3512508094278621

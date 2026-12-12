@@ -13,6 +13,6 @@ depmap_guides_gene	symbol_like	True	75454	75379
 depmap_guides_gene	uniprot_accession	True	189	189
 gpl570_probe_id	affymetrix_probe_set	False	54675	0
 gpl570_gene_symbol	other	False	9	8
-gpl570_gene_symbol	symbol_like	True	48845	48067
+gpl570_gene_symbol	symbol_like	True	48845	48068
 gpl570_gene_symbol	uniprot_accession	True	45	45
 gpl570_gene_id	ncbi_gene_id	True	48899	47929

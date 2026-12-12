@@ -1,0 +1,135 @@
+year	pmcid	eligibility	organisms	n_datasets	match	match_confidence	match_quote	match_implied	code_match	release_stated	releases	release_quote	unshared	unshared_quote	updater	loss_reported	loss_numbers	cannot_tell	minutes
+2019	PMC6734286	public_only	"[""human"", ""mouse""]"	12	"[""not_stated""]"	cannot_tell		not_stated	not_stated	none	[]		intersection	(Inter-dataset classification / CellBench) The common set of detected genes by both datasets was used as features in this experiment. (Brain) We used the common set of detected genes between the datasets involved in each experiment as features.	[]	none		[2]	13
+2019	PMC6863530	one_dataset																	3
+2019	PMC6966673	one_dataset																	2
+2019	PMC6693154	public_only	"[""human"", ""mouse""]"	4	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		selected_features	(CellBench benchmark) We retained the union of the top 3000 variable genes between mixtures profiled on CEL-Seq2 and SORT-Seq.	[]	none		[2, 4]	5
+2019	PMC6901932	public_only	"[""mouse""]"	5	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	4
+2019	PMC6349937	one_dataset																	2
+2019	PMC6345028	own_and_public	"[""human""]"	3	"[""not_stated""]"	cannot_tell		not_stated	converted	output_only	"[""Cell Ranger GRCh38 reference 1.2.0""]"	(Pre-processing) Reads containing sequence information were aligned to the GRCh38 reference genome provided with Cell Ranger (v1.2.0).	intersection	We identified 1368 variable genes present in all three datasets	"[{""tool"": ""biomaRt (Ensembl BioMart, via scater getBMFeatureAnnos)"", ""version_or_date"": ""biomaRt v2.36.1; the archive or date queried not stated""}]"	none		[]	16
+2019	PMC6505295	no_join																	2
+2019	PMC6821429	no_join																	2
+2019	PMC6937944	other: only the article's own single-cell data (three tissues, several donors and times)																	2
+2019	PMC6920394	one_dataset																	3
+2019	PMC6417803	one_dataset																	1
+2019	PMC6771546	no_join																	2
+2020	PMC7251024	own_and_public	"[""mouse""]"	2	"[""not_stated""]"	cannot_tell		not_stated	not_read	assembly_only	[]	(Read processing) Paired-end reads were aligned to the reference genome GRCm38 primary assembly (Kersey et al., 2018) downloaded from ensemble using STAR	intersection	we mapped our data onto the published data based on shared variable genes using function AlignSubspace	[]	none		[2]	6
+2020	PMC7544237	public_only	"[""mouse""]"	8	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		intersection	Based on the set of shared genes between the two datasets ... For the 994 shared genes in the STARmap_AllenVISp dataset pair	[]	count	994 shared genes (STARmap with AllenVISp), 9,751 (seqFISH+ with AllenVISp); per-dataset gene counts in Table 1	[2]	6
+2020	PMC7383722	public_only	"[""mouse"", ""human""]"	8	"[""not_stated""]"	cannot_tell		not_stated	other: exact intersection of the two matrices row names, whatever kind of identifier they hold	none	[]		intersection	(code) R/main.R: common genes between the expr_mat and ref_mat	[]	none		[2, 4]	12
+2020	PMC7230872	own_and_public	"[""human""]"	11	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		intersection	While merging, we found 15,043 genes common across all the datasets. ... we found 17609 genes common across all 558 CTCs coming from 10 publicly available CTC datasets	[]	count	15,043 genes common to all datasets; 17,609 common to the 10 public CTC datasets	[2]	4
+2020	PMC7586670	one_dataset																	3
+2020	PMC7291011	own_and_public	"[""mouse""]"	3	"[""not_stated""]"	cannot_tell		not_stated	not_read	output_only	"[""Ensembl 93""]"	(Computational Data Analysis) The snRNA-seq fastq data files were aligned with STAR (v.2.7) to the mm10 genome (Ensembl release 93) index, annotated via GTF file	not_stated		[]	none		[2, 4]	4
+2021	PMC8941949	own_and_public	"[""human""]"	4	"[""not_stated""]"	cannot_tell		not_stated	not_read	output_only	"[""Ensembl GRCh38 release 25 (as written)"", ""GRCh38.85""]"	(COLON MAP scRNA-seq, alignment) using the STAR aligner with the Ensembl reference genome (Dobin et al., 2013), GRCh38 release 25. This was paired with the corresponding GTF annotations. (RNA velocity) a human gene annotation file (GTF) for GRCh38.85	union_zero	we concatenated the individual target datasets with an outer join and generated a combined AnnData object	"[{""tool"": ""other: conversion of symbols to Entrez ids for the CMS classifier, tool not named"", ""version_or_date"": ""not_stated""}]"	none		[2]	9
+2021	PMC8667531	public_only	"[""human"", ""mouse""]"	8	"[""symbol""]"	medium	(Dataset 4) The gene set shared by both the human and the mouse was kept for downstream analysis. The human gene INS was treated as the mouse gene Ins1 as previously described	not_stated	not_read	none	[]		intersection	The gene set shared by both the human and the mouse was kept for downstream analysis.	"[{""tool"": ""other: one hand-made correspondence (INS treated as Ins1)"", ""version_or_date"": ""not_stated""}]"	none		[]	8
+2021	PMC8019230	one_dataset																	3
+2021	PMC8619140	public_only	"[""human""]"	2	"[""recount""]"	medium	(Mapping, and Transcript Assembly) Sequence alignment was performed against the reference human genome (hg38) using STAR ... The full-length sequences for all transcripts (obtained from Cufflinks gffread) were considered as the reference genome and the fastq reads were mapped using the bowtie2 aligner.	not_stated	not_read	assembly_only	[]	Sequence alignment was performed against the reference human genome (hg38)	not_applicable		[]	none		[]	4
+2021	PMC8340371	one_dataset																	3
+2021	PMC7847033	one_dataset																	2
+2021	PMC8616761	one_dataset																	2
+2021	PMC8551262	not_single_cell_rna																	2
+2021	PMC8602834	public_only	"[""human""]"	3	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	4
+2021	PMC8397558	one_dataset																	2
+2021	PMC8617248	one_dataset																	3
+2021	PMC8558465	one_dataset																	2
+2021	PMC8719356	other: only the article's own single-cell data																	2
+2021	PMC8216762	public_only	"[""human""]"	8	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[1, 2, 4]	6
+2022	PMC9482279	no_join																	4
+2022	PMC9409872	public_only	"[""human""]"	5	"[""recount""]"	high	We pre-processed the raw sequences using fastp (v0.22.0), which were later aligned and annotated to the human reference cDNA GRCh38 with Kallisto (v0.46.1) and BUStools (v0.39.3)	not_stated	not_read	assembly_only	[]	aligned and annotated to the human reference cDNA GRCh38 with Kallisto (v0.46.1)	not_applicable		[]	none		[]	4
+2022	PMC9313451	one_dataset																	2
+2022	PMC9078813	own_and_public	"[""mouse""]"	2	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		selected_features	The top 2000 genes with the highest cell-to-cell variation were used for data integration.	[]	none		[2]	4
+2022	PMC9052621	no_join																	3
+2022	PMC9120724	one_dataset																	2
+2022	PMC9846156	no_join																	1
+2022	PMC9663930	one_dataset																	1
+2022	PMC9403193	no_join																	2
+2022	PMC9732043	one_dataset																	2
+2022	PMC8765283	no_join																	2
+2022	PMC9769123	one_dataset																	1
+2022	PMC8980964	one_dataset																	2
+2022	PMC9724299	one_dataset																	1
+2022	PMC9284053	public_only	"[""Arabidopsis thaliana""]"	4	"[""not_stated""]"	cannot_tell		not_stated	not_read	all_inputs	"[""TAIR10""]"	(Data sources and processing) Note that the TAIR10 genome was used by the authors to generate raw count data across the four publicly available datasets	not_stated		[]	none		[2, 4]	4
+2022	PMC9245422	own_and_public	"[""human""]"	4	"[""not_stated""]"	cannot_tell		not_stated	not_read	assembly_only	[]	Both datasets were filtered, aligned, and quantified using Cell Ranger software (version 5.0.1, 10x Genomics). h19 was used as a human genome reference.	not_stated		[]	none		[2, 4]	4
+2022	PMC9520597	one_dataset																	1
+2022	PMC9732005	public_only	"[""human""]"	6	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		intersection	when gene expression profiles are formatted as a matrix, x_ij_k in R^{N x M_k} representing expression of the i th gene at the j_k th sample (one N genes for every profile)	[]	none		"[""E"", 2]"	5
+2023	PMC9965576	public_only	"[""human""]"	2	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		"[""E"", 1, 2, 4]"	4
+2023	PMC10734432	public_only	"[""human""]"	3	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[1, 2, 4]	4
+2023	PMC10416425	no_join																	3
+2023	PMC10145221	one_dataset																	2
+2023	PMC10359415	other: only the article's own single-cell datasets are integrated (MSCs of several tissues and of young and aged donors); public data are ChIP-seq																	3
+2023	PMC9795529	no_join																	2
+2023	PMC10399040	one_dataset																	2
+2023	PMC10073649	one_dataset																	1
+2023	PMC10685511	public_only	"[""human""]"	2	"[""not_stated""]"	medium		symbol	not_read	none	[]		not_stated		[]	none		[4]	4
+2023	PMC9897923	one_dataset																	2
+2023	PMC10543705	one_dataset																	1
+2023	PMC10750783	not_single_cell_rna																	1
+2023	PMC10027397	public_only	"[""human""]"	5	"[""recount""]"	medium	(Single-cell RNA sequencing analysis) 10x Genomics Cell Ranger 6.0.2 count was used to align the raw sequencing reads to a customized human (GRCh38) and EBV (NC_007605) hybrid reference genome to generate barcode and UMI counts.	not_stated	not_read	assembly_only	[]	a customized human (GRCh38) and EBV (NC_007605) hybrid reference genome	not_applicable		[]	none		[]	4
+2023	PMC10037308	one_dataset																	1
+2023	PMC10186610	no_join																	3
+2023	PMC9941170	own_and_public	"[""mouse""]"	3	"[""recount""]"	low	Single-cell expression data were processed using the Cell Ranger Single Cell Software Suite (v2.1.1) ... Each dataset was processed identically prior to integration.	not_stated	not_read	assembly_only	[]	Sequencing reads were aligned to the mouse reference genome GRCh38 using the Cell Ranger suite with default parameters.	not_stated		[]	none		[2]	4
+2024	PMC11208785	one_dataset																	2
+2024	PMC11208407	one_dataset																	2
+2024	PMC11245537	not_single_cell_rna																	2
+2024	PMC11369779	public_only	"[""Arabidopsis thaliana""]"	4	"[""recount"", ""not_stated""]"	high	(Dataset processing and integration) Sequencing reads were mapped to the Arabidopsis genome (araport11) to obtain gene expression count matrices using CellRanger (v.5.0.1). (Annotation) A reference dataset (GSE152766_Root_Atlas_seu4.rds.gz) produced by Shahan et al. was obtained from GEO	not_stated	not_read	some_inputs	"[""Araport11""]"	Sequencing reads were mapped to the Arabidopsis genome (araport11)	not_applicable		[]	none		[]	5
+2024	PMC11366017	no_join																	3
+2024	PMC11163672	not_single_cell_rna																	1
+2024	PMC10980593	other: the article's own data are bulk RNA of pooled extracellular vesicles; each public single-cell dataset, aggregated per embryo, is joined with them on its own																	3
+2024	PMC11119547	public_only	"[""Arabidopsis thaliana""]"	unknown	"[""recount""]"	high	(Pre-processing of raw sequencing data) The Arabidopsis reference genome (v.TAIR10) and the corresponding GTF annotation file (v.Araport11) were downloaded from the Arabidopsis Information Resource (TAIR) database	not_stated	not_read	all_inputs	"[""Araport11 (GTF) on TAIR10""]"	The Arabidopsis reference genome (v.TAIR10) and the corresponding GTF annotation file (v.Araport11) were downloaded	not_applicable		[]	none		[]	4
+2024	PMC11239014	own_and_public	"[""mouse""]"	2	"[""not_stated""]"	cannot_tell		not_stated	not_read	assembly_only	[]	(scRNA-seq analysis) First raw reads were aligned to mouse genome using STAR aligner.	not_stated		[]	none		[2, 4]	4
+2024	PMC11367526	not_single_cell_rna																	1
+2024	PMC11638175	one_dataset																	2
+2024	PMC11743277	one_dataset																	1
+2024	PMC10879703	no_join																	4
+2024	PMC11106236	public_only	"[""human""]"	3	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	3
+2024	PMC11500609	public_only	"[""mouse"", ""human""]"	unknown	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		other: the method takes batches with distinct genes (the union) as well as with common genes	scHetG is extended to integrate datasets that encompass distinct genes across batches ... For datasets with common genes ... For datasets containing distinct genes	[]	none		[2]	4
+2025	PMC12513844	own_and_public	"[""Bos taurus"", ""human""]"	unknown	"[""orthologs""]"	high	All cross-species analyses at the single-cell level were conducted using 18,148 one-to-one homologous genes between humans and cattle, which were downloaded from the HomoloGene database (release 1.4.68.19.3.27; Supplementary Table 17).	not_stated	not_read	none	"[""HomoloGene table 1.4.68.19.3.27 (the ortholog table, not the inputs)""]"	downloaded from the HomoloGene database (release 1.4.68.19.3.27	intersection	conducted using 18,148 one-to-one homologous genes between humans and cattle	"[{""tool"": ""HomoloGene (R package homologene)"", ""version_or_date"": ""1.4.68.19.3.27""}]"	count	18,148 one-to-one homologous genes	[1]	5
+2025	PMC12274411	not_single_cell_rna																	2
+2025	PMC12189802	one_dataset																	2
+2025	PMC12056121	no_join																	2
+2025	PMC12426895	one_dataset																	2
+2025	PMC11972500	public_only	"[""human""]"	9	"[""not_stated""]"	cannot_tell		not_stated	not_read	some_inputs	"[""10X reference GRCh38 v2.0.0 (as written) for EGAS00001005300""]"	To ensure the accuracy of the results, we unified the reference genome for all scRNA-seq data to hg38 genome. All expression matrices, except for EGAS00001005300, were generated using hg38 genome. To align the raw data of EGAS00001005300 with the hg38 version of the 10X reference genome (v2.0.0), we employed the Cellranger (v3.0.2) pipeline.	not_stated		[]	none		[2, 4]	4
+2025	PMC12125446	one_dataset																	2
+2025	PMC12812633	one_dataset																	1
+2025	PMC12548165	public_only	"[""human""]"	2	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	3
+2025	PMC11800532	one_dataset																	1
+2025	PMC11871282	not_single_cell_rna																	1
+2025	PMC12009028	one_dataset																	1
+2025	PMC12314965	no_join																	2
+2025	PMC12718242	not_single_cell_rna																	1
+2025	PMC12520976	no_join																	2
+2025	PMC11912770	one_dataset																	1
+2025	PMC12098907	one_dataset																	1
+2025	PMC12522035	no_join																	1
+2025	PMC11867110	not_single_cell_rna																	1
+2025	PMC12169510	not_single_cell_rna																	1
+2025	PMC11865319	no_join																	1
+2025	PMC12585065	one_dataset																	1
+2025	PMC12692537	one_dataset																	1
+2025	PMC12332160	one_dataset																	1
+2025	PMC12278823	own_and_public	"[""human""]"	3	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	4
+2025	PMC12591104	one_dataset																	1
+2026	PMC13039860	one_dataset																	2
+2026	PMC13041374	public_only	"[""human""]"	2	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	3
+2026	PMC13346766	own_and_public	"[""Gallus gallus"", ""Trachemys scripta"", ""human""]"	18	"[""orthologs""]"	high	(Orthologous genes between chicken, turtle, and human) For chicken, we downloaded the list of orthologous genes between chicken and human from Ensemble BioMart release 113 and retained only one-to-one homologous gene pairs for downstream analysis. ... The reciprocal best matches were considered one-to-one orthologous genes between humans and turtles.	not_stated	not_read	none	"[""Ensembl BioMart 113 (the ortholog table, not the inputs)""]"	we downloaded the list of orthologous genes between chicken and human from Ensemble BioMart release 113	intersection	We then integrated them with our turtle and chicken data using 12,546 one-to-one orthologous genes.	"[{""tool"": ""Ensembl BioMart (orthologs)"", ""version_or_date"": ""release 113""}, {""tool"": ""other: EggNOG Mapper"", ""version_or_date"": ""not_stated""}]"	count	12,546 one-to-one orthologous genes used	[]	6
+2026	PMC13221110	one_dataset																	2
+2026	PMC13533763	one_dataset																	2
+2026	PMC13254102	one_dataset																	2
+2026	PMC13090161	one_dataset																	1
+2026	PMC13580798	one_dataset																	1
+2026	PMC13399849	one_dataset																	1
+2026	PMC13293847	one_dataset																	1
+2026	PMC13318531	no_join																	2
+2026	PMC13331871	not_single_cell_rna																	1
+2026	PMC12988277	one_dataset																	1
+2026	PMC12935947	one_dataset																	1
+2026	PMC12572761	one_dataset																	2
+2026	PMC13429757	one_dataset																	1
+2026	PMC13654588	not_single_cell_rna																	1
+2026	PMC13311998	no_join																	2
+2026	PMC13584363	one_dataset																	1
+2026	PMC13576788	one_dataset																	1
+2026	PMC13121808	public_only	"[""human""]"	9	"[""not_stated""]"	cannot_tell		not_stated	not_read	none	[]		not_stated		[]	none		[2, 4]	4
+2026	PMC13668852	one_dataset																	1
+2026	PMC13144471	one_dataset																	1
+2026	PMC12946038	one_dataset																	1
+2026	PMC13048885	one_dataset																	1
+2026	PMC13327658	one_dataset																	1

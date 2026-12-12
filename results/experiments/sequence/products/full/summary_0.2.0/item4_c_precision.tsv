@@ -1,0 +1,128 @@
+organism	scope	fold	left_out	strict_left_out	one_gene	one_gene_units	idtrack_answers_inferred	idtrack_answers_inferred_units	idtrack_answers_recorded	idtrack_silent_one_gene	place_answers	place_answers_units	idtrack_exact	idtrack_exact_share	idtrack_exact_lower	idtrack_exact_upper	idtrack_includes	idtrack_includes_share	idtrack_includes_lower	idtrack_includes_upper	idtrack_part	idtrack_part_share	idtrack_part_lower	idtrack_part_upper	idtrack_copy	idtrack_copy_share	idtrack_copy_lower	idtrack_copy_upper	idtrack_other_gene	idtrack_other_gene_share	idtrack_other_gene_lower	idtrack_other_gene_upper	place_exact	place_exact_share	place_exact_lower	place_exact_upper	place_includes	place_includes_share	place_includes_lower	place_includes_upper	place_part	place_part_share	place_part_lower	place_part_upper	place_copy	place_copy_share	place_copy_lower	place_copy_upper	place_other_gene	place_other_gene_share	place_other_gene_lower	place_other_gene_upper	idtrack_silent	idtrack_silent_of	idtrack_silent_units	idtrack_silent_share	idtrack_silent_lower	idtrack_silent_upper	place_silent	place_silent_of	place_silent_units	place_silent_share	place_silent_lower	place_silent_upper	gate
+homo_sapiens	within	open	0	0	717	714	124	124	228	365	715	712	117	0.9435	0.9032	0.9758	4	0.0323	0.0081	0.0645	0	0.0	0.0	0.0	0	0.0	0.0	0.0	3	0.0242	0.0	0.0565	715	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1330	1334	1234	0.997	0.9936	0.9993	1330	1334	1234	0.997	0.9935	0.9993	passed
+homo_sapiens	across	open	0	0	6172	6140	2900	2895	337	2935	5865	5845	2808	0.9683	0.9618	0.9742	39	0.0134	0.0093	0.0176	18	0.0062	0.0035	0.0093	0	0.0	0.0	0.0	35	0.0121	0.0083	0.0162	5847	0.9969	0.9952	0.9985	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	18	0.0031	0.0015	0.0048	4917	4932	4861	0.997	0.9952	0.9984	4920	4932	4861	0.9976	0.996	0.9988	passed
+homo_sapiens	all	open	0	0	6889	6851	3024	3018	565	3300	6580	6554	2925	0.9673	0.9606	0.9732	43	0.0142	0.0103	0.0185	18	0.006	0.0033	0.0089	0	0.0	0.0	0.0	38	0.0126	0.0089	0.0165	6562	0.9973	0.9957	0.9985	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	18	0.0027	0.0015	0.0043	6247	6266	6081	0.997	0.9955	0.9983	6250	6266	6081	0.9974	0.9961	0.9986	passed
+homo_sapiens	last_step	open	0	0	8	8	1	1	0	7	8	8	1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	8	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	1	1	1.0	1.0	1.0	1	1	1	1.0	1.0	1.0	passed
+homo_sapiens	within	sealed	16	0	659	657					654	652																					654	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							1208	1212	1178	0.9967	0.9927	0.9992	passed
+homo_sapiens	across	sealed	16	0	6220	6108					5908	5830																					5893	0.9975	0.9959	0.9988	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	15	0.0025	0.0012	0.0041							5113	5126	4928	0.9975	0.996	0.9987	passed
+homo_sapiens	all	sealed	16	0	6879	6763					6562	6480																					6547	0.9977	0.9962	0.9989	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	15	0.0023	0.0011	0.0038							6321	6338	6103	0.9973	0.996	0.9984	passed
+homo_sapiens	last_step	sealed	16	0	8	8					8	8																					8	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							3	3	3	1.0	1.0	1.0	passed
+homo_sapiens	within	both	16	0	1376	1371					1369	1364																					1369	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2538	2546	2412	0.9969	0.9944	0.9988	passed
+homo_sapiens	across	both	16	0	12392	12248					11773	11675																					11740	0.9972	0.9961	0.9983	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	33	0.0028	0.0017	0.0039							10033	10058	9789	0.9975	0.9965	0.9984	passed
+homo_sapiens	all	both	16	0	13768	13614					13142	13034																					13109	0.9975	0.9965	0.9984	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	33	0.0025	0.0016	0.0035							12571	12604	12184	0.9974	0.9964	0.9982	passed
+homo_sapiens	last_step	both	16	0	16	16					16	16																					16	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							4	4	4	1.0	1.0	1.0	passed
+homo_sapiens	within	sealed_strict	16	874	540	540					535	535																					535	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							1189	1192	1158	0.9975	0.9942	1.0	passed
+homo_sapiens	across	sealed_strict	16	874	5644	5595					5391	5370																					5376	0.9972	0.9954	0.9987	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	15	0.0028	0.0013	0.0046							4932	4944	4820	0.9976	0.9961	0.9988	passed
+homo_sapiens	all	sealed_strict	16	874	6184	6135					5926	5905																					5911	0.9975	0.9958	0.9988	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	15	0.0025	0.0012	0.0042							6121	6136	5975	0.9976	0.9962	0.9987	passed
+homo_sapiens	last_step	sealed_strict	16	874	6	6					6	6																					6	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2	2	2	1.0	1.0	1.0	passed
+mus_musculus	within	open	0	0	53	53	12	12	0	41	53	53	12	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	53	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	258	258	252	1.0	1.0	1.0	257	258	252	0.9961	0.9881	1.0	passed
+mus_musculus	across	open	0	0	2686	2562	1860	1785	173	653	2581	2503	1812	0.9742	0.9627	0.9842	26	0.014	0.0076	0.0215	4	0.0022	0.0005	0.0044	0	0.0	0.0	0.0	18	0.0097	0.0044	0.0158	2573	0.9969	0.9939	0.9992	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	8	0.0031	0.0008	0.0061	1063	1089	977	0.9761	0.9653	0.9859	1067	1089	977	0.9798	0.9698	0.9885	passed
+mus_musculus	all	open	0	0	2739	2615	1872	1797	173	694	2634	2556	1824	0.9744	0.9621	0.9841	26	0.0139	0.0081	0.0218	4	0.0021	0.0005	0.0043	0	0.0	0.0	0.0	18	0.0096	0.0048	0.0155	2626	0.997	0.9942	0.9992	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	8	0.003	0.0008	0.0058	1321	1347	1225	0.9807	0.9719	0.9884	1324	1347	1225	0.9829	0.9744	0.9901	passed
+mus_musculus	last_step	open	0	0	1	1	1	1	0	0	1	1	1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0	0				0	0	0				passed
+mus_musculus	within	sealed	7	0	57	57					57	57																					57	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							280	281	279	0.9964	0.9892	1.0	passed
+mus_musculus	across	sealed	7	0	2672	2585					2609	2528																					2599	0.9962	0.9932	0.9985	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	10	0.0038	0.0015	0.0068							1050	1072	1019	0.9795	0.9693	0.9878	passed
+mus_musculus	all	sealed	7	0	2729	2642					2666	2585																					2656	0.9962	0.9936	0.9985	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	10	0.0038	0.0015	0.0064							1330	1353	1297	0.983	0.9753	0.9903	passed
+mus_musculus	last_step	sealed	7	0	4	4					4	4																					4	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+mus_musculus	within	both	7	0	110	110					110	110																					110	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							537	539	531	0.9963	0.9906	1.0	passed
+mus_musculus	across	both	7	0	5358	5147					5190	5031																					5172	0.9965	0.9946	0.9983	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	18	0.0035	0.0017	0.0054							2117	2161	1996	0.9796	0.9724	0.9859	passed
+mus_musculus	all	both	7	0	5468	5257					5300	5141																					5282	0.9966	0.9946	0.9983	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	18	0.0034	0.0017	0.0054							2654	2700	2522	0.983	0.9774	0.9882	passed
+mus_musculus	last_step	both	7	0	5	5					5	5																					5	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+mus_musculus	within	sealed_strict	7	1586	31	31					31	31																					31	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							238	239	239	0.9958	0.9874	1.0	passed
+mus_musculus	across	sealed_strict	7	1586	1620	1607					1577	1567																					1576	0.9994	0.9975	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0006	0.0	0.0025							704	718	704	0.9805	0.9689	0.9902	passed
+mus_musculus	all	sealed_strict	7	1586	1651	1638					1608	1598																					1607	0.9994	0.9975	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0006	0.0	0.0025							942	957	943	0.9843	0.9758	0.9917	passed
+mus_musculus	last_step	sealed_strict	7	1586	2	2					2	2																					2	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+sus_scrofa	within	open	0	0	563	551	257	247	8	298	555	543	251	0.9767	0.957	0.9922	3	0.0117	0.0	0.0239	3	0.0117	0.0	0.0271	0	0.0	0.0	0.0	0	0.0	0.0	0.0	555	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	3959	3960	3952	0.9997	0.9992	1.0	3956	3960	3952	0.999	0.998	0.9997	passed
+sus_scrofa	across	open	0	0	3821	3640	1843	1733	49	1929	0	0	1700	0.9224	0.9038	0.94	88	0.0477	0.0349	0.0602	2	0.0011	0.0	0.0027	0	0.0	0.0	0.0	53	0.0288	0.0189	0.0397	0				0				0				0				0				936	971	859	0.964	0.9444	0.9796	971	971	859	1.0	1.0	1.0	passed
+sus_scrofa	all	open	0	0	4384	4171	2100	1970	57	2227	555	543	1951	0.929	0.9134	0.9439	91	0.0433	0.0329	0.0551	5	0.0024	0.0005	0.0047	0	0.0	0.0	0.0	53	0.0252	0.0172	0.0341	555	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	4895	4931	4778	0.9927	0.9885	0.9959	4927	4931	4778	0.9992	0.9984	0.9998	passed
+sus_scrofa	within	sealed	0	0	557	547					554	544																					554	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							3951	3954	3941	0.9992	0.9982	1.0	passed
+sus_scrofa	across	sealed	0	0	3707	3542					0	0																					0				0				0				0				0										1010	1010	863	1.0	1.0	1.0	passed
+sus_scrofa	all	sealed	0	0	4264	4070					554	544																					554	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							4961	4964	4765	0.9994	0.9986	1.0	passed
+sus_scrofa	within	both	0	0	1120	1098					1109	1087																					1109	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							7907	7914	7893	0.9991	0.9984	0.9997	passed
+sus_scrofa	across	both	0	0	7528	7182					0	0																					0				0				0				0				0										1981	1981	1722	1.0	1.0	1.0	passed
+sus_scrofa	all	both	0	0	8648	8241					1109	1087																					1109	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							9888	9895	9543	0.9993	0.9987	0.9997	passed
+sus_scrofa	within	sealed_strict	0	0	557	547					554	544																					554	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							3951	3954	3941	0.9992	0.9982	1.0	passed
+sus_scrofa	across	sealed_strict	0	0	3707	3542					0	0																					0				0				0				0				0										1010	1010	863	1.0	1.0	1.0	passed
+sus_scrofa	all	sealed_strict	0	0	4264	4070					554	544																					554	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							4961	4964	4765	0.9994	0.9986	1.0	passed
+macaca_mulatta	across	open	0	0	3091	2998	1146	1143	38	1907	0	0	1094	0.9546	0.9416	0.9659	32	0.0279	0.0184	0.0383	1	0.0009	0.0	0.0035	0	0.0	0.0	0.0	19	0.0166	0.0096	0.0244	0				0				0				0				0				5678	5707	5632	0.9949	0.993	0.9967	5707	5707	5632	1.0	1.0	1.0	passed
+macaca_mulatta	all	open	0	0	3091	2998	1146	1143	38	1907	0	0	1094	0.9546	0.9416	0.9659	32	0.0279	0.0184	0.0383	1	0.0009	0.0	0.0035	0	0.0	0.0	0.0	19	0.0166	0.0096	0.0244	0				0				0				0				0				5678	5707	5632	0.9949	0.993	0.9967	5707	5707	5632	1.0	1.0	1.0	passed
+macaca_mulatta	across	sealed	0	0	3254	3098					0	0																					0				0				0				0				0										5631	5631	5460	1.0	1.0	1.0	passed
+macaca_mulatta	all	sealed	0	0	3254	3098					0	0																					0				0				0				0				0										5631	5631	5460	1.0	1.0	1.0	passed
+macaca_mulatta	across	both	0	0	6345	6096					0	0																					0				0				0				0				0										11338	11338	11092	1.0	1.0	1.0	passed
+macaca_mulatta	all	both	0	0	6345	6096					0	0																					0				0				0				0				0										11338	11338	11092	1.0	1.0	1.0	passed
+macaca_mulatta	across	sealed_strict	0	0	3254	3098					0	0																					0				0				0				0				0										5631	5631	5460	1.0	1.0	1.0	passed
+macaca_mulatta	all	sealed_strict	0	0	3254	3098					0	0																					0				0				0				0				0										5631	5631	5460	1.0	1.0	1.0	passed
+macaca_fascicularis	across	open	0	0	766	766	215	215	0	551	0	0	213	0.9907	0.9767	1.0	1	0.0047	0.0	0.014	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0047	0.0	0.0141	0				0				0				0				0				2117	2118	2118	0.9995	0.9981	1.0	2118	2118	2118	1.0	1.0	1.0	passed
+macaca_fascicularis	all	open	0	0	766	766	215	215	0	551	0	0	213	0.9907	0.9767	1.0	1	0.0047	0.0	0.014	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0047	0.0	0.0141	0				0				0				0				0				2117	2118	2118	0.9995	0.9981	1.0	2118	2118	2118	1.0	1.0	1.0	passed
+macaca_fascicularis	across	sealed	0	0	727	727					0	0																					0				0				0				0				0										2180	2180	2180	1.0	1.0	1.0	passed
+macaca_fascicularis	all	sealed	0	0	727	727					0	0																					0				0				0				0				0										2180	2180	2180	1.0	1.0	1.0	passed
+macaca_fascicularis	across	both	0	0	1493	1493					0	0																					0				0				0				0				0										4298	4298	4298	1.0	1.0	1.0	passed
+macaca_fascicularis	all	both	0	0	1493	1493					0	0																					0				0				0				0				0										4298	4298	4298	1.0	1.0	1.0	passed
+macaca_fascicularis	across	sealed_strict	0	0	727	727					0	0																					0				0				0				0				0										2180	2180	2180	1.0	1.0	1.0	passed
+macaca_fascicularis	all	sealed_strict	0	0	727	727					0	0																					0				0				0				0				0										2180	2180	2180	1.0	1.0	1.0	passed
+rattus_norvegicus	across	open	0	0	5096	4853					0	0																					0				0				0				0				0										6891	6891	6671	1.0	1.0	1.0	gate1
+rattus_norvegicus	all	open	0	0	5096	4853					0	0																					0				0				0				0				0										6891	6891	6671	1.0	1.0	1.0	gate1
+rattus_norvegicus	across	sealed	0	0	5120	4907					0	0																					0				0				0				0				0										6890	6890	6654	1.0	1.0	1.0	gate1
+rattus_norvegicus	all	sealed	0	0	5120	4907					0	0																					0				0				0				0				0										6890	6890	6654	1.0	1.0	1.0	gate1
+rattus_norvegicus	across	both	0	0	10216	9760					0	0																					0				0				0				0				0										13781	13781	13325	1.0	1.0	1.0	gate1
+rattus_norvegicus	all	both	0	0	10216	9760					0	0																					0				0				0				0				0										13781	13781	13325	1.0	1.0	1.0	gate1
+rattus_norvegicus	across	sealed_strict	0	0	5120	4907					0	0																					0				0				0				0				0										6890	6890	6654	1.0	1.0	1.0	gate1
+rattus_norvegicus	all	sealed_strict	0	0	5120	4907					0	0																					0				0				0				0				0										6890	6890	6654	1.0	1.0	1.0	gate1
+callithrix_jacchus	across	open	0	0	10462	7708					0	0																					0				0				0				0				0										8649	8649	8468	1.0	1.0	1.0	gate1
+callithrix_jacchus	all	open	0	0	10462	7708					0	0																					0				0				0				0				0										8649	8649	8468	1.0	1.0	1.0	gate1
+callithrix_jacchus	across	sealed	0	0	10138	7702					0	0																					0				0				0				0				0										8612	8612	8384	1.0	1.0	1.0	gate1
+callithrix_jacchus	all	sealed	0	0	10138	7702					0	0																					0				0				0				0				0										8612	8612	8384	1.0	1.0	1.0	gate1
+callithrix_jacchus	across	both	0	0	20600	15410					0	0																					0				0				0				0				0										17261	17261	16852	1.0	1.0	1.0	gate1
+callithrix_jacchus	all	both	0	0	20600	15410					0	0																					0				0				0				0				0										17261	17261	16852	1.0	1.0	1.0	gate1
+callithrix_jacchus	across	sealed_strict	0	0	10138	7702					0	0																					0				0				0				0				0										8612	8612	8384	1.0	1.0	1.0	gate1
+callithrix_jacchus	all	sealed_strict	0	0	10138	7702					0	0																					0				0				0				0				0										8612	8612	8384	1.0	1.0	1.0	gate1
+pan_troglodytes	across	open	0	0	1691	1646					0	0																					0				0				0				0				0										2702	2702	2624	1.0	1.0	1.0	passed
+pan_troglodytes	all	open	0	0	1691	1646					0	0																					0				0				0				0				0										2702	2702	2624	1.0	1.0	1.0	passed
+pan_troglodytes	across	sealed	0	0	1649	1596					0	0																					0				0				0				0				0										2714	2714	2604	1.0	1.0	1.0	passed
+pan_troglodytes	all	sealed	0	0	1649	1596					0	0																					0				0				0				0				0										2714	2714	2604	1.0	1.0	1.0	passed
+pan_troglodytes	across	both	0	0	3340	3242					0	0																					0				0				0				0				0										5416	5416	5228	1.0	1.0	1.0	passed
+pan_troglodytes	all	both	0	0	3340	3242					0	0																					0				0				0				0				0										5416	5416	5228	1.0	1.0	1.0	passed
+pan_troglodytes	across	sealed_strict	0	0	1649	1596					0	0																					0				0				0				0				0										2714	2714	2604	1.0	1.0	1.0	passed
+pan_troglodytes	all	sealed_strict	0	0	1649	1596					0	0																					0				0				0				0				0										2714	2714	2604	1.0	1.0	1.0	passed
+gorilla_gorilla	across	open	0	0	2235	2234					0	0																					0				0				0				0				0										2750	2750	2740	1.0	1.0	1.0	passed
+gorilla_gorilla	all	open	0	0	2235	2234					0	0																					0				0				0				0				0										2750	2750	2740	1.0	1.0	1.0	passed
+gorilla_gorilla	within	sealed	0	0	1	1					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+gorilla_gorilla	across	sealed	0	0	2248	2247					0	0																					0				0				0				0				0										2763	2763	2747	1.0	1.0	1.0	passed
+gorilla_gorilla	all	sealed	0	0	2249	2248					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2763	2763	2747	1.0	1.0	1.0	passed
+gorilla_gorilla	within	both	0	0	1	1					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+gorilla_gorilla	across	both	0	0	4483	4481					0	0																					0				0				0				0				0										5513	5513	5487	1.0	1.0	1.0	passed
+gorilla_gorilla	all	both	0	0	4484	4482					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							5513	5513	5487	1.0	1.0	1.0	passed
+gorilla_gorilla	within	sealed_strict	0	0	1	1					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+gorilla_gorilla	across	sealed_strict	0	0	2248	2247					0	0																					0				0				0				0				0										2763	2763	2747	1.0	1.0	1.0	passed
+gorilla_gorilla	all	sealed_strict	0	0	2249	2248					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2763	2763	2747	1.0	1.0	1.0	passed
+oryctolagus_cuniculus	within	open	0	0	78	77					74	73																					73	0.9865	0.9589	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0135	0.0	0.0411							1441	1443	1274	0.9986	0.9964	1.0	gate1
+oryctolagus_cuniculus	across	open	0	0	613	583					0	0																					0				0				0				0				0										887	887	759	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	all	open	0	0	691	658					74	73																					73	0.9865	0.9589	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0135	0.0	0.0411							2328	2330	2015	0.9991	0.9978	1.0	gate1
+oryctolagus_cuniculus	within	sealed	0	0	90	89					87	86																					87	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							1266	1266	1235	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	across	sealed	0	0	606	592					0	0																					0				0				0				0				0										797	797	772	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	all	sealed	0	0	696	680					87	86																					87	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2063	2063	1993	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	within	both	0	0	168	166					161	159																					160	0.9938	0.9812	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0062	0.0	0.0187							2707	2709	2509	0.9993	0.9981	1.0	gate1
+oryctolagus_cuniculus	across	both	0	0	1219	1175					0	0																					0				0				0				0				0										1684	1684	1531	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	all	both	0	0	1387	1338					161	159																					160	0.9938	0.9812	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	1	0.0062	0.0	0.0187							4391	4393	4008	0.9995	0.9988	1.0	gate1
+oryctolagus_cuniculus	within	sealed_strict	0	0	90	89					87	86																					87	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							1266	1266	1235	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	across	sealed_strict	0	0	606	592					0	0																					0				0				0				0				0										797	797	772	1.0	1.0	1.0	gate1
+oryctolagus_cuniculus	all	sealed_strict	0	0	696	680					87	86																					87	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2063	2063	1993	1.0	1.0	1.0	gate1
+microcebus_murinus	within	open	0	0	1	1					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2	2	2	1.0	1.0	1.0	passed
+microcebus_murinus	across	open	0	0	4945	4945					0	0																					0				0				0				0				0										3430	3430	3430	1.0	1.0	1.0	passed
+microcebus_murinus	all	open	0	0	4946	4946					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							3432	3432	3432	1.0	1.0	1.0	passed
+microcebus_murinus	within	sealed	0	0	1	1					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+microcebus_murinus	across	sealed	0	0	4930	4930					0	0																					0				0				0				0				0										3376	3376	3376	1.0	1.0	1.0	passed
+microcebus_murinus	all	sealed	0	0	4931	4931					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							3376	3376	3376	1.0	1.0	1.0	passed
+microcebus_murinus	within	both	0	0	2	2					2	2																					2	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							2	2	2	1.0	1.0	1.0	passed
+microcebus_murinus	across	both	0	0	9875	9875					0	0																					0				0				0				0				0										6806	6806	6806	1.0	1.0	1.0	passed
+microcebus_murinus	all	both	0	0	9877	9877					2	2																					2	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							6808	6808	6808	1.0	1.0	1.0	passed
+microcebus_murinus	within	sealed_strict	0	0	1	1					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							0	0	0				passed
+microcebus_murinus	across	sealed_strict	0	0	4930	4930					0	0																					0				0				0				0				0										3376	3376	3376	1.0	1.0	1.0	passed
+microcebus_murinus	all	sealed_strict	0	0	4931	4931					1	1																					1	1.0	1.0	1.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0	0	0.0	0.0	0.0							3376	3376	3376	1.0	1.0	1.0	passed
+danio_rerio	across	open	0	0	6113	5543					0	0																					0				0				0				0				0										4498	4498	3952	1.0	1.0	1.0	passed
+danio_rerio	all	open	0	0	6113	5543					0	0																					0				0				0				0				0										4498	4498	3952	1.0	1.0	1.0	passed
+danio_rerio	across	sealed	0	0	5783	5425					0	0																					0				0				0				0				0										4549	4549	4075	1.0	1.0	1.0	passed
+danio_rerio	all	sealed	0	0	5783	5425					0	0																					0				0				0				0				0										4549	4549	4075	1.0	1.0	1.0	passed
+danio_rerio	across	both	0	0	11896	10968					0	0																					0				0				0				0				0										9047	9047	8027	1.0	1.0	1.0	passed
+danio_rerio	all	both	0	0	11896	10968					0	0																					0				0				0				0				0										9047	9047	8027	1.0	1.0	1.0	passed
+danio_rerio	across	sealed_strict	0	0	5783	5425					0	0																					0				0				0				0				0										4549	4549	4075	1.0	1.0	1.0	passed
+danio_rerio	all	sealed_strict	0	0	5783	5425					0	0																					0				0				0				0				0										4549	4549	4075	1.0	1.0	1.0	passed

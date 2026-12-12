@@ -1,0 +1,121 @@
+organism	relation	first_speaks	half	sequence_judged	sequence_judged_units	sequence_left_out_seen	sequence_right	sequence_use	committees_judged	committees_judged_units	committees_left_out_seen	committees_right	committees_use
+homo_sapiens	chain	content_one_gene	open	633	628	0	552.0	accuracy	230	222	0	192.0	accuracy
+homo_sapiens	chain	content_several	open	5	5	0	1.5	accuracy	6	5	0	2.5	accuracy
+homo_sapiens	chain	keys_one_gene	open	1995	1987	0	1114.0	accuracy	21	21	0	6.0	accuracy
+homo_sapiens	chain	keys_several	open	250	250	0	91.9	accuracy	6	6	0	1.83	accuracy
+homo_sapiens	chain	place_one_gene	open	2017	2017	0	2015.0	agreement	411	341	0	396.0	accuracy
+homo_sapiens	chain	place_several	open	0	0	0	0		0	0	0	0	
+homo_sapiens	chain	record_one_gene	open	84	60	0	61.0	accuracy	43	36	0	32.0	accuracy
+homo_sapiens	chain	record_several	open	147	50	0	31.88	accuracy	113	109	0	25.8	accuracy
+homo_sapiens	none	content_one_gene	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	content_several	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	keys_one_gene	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	keys_several	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	place_one_gene	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	place_several	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	record_one_gene	open	0	0	0	0		0	0	0	0	
+homo_sapiens	none	record_several	open	0	0	0	0		0	0	0	0	
+homo_sapiens	same	content_one_gene	open	509	508	0	504.0	accuracy	177	177	0	171.0	accuracy
+homo_sapiens	same	content_several	open	1	1	0	0.5	accuracy	1	1	0	0.5	accuracy
+homo_sapiens	same	keys_one_gene	open	205	203	0	65.0	accuracy	4	4	0	1.0	accuracy
+homo_sapiens	same	keys_several	open	15	15	0	4.29	accuracy	0	0	0	0	forbidden
+homo_sapiens	same	place_one_gene	open	0	0	0	0	forbidden	19	19	0	18.0	accuracy
+homo_sapiens	same	place_several	open	0	0	0	0		0	0	0	0	
+homo_sapiens	same	record_one_gene	open	519	440	0	516.0	accuracy	61	59	0	60.0	accuracy
+homo_sapiens	same	record_several	open	10	6	0	4.5	accuracy	16	14	0	5.73	accuracy
+macaca_fascicularis	chain	content_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	content_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	keys_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	keys_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	place_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	place_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	record_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	record_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	content_one_gene	open	269	269	0	224.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	content_several	open	4	4	0	1.7	accuracy	0	0	0	0	
+macaca_fascicularis	none	keys_one_gene	open	244	244	0	243.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	keys_several	open	107	107	0	1.24	accuracy	0	0	0	0	
+macaca_fascicularis	none	place_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	place_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	record_one_gene	open	26	16	0	17.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	record_several	open	314	82	0	76.1	accuracy	0	0	0	0	
+macaca_fascicularis	same	content_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	content_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	keys_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	keys_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	place_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	place_several	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	record_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	record_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	content_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	content_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	keys_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	keys_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	place_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	place_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	record_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	record_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	content_one_gene	open	491	468	0	416.0	accuracy	0	0	0	0	
+macaca_mulatta	none	content_several	open	5	5	0	0.5	accuracy	0	0	0	0	
+macaca_mulatta	none	keys_one_gene	open	1105	1102	0	1086.0	accuracy	0	0	0	0	
+macaca_mulatta	none	keys_several	open	350	317	0	11.47	accuracy	0	0	0	0	
+macaca_mulatta	none	place_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	place_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	record_one_gene	open	93	42	0	56.0	accuracy	0	0	0	0	
+macaca_mulatta	none	record_several	open	594	77	0	116.06	accuracy	0	0	0	0	
+macaca_mulatta	same	content_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	content_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	keys_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	keys_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	place_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	place_several	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	record_one_gene	open	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	record_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	chain	content_one_gene	open	451	448	0	398.0	accuracy	198	191	0	154.0	accuracy
+mus_musculus	chain	content_several	open	5	5	0	1.83	accuracy	10	10	0	3.83	accuracy
+mus_musculus	chain	keys_one_gene	open	742	713	0	632.0	accuracy	21	16	0	8.0	accuracy
+mus_musculus	chain	keys_several	open	43	41	0	16.13	accuracy	6	5	0	0.5	accuracy
+mus_musculus	chain	place_one_gene	open	1142	1095	0	1136.0	agreement	105	101	0	102.0	accuracy
+mus_musculus	chain	place_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	chain	record_one_gene	open	221	90	0	123.0	accuracy	133	114	0	73.0	accuracy
+mus_musculus	chain	record_several	open	928	174	0	225.35	accuracy	1025	895	0	238.47	accuracy
+mus_musculus	none	content_one_gene	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	content_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	keys_one_gene	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	keys_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	place_one_gene	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	place_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	record_one_gene	open	0	0	0	0		0	0	0	0	
+mus_musculus	none	record_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	same	content_one_gene	open	0	0	0	0		0	0	0	0	
+mus_musculus	same	content_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	same	keys_one_gene	open	8	8	0	8.0	accuracy	0	0	0	0	forbidden
+mus_musculus	same	keys_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	same	place_one_gene	open	0	0	0	0	forbidden	0	0	0	0	
+mus_musculus	same	place_several	open	0	0	0	0		0	0	0	0	
+mus_musculus	same	record_one_gene	open	228	201	0	227.0	accuracy	3	3	0	3.0	accuracy
+mus_musculus	same	record_several	open	9	4	0	3.0	accuracy	2	2	0	1.0	accuracy
+sus_scrofa	chain	content_one_gene	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	content_several	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	keys_one_gene	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	keys_several	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	place_one_gene	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	place_several	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	record_one_gene	open	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	record_several	open	0	0	0	0		0	0	0	0	
+sus_scrofa	none	content_one_gene	open	546	515	0	471.0	accuracy	0	0	0	0	
+sus_scrofa	none	content_several	open	2	2	0	1.0	accuracy	0	0	0	0	
+sus_scrofa	none	keys_one_gene	open	1780	1741	0	1724.0	accuracy	0	0	0	0	
+sus_scrofa	none	keys_several	open	103	100	0	25.49	accuracy	0	0	0	0	
+sus_scrofa	none	place_one_gene	open	0	0	0	0		0	0	0	0	
+sus_scrofa	none	place_several	open	0	0	0	0		0	0	0	0	
+sus_scrofa	none	record_one_gene	open	496	205	0	445.0	accuracy	0	0	0	0	
+sus_scrofa	none	record_several	open	718	77	0	111.27	accuracy	0	0	0	0	
+sus_scrofa	same	content_one_gene	open	172	168	0	147.0	accuracy	0	0	0	0	
+sus_scrofa	same	content_several	open	2	2	0	0.83	accuracy	0	0	0	0	
+sus_scrofa	same	keys_one_gene	open	186	180	0	178.0	accuracy	0	0	0	0	
+sus_scrofa	same	keys_several	open	5	5	0	2.5	accuracy	0	0	0	0	
+sus_scrofa	same	place_one_gene	open	0	0	0	0	forbidden	0	0	0	0	
+sus_scrofa	same	place_several	open	0	0	0	0		0	0	0	0	
+sus_scrofa	same	record_one_gene	open	63	34	0	31.0	accuracy	0	0	0	0	
+sus_scrofa	same	record_several	open	585	100	0	134.61	accuracy	0	0	0	0	

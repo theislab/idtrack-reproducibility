@@ -1,0 +1,21 @@
+rule	gene_id	name	biotype	pubs	predecessors	names
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000047569	CYP3A4	protein_coding	5	ENSMFAG00000046026	CYP3A4
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000058429	CYP2C18	protein_coding	5	ENSMFAG00000031634;ENSMFAG00000034614	CYP2C18
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000051687	RPL22	protein_coding	4	ENSMFAG00000034998	RPL22
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000050937	UGT2B7	protein_coding	3	ENSMFAG00000032094	UGT2B23;UGT2B7
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000052994		protein_coding	3	ENSMFAG00000005369;ENSMFAG00000006261;ENSMFAG00000009266;ENSMFAG00000011778;ENSMFAG00000012407;ENSMFAG00000014433;ENSMFAG00000025223;ENSMFAG00000025338;ENSMFAG00000026369;ENSMFAG00000029857;ENSMFAG00000030530	H2AC17
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000053112	IFT70A	protein_coding	3	ENSMFAG00000013968;ENSMFAG00000015219	IFT70A;TTC30A
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000053441		protein_coding	3	ENSMFAG00000024473	
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000053786		protein_coding	3	ENSMFAG00000005369;ENSMFAG00000006261;ENSMFAG00000009266;ENSMFAG00000011778;ENSMFAG00000012407;ENSMFAG00000014433;ENSMFAG00000025223;ENSMFAG00000025338;ENSMFAG00000026369;ENSMFAG00000029857;ENSMFAG00000030530	H2AC11;H2AC17
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000056775		protein_coding	3	ENSMFAG00000032094	UGT2B20
+the 10 genes of 116 with the most publications among those with id_changed	ENSMFAG00000057615		protein_coding	3	ENSMFAG00000034364;ENSMFAG00000045291	PRSS2
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000000676	HLA-DRB5	protein_coding	7		HLA-DRB1;HLA-DRB5;Mafa-DRB
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000032157	HLA-DRA	protein_coding	7		HLA-DRA;Mafa-DRA
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000030272	RARS1	protein_coding	5		RARS;RARS1
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000031367	WARS1	protein_coding	5		WARS;WARS1
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000038873	GSTM5	protein_coding	5		GSTM2;GSTM4;GSTM5
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000042125	DGKG	protein_coding	5		DGKG;ETV5
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000042349	UGT1A8	protein_coding	5		UGT1A1;UGT1A3;UGT1A8;UGT1A9
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000000529	INTU	protein_coding	4		INTU;SLC25A31
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000000736	CFAP68	protein_coding	4		C11orf1;C14H11orf1;CFAP68
+the 10 genes of 116 with the most publications among those with renamed_named	ENSMFAG00000000778	CARS1	protein_coding	4		CARS;CARS1

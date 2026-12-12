@@ -1,0 +1,49 @@
+organism	fold	assemblies	ids	units	left_out	strict_left_out	one_gene	one_gene_units	no_gene	idtrack_reaches	idtrack_reaches_share	idtrack_reaches_lower	idtrack_reaches_upper	idtrack_other	idtrack_other_share	idtrack_other_lower	idtrack_other_upper	idtrack_nothing	idtrack_nothing_share	idtrack_nothing_lower	idtrack_nothing_upper	idtrack_other_includes	idtrack_other_part	idtrack_other_wrong	idtrack_precision	idtrack_precision_lower	idtrack_precision_upper	idtrack_answers_where_no_gene	idtrack_answers_where_no_gene_share	idtrack_answers_where_no_gene_lower	idtrack_answers_where_no_gene_upper	place_reaches	place_reaches_share	place_reaches_lower	place_reaches_upper	place_other	place_other_share	place_other_lower	place_other_upper	place_nothing	place_nothing_share	place_nothing_lower	place_nothing_upper	place_other_includes	place_other_part	place_other_wrong	place_precision	place_precision_lower	place_precision_upper	place_answers_where_no_gene	place_answers_where_no_gene_share	place_answers_where_no_gene_lower	place_answers_where_no_gene_upper	paired_idtrack	paired_place	paired_difference	paired_lower	paired_upper	differ	differ_idtrack_right	differ_place_right	differ_neither_right
+homo_sapiens	open	GRCh37;NCBI36	12578	12416	0	0	6172	6140	4932	3140	0.5087	0.4963	0.521	97	0.0157	0.0126	0.0188	2935	0.4755	0.4635	0.4876	41	20	36	0.97	0.9641	0.9759	15	0.003	0.0016	0.0048	5847	0.9473	0.941	0.9525	18	0.0029	0.0016	0.0045	307	0.0497	0.0444	0.056	0	0	18	0.9969	0.9952	0.9985	12	0.0024	0.0012	0.004	0.5087	0.9473	-0.4386	-0.4513	-0.4254	2855	54	2761	40
+homo_sapiens	sealed	GRCh37;NCBI36	12803	12373	16	0	6220	6108	5126																							5893	0.9474	0.9405	0.9542	15	0.0024	0.0011	0.004	312	0.0502	0.0435	0.057	0	0	15	0.9975	0.9959	0.9988	13	0.0025	0.0013	0.004									
+homo_sapiens	both	GRCh37;NCBI36	25381	24789	16	0	12392	12248	10058																							11740	0.9474	0.9425	0.9519	33	0.0027	0.0017	0.0038	619	0.05	0.0455	0.0548	0	0	33	0.9972	0.9961	0.9983	25	0.0025	0.0016	0.0035									
+homo_sapiens	sealed_strict	GRCh37;NCBI36	11882	11657	16	716	5644	5595	4944																							5376	0.9525	0.9448	0.9589	15	0.0027	0.0012	0.0044	253	0.0448	0.0383	0.0523	0	0	15	0.9972	0.9954	0.9987	12	0.0024	0.0012	0.0039									
+mus_musculus	open	GRCm38;NCBIM37	4700	4153	0	0	2686	2562	1089	1984	0.7386	0.7134	0.7614	49	0.0182	0.0111	0.0258	653	0.2431	0.2225	0.2627	26	5	18	0.9759	0.9648	0.9851	26	0.0239	0.0141	0.0347	2573	0.9579	0.9335	0.9759	8	0.003	0.0007	0.0059	105	0.0391	0.0218	0.0634	0	0	8	0.9969	0.9939	0.9992	22	0.0202	0.0115	0.0302	0.7386	0.9579	-0.2193	-0.2367	-0.2022	643	20	609	14
+mus_musculus	sealed	GRCm38;NCBIM37	4490	4210	7	0	2672	2585	1072																							2599	0.9727	0.9661	0.9792	10	0.0037	0.0015	0.0064	63	0.0236	0.0176	0.0296	0	0	10	0.9962	0.9932	0.9985	22	0.0205	0.0122	0.0307									
+mus_musculus	both	GRCm38;NCBIM37	9190	8363	7	0	5358	5147	2161																							5172	0.9653	0.9513	0.975	18	0.0034	0.0019	0.0052	168	0.0314	0.0217	0.0453	0	0	18	0.9965	0.9946	0.9983	44	0.0204	0.0141	0.0276									
+mus_musculus	sealed_strict	GRCm38;NCBIM37	2739	2699	7	1511	1620	1607	718																							1576	0.9728	0.9642	0.9803	1	0.0006	0.0	0.0019	43	0.0265	0.0191	0.0351	0	0	1	0.9994	0.9975	1.0	14	0.0195	0.0098	0.0311									
+sus_scrofa	open		0	0	0	0	0	0	0	0				0				0				0	0	0				0				0				0				0				0	0	0				0									0	0	0	0
+sus_scrofa	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+sus_scrofa	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+sus_scrofa	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+macaca_mulatta	open		0	0	0	0	0	0	0	0				0				0				0	0	0				0				0				0				0				0	0	0				0									0	0	0	0
+macaca_mulatta	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+macaca_mulatta	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+macaca_mulatta	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+macaca_fascicularis	open		0	0	0	0	0	0	0	0				0				0				0	0	0				0				0				0				0				0	0	0				0									0	0	0	0
+macaca_fascicularis	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+macaca_fascicularis	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+macaca_fascicularis	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+rattus_norvegicus	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+rattus_norvegicus	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+rattus_norvegicus	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+rattus_norvegicus	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+callithrix_jacchus	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+callithrix_jacchus	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+callithrix_jacchus	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+callithrix_jacchus	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+pan_troglodytes	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+pan_troglodytes	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+pan_troglodytes	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+pan_troglodytes	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+gorilla_gorilla	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+gorilla_gorilla	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+gorilla_gorilla	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+gorilla_gorilla	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+oryctolagus_cuniculus	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+oryctolagus_cuniculus	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+oryctolagus_cuniculus	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+oryctolagus_cuniculus	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+microcebus_murinus	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+microcebus_murinus	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+microcebus_murinus	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+microcebus_murinus	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+danio_rerio	open		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+danio_rerio	sealed		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+danio_rerio	both		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												
+danio_rerio	sealed_strict		0	0	0	0	0	0	0																							0				0				0				0	0	0				0												

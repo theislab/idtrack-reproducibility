@@ -1,0 +1,3 @@
+arm	fold	genes	fed	padded	expression_share_fed	tokens_fed_by_two_or_more	fed_wrong_by_truth	fed_unjudged	differs_from_exact	targets	targets_padded	padded_targets	perturbed_cells_target_padded
+exact	open	5060	4399	661	0.92579	0	18	50	0	86	11	AARS ATP5B CARS DARS HARS MARS QARS SARS SLMO2 SRPR TARS	5018
+read	open	5060	4992	68	0.99885	22	6	106	610	86	0		0

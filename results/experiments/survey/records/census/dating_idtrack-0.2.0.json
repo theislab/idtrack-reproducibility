@@ -1,0 +1,4739 @@
+{
+ "age_idtrack": {
+  "all": {
+   "hi": 61,
+   "hi_years": 5.08,
+   "lo": 60,
+   "lo_years": 5.0,
+   "mean": 59.52,
+   "median": 61,
+   "median_years": 5.08,
+   "n": 12757,
+   "p10": 31,
+   "p90": 84,
+   "series": 12637
+  },
+  "all_both": {
+   "half": "both",
+   "hi": 61,
+   "hi_years": 5.08,
+   "judged_units": 12634,
+   "lo": 60,
+   "lo_years": 5.0,
+   "mean": 59.53,
+   "median": 61.0,
+   "median_years": 5.08,
+   "n": 12754,
+   "p10": 31,
+   "p90": 84,
+   "series": 12634,
+   "units_left_out": 3
+  },
+  "all_from_oldest": {
+   "hi": 62,
+   "hi_years": 5.17,
+   "lo": 61,
+   "lo_years": 5.08,
+   "mean": 60.18,
+   "median": 61,
+   "median_years": 5.08,
+   "n": 12293,
+   "p10": 31,
+   "p90": 84,
+   "series": 12184
+  },
+  "all_open": {
+   "half": "open",
+   "hi": 62,
+   "hi_years": 5.17,
+   "judged_units": 6481,
+   "lo": 60,
+   "lo_years": 5.0,
+   "mean": 59.84,
+   "median": 61,
+   "median_years": 5.08,
+   "n": 6543,
+   "p10": 31,
+   "p90": 84,
+   "series": 6481,
+   "units_left_out": 0
+  },
+  "all_sealed": {
+   "half": "sealed",
+   "hi": 61,
+   "hi_years": 5.08,
+   "judged_units": 6153,
+   "lo": 59,
+   "lo_years": 4.92,
+   "mean": 59.19,
+   "median": 60,
+   "median_years": 5.0,
+   "n": 6211,
+   "p10": 30,
+   "p90": 84,
+   "series": 6153,
+   "units_left_out": 3
+  },
+  "at_vendor_release": {
+   "age": {
+    "hi": 62,
+    "lo": 61,
+    "mean": 60.52,
+    "median": 61,
+    "n": 10519,
+    "p10": 33,
+    "p90": 84,
+    "series": 10424
+   },
+   "age_others": {
+    "hi": 56,
+    "lo": 53,
+    "mean": 54.84,
+    "median": 54.0,
+    "n": 2238,
+    "p10": 21,
+    "p90": 83,
+    "series": 2228
+   },
+   "share": {
+    "hi": 0.8315,
+    "k": 10519,
+    "lo": 0.8181,
+    "n": 12757,
+    "series": 12637,
+    "share": 0.8246
+   }
+  },
+  "by_named_reference": {
+   "2020-A": {
+    "hi": 66,
+    "lo": 59,
+    "mean": 61.79,
+    "median": 63.0,
+    "n": 142,
+    "p10": 38,
+    "p90": 83,
+    "series": 142
+   },
+   "2020-A;GRCh38-2020-A": {
+    "hi": 71,
+    "lo": 65,
+    "mean": 65.08,
+    "median": 68.0,
+    "n": 320,
+    "p10": 43,
+    "p90": 83,
+    "series": 319
+   },
+   "2020-A;GRCh38-2020-A;refdata-gex-GRCh38-2020-A": {
+    "hi": 71,
+    "lo": 64,
+    "mean": 65.33,
+    "median": 68,
+    "n": 153,
+    "p10": 38,
+    "p90": 85,
+    "series": 152
+   },
+   "2020-A;mm10-2020-A": {
+    "hi": 69,
+    "lo": 64,
+    "mean": 64.93,
+    "median": 66.0,
+    "n": 354,
+    "p10": 42,
+    "p90": 83,
+    "series": 352
+   },
+   "2020-A;mm10-2020-A;refdata-gex-mm10-2020-A": {
+    "hi": 71,
+    "lo": 65,
+    "mean": 64.75,
+    "median": 66.5,
+    "n": 244,
+    "p10": 39,
+    "p90": 84,
+    "series": 244
+   },
+   "2024-A": {
+    "hi": 36,
+    "lo": 31,
+    "mean": 38.94,
+    "median": 33,
+    "n": 35,
+    "p10": 28,
+    "p90": 66,
+    "series": 35
+   },
+   "2024-A;GRCh38-2024-A": {
+    "hi": 38,
+    "lo": 32.5,
+    "mean": 39.02,
+    "median": 36.0,
+    "n": 44,
+    "p10": 22,
+    "p90": 73,
+    "series": 44
+   },
+   "2024-A;GRCm39-2024-A": {
+    "hi": 36,
+    "lo": 33.5,
+    "mean": 36.96,
+    "median": 34.0,
+    "n": 74,
+    "p10": 26,
+    "p90": 39,
+    "series": 74
+   },
+   "GRCh38-1.2.0": {
+    "hi": 107,
+    "lo": 67,
+    "mean": 86.71,
+    "median": 78.0,
+    "n": 24,
+    "p10": 52,
+    "p90": 121,
+    "series": 24
+   },
+   "GRCh38-3.0.0": {
+    "hi": 69,
+    "lo": 55,
+    "mean": 62.01,
+    "median": 60,
+    "n": 129,
+    "p10": 30,
+    "p90": 89,
+    "series": 126
+   },
+   "GRCh38-3.0.0;refdata-cellranger-GRCh38-3.0.0": {
+    "hi": 68,
+    "lo": 48.5,
+    "mean": 58.48,
+    "median": 55.5,
+    "n": 42,
+    "p10": 32,
+    "p90": 86,
+    "series": 42
+   },
+   "mm10-1.2.0": {
+    "hi": 87,
+    "lo": 61,
+    "mean": 72.86,
+    "median": 72,
+    "n": 37,
+    "p10": 36,
+    "p90": 103,
+    "series": 37
+   },
+   "mm10-1.2.0;refdata-cellranger-mm10-1.2.0": {
+    "hi": 75,
+    "lo": 50,
+    "mean": 66.3,
+    "median": 65,
+    "n": 27,
+    "p10": 37,
+    "p90": 111,
+    "series": 27
+   },
+   "mm10-3.0.0": {
+    "hi": 65,
+    "lo": 52,
+    "mean": 58.78,
+    "median": 59,
+    "n": 81,
+    "p10": 35,
+    "p90": 83,
+    "series": 80
+   },
+   "mm10-3.0.0;refdata-cellranger-mm10-3.0.0": {
+    "hi": 49,
+    "lo": 32,
+    "mean": 44.07,
+    "median": 42.5,
+    "n": 42,
+    "p10": 19,
+    "p90": 68,
+    "series": 42
+   }
+  },
+  "by_organism": {
+   "homo_sapiens": {
+    "hi": 62,
+    "lo": 60,
+    "mean": 59.44,
+    "median": 61,
+    "n": 4957,
+    "p10": 31,
+    "p90": 84
+   },
+   "macaca_fascicularis": {
+    "hi": 56,
+    "lo": 23,
+    "mean": 42.26,
+    "median": 41,
+    "n": 27,
+    "p10": 16,
+    "p90": 78
+   },
+   "macaca_mulatta": {
+    "hi": 47,
+    "lo": 29,
+    "mean": 39.29,
+    "median": 41,
+    "n": 79,
+    "p10": 8,
+    "p90": 68
+   },
+   "mus_musculus": {
+    "hi": 62.0,
+    "lo": 60.0,
+    "mean": 60.05,
+    "median": 61.0,
+    "n": 7606,
+    "p10": 31,
+    "p90": 84
+   },
+   "sus_scrofa": {
+    "hi": 44.0,
+    "lo": 34.0,
+    "mean": 42.64,
+    "median": 38.5,
+    "n": 88,
+    "p10": 18,
+    "p90": 71
+   }
+  },
+  "by_release": {
+   "67": {
+    "hi": 153,
+    "lo": 87,
+    "mean": 117.0,
+    "median": 111,
+    "n": 3,
+    "p10": 87,
+    "p90": 111,
+    "series": 3
+   },
+   "68": {
+    "hi": 148,
+    "lo": 80,
+    "mean": 102.67,
+    "median": 80,
+    "n": 3,
+    "p10": 80,
+    "p90": 80,
+    "series": 3
+   },
+   "71": {
+    "hi": 122,
+    "lo": 47,
+    "mean": 98.6,
+    "median": 120,
+    "n": 5,
+    "p10": 47,
+    "p90": 120,
+    "series": 5
+   },
+   "72": {
+    "hi": 61,
+    "lo": 61,
+    "mean": 61.0,
+    "median": 61.0,
+    "n": 2,
+    "p10": 61,
+    "p90": 61,
+    "series": 2
+   },
+   "74": {
+    "hi": 127,
+    "lo": 116,
+    "mean": 121.5,
+    "median": 121.5,
+    "n": 2,
+    "p10": 116,
+    "p90": 116,
+    "series": 2
+   },
+   "75": {
+    "hi": 109,
+    "lo": 81,
+    "mean": 96.62,
+    "median": 85.0,
+    "n": 8,
+    "p10": 80,
+    "p90": 109,
+    "series": 8
+   },
+   "76": {
+    "hi": 97,
+    "lo": 68,
+    "mean": 80.11,
+    "median": 75,
+    "n": 9,
+    "p10": 66,
+    "p90": 97,
+    "series": 9
+   },
+   "77": {
+    "hi": 107,
+    "lo": 74,
+    "mean": 88.57,
+    "median": 81,
+    "n": 23,
+    "p10": 61,
+    "p90": 117,
+    "series": 23
+   },
+   "78": {
+    "hi": 119,
+    "lo": 119,
+    "mean": 119.0,
+    "median": 119,
+    "n": 1,
+    "p10": 119,
+    "p90": 119,
+    "series": 1
+   },
+   "79": {
+    "hi": 81,
+    "lo": 70,
+    "mean": 75.5,
+    "median": 75.5,
+    "n": 2,
+    "p10": 70,
+    "p90": 70,
+    "series": 2
+   },
+   "81": {
+    "hi": 119,
+    "lo": 70,
+    "mean": 91.5,
+    "median": 81.0,
+    "n": 10,
+    "p10": 61,
+    "p90": 131,
+    "series": 10
+   },
+   "83": {
+    "hi": 127.5,
+    "lo": 99,
+    "mean": 104.86,
+    "median": 107.0,
+    "n": 14,
+    "p10": 82,
+    "p90": 130,
+    "series": 14
+   },
+   "84": {
+    "hi": 71,
+    "lo": 67,
+    "mean": 71.45,
+    "median": 69,
+    "n": 1351,
+    "p10": 37,
+    "p90": 111,
+    "series": 1346
+   },
+   "85": {
+    "hi": 92,
+    "lo": 71,
+    "mean": 81.08,
+    "median": 90,
+    "n": 25,
+    "p10": 44,
+    "p90": 107,
+    "series": 25
+   },
+   "86": {
+    "hi": 86,
+    "lo": 55,
+    "mean": 71.67,
+    "median": 67.0,
+    "n": 24,
+    "p10": 44,
+    "p90": 105,
+    "series": 24
+   },
+   "87": {
+    "hi": 90,
+    "lo": 39.5,
+    "mean": 63.18,
+    "median": 64.0,
+    "n": 22,
+    "p10": 18,
+    "p90": 107,
+    "series": 22
+   },
+   "88": {
+    "hi": 58,
+    "lo": 47,
+    "mean": 51.73,
+    "median": 55,
+    "n": 15,
+    "p10": 24,
+    "p90": 68,
+    "series": 15
+   },
+   "89": {
+    "hi": 77.5,
+    "lo": 53.5,
+    "mean": 65.6,
+    "median": 71.0,
+    "n": 20,
+    "p10": 33,
+    "p90": 88,
+    "series": 20
+   },
+   "90": {
+    "hi": 85.5,
+    "lo": 68,
+    "mean": 77.14,
+    "median": 78.0,
+    "n": 44,
+    "p10": 43,
+    "p90": 105,
+    "series": 44
+   },
+   "91": {
+    "hi": 70,
+    "lo": 54,
+    "mean": 59.53,
+    "median": 59,
+    "n": 59,
+    "p10": 34,
+    "p90": 88,
+    "series": 59
+   },
+   "92": {
+    "hi": 74.5,
+    "lo": 64,
+    "mean": 69.53,
+    "median": 66,
+    "n": 99,
+    "p10": 43,
+    "p90": 92,
+    "series": 98
+   },
+   "93": {
+    "hi": 56,
+    "lo": 54,
+    "mean": 56.7,
+    "median": 55,
+    "n": 2557,
+    "p10": 28,
+    "p90": 89,
+    "series": 2539
+   },
+   "94": {
+    "hi": 75,
+    "lo": 75,
+    "mean": 71.92,
+    "median": 75,
+    "n": 133,
+    "p10": 63,
+    "p90": 75,
+    "series": 133
+   },
+   "95": {
+    "hi": 68,
+    "lo": 53,
+    "mean": 57.83,
+    "median": 59.5,
+    "n": 46,
+    "p10": 28,
+    "p90": 84,
+    "series": 46
+   },
+   "96": {
+    "hi": 83,
+    "lo": 83,
+    "mean": 73.51,
+    "median": 83.0,
+    "n": 322,
+    "p10": 47,
+    "p90": 83,
+    "series": 322
+   },
+   "97": {
+    "hi": 68,
+    "lo": 46,
+    "mean": 56.02,
+    "median": 59.0,
+    "n": 58,
+    "p10": 30,
+    "p90": 79,
+    "series": 58
+   },
+   "98": {
+    "hi": 66,
+    "lo": 65,
+    "mean": 63.06,
+    "median": 65,
+    "n": 5917,
+    "p10": 40,
+    "p90": 82,
+    "series": 5883
+   },
+   "99": {
+    "hi": 69,
+    "lo": 59.5,
+    "mean": 59.92,
+    "median": 65,
+    "n": 147,
+    "p10": 30,
+    "p90": 80,
+    "series": 146
+   },
+   "100": {
+    "hi": 64,
+    "lo": 42,
+    "mean": 50.46,
+    "median": 59,
+    "n": 83,
+    "p10": 20,
+    "p90": 74,
+    "series": 83
+   },
+   "101": {
+    "hi": 53,
+    "lo": 38,
+    "mean": 42.66,
+    "median": 42,
+    "n": 35,
+    "p10": 12,
+    "p90": 64,
+    "series": 35
+   },
+   "102": {
+    "hi": 58,
+    "lo": 53,
+    "mean": 51.87,
+    "median": 55.5,
+    "n": 272,
+    "p10": 25,
+    "p90": 70,
+    "series": 271
+   },
+   "103": {
+    "hi": 44,
+    "lo": 35,
+    "mean": 39.97,
+    "median": 41,
+    "n": 65,
+    "p10": 19,
+    "p90": 62,
+    "series": 65
+   },
+   "104": {
+    "hi": 44,
+    "lo": 40,
+    "mean": 41.33,
+    "median": 43.0,
+    "n": 132,
+    "p10": 21,
+    "p90": 59,
+    "series": 132
+   },
+   "105": {
+    "hi": 48,
+    "lo": 43,
+    "mean": 43.37,
+    "median": 46.0,
+    "n": 134,
+    "p10": 25,
+    "p90": 55,
+    "series": 133
+   },
+   "106": {
+    "hi": 42,
+    "lo": 36,
+    "mean": 37.67,
+    "median": 39.5,
+    "n": 72,
+    "p10": 21,
+    "p90": 50,
+    "series": 71
+   },
+   "107": {
+    "hi": 41,
+    "lo": 29,
+    "mean": 35.08,
+    "median": 38.0,
+    "n": 36,
+    "p10": 20,
+    "p90": 49,
+    "series": 35
+   },
+   "108": {
+    "hi": 38,
+    "lo": 32.5,
+    "mean": 34.28,
+    "median": 36.0,
+    "n": 88,
+    "p10": 18,
+    "p90": 46,
+    "series": 88
+   },
+   "109": {
+    "hi": 36,
+    "lo": 29,
+    "mean": 30.99,
+    "median": 34,
+    "n": 95,
+    "p10": 15,
+    "p90": 43,
+    "series": 94
+   },
+   "110": {
+    "hi": 34,
+    "lo": 33,
+    "mean": 31.86,
+    "median": 33.0,
+    "n": 708,
+    "p10": 22,
+    "p90": 39,
+    "series": 706
+   },
+   "111": {
+    "hi": 31,
+    "lo": 24.5,
+    "mean": 26.5,
+    "median": 29.0,
+    "n": 16,
+    "p10": 13,
+    "p90": 32,
+    "series": 16
+   },
+   "112": {
+    "hi": 26.5,
+    "lo": 16,
+    "mean": 20.77,
+    "median": 21.0,
+    "n": 26,
+    "p10": 9,
+    "p90": 29,
+    "series": 26
+   },
+   "113": {
+    "hi": 22,
+    "lo": 15,
+    "mean": 16.04,
+    "median": 19.0,
+    "n": 26,
+    "p10": -1,
+    "p90": 24,
+    "series": 26
+   },
+   "114": {
+    "hi": 16,
+    "lo": 15,
+    "mean": 14.39,
+    "median": 16,
+    "n": 31,
+    "p10": 11,
+    "p90": 16,
+    "series": 31
+   },
+   "115": {
+    "hi": 12,
+    "lo": -3,
+    "mean": 6.56,
+    "median": 9,
+    "n": 9,
+    "p10": -7,
+    "p90": 12,
+    "series": 9
+   },
+   "116": {
+    "hi": 4,
+    "lo": -4,
+    "mean": 0.38,
+    "median": 2.5,
+    "n": 8,
+    "p10": -10,
+    "p90": 4,
+    "series": 8
+   }
+  },
+  "by_year": {
+   "2017": {
+    "hi": 20,
+    "hi_years": 1.67,
+    "lo": 16,
+    "lo_years": 1.33,
+    "mean": 19.29,
+    "median": 18,
+    "median_years": 1.5,
+    "n": 17,
+    "p10": 12,
+    "p90": 21,
+    "series": 17
+   },
+   "2018": {
+    "hi": 31,
+    "hi_years": 2.58,
+    "lo": 29,
+    "lo_years": 2.42,
+    "mean": 29.09,
+    "median": 30,
+    "median_years": 2.5,
+    "n": 75,
+    "p10": 22,
+    "p90": 33,
+    "series": 75
+   },
+   "2019": {
+    "hi": 39,
+    "hi_years": 3.25,
+    "lo": 37,
+    "lo_years": 3.08,
+    "mean": 36.11,
+    "median": 39,
+    "median_years": 3.25,
+    "n": 233,
+    "p10": 16,
+    "p90": 45,
+    "series": 229
+   },
+   "2020": {
+    "hi": 29,
+    "hi_years": 2.42,
+    "lo": 28,
+    "lo_years": 2.33,
+    "mean": 36.57,
+    "median": 29,
+    "median_years": 2.42,
+    "n": 551,
+    "p10": 20,
+    "p90": 55,
+    "series": 546
+   },
+   "2021": {
+    "hi": 38,
+    "hi_years": 3.17,
+    "lo": 36,
+    "lo_years": 3.0,
+    "mean": 41.05,
+    "median": 37.0,
+    "median_years": 3.08,
+    "n": 852,
+    "p10": 23,
+    "p90": 65,
+    "series": 844
+   },
+   "2022": {
+    "hi": 45,
+    "hi_years": 3.75,
+    "lo": 43,
+    "lo_years": 3.58,
+    "mean": 46.12,
+    "median": 44.0,
+    "median_years": 3.67,
+    "n": 1238,
+    "p10": 30,
+    "p90": 73,
+    "series": 1221
+   },
+   "2023": {
+    "hi": 51,
+    "hi_years": 4.25,
+    "lo": 50,
+    "lo_years": 4.17,
+    "mean": 54.03,
+    "median": 50,
+    "median_years": 4.17,
+    "n": 1739,
+    "p10": 41,
+    "p90": 82,
+    "series": 1724
+   },
+   "2024": {
+    "hi": 59,
+    "hi_years": 4.92,
+    "lo": 59,
+    "lo_years": 4.92,
+    "mean": 60.38,
+    "median": 59,
+    "median_years": 4.92,
+    "n": 2135,
+    "p10": 46,
+    "p90": 76,
+    "series": 2119
+   },
+   "2025": {
+    "hi": 70,
+    "hi_years": 5.83,
+    "lo": 69,
+    "lo_years": 5.75,
+    "mean": 67.24,
+    "median": 70.0,
+    "median_years": 5.83,
+    "n": 2768,
+    "p10": 36,
+    "p90": 84,
+    "series": 2739
+   },
+   "2026": {
+    "hi": 80,
+    "hi_years": 6.67,
+    "lo": 79,
+    "lo_years": 6.58,
+    "mean": 72.15,
+    "median": 80,
+    "median_years": 6.67,
+    "n": 3149,
+    "p10": 35,
+    "p90": 91,
+    "series": 3123
+   }
+  },
+  "embargo_over_12_months": {
+   "hi": 0.204,
+   "k": 2511,
+   "lo": 0.1897,
+   "n": 12757,
+   "series": 12637,
+   "share": 0.1968
+  },
+  "growth_by_year": {
+   "age": "to_submission",
+   "hi": 7.18,
+   "lo": 6.86,
+   "resamples": 2000,
+   "series": 12757,
+   "slope": 7.03,
+   "unit": "months a year",
+   "units": 12637,
+   "years": 10
+  },
+  "growth_by_year_both": {
+   "age": "to_submission",
+   "half": "both",
+   "hi": 7.18,
+   "judged_units": 12634,
+   "lo": 6.88,
+   "resamples": 2000,
+   "series": 12754,
+   "slope": 7.03,
+   "unit": "months a year",
+   "units": 12634,
+   "units_left_out": 3,
+   "years": 10
+  },
+  "growth_by_year_open": {
+   "age": "to_submission",
+   "half": "open",
+   "hi": 7.35,
+   "judged_units": 6481,
+   "lo": 6.87,
+   "resamples": 2000,
+   "series": 6543,
+   "slope": 7.18,
+   "unit": "months a year",
+   "units": 6481,
+   "units_left_out": 0,
+   "years": 10
+  },
+  "growth_by_year_sealed": {
+   "age": "to_submission",
+   "half": "sealed",
+   "hi": 7.12,
+   "judged_units": 6153,
+   "lo": 6.65,
+   "resamples": 2000,
+   "series": 6211,
+   "slope": 6.96,
+   "unit": "months a year",
+   "units": 6153,
+   "units_left_out": 3,
+   "years": 10
+  },
+  "mixed": 464,
+  "to_submission": {
+   "hi": 52.5,
+   "lo": 52,
+   "mean": 51.97,
+   "median": 52,
+   "n": 12757,
+   "p10": 24,
+   "p90": 79,
+   "series": 12637
+  },
+  "to_submission_by_year": {
+   "2017": {
+    "hi": 19,
+    "hi_years": 1.58,
+    "lo": 12,
+    "lo_years": 1.0,
+    "mean": 16.41,
+    "median": 16,
+    "median_years": 1.33,
+    "n": 17,
+    "p10": 9,
+    "p90": 21,
+    "series": 17
+   },
+   "2018": {
+    "hi": 26,
+    "hi_years": 2.17,
+    "lo": 23,
+    "lo_years": 1.92,
+    "mean": 25.12,
+    "median": 25,
+    "median_years": 2.08,
+    "n": 75,
+    "p10": 16,
+    "p90": 31,
+    "series": 75
+   },
+   "2019": {
+    "hi": 36,
+    "hi_years": 3.0,
+    "lo": 34,
+    "lo_years": 2.83,
+    "mean": 32.02,
+    "median": 35,
+    "median_years": 2.92,
+    "n": 233,
+    "p10": 13,
+    "p90": 42,
+    "series": 229
+   },
+   "2020": {
+    "hi": 28,
+    "hi_years": 2.33,
+    "lo": 26,
+    "lo_years": 2.17,
+    "mean": 32.01,
+    "median": 27,
+    "median_years": 2.25,
+    "n": 551,
+    "p10": 14,
+    "p90": 52,
+    "series": 546
+   },
+   "2021": {
+    "hi": 34,
+    "hi_years": 2.83,
+    "lo": 32,
+    "lo_years": 2.67,
+    "mean": 35.74,
+    "median": 32.0,
+    "median_years": 2.67,
+    "n": 852,
+    "p10": 19,
+    "p90": 60,
+    "series": 844
+   },
+   "2022": {
+    "hi": 38,
+    "hi_years": 3.17,
+    "lo": 36,
+    "lo_years": 3.0,
+    "mean": 39.63,
+    "median": 37.0,
+    "median_years": 3.08,
+    "n": 1238,
+    "p10": 23,
+    "p90": 65,
+    "series": 1221
+   },
+   "2023": {
+    "hi": 45,
+    "hi_years": 3.75,
+    "lo": 44,
+    "lo_years": 3.67,
+    "mean": 46.68,
+    "median": 45,
+    "median_years": 3.75,
+    "n": 1739,
+    "p10": 30,
+    "p90": 66,
+    "series": 1724
+   },
+   "2024": {
+    "hi": 53,
+    "hi_years": 4.42,
+    "lo": 52,
+    "lo_years": 4.33,
+    "mean": 52.43,
+    "median": 53,
+    "median_years": 4.42,
+    "n": 2135,
+    "p10": 33,
+    "p90": 70,
+    "series": 2119
+   },
+   "2025": {
+    "hi": 63,
+    "hi_years": 5.25,
+    "lo": 61,
+    "lo_years": 5.08,
+    "mean": 58.58,
+    "median": 62.0,
+    "median_years": 5.17,
+    "n": 2768,
+    "p10": 28,
+    "p90": 75,
+    "series": 2739
+   },
+   "2026": {
+    "hi": 70,
+    "hi_years": 5.83,
+    "lo": 69,
+    "lo_years": 5.75,
+    "mean": 63.82,
+    "median": 70,
+    "median_years": 5.83,
+    "n": 3149,
+    "p10": 29,
+    "p90": 84,
+    "series": 3123
+   }
+  },
+  "vendor_lag": {
+   "age_at_newest": {
+    "hi": 39,
+    "lo": 38,
+    "mean": 38.09,
+    "median": 38.0,
+    "n": 2518,
+    "p10": 23,
+    "p90": 51,
+    "series": 2507
+   },
+   "age_at_older": {
+    "hi": 69,
+    "lo": 68,
+    "mean": 67.58,
+    "median": 68,
+    "n": 8001,
+    "p10": 43,
+    "p90": 86,
+    "series": 7938
+   },
+   "age_not_vendor": {
+    "hi": 58,
+    "lo": 54,
+    "mean": 56.13,
+    "median": 56.0,
+    "n": 2044,
+    "p10": 23,
+    "p90": 83,
+    "series": 2035
+   },
+   "at_newest_vendor": {
+    "hi": 0.2077,
+    "k": 2518,
+    "lo": 0.1936,
+    "n": 12563,
+    "series": 12451,
+    "share": 0.2004
+   },
+   "at_older_vendor": {
+    "hi": 0.6453,
+    "k": 8001,
+    "lo": 0.6287,
+    "n": 12563,
+    "series": 12451,
+    "share": 0.6369
+   },
+   "not_vendor": {
+    "hi": 0.1692,
+    "k": 2044,
+    "lo": 0.156,
+    "n": 12563,
+    "series": 12451,
+    "share": 0.1627
+   },
+   "series": 12563
+  },
+  "without_embargo_over_12_months": {
+   "hi": 59,
+   "lo": 57,
+   "mean": 57.4,
+   "median": 58.0,
+   "n": 10246,
+   "p10": 29,
+   "p90": 83,
+   "series": 10150
+  }
+ },
+ "label": "idtrack-0.2.0",
+ "mixtures_idtrack": {
+  "all": {
+   "mixed": {
+    "hi": 0.0529,
+    "k": 464,
+    "lo": 0.0441,
+    "n": 9593,
+    "series": 9586,
+    "share": 0.0484
+   },
+   "mixed_series": [
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 22,
+     "organism": "homo_sapiens",
+     "series": "GSE309239",
+     "spread": 26
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 8,
+     "organism": "homo_sapiens",
+     "series": "GSE223964",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 7,
+     "organism": "homo_sapiens",
+     "series": "GSE191288",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 6,
+     "organism": "homo_sapiens",
+     "series": "GSE317588",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE220468",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 6,
+     "organism": "homo_sapiens",
+     "series": "GSE217235",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 5,
+     "organism": "homo_sapiens",
+     "series": "GSE284115",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 8,
+     "organism": "homo_sapiens",
+     "series": "GSE264592",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 31,
+     "organism": "homo_sapiens",
+     "series": "GSE235923",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 20,
+     "organism": "homo_sapiens",
+     "series": "GSE249894",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 4,
+     "organism": "homo_sapiens",
+     "series": "GSE309670",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 12,
+     "organism": "homo_sapiens",
+     "series": "GSE200075",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       91,
+       91
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE256493",
+     "spread": 7
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE326194",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE168453",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE327634",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE185659",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       108,
+       108
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE306259",
+     "spread": 10
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE328561",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE206766",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE313836",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE118697",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE156405",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE198745",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE329946",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE266330",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE282668",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       108,
+       108
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE290578",
+     "spread": 10
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE212584",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE237602",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE188288",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE261917",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE326372",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE332906",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE216883",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE228638",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE303201",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE139249",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE269942",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE280982",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE202146",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       99,
+       99
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE295223",
+     "spread": 6
+    },
+    {
+     "bands": [
+      [
+       96,
+       100
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE305872",
+     "spread": 10
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE242524",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE205490",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE320359",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE268210",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE346533",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       104,
+       104
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE234040",
+     "spread": 6
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE195486",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE128357",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE207817",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE315628",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE212093",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE307914",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       113,
+       113
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE283816",
+     "spread": 20
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE131736",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       103,
+       103
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE291135",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE327127",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE296823",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE255549",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE204845",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       113,
+       113
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE254170",
+     "spread": 15
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE253828",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       106,
+       106
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE300304",
+     "spread": 8
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE182109",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE220243",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE268014",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       92,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE216329",
+     "spread": 8
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE180670",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE231535",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE329173",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE319406",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE232787",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE249319",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE140881",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE214546",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE218123",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       92,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE193449",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE236880",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE282386",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE270667",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE311789",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       101,
+       101
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE255107",
+     "spread": 3
+    },
+    {
+     "bands": [
+      [
+       91,
+       91
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE234918",
+     "spread": 7
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE302937",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE305759",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE308611",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE206332",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE237228",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE245452",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE242526",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       106,
+       106
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE308421",
+     "spread": 8
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE245891",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       99,
+       99
+      ],
+      [
+       103,
+       103
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE186447",
+     "spread": 4
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "homo_sapiens",
+     "series": "GSE197518",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       100,
+       100
+      ],
+      [
+       104,
+       104
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE281736",
+     "spread": 4
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE179565",
+     "spread": 5
+    }
+   ],
+   "series": 9593
+  },
+  "every_sample": {
+   "mixed": {
+    "hi": 0.1003,
+    "k": 45,
+    "lo": 0.0569,
+    "n": 577,
+    "series": 570,
+    "share": 0.078
+   },
+   "mixed_series": [
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 22,
+     "organism": "homo_sapiens",
+     "series": "GSE309239",
+     "spread": 26
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 8,
+     "organism": "homo_sapiens",
+     "series": "GSE223964",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 7,
+     "organism": "homo_sapiens",
+     "series": "GSE191288",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 6,
+     "organism": "homo_sapiens",
+     "series": "GSE317588",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 3,
+     "organism": "homo_sapiens",
+     "series": "GSE220468",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 6,
+     "organism": "homo_sapiens",
+     "series": "GSE217235",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 5,
+     "organism": "homo_sapiens",
+     "series": "GSE284115",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 8,
+     "organism": "homo_sapiens",
+     "series": "GSE264592",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 31,
+     "organism": "homo_sapiens",
+     "series": "GSE235923",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 20,
+     "organism": "homo_sapiens",
+     "series": "GSE249894",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       98,
+       98
+      ],
+      [
+       110,
+       110
+      ]
+     ],
+     "lists": 4,
+     "organism": "homo_sapiens",
+     "series": "GSE309670",
+     "spread": 12
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 12,
+     "organism": "homo_sapiens",
+     "series": "GSE200075",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 11,
+     "organism": "mus_musculus",
+     "series": "GSE200444",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 5,
+     "organism": "mus_musculus",
+     "series": "GSE272733",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ]
+     ],
+     "lists": 9,
+     "organism": "mus_musculus",
+     "series": "GSE210369",
+     "spread": 9
+    },
+    {
+     "bands": [
+      [
+       95,
+       95
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 6,
+     "organism": "mus_musculus",
+     "series": "GSE274805",
+     "spread": 3
+    },
+    {
+     "bands": [
+      [
+       103,
+       104
+      ],
+      [
+       109,
+       109
+      ]
+     ],
+     "lists": 7,
+     "organism": "mus_musculus",
+     "series": "GSE253044",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 8,
+     "organism": "mus_musculus",
+     "series": "GSE183010",
+     "spread": 5
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 4,
+     "organism": "mus_musculus",
+     "series": "GSE171203",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       87,
+       87
+      ],
+      [
+       94,
+       94
+      ]
+     ],
+     "lists": 3,
+     "organism": "mus_musculus",
+     "series": "GSE147463",
+     "spread": 7
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "mus_musculus",
+     "series": "GSE229603",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       84,
+       84
+      ],
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 8,
+     "organism": "mus_musculus",
+     "series": "GSE237197",
+     "spread": 14
+    },
+    {
+     "bands": [
+      [
+       93,
+       93
+      ],
+      [
+       98,
+       98
+      ]
+     ],
+     "lists": 2,
+     "organism": "mus_musculus",
+     "series": "GSE260859",
+     "spread": 5
+    }
+   ],
+   "series": 577
+  }
+ },
+ "releases_by_year_idtrack": {
+  "2017:homo_sapiens": {
+   "all": {
+    "84": 2,
+    "87": 1
+   },
+   "distinct_releases": 2,
+   "mixed": 0,
+   "releases_for_80pct": 2,
+   "series": 3,
+   "top": [
+    [
+     84,
+     2
+    ],
+    [
+     87,
+     1
+    ]
+   ]
+  },
+  "2017:mus_musculus": {
+   "all": {
+    "71": 1,
+    "83": 1,
+    "84": 11,
+    "85": 1
+   },
+   "distinct_releases": 4,
+   "mixed": 0,
+   "releases_for_80pct": 2,
+   "series": 14,
+   "top": [
+    [
+     84,
+     11
+    ],
+    [
+     71,
+     1
+    ],
+    [
+     85,
+     1
+    ],
+    [
+     83,
+     1
+    ]
+   ]
+  },
+  "2018:homo_sapiens": {
+   "all": {
+    "72": 2,
+    "77": 1,
+    "84": 14,
+    "86": 1,
+    "87": 2,
+    "90": 1
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 3,
+   "series": 21,
+   "top": [
+    [
+     84,
+     14
+    ],
+    [
+     72,
+     2
+    ],
+    [
+     87,
+     2
+    ],
+    [
+     77,
+     1
+    ],
+    [
+     86,
+     1
+    ]
+   ]
+  },
+  "2018:mus_musculus": {
+   "all": {
+    "84": 50,
+    "87": 2,
+    "88": 1,
+    "89": 1
+   },
+   "distinct_releases": 4,
+   "mixed": 2,
+   "releases_for_80pct": 1,
+   "series": 54,
+   "top": [
+    [
+     84,
+     50
+    ],
+    [
+     87,
+     2
+    ],
+    [
+     89,
+     1
+    ],
+    [
+     88,
+     1
+    ]
+   ]
+  },
+  "2019:homo_sapiens": {
+   "all": {
+    "68": 2,
+    "77": 1,
+    "84": 46,
+    "86": 1,
+    "87": 1,
+    "88": 2,
+    "93": 9,
+    "94": 1,
+    "95": 1,
+    "96": 1
+   },
+   "distinct_releases": 10,
+   "mixed": 2,
+   "releases_for_80pct": 2,
+   "series": 65,
+   "top": [
+    [
+     84,
+     46
+    ],
+    [
+     93,
+     9
+    ],
+    [
+     68,
+     2
+    ],
+    [
+     88,
+     2
+    ],
+    [
+     96,
+     1
+    ]
+   ]
+  },
+  "2019:mus_musculus": {
+   "all": {
+    "67": 1,
+    "77": 1,
+    "84": 139,
+    "85": 1,
+    "92": 1,
+    "93": 24
+   },
+   "distinct_releases": 6,
+   "mixed": 4,
+   "releases_for_80pct": 1,
+   "series": 167,
+   "top": [
+    [
+     84,
+     139
+    ],
+    [
+     93,
+     24
+    ],
+    [
+     92,
+     1
+    ],
+    [
+     67,
+     1
+    ],
+    [
+     77,
+     1
+    ]
+   ]
+  },
+  "2019:sus_scrofa": {
+   "all": {
+    "91": 1
+   },
+   "distinct_releases": 1,
+   "mixed": 0,
+   "releases_for_80pct": 1,
+   "series": 1,
+   "top": [
+    [
+     91,
+     1
+    ]
+   ]
+  },
+  "2020:homo_sapiens": {
+   "all": {
+    "75": 1,
+    "76": 5,
+    "84": 70,
+    "87": 2,
+    "88": 1,
+    "90": 2,
+    "91": 2,
+    "93": 119,
+    "94": 1,
+    "96": 3,
+    "97": 1,
+    "98": 5,
+    "100": 1
+   },
+   "distinct_releases": 13,
+   "mixed": 7,
+   "releases_for_80pct": 2,
+   "series": 213,
+   "top": [
+    [
+     93,
+     119
+    ],
+    [
+     84,
+     70
+    ],
+    [
+     98,
+     5
+    ],
+    [
+     76,
+     5
+    ],
+    [
+     96,
+     3
+    ]
+   ]
+  },
+  "2020:macaca_mulatta": {
+   "all": {
+    "98": 1,
+    "100": 2
+   },
+   "distinct_releases": 2,
+   "mixed": 0,
+   "releases_for_80pct": 2,
+   "series": 3,
+   "top": [
+    [
+     100,
+     2
+    ],
+    [
+     98,
+     1
+    ]
+   ]
+  },
+  "2020:mus_musculus": {
+   "all": {
+    "71": 1,
+    "75": 2,
+    "77": 5,
+    "81": 2,
+    "84": 143,
+    "85": 2,
+    "86": 4,
+    "87": 1,
+    "89": 2,
+    "91": 5,
+    "92": 2,
+    "93": 155,
+    "94": 1,
+    "95": 2,
+    "96": 2,
+    "98": 4,
+    "99": 1
+   },
+   "distinct_releases": 17,
+   "mixed": 16,
+   "releases_for_80pct": 2,
+   "series": 334,
+   "top": [
+    [
+     93,
+     155
+    ],
+    [
+     84,
+     143
+    ],
+    [
+     91,
+     5
+    ],
+    [
+     77,
+     5
+    ],
+    [
+     98,
+     4
+    ]
+   ]
+  },
+  "2020:sus_scrofa": {
+   "all": {
+    "93": 1
+   },
+   "distinct_releases": 1,
+   "mixed": 0,
+   "releases_for_80pct": 1,
+   "series": 1,
+   "top": [
+    [
+     93,
+     1
+    ]
+   ]
+  },
+  "2021:homo_sapiens": {
+   "all": {
+    "76": 1,
+    "81": 1,
+    "84": 62,
+    "85": 3,
+    "88": 3,
+    "89": 3,
+    "90": 1,
+    "91": 4,
+    "92": 1,
+    "93": 167,
+    "94": 3,
+    "95": 1,
+    "96": 1,
+    "97": 1,
+    "98": 50,
+    "99": 6,
+    "100": 3,
+    "101": 3,
+    "110": 1
+   },
+   "distinct_releases": 19,
+   "mixed": 13,
+   "releases_for_80pct": 3,
+   "series": 315,
+   "top": [
+    [
+     93,
+     167
+    ],
+    [
+     84,
+     62
+    ],
+    [
+     98,
+     50
+    ],
+    [
+     99,
+     6
+    ],
+    [
+     91,
+     4
+    ]
+   ]
+  },
+  "2021:macaca_fascicularis": {
+   "all": {
+    "100": 1
+   },
+   "distinct_releases": 1,
+   "mixed": 0,
+   "releases_for_80pct": 1,
+   "series": 1,
+   "top": [
+    [
+     100,
+     1
+    ]
+   ]
+  },
+  "2021:macaca_mulatta": {
+   "all": {
+    "90": 1,
+    "91": 1,
+    "95": 1,
+    "99": 1,
+    "100": 3,
+    "104": 1
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 5,
+   "series": 8,
+   "top": [
+    [
+     100,
+     3
+    ],
+    [
+     91,
+     1
+    ],
+    [
+     95,
+     1
+    ],
+    [
+     99,
+     1
+    ],
+    [
+     104,
+     1
+    ]
+   ]
+  },
+  "2021:mus_musculus": {
+   "all": {
+    "67": 1,
+    "75": 2,
+    "77": 6,
+    "79": 2,
+    "81": 1,
+    "84": 152,
+    "86": 5,
+    "87": 1,
+    "88": 3,
+    "89": 1,
+    "90": 2,
+    "91": 7,
+    "92": 7,
+    "93": 238,
+    "94": 1,
+    "95": 5,
+    "96": 7,
+    "97": 2,
+    "98": 66,
+    "99": 5,
+    "102": 5,
+    "104": 1,
+    "109": 1
+   },
+   "distinct_releases": 23,
+   "mixed": 24,
+   "releases_for_80pct": 3,
+   "series": 521,
+   "top": [
+    [
+     93,
+     238
+    ],
+    [
+     84,
+     152
+    ],
+    [
+     98,
+     66
+    ],
+    [
+     92,
+     7
+    ],
+    [
+     91,
+     7
+    ]
+   ]
+  },
+  "2021:sus_scrofa": {
+   "all": {
+    "93": 2,
+    "96": 1,
+    "97": 1,
+    "101": 1,
+    "102": 2
+   },
+   "distinct_releases": 5,
+   "mixed": 0,
+   "releases_for_80pct": 4,
+   "series": 7,
+   "top": [
+    [
+     102,
+     2
+    ],
+    [
+     93,
+     2
+    ],
+    [
+     97,
+     1
+    ],
+    [
+     101,
+     1
+    ],
+    [
+     96,
+     1
+    ]
+   ]
+  },
+  "2022:homo_sapiens": {
+   "all": {
+    "76": 3,
+    "84": 53,
+    "86": 2,
+    "87": 2,
+    "88": 2,
+    "90": 3,
+    "91": 8,
+    "92": 1,
+    "93": 200,
+    "94": 1,
+    "95": 1,
+    "96": 9,
+    "97": 2,
+    "98": 186,
+    "99": 3,
+    "100": 7,
+    "101": 5,
+    "103": 1,
+    "104": 2
+   },
+   "distinct_releases": 19,
+   "mixed": 22,
+   "releases_for_80pct": 3,
+   "series": 491,
+   "top": [
+    [
+     93,
+     200
+    ],
+    [
+     98,
+     186
+    ],
+    [
+     84,
+     53
+    ],
+    [
+     96,
+     9
+    ],
+    [
+     91,
+     8
+    ]
+   ]
+  },
+  "2022:macaca_fascicularis": {
+   "all": {
+    "99": 1,
+    "100": 1,
+    "103": 2
+   },
+   "distinct_releases": 3,
+   "mixed": 0,
+   "releases_for_80pct": 3,
+   "series": 4,
+   "top": [
+    [
+     103,
+     2
+    ],
+    [
+     100,
+     1
+    ],
+    [
+     99,
+     1
+    ]
+   ]
+  },
+  "2022:macaca_mulatta": {
+   "all": {
+    "83": 2,
+    "95": 1,
+    "97": 1,
+    "100": 7,
+    "101": 1,
+    "103": 1
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 4,
+   "series": 13,
+   "top": [
+    [
+     100,
+     7
+    ],
+    [
+     83,
+     2
+    ],
+    [
+     97,
+     1
+    ],
+    [
+     103,
+     1
+    ],
+    [
+     101,
+     1
+    ]
+   ]
+  },
+  "2022:mus_musculus": {
+   "all": {
+    "75": 1,
+    "81": 2,
+    "84": 125,
+    "85": 1,
+    "87": 2,
+    "88": 1,
+    "89": 1,
+    "90": 3,
+    "91": 3,
+    "92": 12,
+    "93": 289,
+    "94": 3,
+    "95": 1,
+    "96": 7,
+    "97": 6,
+    "98": 233,
+    "102": 21,
+    "103": 3,
+    "104": 7,
+    "106": 1
+   },
+   "distinct_releases": 20,
+   "mixed": 27,
+   "releases_for_80pct": 3,
+   "series": 722,
+   "top": [
+    [
+     93,
+     289
+    ],
+    [
+     98,
+     233
+    ],
+    [
+     84,
+     125
+    ],
+    [
+     102,
+     21
+    ],
+    [
+     92,
+     12
+    ]
+   ]
+  },
+  "2022:sus_scrofa": {
+   "all": {
+    "93": 2,
+    "95": 1,
+    "96": 1,
+    "97": 1,
+    "102": 2,
+    "103": 1
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 5,
+   "series": 8,
+   "top": [
+    [
+     93,
+     2
+    ],
+    [
+     102,
+     2
+    ],
+    [
+     95,
+     1
+    ],
+    [
+     103,
+     1
+    ],
+    [
+     97,
+     1
+    ]
+   ]
+  },
+  "2023:homo_sapiens": {
+   "all": {
+    "74": 1,
+    "75": 1,
+    "77": 2,
+    "84": 46,
+    "86": 1,
+    "88": 1,
+    "89": 4,
+    "90": 1,
+    "91": 6,
+    "92": 14,
+    "93": 220,
+    "94": 1,
+    "95": 5,
+    "96": 1,
+    "97": 1,
+    "98": 347,
+    "99": 7,
+    "100": 7,
+    "101": 4,
+    "103": 4,
+    "104": 7,
+    "105": 6,
+    "106": 3,
+    "108": 2
+   },
+   "distinct_releases": 24,
+   "mixed": 34,
+   "releases_for_80pct": 2,
+   "series": 692,
+   "top": [
+    [
+     98,
+     347
+    ],
+    [
+     93,
+     220
+    ],
+    [
+     84,
+     46
+    ],
+    [
+     92,
+     14
+    ],
+    [
+     99,
+     7
+    ]
+   ]
+  },
+  "2023:macaca_fascicularis": {
+   "all": {
+    "95": 2,
+    "98": 1
+   },
+   "distinct_releases": 2,
+   "mixed": 0,
+   "releases_for_80pct": 2,
+   "series": 3,
+   "top": [
+    [
+     95,
+     2
+    ],
+    [
+     98,
+     1
+    ]
+   ]
+  },
+  "2023:macaca_mulatta": {
+   "all": {
+    "97": 1,
+    "98": 1,
+    "99": 1,
+    "100": 2,
+    "101": 1,
+    "103": 2,
+    "105": 1,
+    "108": 1
+   },
+   "distinct_releases": 8,
+   "mixed": 0,
+   "releases_for_80pct": 6,
+   "series": 10,
+   "top": [
+    [
+     100,
+     2
+    ],
+    [
+     103,
+     2
+    ],
+    [
+     108,
+     1
+    ],
+    [
+     105,
+     1
+    ],
+    [
+     98,
+     1
+    ]
+   ]
+  },
+  "2023:mus_musculus": {
+   "all": {
+    "71": 3,
+    "77": 2,
+    "81": 1,
+    "83": 1,
+    "84": 127,
+    "85": 3,
+    "86": 3,
+    "87": 1,
+    "89": 2,
+    "90": 6,
+    "91": 3,
+    "92": 12,
+    "93": 258,
+    "95": 1,
+    "96": 12,
+    "97": 7,
+    "98": 516,
+    "99": 10,
+    "102": 25,
+    "103": 8,
+    "104": 9,
+    "105": 4,
+    "106": 2,
+    "107": 3,
+    "108": 1,
+    "109": 4
+   },
+   "distinct_releases": 26,
+   "mixed": 48,
+   "releases_for_80pct": 3,
+   "series": 1024,
+   "top": [
+    [
+     98,
+     516
+    ],
+    [
+     93,
+     258
+    ],
+    [
+     84,
+     127
+    ],
+    [
+     102,
+     25
+    ],
+    [
+     92,
+     12
+    ]
+   ]
+  },
+  "2023:sus_scrofa": {
+   "all": {
+    "90": 1,
+    "93": 1,
+    "95": 1,
+    "97": 3,
+    "102": 1,
+    "103": 1,
+    "104": 2
+   },
+   "distinct_releases": 7,
+   "mixed": 0,
+   "releases_for_80pct": 5,
+   "series": 10,
+   "top": [
+    [
+     97,
+     3
+    ],
+    [
+     104,
+     2
+    ],
+    [
+     93,
+     1
+    ],
+    [
+     103,
+     1
+    ],
+    [
+     90,
+     1
+    ]
+   ]
+  },
+  "2024:homo_sapiens": {
+   "all": {
+    "68": 1,
+    "74": 1,
+    "78": 1,
+    "84": 35,
+    "85": 9,
+    "86": 2,
+    "87": 1,
+    "88": 1,
+    "89": 2,
+    "90": 1,
+    "91": 11,
+    "92": 5,
+    "93": 139,
+    "94": 2,
+    "95": 3,
+    "96": 4,
+    "98": 551,
+    "99": 13,
+    "100": 1,
+    "101": 8,
+    "102": 3,
+    "103": 7,
+    "104": 17,
+    "105": 7,
+    "106": 7,
+    "107": 5,
+    "108": 6,
+    "109": 5,
+    "110": 8,
+    "113": 2
+   },
+   "distinct_releases": 30,
+   "mixed": 46,
+   "releases_for_80pct": 2,
+   "series": 858,
+   "top": [
+    [
+     98,
+     551
+    ],
+    [
+     93,
+     139
+    ],
+    [
+     84,
+     35
+    ],
+    [
+     104,
+     17
+    ],
+    [
+     99,
+     13
+    ]
+   ]
+  },
+  "2024:macaca_fascicularis": {
+   "all": {
+    "91": 1,
+    "99": 1,
+    "100": 1,
+    "103": 2,
+    "108": 1,
+    "113": 2
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 5,
+   "series": 8,
+   "top": [
+    [
+     113,
+     2
+    ],
+    [
+     103,
+     2
+    ],
+    [
+     99,
+     1
+    ],
+    [
+     91,
+     1
+    ],
+    [
+     108,
+     1
+    ]
+   ]
+  },
+  "2024:macaca_mulatta": {
+   "all": {
+    "100": 4,
+    "102": 1,
+    "103": 1,
+    "104": 3,
+    "107": 1,
+    "110": 1
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 4,
+   "series": 11,
+   "top": [
+    [
+     100,
+     4
+    ],
+    [
+     104,
+     3
+    ],
+    [
+     103,
+     1
+    ],
+    [
+     102,
+     1
+    ],
+    [
+     110,
+     1
+    ]
+   ]
+  },
+  "2024:mus_musculus": {
+   "all": {
+    "77": 2,
+    "83": 4,
+    "84": 86,
+    "85": 1,
+    "89": 3,
+    "90": 7,
+    "92": 12,
+    "93": 200,
+    "94": 2,
+    "95": 3,
+    "96": 6,
+    "97": 5,
+    "98": 771,
+    "99": 13,
+    "102": 38,
+    "103": 9,
+    "104": 20,
+    "105": 17,
+    "106": 5,
+    "107": 3,
+    "108": 10,
+    "109": 9,
+    "110": 13,
+    "111": 1
+   },
+   "distinct_releases": 24,
+   "mixed": 35,
+   "releases_for_80pct": 3,
+   "series": 1240,
+   "top": [
+    [
+     98,
+     771
+    ],
+    [
+     93,
+     200
+    ],
+    [
+     84,
+     86
+    ],
+    [
+     102,
+     38
+    ],
+    [
+     104,
+     20
+    ]
+   ]
+  },
+  "2024:sus_scrofa": {
+   "all": {
+    "93": 3,
+    "95": 2,
+    "100": 1,
+    "102": 1,
+    "103": 1,
+    "104": 5,
+    "106": 2,
+    "107": 1,
+    "109": 1,
+    "110": 1
+   },
+   "distinct_releases": 10,
+   "mixed": 0,
+   "releases_for_80pct": 7,
+   "series": 18,
+   "top": [
+    [
+     104,
+     5
+    ],
+    [
+     93,
+     3
+    ],
+    [
+     95,
+     2
+    ],
+    [
+     106,
+     2
+    ],
+    [
+     103,
+     1
+    ]
+   ]
+  },
+  "2025:homo_sapiens": {
+   "all": {
+    "77": 1,
+    "84": 35,
+    "85": 1,
+    "86": 1,
+    "90": 1,
+    "91": 3,
+    "92": 8,
+    "93": 120,
+    "94": 110,
+    "95": 2,
+    "96": 6,
+    "97": 3,
+    "98": 670,
+    "99": 13,
+    "100": 7,
+    "101": 7,
+    "102": 1,
+    "103": 3,
+    "104": 18,
+    "105": 13,
+    "106": 6,
+    "107": 4,
+    "108": 17,
+    "109": 10,
+    "110": 80,
+    "111": 1,
+    "112": 5,
+    "113": 3
+   },
+   "distinct_releases": 28,
+   "mixed": 40,
+   "releases_for_80pct": 4,
+   "series": 1149,
+   "top": [
+    [
+     98,
+     670
+    ],
+    [
+     93,
+     120
+    ],
+    [
+     94,
+     110
+    ],
+    [
+     110,
+     80
+    ],
+    [
+     84,
+     35
+    ]
+   ]
+  },
+  "2025:macaca_fascicularis": {
+   "all": {
+    "95": 2,
+    "106": 1,
+    "110": 1
+   },
+   "distinct_releases": 3,
+   "mixed": 0,
+   "releases_for_80pct": 3,
+   "series": 4,
+   "top": [
+    [
+     95,
+     2
+    ],
+    [
+     106,
+     1
+    ],
+    [
+     110,
+     1
+    ]
+   ]
+  },
+  "2025:macaca_mulatta": {
+   "all": {
+    "100": 9,
+    "102": 1,
+    "103": 1,
+    "110": 1,
+    "114": 1,
+    "116": 1
+   },
+   "distinct_releases": 6,
+   "mixed": 0,
+   "releases_for_80pct": 4,
+   "series": 14,
+   "top": [
+    [
+     100,
+     9
+    ],
+    [
+     110,
+     1
+    ],
+    [
+     116,
+     1
+    ],
+    [
+     114,
+     1
+    ],
+    [
+     103,
+     1
+    ]
+   ]
+  },
+  "2025:mus_musculus": {
+   "all": {
+    "67": 1,
+    "77": 1,
+    "81": 1,
+    "84": 75,
+    "85": 2,
+    "86": 2,
+    "87": 3,
+    "90": 2,
+    "91": 2,
+    "92": 14,
+    "93": 164,
+    "94": 3,
+    "95": 5,
+    "96": 57,
+    "97": 10,
+    "98": 925,
+    "99": 20,
+    "102": 63,
+    "103": 9,
+    "104": 11,
+    "105": 31,
+    "106": 23,
+    "107": 7,
+    "108": 13,
+    "109": 17,
+    "110": 105,
+    "111": 2,
+    "112": 4,
+    "113": 1,
+    "114": 1,
+    "115": 2
+   },
+   "distinct_releases": 31,
+   "mixed": 39,
+   "releases_for_80pct": 4,
+   "series": 1576,
+   "top": [
+    [
+     98,
+     925
+    ],
+    [
+     93,
+     164
+    ],
+    [
+     110,
+     105
+    ],
+    [
+     84,
+     75
+    ],
+    [
+     102,
+     63
+    ]
+   ]
+  },
+  "2025:sus_scrofa": {
+   "all": {
+    "84": 2,
+    "97": 3,
+    "101": 2,
+    "102": 2,
+    "104": 5,
+    "106": 1,
+    "108": 3,
+    "109": 4,
+    "110": 3
+   },
+   "distinct_releases": 9,
+   "mixed": 0,
+   "releases_for_80pct": 6,
+   "series": 25,
+   "top": [
+    [
+     104,
+     5
+    ],
+    [
+     109,
+     4
+    ],
+    [
+     97,
+     3
+    ],
+    [
+     110,
+     3
+    ],
+    [
+     108,
+     3
+    ]
+   ]
+  },
+  "2026:homo_sapiens": {
+   "all": {
+    "75": 1,
+    "77": 1,
+    "84": 23,
+    "86": 1,
+    "87": 1,
+    "89": 1,
+    "90": 2,
+    "91": 2,
+    "92": 5,
+    "93": 118,
+    "94": 2,
+    "96": 3,
+    "97": 2,
+    "98": 642,
+    "99": 26,
+    "100": 19,
+    "101": 2,
+    "102": 6,
+    "103": 5,
+    "104": 13,
+    "105": 11,
+    "106": 11,
+    "107": 1,
+    "108": 18,
+    "109": 8,
+    "110": 199,
+    "111": 3,
+    "112": 7,
+    "113": 10,
+    "114": 4,
+    "116": 3
+   },
+   "distinct_releases": 31,
+   "mixed": 47,
+   "releases_for_80pct": 3,
+   "series": 1150,
+   "top": [
+    [
+     98,
+     642
+    ],
+    [
+     110,
+     199
+    ],
+    [
+     93,
+     118
+    ],
+    [
+     99,
+     26
+    ],
+    [
+     84,
+     23
+    ]
+   ]
+  },
+  "2026:macaca_fascicularis": {
+   "all": {
+    "94": 1,
+    "97": 1,
+    "100": 1,
+    "102": 1,
+    "110": 1,
+    "113": 1,
+    "114": 1
+   },
+   "distinct_releases": 7,
+   "mixed": 1,
+   "releases_for_80pct": 6,
+   "series": 7,
+   "top": [
+    [
+     102,
+     1
+    ],
+    [
+     94,
+     1
+    ],
+    [
+     97,
+     1
+    ],
+    [
+     113,
+     1
+    ],
+    [
+     110,
+     1
+    ]
+   ]
+  },
+  "2026:macaca_mulatta": {
+   "all": {
+    "97": 1,
+    "100": 5,
+    "102": 1,
+    "103": 1,
+    "104": 1,
+    "105": 5,
+    "112": 1,
+    "114": 1,
+    "115": 1,
+    "116": 3
+   },
+   "distinct_releases": 10,
+   "mixed": 0,
+   "releases_for_80pct": 6,
+   "series": 20,
+   "top": [
+    [
+     100,
+     5
+    ],
+    [
+     105,
+     5
+    ],
+    [
+     116,
+     3
+    ],
+    [
+     97,
+     1
+    ],
+    [
+     114,
+     1
+    ]
+   ]
+  },
+  "2026:mus_musculus": {
+   "all": {
+    "81": 2,
+    "83": 6,
+    "84": 55,
+    "85": 1,
+    "86": 1,
+    "87": 2,
+    "90": 9,
+    "92": 5,
+    "93": 127,
+    "94": 1,
+    "95": 5,
+    "96": 201,
+    "97": 6,
+    "98": 948,
+    "99": 26,
+    "102": 97,
+    "103": 3,
+    "104": 10,
+    "105": 39,
+    "106": 10,
+    "107": 11,
+    "108": 14,
+    "109": 32,
+    "110": 293,
+    "111": 9,
+    "112": 8,
+    "113": 7,
+    "114": 20,
+    "115": 5,
+    "116": 1
+   },
+   "distinct_releases": 30,
+   "mixed": 57,
+   "releases_for_80pct": 4,
+   "series": 1954,
+   "top": [
+    [
+     98,
+     948
+    ],
+    [
+     110,
+     293
+    ],
+    [
+     96,
+     201
+    ],
+    [
+     93,
+     127
+    ],
+    [
+     102,
+     97
+    ]
+   ]
+  },
+  "2026:sus_scrofa": {
+   "all": {
+    "90": 1,
+    "93": 1,
+    "95": 1,
+    "100": 1,
+    "101": 1,
+    "102": 1,
+    "108": 2,
+    "109": 4,
+    "110": 1,
+    "112": 1,
+    "114": 3,
+    "115": 1
+   },
+   "distinct_releases": 12,
+   "mixed": 0,
+   "releases_for_80pct": 9,
+   "series": 18,
+   "top": [
+    [
+     109,
+     4
+    ],
+    [
+     114,
+     3
+    ],
+    [
+     108,
+     2
+    ],
+    [
+     112,
+     1
+    ],
+    [
+     101,
+     1
+    ]
+   ]
+  }
+ }
+}

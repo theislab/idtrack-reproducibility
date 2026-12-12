@@ -1,0 +1,105 @@
+family	stratum	route	against	fold	organism	units	judged_units	seen_left_out	difference	difference_low	difference_high	route_right_share	against_right_share	right_only_route	right_only_against
+ncbi_gene	main	idtrack_inferred	release_walk	open	homo_sapiens	3327	874	0	0.06292906178489703	0.0474536188731104	0.08028020972448928	0.6361556064073226	0.5732265446224256	56	1
+ncbi_gene	main	idtrack_inferred	today_table	open	homo_sapiens	3327	874	0	0.6361556064073226	0.5995525097953359	0.6727612764423109	0.6361556064073226	0.0	556	0
+ncbi_gene	main	idtrack_recorded	release_walk	open	homo_sapiens	3327	874	0	0.038901601830663615	0.026016631257469128	0.053743042697023145	0.6121281464530892	0.5732265446224256	35	1
+ncbi_gene	main	idtrack_recorded	today_table	open	homo_sapiens	3327	874	0	0.6121281464530892	0.5780324713778128	0.6496469821959727	0.6121281464530892	0.0	535	0
+refseq_protein	main	idtrack_inferred	release_walk	open	homo_sapiens	790	33	0	0.0	0.0	0.0	0.9696969696969697	0.9696969696969697	0	0
+refseq_protein	main	idtrack_inferred	today_table	open	homo_sapiens	790	33	0	0.9696969696969697	0.90625	1.0	0.9696969696969697	0.0	32	0
+refseq_protein	main	idtrack_recorded	release_walk	open	homo_sapiens	790	33	0	0.0	0.0	0.0	0.9696969696969697	0.9696969696969697	0	0
+refseq_protein	main	idtrack_recorded	today_table	open	homo_sapiens	790	33	0	0.9696969696969697	0.90625	1.0	0.9696969696969697	0.0	32	0
+refseq_protein	old_version_of_current_accession	idtrack_inferred	release_walk	open	homo_sapiens	283	280	0	0.04285714285714286	0.02142857142857143	0.06785714285714285	0.9071428571428571	0.8642857142857143	12	0
+refseq_protein	old_version_of_current_accession	idtrack_inferred	today_table	open	homo_sapiens	283	280	0	-0.014285714285714285	-0.05714285714285714	0.02857142857142857	0.9071428571428571	0.9214285714285714	17	21
+refseq_protein	old_version_of_current_accession	idtrack_recorded	release_walk	open	homo_sapiens	283	280	0	0.02142857142857143	0.007142857142857143	0.039285714285714285	0.8857142857142857	0.8642857142857143	6	0
+refseq_protein	old_version_of_current_accession	idtrack_recorded	today_table	open	homo_sapiens	283	280	0	-0.03571428571428571	-0.08214285714285714	0.007142857142857143	0.8857142857142857	0.9214285714285714	17	27
+refseq_protein_predicted	main	idtrack_inferred	release_walk	open	homo_sapiens	36669	982	0	0.01120162932790224	0.003991127537210445	0.020572606774668628	0.9908350305498982	0.9796334012219959	11	0
+refseq_protein_predicted	main	idtrack_inferred	today_table	open	homo_sapiens	36669	982	0	0.9908350305498982	0.983957219251337	0.9968336590868844	0.9908350305498982	0.0	973	0
+refseq_protein_predicted	main	idtrack_recorded	release_walk	open	homo_sapiens	36669	982	0	0.01120162932790224	0.004040302112955998	0.020495251953507407	0.9908350305498982	0.9796334012219959	11	0
+refseq_protein_predicted	main	idtrack_recorded	today_table	open	homo_sapiens	36669	982	0	0.9908350305498982	0.9836379800629259	0.9968222018669151	0.9908350305498982	0.0	973	0
+refseq_protein_predicted	truth_on_alternative_loci	idtrack_inferred	release_walk	open	homo_sapiens	2	2	0	0.0	0.0	0.0	0.0	0.0	0	0
+refseq_protein_predicted	truth_on_alternative_loci	idtrack_inferred	today_table	open	homo_sapiens	2	2	0	0.0	0.0	0.0	0.0	0.0	0	0
+refseq_protein_predicted	truth_on_alternative_loci	idtrack_recorded	release_walk	open	homo_sapiens	2	2	0	0.0	0.0	0.0	0.0	0.0	0	0
+refseq_protein_predicted	truth_on_alternative_loci	idtrack_recorded	today_table	open	homo_sapiens	2	2	0	0.0	0.0	0.0	0.0	0.0	0	0
+uniprot_reviewed	main	idtrack_inferred	release_walk	open	homo_sapiens	825	265	0	0.04905660377358491	0.026412611717974183	0.07924528301886792	0.7962264150943397	0.7471698113207547	13	0
+uniprot_reviewed	main	idtrack_inferred	today_table	open	homo_sapiens	825	265	0	0.7962264150943397	0.7461346863468635	0.8409090909090909	0.7962264150943397	0.0	211	0
+uniprot_reviewed	main	idtrack_recorded	release_walk	open	homo_sapiens	825	265	0	0.033962264150943396	0.011320754716981131	0.05948510236919491	0.7811320754716982	0.7471698113207547	9	0
+uniprot_reviewed	main	idtrack_recorded	today_table	open	homo_sapiens	825	265	0	0.7811320754716982	0.7279604134499914	0.8327292441140025	0.7811320754716982	0.0	207	0
+uniprot_reviewed	truth_on_alternative_loci	idtrack_inferred	release_walk	open	homo_sapiens	6	6	0	0.0	0.0	0.0	0.16666666666666666	0.16666666666666666	0	0
+uniprot_reviewed	truth_on_alternative_loci	idtrack_inferred	today_table	open	homo_sapiens	6	6	0	0.16666666666666666	0.0	0.5	0.16666666666666666	0.0	1	0
+uniprot_reviewed	truth_on_alternative_loci	idtrack_recorded	release_walk	open	homo_sapiens	6	6	0	0.0	0.0	0.0	0.16666666666666666	0.16666666666666666	0	0
+uniprot_reviewed	truth_on_alternative_loci	idtrack_recorded	today_table	open	homo_sapiens	6	6	0	0.16666666666666666	0.0	0.5	0.16666666666666666	0.0	1	0
+uniprot_unreviewed	main	idtrack_inferred	release_walk	open	homo_sapiens	47782	23081	0	0.015207313374637148	0.012011917963133783	0.018949543960520367	0.9804167930332308	0.9652094796585936	361	10
+uniprot_unreviewed	main	idtrack_inferred	today_table	open	homo_sapiens	47782	23081	0	0.9804167930332308	0.9754675672246851	0.9842857500011593	0.9804167930332308	0.0	22629	0
+uniprot_unreviewed	main	idtrack_recorded	release_walk	open	homo_sapiens	47782	23081	0	0.009271695333824357	0.006476633477045759	0.012898678378836808	0.974481174992418	0.9652094796585936	232	18
+uniprot_unreviewed	main	idtrack_recorded	today_table	open	homo_sapiens	47782	23081	0	0.974481174992418	0.9693741974364078	0.9788200667433815	0.974481174992418	0.0	22492	0
+uniprot_unreviewed	truth_on_alternative_loci	idtrack_inferred	release_walk	open	homo_sapiens	643	643	0	0.0	0.0	0.0	0.6982892690513219	0.6982892690513219	0	0
+uniprot_unreviewed	truth_on_alternative_loci	idtrack_inferred	today_table	open	homo_sapiens	643	643	0	0.6982892690513219	0.5590532076914819	0.8053916091220884	0.6982892690513219	0.0	449	0
+uniprot_unreviewed	truth_on_alternative_loci	idtrack_recorded	release_walk	open	homo_sapiens	643	643	0	0.0	0.0	0.0	0.6982892690513219	0.6982892690513219	0	0
+uniprot_unreviewed	truth_on_alternative_loci	idtrack_recorded	today_table	open	homo_sapiens	643	643	0	0.6982892690513219	0.5564425661703887	0.8066969637910973	0.6982892690513219	0.0	449	0
+ncbi_gene	record_status:current	idtrack_inferred	release_walk	open	homo_sapiens	1009	353	0	0.0226628895184136	0.008620072127260152	0.04058701575642695	0.6883852691218131	0.6657223796033994	8	0
+ncbi_gene	record_status:current	idtrack_inferred	today_table	open	homo_sapiens	1009	353	0	0.6883852691218131	0.6312959299039005	0.7435176974802336	0.6883852691218131	0.0	243	0
+ncbi_gene	record_status:current	idtrack_recorded	release_walk	open	homo_sapiens	1009	353	0	0.0169971671388102	0.005571030640668524	0.03225806451612903	0.6827195467422096	0.6657223796033994	6	0
+ncbi_gene	record_status:current	idtrack_recorded	today_table	open	homo_sapiens	1009	353	0	0.6827195467422096	0.6249744550408719	0.7382576726342711	0.6827195467422096	0.0	241	0
+ncbi_gene	record_status:replaced	idtrack_inferred	release_walk	open	homo_sapiens	687	521	0	0.09021113243761997	0.06436695869307602	0.11568785578747628	0.6007677543186181	0.510556621880998	48	1
+ncbi_gene	record_status:replaced	idtrack_inferred	today_table	open	homo_sapiens	687	521	0	0.6007677543186181	0.5563999817900392	0.6483931947069943	0.6007677543186181	0.0	313	0
+ncbi_gene	record_status:replaced	idtrack_recorded	release_walk	open	homo_sapiens	687	521	0	0.053742802303262956	0.031496062992125984	0.0757324846631418	0.564299424184261	0.510556621880998	29	1
+ncbi_gene	record_status:replaced	idtrack_recorded	today_table	open	homo_sapiens	687	521	0	0.564299424184261	0.518853837205075	0.6097122315386878	0.564299424184261	0.0	294	0
+ncbi_gene	record_status:withdrawn	idtrack_inferred	release_walk	open	homo_sapiens	1631	0	0						0	0
+ncbi_gene	record_status:withdrawn	idtrack_inferred	today_table	open	homo_sapiens	1631	0	0						0	0
+ncbi_gene	record_status:withdrawn	idtrack_recorded	release_walk	open	homo_sapiens	1631	0	0						0	0
+ncbi_gene	record_status:withdrawn	idtrack_recorded	today_table	open	homo_sapiens	1631	0	0						0	0
+refseq_protein	record_status:current	idtrack_inferred	release_walk	open	homo_sapiens	35	33	0	0.0	0.0	0.0	0.9696969696969697	0.9696969696969697	0	0
+refseq_protein	record_status:current	idtrack_inferred	today_table	open	homo_sapiens	35	33	0	0.9696969696969697	0.90625	1.0	0.9696969696969697	0.0	32	0
+refseq_protein	record_status:current	idtrack_recorded	release_walk	open	homo_sapiens	35	33	0	0.0	0.0	0.0	0.9696969696969697	0.9696969696969697	0	0
+refseq_protein	record_status:current	idtrack_recorded	today_table	open	homo_sapiens	35	33	0	0.9696969696969697	0.90625	1.0	0.9696969696969697	0.0	32	0
+refseq_protein	record_status:removed	idtrack_inferred	release_walk	open	homo_sapiens	755	0	0						0	0
+refseq_protein	record_status:removed	idtrack_inferred	today_table	open	homo_sapiens	755	0	0						0	0
+refseq_protein	record_status:removed	idtrack_recorded	release_walk	open	homo_sapiens	755	0	0						0	0
+refseq_protein	record_status:removed	idtrack_recorded	today_table	open	homo_sapiens	755	0	0						0	0
+refseq_protein_predicted	record_status:current	idtrack_inferred	release_walk	open	homo_sapiens	988	982	0	0.01120162932790224	0.003956186094967195	0.02032572016971441	0.9908350305498982	0.9796334012219959	11	0
+refseq_protein_predicted	record_status:current	idtrack_inferred	today_table	open	homo_sapiens	988	982	0	0.9908350305498982	0.983900429604655	0.9968526200157397	0.9908350305498982	0.0	973	0
+refseq_protein_predicted	record_status:current	idtrack_recorded	release_walk	open	homo_sapiens	988	982	0	0.01120162932790224	0.004277960601490013	0.02051334702258727	0.9908350305498982	0.9796334012219959	11	0
+refseq_protein_predicted	record_status:current	idtrack_recorded	today_table	open	homo_sapiens	988	982	0	0.9908350305498982	0.9840597908794009	0.996358179810495	0.9908350305498982	0.0	973	0
+refseq_protein_predicted	record_status:removed	idtrack_inferred	release_walk	open	homo_sapiens	35681	0	0						0	0
+refseq_protein_predicted	record_status:removed	idtrack_inferred	today_table	open	homo_sapiens	35681	0	0						0	0
+refseq_protein_predicted	record_status:removed	idtrack_recorded	release_walk	open	homo_sapiens	35681	0	0						0	0
+refseq_protein_predicted	record_status:removed	idtrack_recorded	today_table	open	homo_sapiens	35681	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_inferred	release_walk	open	homo_sapiens	239	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_inferred	today_table	open	homo_sapiens	239	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_recorded	release_walk	open	homo_sapiens	239	0	0						0	0
+uniprot_reviewed	record_status:deleted	idtrack_recorded	today_table	open	homo_sapiens	239	0	0						0	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_inferred	release_walk	open	homo_sapiens	146	135	0	0.037037037037037035	0.007407407407407408	0.07407407407407407	0.8222222222222222	0.7851851851851852	5	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_inferred	today_table	open	homo_sapiens	146	135	0	0.8222222222222222	0.762962962962963	0.8816666666666666	0.8222222222222222	0.0	111	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_recorded	release_walk	open	homo_sapiens	146	135	0	0.02962962962962963	0.007407407407407408	0.05925925925925926	0.8148148148148148	0.7851851851851852	4	0
+uniprot_reviewed	record_status:entry_name_current	idtrack_recorded	today_table	open	homo_sapiens	146	135	0	0.8148148148148148	0.7555555555555555	0.8740740740740741	0.8148148148148148	0.0	110	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_inferred	release_walk	open	homo_sapiens	114	0	0						0	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_inferred	today_table	open	homo_sapiens	114	0	0						0	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_recorded	release_walk	open	homo_sapiens	114	0	0						0	0
+uniprot_reviewed	record_status:entry_name_not_current	idtrack_recorded	today_table	open	homo_sapiens	114	0	0						0	0
+uniprot_reviewed	record_status:primary	idtrack_inferred	release_walk	open	homo_sapiens	228	37	0	0.10810810810810811	0.02702702702702703	0.21621621621621623	0.6216216216216216	0.5135135135135135	4	0
+uniprot_reviewed	record_status:primary	idtrack_inferred	today_table	open	homo_sapiens	228	37	0	0.6216216216216216	0.4594594594594595	0.7837837837837838	0.6216216216216216	0.0	23	0
+uniprot_reviewed	record_status:primary	idtrack_recorded	release_walk	open	homo_sapiens	228	37	0	0.05405405405405406	0.0	0.13513513513513514	0.5675675675675675	0.5135135135135135	2	0
+uniprot_reviewed	record_status:primary	idtrack_recorded	today_table	open	homo_sapiens	228	37	0	0.5675675675675675	0.43243243243243246	0.7297297297297297	0.5675675675675675	0.0	21	0
+uniprot_reviewed	record_status:secondary	idtrack_inferred	release_walk	open	homo_sapiens	98	93	0	0.043010752688172046	0.010416666666666666	0.08891385767790261	0.8279569892473119	0.7849462365591398	4	0
+uniprot_reviewed	record_status:secondary	idtrack_inferred	today_table	open	homo_sapiens	98	93	0	0.8279569892473119	0.7415730337078652	0.906274162371134	0.8279569892473119	0.0	77	0
+uniprot_reviewed	record_status:secondary	idtrack_recorded	release_walk	open	homo_sapiens	98	93	0	0.03225806451612903	0.0	0.07528927068723701	0.8172043010752689	0.7849462365591398	3	0
+uniprot_reviewed	record_status:secondary	idtrack_recorded	today_table	open	homo_sapiens	98	93	0	0.8172043010752689	0.7282608695652174	0.8958333333333334	0.8172043010752689	0.0	76	0
+uniprot_unreviewed	record_status:deleted	idtrack_inferred	release_walk	open	homo_sapiens	20941	0	0						0	0
+uniprot_unreviewed	record_status:deleted	idtrack_inferred	today_table	open	homo_sapiens	20941	0	0						0	0
+uniprot_unreviewed	record_status:deleted	idtrack_recorded	release_walk	open	homo_sapiens	20941	0	0						0	0
+uniprot_unreviewed	record_status:deleted	idtrack_recorded	today_table	open	homo_sapiens	20941	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_inferred	release_walk	open	homo_sapiens	380	28	0	0.21428571428571427	0.07142857142857142	0.35714285714285715	0.35714285714285715	0.14285714285714285	6	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_inferred	today_table	open	homo_sapiens	380	28	0	0.35714285714285715	0.17857142857142858	0.5357142857142857	0.35714285714285715	0.0	10	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_recorded	release_walk	open	homo_sapiens	380	28	0	0.07142857142857142	0.0	0.17857142857142858	0.21428571428571427	0.14285714285714285	2	0
+uniprot_unreviewed	record_status:entry_name_current	idtrack_recorded	today_table	open	homo_sapiens	380	28	0	0.21428571428571427	0.07142857142857142	0.35714285714285715	0.21428571428571427	0.0	6	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_inferred	release_walk	open	homo_sapiens	602	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_inferred	today_table	open	homo_sapiens	602	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_recorded	release_walk	open	homo_sapiens	602	0	0						0	0
+uniprot_unreviewed	record_status:entry_name_not_current	idtrack_recorded	today_table	open	homo_sapiens	602	0	0						0	0
+uniprot_unreviewed	record_status:primary	idtrack_inferred	release_walk	open	homo_sapiens	10913	8271	0	0.0153548543102406	0.009330549746903536	0.02333253955639984	0.9852496675129973	0.9698948132027566	127	0
+uniprot_unreviewed	record_status:primary	idtrack_inferred	today_table	open	homo_sapiens	10913	8271	0	0.9852496675129973	0.9815453684310462	0.9886715316753817	0.9852496675129973	0.0	8149	0
+uniprot_unreviewed	record_status:primary	idtrack_recorded	release_walk	open	homo_sapiens	10913	8271	0	0.011002297182928304	0.005785446737139728	0.018429412947903793	0.980897110385685	0.9698948132027566	93	2
+uniprot_unreviewed	record_status:primary	idtrack_recorded	today_table	open	homo_sapiens	10913	8271	0	0.980897110385685	0.9764430169768133	0.9848273053111762	0.980897110385685	0.0	8113	0
+uniprot_unreviewed	record_status:secondary	idtrack_inferred	release_walk	open	homo_sapiens	14946	14782	0	0.014747666080368016	0.012281502786778378	0.017370273959469103	0.9788932485455284	0.9641455824651604	228	10
+uniprot_unreviewed	record_status:secondary	idtrack_inferred	today_table	open	homo_sapiens	14946	14782	0	0.9788932485455284	0.9716062520085116	0.9842634062272683	0.9788932485455284	0.0	14470	0
+uniprot_unreviewed	record_status:secondary	idtrack_recorded	release_walk	open	homo_sapiens	14946	14782	0	0.008185631173048302	0.005797660199983122	0.010365688426359041	0.9723312136382086	0.9641455824651604	137	16
+uniprot_unreviewed	record_status:secondary	idtrack_recorded	today_table	open	homo_sapiens	14946	14782	0	0.9723312136382086	0.9650232443154335	0.978198181981955	0.9723312136382086	0.0	14373	0

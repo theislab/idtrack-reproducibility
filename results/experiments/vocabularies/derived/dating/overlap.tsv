@@ -1,137 +1,137 @@
-list_id	kind	organism	basis	n	found	no_release	best	best_share	best_releases	range	width	cls	dated	union2	union2_pair	never_coexist	grch37	alt_only_ids	stated	stated_kind	stated_in_range	releases_from_115	years_from_115
-gf_v1	gene_id	homo_sapiens	all	25405	25405	0	24105	0.948829	74 75	74-75	2	no_single	yes	25401	74 99	1300	yes	1042		none		40	11.6
-gf_v1	gene_id	homo_sapiens	primary	25405	24363	1042	22938	0.902893	74 75	74-75	2	no_single	yes	24354	74 99	2467	yes	1042		none		40	11.6
-gf_v1	gene_id_par	homo_sapiens	all	19	19	0	19	1.0	68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115	68-115	48	whole	no	19	68 69	0	yes	0		none		0	0.0
-gf_v1	gene_id_par	homo_sapiens	primary	19	19	0	19	1.0	68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115	68-115	48	whole	no	19	68 69	0	yes	0		none		0	0.0
-gf_v2	gene_id	homo_sapiens	all	20271	20271	0	20269	0.999901	111	110-115	6	near	no	20271	111 98	2		229		date		0	0.0
-gf_v2	gene_id	homo_sapiens	primary	20271	20042	229	20040	0.988604	111	108-115	8	near	no	20041	111 98	231		229		date		0	0.0
-gf_v2_dict	gene_id	homo_sapiens	all	71783	71783	0	70709	0.985038	111	111-111	1	spread	yes	70891	111 96	1074		7470		none		4	1.7
-gf_v2_dict	gene_id	homo_sapiens	primary	71783	64313	7470	63239	0.880975	111	111-111	1	spread	yes	63420	111 96	8544		7470		none		4	1.7
-scgpt_vocab	gene_id	homo_sapiens	all	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	5	2.2
-scgpt_vocab	gene_id	homo_sapiens	primary	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	5	2.2
-scgpt_vocab	gene_id_unversioned	homo_sapiens	all	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	11	4.3
-scgpt_vocab	gene_id_unversioned	homo_sapiens	primary	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	11	4.3
-scgpt_vocab	symbol	homo_sapiens	all	59995	55811	4184	51916	0.865339	88	88-88	1	no_single	yes	55535	88 103	8079			104	pin	no	27	8.5
-scgpt_vocab	symbol	homo_sapiens	named	41188	39713	1475	39286	0.953822	104	104-104	1	spread	yes	39303	104 115	1902			104	pin	yes	11	4.3
-scgpt_vocab	versioned_gene_id	homo_sapiens	all	698	698	0	698	1.0	98 99 100 101 102 103 104	98-104	7	whole	no	698	98 99	0			104	pin	yes	11	4.3
-scgpt_vocab_mirror	gene_id	homo_sapiens	all	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	5	2.2
-scgpt_vocab_mirror	gene_id	homo_sapiens	primary	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	5	2.2
-scgpt_vocab_mirror	gene_id_unversioned	homo_sapiens	all	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	11	4.3
-scgpt_vocab_mirror	gene_id_unversioned	homo_sapiens	primary	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	11	4.3
-scgpt_vocab_mirror	symbol	homo_sapiens	all	59995	55811	4184	51916	0.865339	88	88-88	1	no_single	yes	55535	88 103	8079			104	pin	no	27	8.5
-scgpt_vocab_mirror	symbol	homo_sapiens	named	41188	39713	1475	39286	0.953822	104	104-104	1	spread	yes	39303	104 115	1902			104	pin	yes	11	4.3
-scgpt_vocab_mirror	versioned_gene_id	homo_sapiens	all	698	698	0	698	1.0	98 99 100 101 102 103 104	98-104	7	whole	no	698	98 99	0			104	pin	yes	11	4.3
-scgpt_gene_info	gene_id	homo_sapiens	all	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	9	3.4
-scgpt_gene_info	gene_id	homo_sapiens	primary	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	9	3.4
-scfoundation	symbol	homo_sapiens	all	19264	19224	40	19201	0.99673	108	107-108	2	near	yes	19206	108 99	63				none		7	2.9
-scfoundation	symbol	homo_sapiens	named	19264	19224	40	19201	0.99673	108	107-108	2	near	yes	19206	108 99	63				none		7	2.9
-nicheformer	gene_id	homo_sapiens	all	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	9	3.4
-nicheformer	gene_id	homo_sapiens	primary	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	9	3.4
-nicheformer	gene_id	mus_musculus	all	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	3	1.3
-nicheformer	gene_id	mus_musculus	primary	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	3	1.3
-nicheformer	gene_id_made_unique	homo_sapiens	all	15	15	0	15	1.0	109 110 111 112 113 114 115	109-115	7	whole	no	15	109 110	0		0	104	stated	no	0	0.0
-nicheformer	gene_id_made_unique	homo_sapiens	primary	15	15	0	15	1.0	109 110 111 112 113 114 115	109-115	7	whole	no	15	109 110	0		0	104	stated	no	0	0.0
-nicheformer_model_h5ad	gene_id	homo_sapiens	all	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	9	3.4
-nicheformer_model_h5ad	gene_id	homo_sapiens	primary	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	9	3.4
-nicheformer_model_h5ad	gene_id	mus_musculus	all	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	3	1.3
-nicheformer_model_h5ad	gene_id	mus_musculus	primary	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	3	1.3
-nicheformer_model_h5ad	gene_id_made_unique	homo_sapiens	all	15	15	0	15	1.0	109 110 111 112 113 114 115	109-115	7	whole	no	15	109 110	0		0	104	stated	no	0	0.0
-nicheformer_model_h5ad	gene_id_made_unique	homo_sapiens	primary	15	15	0	15	1.0	109 110 111 112 113 114 115	109-115	7	whole	no	15	109 110	0		0	104	stated	no	0	0.0
-tahoe_x1	gene_id	homo_sapiens	all	62710	62710	0	62710	1.0	109	108-111	4	whole	no	62710	109 108	0		0	110	pin	yes	4	1.7
-tahoe_x1	gene_id	homo_sapiens	primary	62710	62710	0	62710	1.0	109	108-111	4	whole	no	62710	109 108	0		0	110	pin	yes	4	1.7
-transcriptformer_sapiens	gene_id	homo_sapiens	all	23823	23823	0	23823	1.0	110	110-115	6	whole	no	23823	110 111	0		3328	113	stated	yes	0	0.0
-transcriptformer_sapiens	gene_id	homo_sapiens	primary	23823	20495	3328	20481	0.859715	110	110-115	6	near	no	20481	110 111	3342		3328	113	stated	yes	0	0.0
-uce	symbol	homo_sapiens	all	19844	19579	265	19570	0.986192	105	105-105	1	near	yes	19570	105 106	274				none		10	3.8
-uce	symbol	homo_sapiens	named	19844	19579	265	19570	0.986192	105	105-105	1	near	yes	19570	105 106	274				none		10	3.8
-cellfm	symbol	homo_sapiens	all	24078	24078	0	24078	1.0	110	110-110	1	whole	yes	24078	110 111	0				none		5	2.2
-cellfm	symbol	homo_sapiens	named	24078	24078	0	24078	1.0	110	110-110	1	whole	yes	24078	110 111	0				none		5	2.2
-gene2vec	symbol	homo_sapiens	all	24447	21809	2638	21529	0.88064	77	77-77	1	spread	yes	21683	82 74	2918				date		38	10.9
-gene2vec	symbol	homo_sapiens	named	23248	20611	2637	20385	0.87685	77	77-77	1	no_single	yes	20513	76 88	2863				date		38	10.9
-hlca_scarches	gene_id	homo_sapiens	all	2000	2000	0	2000	1.0	83 84	81-87	7	whole	no	2000	83 84	0		0	84	stated	yes	28	8.8
-hlca_scarches	gene_id	homo_sapiens	primary	2000	2000	0	2000	1.0	83 84	81-87	7	whole	no	2000	83 84	0		0	84	stated	yes	28	8.8
-azimuth_homologs	gene_id	homo_sapiens	all	19537	19537	0	19537	1.0	103	97-113	17	whole	no	19537	103 102	0		0		none		2	0.9
-azimuth_homologs	gene_id	homo_sapiens	primary	19537	19537	0	19537	1.0	103	97-113	17	whole	no	19537	103 102	0		0		none		2	0.9
-celltypist_immune_low	symbol	homo_sapiens	all	6654	6638	16	6458	0.970544	98	98-98	1	no_single	yes	6637	98 88	196				none		17	6.0
-celltypist_immune_low	symbol	homo_sapiens	named	6241	6225	16	6216	0.995994	98	98-98	1	near	yes	6219	98 95	25				none		17	6.0
-tenx_hg19_110	gene_id	homo_sapiens	all	32738	32738	0	32738	1.0	74 75	74-75	2	whole	yes	32738	74 75	0	yes	0	GRCh37	stated	yes	40	11.6
-tenx_hg19_110	gene_id	homo_sapiens	primary	32738	32738	0	32738	1.0	74 75	74-75	2	whole	yes	32738	74 75	0	yes	0	GRCh37	stated	yes	40	11.6
-tenx_grch38_300	gene_id	homo_sapiens	all	33538	33538	0	33538	1.0	92 93	92-93	2	whole	yes	33538	92 93	0		0	93	stated	yes	22	7.2
-tenx_grch38_300	gene_id	homo_sapiens	primary	33538	33538	0	33538	1.0	92 93	92-93	2	whole	yes	33538	92 93	0		0	93	stated	yes	22	7.2
-tenx_grch38_2020a	gene_id	homo_sapiens	all	36601	36601	0	36601	1.0	98	97-100	4	whole	no	36601	98 99	0		0	98	stated	yes	15	5.4
-tenx_grch38_2020a	gene_id	homo_sapiens	primary	36601	36601	0	36601	1.0	98	97-100	4	whole	no	36601	98 99	0		0	98	stated	yes	15	5.4
-tenx_flex_probes	gene_id	homo_sapiens	all	18532	18532	0	18532	1.0	96 97 98 99	94-107	14	whole	no	18532	96 97	0		0	98	stated	yes	8	3.2
-tenx_flex_probes	gene_id	homo_sapiens	primary	18532	18532	0	18532	1.0	96 97 98 99	94-107	14	whole	no	18532	96 97	0		0	98	stated	yes	8	3.2
-tenx_flex_probes	gene_id_marked_deprecated	homo_sapiens	all	542	542	0	542	1.0	94 95 96 97 98 99 100	94-100	7	whole	no	542	94 95	0		0	98	stated	yes	15	5.4
-tenx_flex_probes	gene_id_marked_deprecated	homo_sapiens	primary	542	542	0	542	1.0	94 95 96 97 98 99 100	94-100	7	whole	no	542	94 95	0		0	98	stated	yes	15	5.4
-cxg_pin_3.1_hs	gene_id	homo_sapiens	all	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	stated	yes	9	3.4
-cxg_pin_3.1_hs	gene_id	homo_sapiens	primary	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	stated	yes	9	3.4
-cxg_pin_3.1_mm	gene_id	mus_musculus	all	55416	55416	0	55416	1.0	104	104-109	6	whole	no	55416	104 105	0		0	104	stated	yes	6	2.6
-cxg_pin_3.1_mm	gene_id	mus_musculus	primary	55416	55416	0	55416	1.0	104	104-109	6	whole	no	55416	104 105	0		0	104	stated	yes	6	2.6
-cxg_pin_5.0_hs	gene_id	homo_sapiens	all	62754	62754	0	62754	1.0	110	109-111	3	whole	yes	62754	110 111	0		0	110	stated	yes	4	1.7
-cxg_pin_5.0_hs	gene_id	homo_sapiens	primary	62754	62754	0	62754	1.0	110	109-111	3	whole	yes	62754	110 111	0		0	110	stated	yes	4	1.7
-cxg_pin_5.0_mm	gene_id	mus_musculus	all	56941	56941	0	56941	1.0	110	109-110	2	whole	yes	56941	110 109	0		0	110	stated	yes	5	2.2
-cxg_pin_5.0_mm	gene_id	mus_musculus	primary	56941	56941	0	56941	1.0	110	109-110	2	whole	yes	56941	110 109	0		0	110	stated	yes	5	2.2
-cxg_pin_7.0_hs	gene_id	homo_sapiens	all	78894	78894	0	78894	1.0	114	113-115	3	whole	yes	78894	114 115	0		0	114	stated	yes	0	0.0
-cxg_pin_7.0_hs	gene_id	homo_sapiens	primary	78894	78894	0	78894	1.0	114	113-115	3	whole	yes	78894	114 115	0		0	114	stated	yes	0	0.0
-cxg_pin_7.0_mm	gene_id	mus_musculus	all	78317	78317	0	78317	1.0	114	113-115	3	whole	yes	78317	114 115	0		0	114	stated	yes	0	0.0
-cxg_pin_7.0_mm	gene_id	mus_musculus	primary	78317	78317	0	78317	1.0	114	113-115	3	whole	yes	78317	114 115	0		0	114	stated	yes	0	0.0
-census_lts_2023-12-15	gene_id	homo_sapiens	all	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	9	3.4
-census_lts_2023-12-15	gene_id	homo_sapiens	primary	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	9	3.4
-census_lts_2025-01-30	gene_id	homo_sapiens	all	61888	61888	0	61888	1.0	110	108-111	4	whole	no	61888	110 111	0		0	110	pin	yes	4	1.7
-census_lts_2025-01-30	gene_id	homo_sapiens	primary	61888	61888	0	61888	1.0	110	108-111	4	whole	no	61888	110 111	0		0	110	pin	yes	4	1.7
-census_lts_2025-11-08	gene_id	homo_sapiens	all	61497	61497	0	61497	1.0	114	109-115	7	whole	no	61497	114 113	0		0	114	pin	yes	0	0.0
-census_lts_2025-11-08	gene_id	homo_sapiens	primary	61497	61497	0	61497	1.0	114	109-115	7	whole	no	61497	114 113	0		0	114	pin	yes	0	0.0
-gtex_v8	gene_id_unversioned	homo_sapiens	all	56156	56156	0	56156	1.0	88 89	88-89	2	whole	yes	56156	88 89	0		0	88	stated	yes	26	8.3
-gtex_v8	gene_id_unversioned	homo_sapiens	primary	56156	56156	0	56156	1.0	88 89	88-89	2	whole	yes	56156	88 89	0		0	88	stated	yes	26	8.3
-gtex_v8	versioned_gene_id	homo_sapiens	all	56156	56156	0	56156	1.0	88 89	88-89	2	whole	yes	56156	88 89	0			88	stated	yes	26	8.3
-gtex_v10	gene_id_unversioned	homo_sapiens	all	58988	58988	0	58988	1.0	105	105-106	2	whole	yes	58988	105 106	0		0	105	stated	yes	9	3.4
-gtex_v10	gene_id_unversioned	homo_sapiens	primary	58988	58988	0	58988	1.0	105	105-106	2	whole	yes	58988	105 106	0		0	105	stated	yes	9	3.4
-gtex_v10	versioned_gene_id	homo_sapiens	all	58988	58988	0	58988	1.0	105	105-105	1	whole	yes	58988	105 106	0			105	stated	yes	10	3.8
-gtex_v11	gene_id_unversioned	homo_sapiens	all	74628	74628	0	74628	1.0	113	113-115	3	whole	yes	74628	113 114	0		0	113	stated	yes	0	0.0
-gtex_v11	gene_id_unversioned	homo_sapiens	primary	74628	74628	0	74628	1.0	113	113-115	3	whole	yes	74628	113 114	0		0	113	stated	yes	0	0.0
-gtex_v11	versioned_gene_id	homo_sapiens	all	74628	74628	0	74628	1.0	113	113-113	1	whole	yes	74628	113 114	0			113	stated	yes	2	0.9
-recount3_g026	gene_id_unversioned	homo_sapiens	all	63811	63811	0	63811	1.0	88 89	88-89	2	whole	yes	63811	88 89	0		5538	88	stated	yes	26	8.3
-recount3_g026	gene_id_unversioned	homo_sapiens	primary	63811	58273	5538	58233	0.912586	88 89	88-89	2	near	yes	58237	88 85	5578		5538	88	stated	yes	26	8.3
-recount3_g026	versioned_gene_id	homo_sapiens	all	63811	63811	0	63811	1.0	88 89	88-89	2	whole	yes	63811	88 89	0			88	stated	yes	26	8.3
-recount3_g029	gene_id_unversioned	homo_sapiens	all	64792	64792	0	64792	1.0	94 95	94-95	2	whole	yes	64792	94 95	0		6020	94	stated	yes	20	6.7
-recount3_g029	gene_id_unversioned	homo_sapiens	primary	64792	58772	6020	58735	0.906516	94 95	94-95	2	near	yes	58735	94 95	6057		6020	94	stated	yes	20	6.7
-recount3_g029	versioned_gene_id	homo_sapiens	all	64792	64792	0	64792	1.0	94 95	94-95	2	whole	yes	64792	94 95	0			94	stated	yes	20	6.7
-gdc_v22	gene_id_par	homo_sapiens	all	50	50	0	50	1.0	79 80 81 82 83 84	79-84	6	whole	no	50	79 80	0		0	79	stated	yes	31	9.5
-gdc_v22	gene_id_par	homo_sapiens	primary	50	50	0	50	1.0	79 80 81 82 83 84	79-84	6	whole	no	50	79 80	0		0	79	stated	yes	31	9.5
-gdc_v22	gene_id_unversioned	homo_sapiens	all	60433	60433	0	60433	1.0	79 80	79-80	2	whole	yes	60433	79 80	0		0	79	stated	yes	35	10.3
-gdc_v22	gene_id_unversioned	homo_sapiens	primary	60433	60433	0	60433	1.0	79 80	79-80	2	whole	yes	60433	79 80	0		0	79	stated	yes	35	10.3
-gdc_v22	versioned_gene_id	homo_sapiens	all	60433	60433	0	60433	1.0	79 80	79-80	2	whole	yes	60433	79 80	0			79	stated	yes	35	10.3
-gnomad_v2	gene_id	homo_sapiens	all	19704	19704	0	19704	1.0	74 75	74-75	2	whole	yes	19704	74 75	0	yes	0	GRCh37	stated	yes	40	11.6
-gnomad_v2	gene_id	homo_sapiens	primary	19704	19704	0	19704	1.0	74 75	74-75	2	whole	yes	19704	74 75	0	yes	0	GRCh37	stated	yes	40	11.6
-gnomad_v4	gene_id	homo_sapiens	all	18628	18628	0	18628	1.0	105	104-115	12	whole	no	18628	105 106	0		0	105	stated	yes	0	0.0
-gnomad_v4	gene_id	homo_sapiens	primary	18628	18628	0	18628	1.0	105	104-115	12	whole	no	18628	105 106	0		0	105	stated	yes	0	0.0
-hpa_v19	gene_id	homo_sapiens	all	19670	19670	0	19670	1.0	92 93	92-96	5	whole	no	19670	92 93	0		0	92	stated	yes	19	6.4
-hpa_v19	gene_id	homo_sapiens	primary	19670	19670	0	19670	1.0	92 93	92-96	5	whole	no	19670	92 93	0		0	92	stated	yes	19	6.4
-hpa_v23	gene_id	homo_sapiens	all	20162	20162	0	20162	1.0	109 110	108-115	8	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
-hpa_v23	gene_id	homo_sapiens	primary	20162	20162	0	20162	1.0	109 110	108-115	8	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
-hpa_v26	gene_id	homo_sapiens	all	20162	20162	0	20162	1.0	109 110	108-115	8	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
-hpa_v26	gene_id	homo_sapiens	primary	20162	20162	0	20162	1.0	109 110	108-115	8	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
-string_v11_5	protein_id	homo_sapiens	all	19566	19566	0	19566	1.0	77 78	77-78	2	whole	yes	19566	77 78	0				none		37	10.8
-string_v12_5	protein_id	homo_sapiens	all	19699	19699	0	19699	1.0	99	99-99	1	whole	yes	19699	99 98	0				none		16	5.7
-reactome	gene_id	homo_sapiens	all	13193	13193	0	13184	0.999318	113 114 115	110-115	6	near	no	13186	113 96	9		1587		none		0	0.0
-reactome	gene_id	homo_sapiens	primary	13193	11606	1587	11588	0.878345	113 114 115	110-115	6	near	no	11590	113 96	1605		1587		none		0	0.0
-omim	gene_id	homo_sapiens	all	17631	17628	3	17628	0.99983	114 115	111-115	5	whole	no	17628	114 115	3		0		none		0	0.0
-omim	gene_id	homo_sapiens	primary	17631	17628	3	17628	0.99983	114 115	111-115	5	whole	no	17628	114 115	3		0		none		0	0.0
-lincs_l1000	symbol	homo_sapiens	all	12328	12317	11	12299	0.997648	84	83-84	2	near	yes	12315	88 77	29				none		31	9.5
-lincs_l1000	symbol	homo_sapiens	named	12327	12316	11	12298	0.997647	84	83-84	2	near	yes	12314	88 77	29				none		31	9.5
-msigdb_7.0	symbol	homo_sapiens	all	38040	38040	0	38040	1.0	97	97-97	1	whole	yes	38040	97 96	0			97	stated	yes	18	6.2
-msigdb_7.0	symbol	homo_sapiens	named	37600	37600	0	37600	1.0	97	97-97	1	whole	yes	37600	97 98	0			97	stated	yes	18	6.2
-msigdb_2023.2.Hs	gene_id	homo_sapiens	all	1237	1237	0	1237	1.0	109 110 111	108-111	4	whole	no	1237	109 110	0		6	110	stated	yes	4	1.7
-msigdb_2023.2.Hs	gene_id	homo_sapiens	primary	1237	1231	6	1231	0.99515	109 110 111	108-111	4	whole	no	1231	109 110	6		6	110	stated	yes	4	1.7
-msigdb_2023.2.Hs	symbol	homo_sapiens	all	41179	41018	161	40898	0.993176	111	110-111	2	near	yes	41018	110 112	281			110	stated	yes	4	1.7
-msigdb_2023.2.Hs	symbol	homo_sapiens	named	41171	41010	161	40890	0.993175	111	110-111	2	near	yes	41010	110 112	281			110	stated	yes	4	1.7
-msigdb_2026.1.Hs	gene_id	homo_sapiens	all	2255	2255	0	2255	1.0	115	113-115	3	whole	yes	2255	115 113	0		7	115	stated	yes	0	0.0
-msigdb_2026.1.Hs	gene_id	homo_sapiens	primary	2255	2248	7	2248	0.996896	115	113-115	3	whole	yes	2248	115 113	7		7	115	stated	yes	0	0.0
-msigdb_2026.1.Hs	symbol	homo_sapiens	all	41378	41284	94	41284	0.997728	115	115-115	1	whole	yes	41284	115 114	94			115	stated	yes	0	0.0
-msigdb_2026.1.Hs	symbol	homo_sapiens	named	41369	41275	94	41275	0.997728	115	115-115	1	whole	yes	41275	115 114	94			115	stated	yes	0	0.0
-panglaodb	symbol	homo_sapiens	all	4343	4336	7	4336	0.998388	89 90 91	89-93	5	whole	no	4336	89 90	7				none		22	7.2
-panglaodb	symbol	homo_sapiens	named	4343	4336	7	4336	0.998388	89 90 91	89-93	5	whole	no	4336	89 90	7				none		22	7.2
-mgi_ensembl	gene_id	mus_musculus	all	77645	77645	0	77645	1.0	114 115	113-115	3	whole	yes	77645	114 115	0		0		none		0	0.0
-mgi_ensembl	gene_id	mus_musculus	primary	77645	77645	0	77645	1.0	114 115	113-115	3	whole	yes	77645	114 115	0		0		none		0	0.0
-allen_wmb	gene_id	mus_musculus	all	32285	32285	0	32285	1.0	98	97-102	6	whole	no	32285	98 99	0		0	96 and 98	stated	yes	13	4.8
-allen_wmb	gene_id	mus_musculus	primary	32285	32285	0	32285	1.0	98	97-102	6	whole	no	32285	98 99	0		0	96 and 98	stated	yes	13	4.8
+list_id	kind	organism	basis	n	found	no_release	best	best_share	best_releases	range	width	cls	dated	union2	union2_pair	never_coexist	grch37	alt_only_ids	stated	stated_kind	stated_in_range	releases_from_target	years_from_target
+gf_v1	gene_id	homo_sapiens	all	25405	25405	0	24105	0.948829	74 75	74-75	2	no_single	yes	25401	74 99	1300	yes	1042		none		41	12.3
+gf_v1	gene_id	homo_sapiens	primary	25405	24363	1042	22938	0.902893	74 75	74-75	2	no_single	yes	24354	74 99	2467	yes	1042		none		41	12.3
+gf_v1	gene_id_par	homo_sapiens	all	19	19	0	19	1.0	68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116	68-116	49	whole	no	19	68 69	0	yes	0		none		0	0.0
+gf_v1	gene_id_par	homo_sapiens	primary	19	19	0	19	1.0	68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116	68-116	49	whole	no	19	68 69	0	yes	0		none		0	0.0
+gf_v2	gene_id	homo_sapiens	all	20271	20271	0	20269	0.999901	111	110-116	7	near	no	20271	111 98	2		229		date		0	0.0
+gf_v2	gene_id	homo_sapiens	primary	20271	20042	229	20040	0.988604	111	108-116	9	near	no	20041	111 98	231		229		date		0	0.0
+gf_v2_dict	gene_id	homo_sapiens	all	71783	71783	0	70709	0.985038	111	111-111	1	spread	yes	70857	111 97	1074		7470		none		5	2.4
+gf_v2_dict	gene_id	homo_sapiens	primary	71783	64313	7470	63239	0.880975	111	111-111	1	spread	yes	63386	111 97	8544		7470		none		5	2.4
+scgpt_vocab	gene_id	homo_sapiens	all	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	6	2.9
+scgpt_vocab	gene_id	homo_sapiens	primary	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	6	2.9
+scgpt_vocab	gene_id_unversioned	homo_sapiens	all	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	12	5.1
+scgpt_vocab	gene_id_unversioned	homo_sapiens	primary	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	12	5.1
+scgpt_vocab	symbol	homo_sapiens	all	59995	55811	4184	51916	0.865339	88	88-88	1	no_single	yes	55535	88 103	8079			104	pin	no	28	9.3
+scgpt_vocab	symbol	homo_sapiens	named	41188	39713	1475	39286	0.953822	104	104-104	1	spread	yes	39304	104 116	1902			104	pin	yes	12	5.1
+scgpt_vocab	versioned_gene_id	homo_sapiens	all	698	698	0	698	1.0	98 99 100 101 102 103 104	98-104	7	whole	no	698	98 99	0			104	pin	yes	12	5.1
+scgpt_vocab_mirror	gene_id	homo_sapiens	all	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	6	2.9
+scgpt_vocab_mirror	gene_id	homo_sapiens	primary	1	1	0	1	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110	88-110	23	whole	no	1	88 89	0		0	104	pin	yes	6	2.9
+scgpt_vocab_mirror	gene_id_unversioned	homo_sapiens	all	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	12	5.1
+scgpt_vocab_mirror	gene_id_unversioned	homo_sapiens	primary	698	698	0	698	1.0	88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104	88-104	17	whole	no	698	88 89	0		0	104	pin	yes	12	5.1
+scgpt_vocab_mirror	symbol	homo_sapiens	all	59995	55811	4184	51916	0.865339	88	88-88	1	no_single	yes	55535	88 103	8079			104	pin	no	28	9.3
+scgpt_vocab_mirror	symbol	homo_sapiens	named	41188	39713	1475	39286	0.953822	104	104-104	1	spread	yes	39304	104 116	1902			104	pin	yes	12	5.1
+scgpt_vocab_mirror	versioned_gene_id	homo_sapiens	all	698	698	0	698	1.0	98 99 100 101 102 103 104	98-104	7	whole	no	698	98 99	0			104	pin	yes	12	5.1
+scgpt_gene_info	gene_id	homo_sapiens	all	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	10	4.2
+scgpt_gene_info	gene_id	homo_sapiens	primary	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	10	4.2
+scfoundation	symbol	homo_sapiens	all	19264	19224	40	19201	0.99673	108	107-108	2	near	yes	19206	108 99	63				none		8	3.7
+scfoundation	symbol	homo_sapiens	named	19264	19224	40	19201	0.99673	108	107-108	2	near	yes	19206	108 99	63				none		8	3.7
+nicheformer	gene_id	homo_sapiens	all	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	10	4.2
+nicheformer	gene_id	homo_sapiens	primary	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	10	4.2
+nicheformer	gene_id	mus_musculus	all	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	4	2.1
+nicheformer	gene_id	mus_musculus	primary	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	4	2.1
+nicheformer	gene_id_made_unique	homo_sapiens	all	15	15	0	15	1.0	109 110 111 112 113 114 115 116	109-116	8	whole	no	15	109 110	0		0	104	stated	no	0	0.0
+nicheformer	gene_id_made_unique	homo_sapiens	primary	15	15	0	15	1.0	109 110 111 112 113 114 115 116	109-116	8	whole	no	15	109 110	0		0	104	stated	no	0	0.0
+nicheformer_model_h5ad	gene_id	homo_sapiens	all	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	10	4.2
+nicheformer_model_h5ad	gene_id	homo_sapiens	primary	20119	20119	0	20118	0.99995	104	96-106	11	near	no	20119	104 109	1		0	104	stated	yes	10	4.2
+nicheformer_model_h5ad	gene_id	mus_musculus	all	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	4	2.1
+nicheformer_model_h5ad	gene_id	mus_musculus	primary	151	151	0	151	1.0	92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112	92-112	21	whole	no	151	92 93	0		0	104	stated	yes	4	2.1
+nicheformer_model_h5ad	gene_id_made_unique	homo_sapiens	all	15	15	0	15	1.0	109 110 111 112 113 114 115 116	109-116	8	whole	no	15	109 110	0		0	104	stated	no	0	0.0
+nicheformer_model_h5ad	gene_id_made_unique	homo_sapiens	primary	15	15	0	15	1.0	109 110 111 112 113 114 115 116	109-116	8	whole	no	15	109 110	0		0	104	stated	no	0	0.0
+tahoe_x1	gene_id	homo_sapiens	all	62710	62710	0	62710	1.0	109	108-111	4	whole	no	62710	109 108	0		0	110	pin	yes	5	2.4
+tahoe_x1	gene_id	homo_sapiens	primary	62710	62710	0	62710	1.0	109	108-111	4	whole	no	62710	109 108	0		0	110	pin	yes	5	2.4
+transcriptformer_sapiens	gene_id	homo_sapiens	all	23823	23823	0	23823	1.0	110	110-116	7	whole	no	23823	110 111	0		3328	113	stated	yes	0	0.0
+transcriptformer_sapiens	gene_id	homo_sapiens	primary	23823	20495	3328	20481	0.859715	110	110-116	7	near	no	20481	110 111	3342		3328	113	stated	yes	0	0.0
+uce	symbol	homo_sapiens	all	19844	19579	265	19570	0.986192	105	105-105	1	near	yes	19570	105 106	274				none		11	4.5
+uce	symbol	homo_sapiens	named	19844	19579	265	19570	0.986192	105	105-105	1	near	yes	19570	105 106	274				none		11	4.5
+cellfm	symbol	homo_sapiens	all	24078	24078	0	24078	1.0	110	110-110	1	whole	yes	24078	110 111	0				none		6	2.9
+cellfm	symbol	homo_sapiens	named	24078	24078	0	24078	1.0	110	110-110	1	whole	yes	24078	110 111	0				none		6	2.9
+gene2vec	symbol	homo_sapiens	all	24447	21809	2638	21529	0.88064	77	77-77	1	spread	yes	21683	82 74	2918				date		39	11.7
+gene2vec	symbol	homo_sapiens	named	23248	20611	2637	20385	0.87685	77	77-77	1	no_single	yes	20513	76 88	2863				date		39	11.7
+hlca_scarches	gene_id	homo_sapiens	all	2000	2000	0	2000	1.0	83 84	81-87	7	whole	no	2000	83 84	0		0	84	stated	yes	29	9.5
+hlca_scarches	gene_id	homo_sapiens	primary	2000	2000	0	2000	1.0	83 84	81-87	7	whole	no	2000	83 84	0		0	84	stated	yes	29	9.5
+azimuth_homologs	gene_id	homo_sapiens	all	19537	19537	0	19537	1.0	103	97-113	17	whole	no	19537	103 102	0		0		none		3	1.7
+azimuth_homologs	gene_id	homo_sapiens	primary	19537	19537	0	19537	1.0	103	97-113	17	whole	no	19537	103 102	0		0		none		3	1.7
+celltypist_immune_low	symbol	homo_sapiens	all	6654	6638	16	6458	0.970544	98	98-98	1	no_single	yes	6637	98 88	196				none		18	6.7
+celltypist_immune_low	symbol	homo_sapiens	named	6241	6225	16	6216	0.995994	98	98-98	1	near	yes	6219	98 95	25				none		18	6.7
+tenx_hg19_110	gene_id	homo_sapiens	all	32738	32738	0	32738	1.0	74 75	74-75	2	whole	yes	32738	74 75	0	yes	0	GRCh37	stated	yes	41	12.3
+tenx_hg19_110	gene_id	homo_sapiens	primary	32738	32738	0	32738	1.0	74 75	74-75	2	whole	yes	32738	74 75	0	yes	0	GRCh37	stated	yes	41	12.3
+tenx_grch38_300	gene_id	homo_sapiens	all	33538	33538	0	33538	1.0	92 93	92-93	2	whole	yes	33538	92 93	0		0	93	stated	yes	23	7.9
+tenx_grch38_300	gene_id	homo_sapiens	primary	33538	33538	0	33538	1.0	92 93	92-93	2	whole	yes	33538	92 93	0		0	93	stated	yes	23	7.9
+tenx_grch38_2020a	gene_id	homo_sapiens	all	36601	36601	0	36601	1.0	98	97-100	4	whole	no	36601	98 99	0		0	98	stated	yes	16	6.2
+tenx_grch38_2020a	gene_id	homo_sapiens	primary	36601	36601	0	36601	1.0	98	97-100	4	whole	no	36601	98 99	0		0	98	stated	yes	16	6.2
+tenx_flex_probes	gene_id	homo_sapiens	all	18532	18532	0	18532	1.0	96 97 98 99	94-107	14	whole	no	18532	96 97	0		0	98	stated	yes	9	3.9
+tenx_flex_probes	gene_id	homo_sapiens	primary	18532	18532	0	18532	1.0	96 97 98 99	94-107	14	whole	no	18532	96 97	0		0	98	stated	yes	9	3.9
+tenx_flex_probes	gene_id_marked_deprecated	homo_sapiens	all	542	542	0	542	1.0	94 95 96 97 98 99 100	94-100	7	whole	no	542	94 95	0		0	98	stated	yes	16	6.2
+tenx_flex_probes	gene_id_marked_deprecated	homo_sapiens	primary	542	542	0	542	1.0	94 95 96 97 98 99 100	94-100	7	whole	no	542	94 95	0		0	98	stated	yes	16	6.2
+cxg_pin_3.1_hs	gene_id	homo_sapiens	all	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	stated	yes	10	4.2
+cxg_pin_3.1_hs	gene_id	homo_sapiens	primary	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	stated	yes	10	4.2
+cxg_pin_3.1_mm	gene_id	mus_musculus	all	55416	55416	0	55416	1.0	104	104-109	6	whole	no	55416	104 105	0		0	104	stated	yes	7	3.3
+cxg_pin_3.1_mm	gene_id	mus_musculus	primary	55416	55416	0	55416	1.0	104	104-109	6	whole	no	55416	104 105	0		0	104	stated	yes	7	3.3
+cxg_pin_5.0_hs	gene_id	homo_sapiens	all	62754	62754	0	62754	1.0	110	109-111	3	whole	yes	62754	110 111	0		0	110	stated	yes	5	2.4
+cxg_pin_5.0_hs	gene_id	homo_sapiens	primary	62754	62754	0	62754	1.0	110	109-111	3	whole	yes	62754	110 111	0		0	110	stated	yes	5	2.4
+cxg_pin_5.0_mm	gene_id	mus_musculus	all	56941	56941	0	56941	1.0	110	109-110	2	whole	yes	56941	110 109	0		0	110	stated	yes	6	2.9
+cxg_pin_5.0_mm	gene_id	mus_musculus	primary	56941	56941	0	56941	1.0	110	109-110	2	whole	yes	56941	110 109	0		0	110	stated	yes	6	2.9
+cxg_pin_7.0_hs	gene_id	homo_sapiens	all	78894	78894	0	78894	1.0	114	113-116	4	whole	no	78894	114 115	0		0	114	stated	yes	0	0.0
+cxg_pin_7.0_hs	gene_id	homo_sapiens	primary	78894	78894	0	78894	1.0	114	113-116	4	whole	no	78894	114 115	0		0	114	stated	yes	0	0.0
+cxg_pin_7.0_mm	gene_id	mus_musculus	all	78317	78317	0	78317	1.0	114	113-116	4	whole	no	78317	114 115	0		0	114	stated	yes	0	0.0
+cxg_pin_7.0_mm	gene_id	mus_musculus	primary	78317	78317	0	78317	1.0	114	113-116	4	whole	no	78317	114 115	0		0	114	stated	yes	0	0.0
+census_lts_2023-12-15	gene_id	homo_sapiens	all	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	10	4.2
+census_lts_2023-12-15	gene_id	homo_sapiens	primary	60664	60664	0	60664	1.0	104	102-106	5	whole	no	60664	104 103	0		0	104	pin	yes	10	4.2
+census_lts_2025-01-30	gene_id	homo_sapiens	all	61888	61888	0	61888	1.0	110	108-111	4	whole	no	61888	110 111	0		0	110	pin	yes	5	2.4
+census_lts_2025-01-30	gene_id	homo_sapiens	primary	61888	61888	0	61888	1.0	110	108-111	4	whole	no	61888	110 111	0		0	110	pin	yes	5	2.4
+census_lts_2025-11-08	gene_id	homo_sapiens	all	61497	61497	0	61497	1.0	114	109-116	8	whole	no	61497	114 113	0		0	114	pin	yes	0	0.0
+census_lts_2025-11-08	gene_id	homo_sapiens	primary	61497	61497	0	61497	1.0	114	109-116	8	whole	no	61497	114 113	0		0	114	pin	yes	0	0.0
+gtex_v8	gene_id_unversioned	homo_sapiens	all	56156	56156	0	56156	1.0	88 89	88-89	2	whole	yes	56156	88 89	0		0	88	stated	yes	27	9.1
+gtex_v8	gene_id_unversioned	homo_sapiens	primary	56156	56156	0	56156	1.0	88 89	88-89	2	whole	yes	56156	88 89	0		0	88	stated	yes	27	9.1
+gtex_v8	versioned_gene_id	homo_sapiens	all	56156	56156	0	56156	1.0	88 89	88-89	2	whole	yes	56156	88 89	0			88	stated	yes	27	9.1
+gtex_v10	gene_id_unversioned	homo_sapiens	all	58988	58988	0	58988	1.0	105	105-106	2	whole	yes	58988	105 106	0		0	105	stated	yes	10	4.2
+gtex_v10	gene_id_unversioned	homo_sapiens	primary	58988	58988	0	58988	1.0	105	105-106	2	whole	yes	58988	105 106	0		0	105	stated	yes	10	4.2
+gtex_v10	versioned_gene_id	homo_sapiens	all	58988	58988	0	58988	1.0	105	105-105	1	whole	yes	58988	105 106	0			105	stated	yes	11	4.5
+gtex_v11	gene_id_unversioned	homo_sapiens	all	74628	74628	0	74628	1.0	113	113-115	3	whole	yes	74628	113 114	0		0	113	stated	yes	1	0.7
+gtex_v11	gene_id_unversioned	homo_sapiens	primary	74628	74628	0	74628	1.0	113	113-115	3	whole	yes	74628	113 114	0		0	113	stated	yes	1	0.7
+gtex_v11	versioned_gene_id	homo_sapiens	all	74628	74628	0	74628	1.0	113	113-113	1	whole	yes	74628	113 114	0			113	stated	yes	3	1.7
+recount3_g026	gene_id_unversioned	homo_sapiens	all	63811	63811	0	63811	1.0	88 89	88-89	2	whole	yes	63811	88 89	0		5538	88	stated	yes	27	9.1
+recount3_g026	gene_id_unversioned	homo_sapiens	primary	63811	58273	5538	58233	0.912586	88 89	88-89	2	near	yes	58237	88 85	5578		5538	88	stated	yes	27	9.1
+recount3_g026	versioned_gene_id	homo_sapiens	all	63811	63811	0	63811	1.0	88 89	88-89	2	whole	yes	63811	88 89	0			88	stated	yes	27	9.1
+recount3_g029	gene_id_unversioned	homo_sapiens	all	64792	64792	0	64792	1.0	94 95	94-95	2	whole	yes	64792	94 95	0		6020	94	stated	yes	21	7.4
+recount3_g029	gene_id_unversioned	homo_sapiens	primary	64792	58772	6020	58735	0.906516	94 95	94-95	2	near	yes	58735	94 95	6057		6020	94	stated	yes	21	7.4
+recount3_g029	versioned_gene_id	homo_sapiens	all	64792	64792	0	64792	1.0	94 95	94-95	2	whole	yes	64792	94 95	0			94	stated	yes	21	7.4
+gdc_v22	gene_id_par	homo_sapiens	all	50	50	0	50	1.0	79 80 81 82 83 84	79-84	6	whole	no	50	79 80	0		0	79	stated	yes	32	10.3
+gdc_v22	gene_id_par	homo_sapiens	primary	50	50	0	50	1.0	79 80 81 82 83 84	79-84	6	whole	no	50	79 80	0		0	79	stated	yes	32	10.3
+gdc_v22	gene_id_unversioned	homo_sapiens	all	60433	60433	0	60433	1.0	79 80	79-80	2	whole	yes	60433	79 80	0		0	79	stated	yes	36	11.1
+gdc_v22	gene_id_unversioned	homo_sapiens	primary	60433	60433	0	60433	1.0	79 80	79-80	2	whole	yes	60433	79 80	0		0	79	stated	yes	36	11.1
+gdc_v22	versioned_gene_id	homo_sapiens	all	60433	60433	0	60433	1.0	79 80	79-80	2	whole	yes	60433	79 80	0			79	stated	yes	36	11.1
+gnomad_v2	gene_id	homo_sapiens	all	19704	19704	0	19704	1.0	74 75	74-75	2	whole	yes	19704	74 75	0	yes	0	GRCh37	stated	yes	41	12.3
+gnomad_v2	gene_id	homo_sapiens	primary	19704	19704	0	19704	1.0	74 75	74-75	2	whole	yes	19704	74 75	0	yes	0	GRCh37	stated	yes	41	12.3
+gnomad_v4	gene_id	homo_sapiens	all	18628	18628	0	18628	1.0	105	104-116	13	whole	no	18628	105 106	0		0	105	stated	yes	0	0.0
+gnomad_v4	gene_id	homo_sapiens	primary	18628	18628	0	18628	1.0	105	104-116	13	whole	no	18628	105 106	0		0	105	stated	yes	0	0.0
+hpa_v19	gene_id	homo_sapiens	all	19670	19670	0	19670	1.0	92 93	92-96	5	whole	no	19670	92 93	0		0	92	stated	yes	20	7.2
+hpa_v19	gene_id	homo_sapiens	primary	19670	19670	0	19670	1.0	92 93	92-96	5	whole	no	19670	92 93	0		0	92	stated	yes	20	7.2
+hpa_v23	gene_id	homo_sapiens	all	20162	20162	0	20162	1.0	109 110	108-116	9	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
+hpa_v23	gene_id	homo_sapiens	primary	20162	20162	0	20162	1.0	109 110	108-116	9	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
+hpa_v26	gene_id	homo_sapiens	all	20162	20162	0	20162	1.0	109 110	108-116	9	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
+hpa_v26	gene_id	homo_sapiens	primary	20162	20162	0	20162	1.0	109 110	108-116	9	whole	no	20162	109 110	0		0	109	stated	yes	0	0.0
+string_v11_5	protein_id	homo_sapiens	all	19566	19566	0	19566	1.0	77 78	77-78	2	whole	yes	19566	77 78	0				none		38	11.5
+string_v12_5	protein_id	homo_sapiens	all	19699	19699	0	19699	1.0	99	99-99	1	whole	yes	19699	99 98	0				none		17	6.4
+reactome	gene_id	homo_sapiens	all	13193	13193	0	13184	0.999318	113 114 115 116	110-116	7	near	no	13185	113 102	9		1587		none		0	0.0
+reactome	gene_id	homo_sapiens	primary	13193	11606	1587	11588	0.878345	113 114 115 116	110-116	7	near	no	11589	113 102	1605		1587		none		0	0.0
+omim	gene_id	homo_sapiens	all	17631	17631	0	17631	1.0	116	111-116	6	whole	no	17631	116 114	0		0		none		0	0.0
+omim	gene_id	homo_sapiens	primary	17631	17631	0	17631	1.0	116	111-116	6	whole	no	17631	116 114	0		0		none		0	0.0
+lincs_l1000	symbol	homo_sapiens	all	12328	12317	11	12299	0.997648	84	83-84	2	near	yes	12315	88 77	29				none		32	10.3
+lincs_l1000	symbol	homo_sapiens	named	12327	12316	11	12298	0.997647	84	83-84	2	near	yes	12314	88 77	29				none		32	10.3
+msigdb_7.0	symbol	homo_sapiens	all	38040	38040	0	38040	1.0	97	97-97	1	whole	yes	38040	97 96	0			97	stated	yes	19	6.9
+msigdb_7.0	symbol	homo_sapiens	named	37600	37600	0	37600	1.0	97	97-97	1	whole	yes	37600	97 98	0			97	stated	yes	19	6.9
+msigdb_2023.2.Hs	gene_id	homo_sapiens	all	1237	1237	0	1237	1.0	109 110 111	108-111	4	whole	no	1237	109 110	0		6	110	stated	yes	5	2.4
+msigdb_2023.2.Hs	gene_id	homo_sapiens	primary	1237	1231	6	1231	0.99515	109 110 111	108-111	4	whole	no	1231	109 110	6		6	110	stated	yes	5	2.4
+msigdb_2023.2.Hs	symbol	homo_sapiens	all	41179	41018	161	40898	0.993176	111	110-111	2	near	yes	41018	110 112	281			110	stated	yes	5	2.4
+msigdb_2023.2.Hs	symbol	homo_sapiens	named	41171	41010	161	40890	0.993175	111	110-111	2	near	yes	41010	110 112	281			110	stated	yes	5	2.4
+msigdb_2026.1.Hs	gene_id	homo_sapiens	all	2255	2255	0	2255	1.0	115 116	113-116	4	whole	no	2255	115 116	0		7	115	stated	yes	0	0.0
+msigdb_2026.1.Hs	gene_id	homo_sapiens	primary	2255	2248	7	2248	0.996896	115 116	113-116	4	whole	no	2248	115 116	7		7	115	stated	yes	0	0.0
+msigdb_2026.1.Hs	symbol	homo_sapiens	all	41378	41286	92	41284	0.997728	115	115-115	1	near	yes	41286	115 116	94			115	stated	yes	1	0.7
+msigdb_2026.1.Hs	symbol	homo_sapiens	named	41369	41277	92	41275	0.997728	115	115-115	1	near	yes	41277	115 116	94			115	stated	yes	1	0.7
+panglaodb	symbol	homo_sapiens	all	4343	4336	7	4336	0.998388	89 90 91	89-93	5	whole	no	4336	89 90	7				none		23	7.9
+panglaodb	symbol	homo_sapiens	named	4343	4336	7	4336	0.998388	89 90 91	89-93	5	whole	no	4336	89 90	7				none		23	7.9
+mgi_ensembl	gene_id	mus_musculus	all	77645	77645	0	77645	1.0	114 115	113-116	4	whole	no	77645	114 115	0		0		none		0	0.0
+mgi_ensembl	gene_id	mus_musculus	primary	77645	77645	0	77645	1.0	114 115	113-116	4	whole	no	77645	114 115	0		0		none		0	0.0
+allen_wmb	gene_id	mus_musculus	all	32285	32285	0	32285	1.0	98	97-102	6	whole	no	32285	98 99	0		0	96 and 98	stated	yes	14	5.6
+allen_wmb	gene_id	mus_musculus	primary	32285	32285	0	32285	1.0	98	97-102	6	whole	no	32285	98 99	0		0	96 and 98	stated	yes	14	5.6

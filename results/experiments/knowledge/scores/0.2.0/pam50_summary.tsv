@@ -1,0 +1,63 @@
+cohort	route	fold	genes_in_half	seen_left_out	genes_joined	genes_in_truth	lost	wrongly_joined	joined_as_truth	patients	reassigned	reassigned_share	lo	hi	kappa
+nkis	truth	open	25	0	29	29			0	150	0	0	1.735e-18	0.02497	1
+nkis	exact	open	25	0	28	29	ORC6L		25	150	1	0.006667	0.001178	0.03679	0.9909
+nkis	upper	open	25	0	28	29	ORC6L		25	150	1	0.006667	0.001178	0.03679	0.9909
+nkis	hgnchelper	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	limma_table	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	limma_all	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	seurat_today	open	25	0	28	29	NAT1		25	150	8	0.05333	0.02727	0.1017	0.9264
+nkis	seurat_2019	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	two_line	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	release_aware	open	25	0	28	29	MIA		25	150	11	0.07333	0.04144	0.1265	0.8992
+nkis	idtrack_none	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	idtrack_date	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	idtrack_date_recorded	open	25	0	29	29			25	150	0	0	1.735e-18	0.02497	1
+nkis	truth	sealed	24	1	29	29			0	150	0	0	1.735e-18	0.02497	1
+nkis	exact	sealed	24	1	28	29	KNTC2		26	150	10	0.06667	0.03661	0.1184	0.9082
+nkis	upper	sealed	24	1	28	29	KNTC2		26	150	10	0.06667	0.03661	0.1184	0.9082
+nkis	hgnchelper	sealed	24	1	29	29			26	150	0	0	1.735e-18	0.02497	1
+nkis	limma_table	sealed	24	1	29	29			26	150	0	0	1.735e-18	0.02497	1
+nkis	limma_all	sealed	24	1	29	29			26	150	0	0	1.735e-18	0.02497	1
+nkis	seurat_today	sealed	24	1	29	29			26	150	0	0	1.735e-18	0.02497	1
+nkis	seurat_2019	sealed	24	1	29	29			26	150	0	0	1.735e-18	0.02497	1
+nkis	release_aware	sealed	24	1	29	29			26	150	0	0	1.735e-18	0.02497	1
+nkis	truth	both	49	1	29	29			0	150	0	0	1.735e-18	0.02497	1
+nkis	exact	both	49	1	27	29	KNTC2|ORC6L		1	150	8	0.05333	0.02727	0.1017	0.9266
+nkis	upper	both	49	1	27	29	KNTC2|ORC6L		1	150	8	0.05333	0.02727	0.1017	0.9266
+nkis	hgnchelper	both	49	1	29	29			1	150	0	0	1.735e-18	0.02497	1
+nkis	limma_table	both	49	1	29	29			1	150	0	0	1.735e-18	0.02497	1
+nkis	limma_all	both	49	1	29	29			1	150	0	0	1.735e-18	0.02497	1
+nkis	seurat_today	both	49	1	28	29	NAT1		1	150	8	0.05333	0.02727	0.1017	0.9264
+nkis	seurat_2019	both	49	1	29	29			1	150	0	0	1.735e-18	0.02497	1
+nkis	release_aware	both	49	1	28	29	MIA		1	150	11	0.07333	0.04144	0.1265	0.8992
+vdxs	truth	open	25	0	32	32			0	150	0	0	1.735e-18	0.02497	1
+vdxs	exact	open	25	0	31	32	ORC6L		25	150	2	0.01333	0.003664	0.04731	0.9814
+vdxs	upper	open	25	0	31	32	ORC6L		25	150	2	0.01333	0.003664	0.04731	0.9814
+vdxs	hgnchelper	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	limma_table	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	limma_all	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	seurat_today	open	25	0	30	32	CDH3|NAT1		25	150	9	0.06	0.03188	0.1101	0.9151
+vdxs	seurat_2019	open	25	0	31	32	CDH3		25	150	8	0.05333	0.02727	0.1017	0.9244
+vdxs	two_line	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	release_aware	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	idtrack_none	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	idtrack_date	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	idtrack_date_recorded	open	25	0	32	32			25	150	0	0	1.735e-18	0.02497	1
+vdxs	truth	sealed	24	1	32	32			0	150	0	0	1.735e-18	0.02497	1
+vdxs	exact	sealed	24	1	31	32	KNTC2		26	150	2	0.01333	0.003664	0.04731	0.9814
+vdxs	upper	sealed	24	1	31	32	KNTC2		26	150	2	0.01333	0.003664	0.04731	0.9814
+vdxs	hgnchelper	sealed	24	1	32	32			26	150	0	0	1.735e-18	0.02497	1
+vdxs	limma_table	sealed	24	1	32	32			26	150	0	0	1.735e-18	0.02497	1
+vdxs	limma_all	sealed	24	1	32	32			26	150	0	0	1.735e-18	0.02497	1
+vdxs	seurat_today	sealed	24	1	32	32			26	150	0	0	1.735e-18	0.02497	1
+vdxs	seurat_2019	sealed	24	1	32	32			26	150	0	0	1.735e-18	0.02497	1
+vdxs	release_aware	sealed	24	1	32	32			26	150	0	0	1.735e-18	0.02497	1
+vdxs	truth	both	49	1	32	32			0	150	0	0	1.735e-18	0.02497	1
+vdxs	exact	both	49	1	30	32	KNTC2|ORC6L		1	150	3	0.02	0.006825	0.05715	0.972
+vdxs	upper	both	49	1	30	32	KNTC2|ORC6L		1	150	3	0.02	0.006825	0.05715	0.972
+vdxs	hgnchelper	both	49	1	32	32			1	150	0	0	1.735e-18	0.02497	1
+vdxs	limma_table	both	49	1	32	32			1	150	0	0	1.735e-18	0.02497	1
+vdxs	limma_all	both	49	1	32	32			1	150	0	0	1.735e-18	0.02497	1
+vdxs	seurat_today	both	49	1	30	32	CDH3|NAT1		1	150	9	0.06	0.03188	0.1101	0.9151
+vdxs	seurat_2019	both	49	1	31	32	CDH3		1	150	8	0.05333	0.02727	0.1017	0.9244
+vdxs	release_aware	both	49	1	32	32			1	150	0	0	1.735e-18	0.02497	1

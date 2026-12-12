@@ -4,45 +4,45 @@ Both halves of the fold: these counts use no answer of IDTrack.
 
 ## 1. Retired named ids (homo_sapiens)
 
-Rows of table (c): 56,298; retired (not listed at 115): 7,501, of which on the reference assembly at their last release 4,591 and on a haplotype or patch 2,910 (counted apart below).
+Rows of table (c): 56,344; retired (not listed at the target): 7,508, of which on the reference assembly at their last release 4,598 and on a haplotype or patch 2,910 (counted apart below).
 
-### Reading `d` (the committee's own dated files), reference assembly: 293 retired ids
+### Reading `d` (the committee's own dated files), reference assembly: 300 retired ids
 
 | committee \ Ensembl's record | gene-level successor | transcript or translation only | none | all |
 | --- | --- | --- | --- | --- |
-| alive | 21 | 14 | 16 | 51 |
-| alive, merged record | 101 | 8 | 4 | 113 |
-| committee_withdrawn | 1 | 1 | 5 | 7 |
+| alive | 22 | 14 | 16 | 52 |
+| alive, merged record | 102 | 8 | 7 | 117 |
+| committee_withdrawn | 1 | 1 | 6 | 8 |
 | committee_merged | 1 | 0 | 0 | 1 |
 | committee_no_ensembl | 5 | 10 | 20 | 35 |
-| committee_dead_id | 37 | 22 | 27 | 86 |
-| all | 166 | 55 | 72 | 293 |
+| committee_dead_id | 39 | 20 | 28 | 87 |
+| all | 170 | 53 | 77 | 300 |
 
-No recorded successor at any level while the committee's gene is alive: 20 of 293 (6.8 %, 95 % interval 4.5 to 10.3); bootstrap over committee identifiers 4.1 to 9.6 %.
-Recorded successor at the gene level: 166; only at the transcript or translation level: 55; none: 72.
+No recorded successor at any level while the committee's gene is alive: 23 of 300 (7.7 %, 95 % interval 5.2 to 11.2); bootstrap over committee identifiers 4.7 to 10.7 %.
+Recorded successor at the gene level: 170; only at the transcript or translation level: 53; none: 77.
 
-Of the 20 silent ids: coexisting duplicates (the committee's gene listed and named the same at the last release) 1 of 20 (5.0 %, 95 % interval 0.9 to 23.6); the committee's gene listed then under another name 10 of 20 (50.0 %, 95 % interval 29.9 to 70.1); the committee's gene an id created later 9 of 20 (45.0 %, 95 % interval 25.8 to 65.8).
+Of the 23 silent ids: coexisting duplicates (the committee's gene listed and named the same at the last release) 1 of 23 (4.3 %, 95 % interval 0.8 to 21.0); the committee's gene listed then under another name 13 of 23 (56.5 %, 95 % interval 36.8 to 74.4); the committee's gene an id created later 9 of 23 (39.1 %, 95 % interval 22.2 to 59.2).
 
-| silent ids | overlaps the retired id's place | elsewhere | no place at 115's assembly |
+| silent ids | overlaps the retired id's place | elsewhere | no place at the target's assembly |
 | --- | --- | --- | --- |
 | coexisting duplicate | 1 | 0 | 0 |
-| coexisting, other name | 10 | 0 | 0 |
+| coexisting, other name | 13 | 0 | 0 |
 | created later | 9 | 0 | 0 |
 
-Not a duplicate, the committee's gene created later at the retired id's place: 9 of 293 (3.1 %, 95 % interval 1.6 to 5.7) of all retired ids this reading names; its gene first listed at the next release for 3.
+Not a duplicate, the committee's gene created later at the retired id's place: 9 of 300 (3.0 %, 95 % interval 1.6 to 5.6) of all retired ids this reading names; its gene first listed at the next release for 3.
 
 | assembly at the last release | next release on another assembly | retired ids | silent | silent, created later at the place |
 | --- | --- | --- | --- | --- |
 | GRCh37 | yes | 1 | 0 | 0 |
-| GRCh38 | no | 292 | 20 | 9 |
+| GRCh38 | no | 299 | 23 | 9 |
 
-Biotypes of the silent ids, old (at the last release) against new (the committee's gene at 115), the twelve most counted pairs:
+Biotypes of the silent ids, old (at the last release) against new (the committee's gene at the target), the twelve most counted pairs:
 
 | old biotype | new biotype | ids |
 | --- | --- | --- |
+| lncRNA | protein_coding | 5 |
+| lncRNA | lncRNA | 5 |
 | protein_coding | protein_coding | 4 |
-| lncRNA | lncRNA | 4 |
-| lncRNA | protein_coding | 3 |
 | processed_pseudogene | processed_pseudogene | 2 |
 | transcribed_unitary_pseudogene | protein_coding | 1 |
 | protein_coding | lncRNA | 1 |
@@ -59,41 +59,41 @@ Biotypes of the silent ids, old (at the last release) against new (the committee
 | alive | 1 | 0 | 0 | 1 |
 | all | 1 | 0 | 0 | 1 |
 
-### Reading `a` (Ensembl's display attachment), reference assembly: 4,584 retired ids
+### Reading `a` (Ensembl's display attachment), reference assembly: 4,590 retired ids
 
 | committee \ Ensembl's record | gene-level successor | transcript or translation only | none | all |
 | --- | --- | --- | --- | --- |
-| alive | 434 | 900 | 2,096 | 3,430 |
-| alive, merged record | 109 | 64 | 119 | 292 |
-| committee_withdrawn | 10 | 25 | 380 | 415 |
+| alive | 437 | 898 | 2,096 | 3,431 |
+| alive, merged record | 110 | 64 | 121 | 295 |
+| committee_withdrawn | 10 | 25 | 381 | 416 |
 | committee_merged | 1 | 1 | 5 | 7 |
 | committee_absent | 1 | 6 | 13 | 20 |
 | committee_no_ensembl | 8 | 45 | 281 | 334 |
-| committee_dead_id | 33 | 21 | 32 | 86 |
-| all | 596 | 1,062 | 2,926 | 4,584 |
+| committee_dead_id | 35 | 19 | 33 | 87 |
+| all | 602 | 1,058 | 2,930 | 4,590 |
 
-No recorded successor at any level while the committee's gene is alive: 2,215 of 4,584 (48.3 %, 95 % interval 46.9 to 49.8); bootstrap over committee identifiers 46.6 to 49.9 %.
-Recorded successor at the gene level: 596; only at the transcript or translation level: 1,062; none: 2,926.
+No recorded successor at any level while the committee's gene is alive: 2,217 of 4,590 (48.3 %, 95 % interval 46.9 to 49.7); bootstrap over committee identifiers 46.7 to 49.9 %.
+Recorded successor at the gene level: 602; only at the transcript or translation level: 1,058; none: 2,930.
 
-Of the 2,215 silent ids: coexisting duplicates (the committee's gene listed and named the same at the last release) 284 of 2,215 (12.8 %, 95 % interval 11.5 to 14.3); the committee's gene listed then under another name 446 of 2,215 (20.1 %, 95 % interval 18.5 to 21.9); the committee's gene an id created later 1,485 of 2,215 (67.0 %, 95 % interval 65.1 to 69.0).
+Of the 2,217 silent ids: coexisting duplicates (the committee's gene listed and named the same at the last release) 284 of 2,217 (12.8 %, 95 % interval 11.5 to 14.3); the committee's gene listed then under another name 448 of 2,217 (20.2 %, 95 % interval 18.6 to 21.9); the committee's gene an id created later 1,485 of 2,217 (67.0 %, 95 % interval 65.0 to 68.9).
 
-| silent ids | overlaps the retired id's place | elsewhere | no place at 115's assembly |
+| silent ids | overlaps the retired id's place | elsewhere | no place at the target's assembly |
 | --- | --- | --- | --- |
 | coexisting duplicate | 196 | 71 | 17 |
-| coexisting, other name | 291 | 57 | 98 |
+| coexisting, other name | 293 | 57 | 98 |
 | created later | 1,219 | 84 | 182 |
 
-Not a duplicate, the committee's gene created later at the retired id's place: 1,219 of 4,584 (26.6 %, 95 % interval 25.3 to 27.9) of all retired ids this reading names; its gene first listed at the next release for 653.
+Not a duplicate, the committee's gene created later at the retired id's place: 1,219 of 4,590 (26.6 %, 95 % interval 25.3 to 27.9) of all retired ids this reading names; its gene first listed at the next release for 653.
 
 | assembly at the last release | next release on another assembly | retired ids | silent | silent, created later at the place |
 | --- | --- | --- | --- | --- |
 | GRCh37 | no | 1,283 | 664 | 349 |
 | GRCh37 | yes | 969 | 414 | 89 |
-| GRCh38 | no | 1,071 | 229 | 60 |
+| GRCh38 | no | 1,077 | 231 | 60 |
 | NCBI36 | no | 223 | 169 | 132 |
 | NCBI36 | yes | 1,038 | 739 | 589 |
 
-Biotypes of the silent ids, old (at the last release) against new (the committee's gene at 115), the twelve most counted pairs:
+Biotypes of the silent ids, old (at the last release) against new (the committee's gene at the target), the twelve most counted pairs:
 
 | old biotype | new biotype | ids |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ Biotypes of the silent ids, old (at the last release) against new (the committee
 | unprocessed_pseudogene | unprocessed_pseudogene | 75 |
 | miRNA | miRNA | 71 |
 | protein_coding | transcribed_unprocessed_pseudogene | 62 |
-| snoRNA | snoRNA | 56 |
+| snoRNA | snoRNA | 57 |
 | pseudogene | processed_pseudogene | 53 |
 | pseudogene | transcribed_unprocessed_pseudogene | 42 |
 | pseudogene | protein_coding | 41 |
@@ -114,20 +114,20 @@ Biotypes of the silent ids, old (at the last release) against new (the committee
 
 | committee \ Ensembl's record | gene-level successor | transcript or translation only | none | all |
 | --- | --- | --- | --- | --- |
-| alive | 1,518 | 52 | 1,274 | 2,844 |
+| alive | 1,521 | 49 | 1,274 | 2,844 |
 | alive, merged record | 18 | 3 | 5 | 26 |
 | committee_withdrawn | 1 | 2 | 13 | 16 |
 | committee_merged | 0 | 1 | 0 | 1 |
 | committee_no_ensembl | 2 | 0 | 21 | 23 |
-| all | 1,539 | 58 | 1,313 | 2,910 |
+| all | 1,542 | 55 | 1,313 | 2,910 |
 
-Control, reading `d`: of 42,660 ids alive at 115 on the reference assembly, the committee names the id itself for 42,610 of 42,660 (99.9 %, 95 % interval 99.8 to 99.9); another gene alive at 115 for 28; committee_dead_id 2, committee_merged 3, committee_no_ensembl 3, committee_withdrawn 14.
+Control, reading `d`: of 42,653 ids alive at the target on the reference assembly, the committee names the id itself for 42,609 of 42,653 (99.9 %, 95 % interval 99.9 to 99.9); another gene alive at the target for 23; committee_dead_id 2, committee_merged 3, committee_no_ensembl 3, committee_withdrawn 13.
 
-Control, reading `a`: of 41,948 ids alive at 115 on the reference assembly, the committee names the id itself for 41,300 of 41,948 (98.5 %, 95 % interval 98.3 to 98.6); another gene alive at 115 for 506; committee_absent 3, committee_dead_id 10, committee_merged 5, committee_no_ensembl 65, committee_withdrawn 59.
+Control, reading `a`: of 42,355 ids alive at the target on the reference assembly, the committee names the id itself for 41,684 of 42,355 (98.4 %, 95 % interval 98.3 to 98.5); another gene alive at the target for 498; committee_absent 3, committee_dead_id 11, committee_merged 5, committee_no_ensembl 97, committee_withdrawn 57.
 
 ## 2. Agreement of the two readings (homo_sapiens)
 
-Retired ids on the reference assembly that both readings name: 286; the same committee identifier 282 of 286 (98.6 %, 95 % interval 96.5 to 99.5); the same committee gene today 282 of 286 (98.6 %, 95 % interval 96.5 to 99.5).
+Retired ids on the reference assembly that both readings name: 292; the same committee identifier 288 of 292 (98.6 %, 95 % interval 96.5 to 99.5); the same committee gene today 288 of 292 (98.6 %, 95 % interval 96.5 to 99.5).
 
 ## 3. Symbols over time (human)
 

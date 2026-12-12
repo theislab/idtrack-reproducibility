@@ -1,0 +1,840 @@
+{
+ "codebook_sha256": "d32dd4186a29591e818c2bc20ae5befb084628828ea19c098803caef402f465a",
+ "day": "2026-11-30",
+ "examples": [
+  {
+   "field": "match_quote",
+   "pmcid": "PMC11119547",
+   "practice": "counted again from reads on one named annotation",
+   "quote": "(Pre-processing of raw sequencing data) The Arabidopsis reference genome (v.TAIR10) and the corresponding GTF annotation file (v.Araport11) were downloaded from the Arabidopsis Information Resource (TAIR) database",
+   "year": 2024
+  },
+  {
+   "field": "release_quote",
+   "pmcid": "PMC8619140",
+   "practice": "counted again, only an assembly named",
+   "quote": "Sequence alignment was performed against the reference human genome (hg38)",
+   "year": 2021
+  },
+  {
+   "field": "match_quote",
+   "pmcid": "PMC12513844",
+   "practice": "two species matched through an ortholog table",
+   "quote": "All cross-species analyses at the single-cell level were conducted using 18,148 one-to-one homologous genes between humans and cattle, which were downloaded from the HomoloGene database (release 1.4.68.19.3.27; Supplementary Table 17).",
+   "year": 2025
+  },
+  {
+   "field": "match_quote",
+   "pmcid": "PMC8667531",
+   "practice": "joined by name, stated",
+   "quote": "(Dataset 4) The gene set shared by both the human and the mouse was kept for downstream analysis. The human gene INS was treated as the mouse gene Ins1 as previously described",
+   "year": 2021
+  },
+  {
+   "field": "code_quote",
+   "pmcid": "PMC6345028",
+   "practice": "a deposit's symbols mapped to gene ids through another reference's table, seen in the code",
+   "quote": "R/load.R loadTSVSCE: gene.vec <- genes[, 1]; gene.vec.names <- make.unique(genes[, 2]); row.data <- data.frame(gene_id = gene.vec[rownames(mtx)], ...) with genes = data/genes.tsv (gene_id, gene_name) read in analysis/05_Lindstrom_QC.Rmd; then analysis/06_Combined_Integration.Rmd: genes.use <- intersect(genes.use, rownames(lind@scale.data)). The deposit's symbols are looked up in a gene_id/gene_name table (by its columns a 10x genes.tsv) and the datasets joined on the gene ids found.",
+   "year": 2019
+  },
+  {
+   "field": "match_implied_why",
+   "pmcid": "PMC10685511",
+   "practice": "joined by a tool's default on row names, implied",
+   "quote": "Read10X reads the deposits' features files and by its documented default names rows by the file's second column (gene names); merge() of Seurat objects joins on these row names",
+   "year": 2023
+  },
+  {
+   "field": "loss_quote",
+   "pmcid": "PMC7544237",
+   "practice": "the intersection, its size reported",
+   "quote": "For the 994 shared genes in the STARmap_AllenVISp dataset pair ... the 9,751 shared genes in the seqFISH_AllenVISp dataset pair",
+   "year": 2020
+  },
+  {
+   "field": "release_quote",
+   "pmcid": "PMC11369779",
+   "practice": "a release stated for some inputs only",
+   "quote": "Sequencing reads were mapped to the Arabidopsis genome (araport11)",
+   "year": 2024
+  },
+  {
+   "field": "unshared_quote",
+   "pmcid": "PMC8941949",
+   "practice": "a union filled with zeros",
+   "quote": "we concatenated the individual target datasets with an outer join and generated a combined AnnData object",
+   "year": 2021
+  },
+  {
+   "field": "eligibility_quote",
+   "pmcid": "PMC6901932",
+   "practice": "nothing said: deposits joined by an integration tool",
+   "quote": "(Single Cell Data Analysis) To integrate the endocardial and aorta EC data from different sources, we used an \u201canchor\u201d strategy in Seurat V3 ... used the function IntegrateData to integrate all three datasets",
+   "year": 2019
+  }
+ ],
+ "faults": {},
+ "frame": {
+  "2019": 14,
+  "2020": 57,
+  "2021": 121,
+  "2022": 288,
+  "2023": 431,
+  "2024": 578,
+  "2025": 991,
+  "2026": 1225,
+  "all": 3705
+ },
+ "frame_v1": {
+  "not_eligible": {
+   "no_join": 3,
+   "one_dataset": 4,
+   "other": 2
+  },
+  "precision": {
+   "hi": 0.5323,
+   "k": 3,
+   "lo": 0.0889,
+   "n": 12,
+   "share": 0.25
+  },
+  "read": 12
+ },
+ "items": {
+  "cannot_tell": {
+   "1": {
+    "hi": 0.2531,
+    "k": 4,
+    "lo": 0.0441,
+    "n": 36,
+    "share": 0.1111
+   },
+   "2": {
+    "hi": 0.8415,
+    "k": 26,
+    "lo": 0.5601,
+    "n": 36,
+    "share": 0.7222
+   },
+   "4": {
+    "hi": 0.6553,
+    "k": 18,
+    "lo": 0.3447,
+    "n": 36,
+    "share": 0.5
+   },
+   "E": {
+    "hi": 0.1814,
+    "k": 2,
+    "lo": 0.0154,
+    "n": 36,
+    "share": 0.0556
+   }
+  },
+  "code_match": {
+   "converted": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0014
+   },
+   "not_read": {
+    "hi": 0.9713,
+    "k": 33,
+    "lo": 0.7817,
+    "n": 36,
+    "share": 0.9167,
+    "weighted": 0.9854
+   },
+   "not_stated": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0014
+   },
+   "other": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0119
+   }
+  },
+  "cross_species": {
+   "no": {
+    "hi": 0.9713,
+    "k": 33,
+    "lo": 0.7817,
+    "n": 36,
+    "share": 0.9167,
+    "weighted": 0.8821
+   },
+   "yes": {
+    "hi": 0.2183,
+    "k": 3,
+    "lo": 0.0287,
+    "n": 36,
+    "share": 0.0833,
+    "weighted": 0.1179
+   }
+  },
+  "from": {
+   "not_stated": 27,
+   "own_data": 13,
+   "portal_object": 22,
+   "processed_deposit": 62,
+   "reads": 18
+  },
+  "loss_reported": {
+   "count": {
+    "hi": 0.2531,
+    "k": 4,
+    "lo": 0.0441,
+    "n": 36,
+    "share": 0.1111,
+    "weighted": 0.1309
+   },
+   "none": {
+    "hi": 0.9559,
+    "k": 32,
+    "lo": 0.7469,
+    "n": 36,
+    "share": 0.8889,
+    "weighted": 0.8691
+   }
+  },
+  "match": {
+   "not_stated": {
+    "hi": 0.8828,
+    "k": 28,
+    "lo": 0.6192,
+    "n": 36,
+    "share": 0.7778,
+    "weighted": 0.7351
+   },
+   "orthologs": {
+    "hi": 0.1814,
+    "k": 2,
+    "lo": 0.0154,
+    "n": 36,
+    "share": 0.0556,
+    "weighted": 0.107
+   },
+   "recount": {
+    "hi": 0.3189,
+    "k": 6,
+    "lo": 0.0787,
+    "n": 36,
+    "share": 0.1667,
+    "weighted": 0.1954
+   },
+   "symbol": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0109
+   }
+  },
+  "match_confidence": {
+   "cannot_tell": {
+    "hi": 0.8415,
+    "k": 26,
+    "lo": 0.5601,
+    "n": 36,
+    "share": 0.7222,
+    "weighted": 0.6528
+   },
+   "high": {
+    "hi": 0.2866,
+    "k": 5,
+    "lo": 0.0608,
+    "n": 36,
+    "share": 0.1389,
+    "weighted": 0.2239
+   },
+   "low": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0338
+   },
+   "medium": {
+    "hi": 0.2531,
+    "k": 4,
+    "lo": 0.0441,
+    "n": 36,
+    "share": 0.1111,
+    "weighted": 0.0894
+   }
+  },
+  "match_first": {
+   "not_stated": {
+    "hi": 0.8625,
+    "k": 27,
+    "lo": 0.5893,
+    "n": 36,
+    "share": 0.75,
+    "weighted": 0.6867
+   },
+   "orthologs": {
+    "hi": 0.1814,
+    "k": 2,
+    "lo": 0.0154,
+    "n": 36,
+    "share": 0.0556,
+    "weighted": 0.107
+   },
+   "recount": {
+    "hi": 0.3189,
+    "k": 6,
+    "lo": 0.0787,
+    "n": 36,
+    "share": 0.1667,
+    "weighted": 0.1954
+   },
+   "symbol": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0109
+   }
+  },
+  "match_implied": {
+   "not_stated": {
+    "hi": 0.9951,
+    "k": 35,
+    "lo": 0.8583,
+    "n": 36,
+    "share": 0.9722,
+    "weighted": 0.9662
+   },
+   "symbol": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0338
+   }
+  },
+  "match_with_implied_and_code": {
+   "converted": 1,
+   "not_stated": 25,
+   "orthologs": 2,
+   "other": 1,
+   "recount": 6,
+   "symbol": 2
+  },
+  "matching_rule_stated": {
+   "hi": 0.4107,
+   "k": 9,
+   "lo": 0.1375,
+   "n": 36,
+   "share": 0.25
+  },
+  "n_datasets": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4,
+   4,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6,
+   8,
+   8,
+   8,
+   8,
+   9,
+   9,
+   11,
+   12,
+   18
+  ],
+  "organisms": {
+   "Arabidopsis thaliana": {
+    "hi": 0.2183,
+    "k": 3,
+    "lo": 0.0287,
+    "n": 36,
+    "share": 0.0833,
+    "weighted": 0.1169
+   },
+   "Bos taurus": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0479
+   },
+   "Gallus gallus": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0592
+   },
+   "Trachemys scripta": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0592
+   },
+   "human": {
+    "hi": 0.8415,
+    "k": 26,
+    "lo": 0.5601,
+    "n": 36,
+    "share": 0.7222,
+    "weighted": 0.7436
+   },
+   "mouse": {
+    "hi": 0.4967,
+    "k": 12,
+    "lo": 0.2021,
+    "n": 36,
+    "share": 0.3333,
+    "weighted": 0.2134
+   }
+  },
+  "release_human_mouse": {
+   "assembly_only": {
+    "hi": 0.3775,
+    "k": 7,
+    "lo": 0.1068,
+    "n": 33,
+    "share": 0.2121
+   },
+   "none": {
+    "hi": 0.8025,
+    "k": 22,
+    "lo": 0.4961,
+    "n": 33,
+    "share": 0.6667
+   },
+   "output_only": {
+    "hi": 0.2357,
+    "k": 3,
+    "lo": 0.0314,
+    "n": 33,
+    "share": 0.0909
+   },
+   "some_inputs": {
+    "hi": 0.1532,
+    "k": 1,
+    "lo": 0.0054,
+    "n": 33,
+    "share": 0.0303
+   }
+  },
+  "release_stated": {
+   "all_inputs": {
+    "hi": 0.1814,
+    "k": 2,
+    "lo": 0.0154,
+    "n": 36,
+    "share": 0.0556,
+    "weighted": 0.0685
+   },
+   "assembly_only": {
+    "hi": 0.3503,
+    "k": 7,
+    "lo": 0.0975,
+    "n": 36,
+    "share": 0.1944,
+    "weighted": 0.179
+   },
+   "none": {
+    "hi": 0.7522,
+    "k": 22,
+    "lo": 0.4486,
+    "n": 36,
+    "share": 0.6111,
+    "weighted": 0.6321
+   },
+   "output_only": {
+    "hi": 0.2183,
+    "k": 3,
+    "lo": 0.0287,
+    "n": 36,
+    "share": 0.0833,
+    "weighted": 0.0241
+   },
+   "some_inputs": {
+    "hi": 0.1814,
+    "k": 2,
+    "lo": 0.0154,
+    "n": 36,
+    "share": 0.0556,
+    "weighted": 0.0963
+   }
+  },
+  "states_a_release_for_any_input": {
+   "hi": 0.3503,
+   "k": 7,
+   "lo": 0.0975,
+   "n": 36,
+   "share": 0.1944
+  },
+  "states_a_release_for_every_input": {
+   "hi": 0.1814,
+   "k": 2,
+   "lo": 0.0154,
+   "n": 36,
+   "share": 0.0556
+  },
+  "symbol_or_unstated_without_release_of_inputs": {
+   "hi": 0.8828,
+   "k": 28,
+   "lo": 0.6192,
+   "n": 36,
+   "share": 0.7778
+  },
+  "unshared": {
+   "intersection": {
+    "hi": 0.4399,
+    "k": 10,
+    "lo": 0.1585,
+    "n": 36,
+    "share": 0.2778,
+    "weighted": 0.1884
+   },
+   "not_applicable": {
+    "hi": 0.2866,
+    "k": 5,
+    "lo": 0.0608,
+    "n": 36,
+    "share": 0.1389,
+    "weighted": 0.1616
+   },
+   "not_stated": {
+    "hi": 0.6299,
+    "k": 17,
+    "lo": 0.3199,
+    "n": 36,
+    "share": 0.4722,
+    "weighted": 0.5693
+   },
+   "other": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0484
+   },
+   "selected_features": {
+    "hi": 0.1814,
+    "k": 2,
+    "lo": 0.0154,
+    "n": 36,
+    "share": 0.0556,
+    "weighted": 0.0214
+   },
+   "union_zero": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0109
+   }
+  },
+  "updater": {
+   "Ensembl BioMart (orthologs)": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0592
+   },
+   "HomoloGene (R package homologene)": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0479
+   },
+   "biomaRt (Ensembl BioMart, via scater getBMFeatureAnnos)": {
+    "hi": 0.1417,
+    "k": 1,
+    "lo": 0.0049,
+    "n": 36,
+    "share": 0.0278,
+    "weighted": 0.0014
+   },
+   "none_stated": {
+    "hi": 0.9392,
+    "k": 31,
+    "lo": 0.7134,
+    "n": 36,
+    "share": 0.8611,
+    "weighted": 0.8699
+   },
+   "other": {
+    "hi": 0.2183,
+    "k": 3,
+    "lo": 0.0287,
+    "n": 36,
+    "share": 0.0833,
+    "weighted": 0.0809
+   }
+  }
+ },
+ "reader": "r1",
+ "reading": {
+  "by_year": {
+   "2019": {
+    "eligible": 4,
+    "frame": 14,
+    "read": 13
+   },
+   "2020": {
+    "eligible": 5,
+    "frame": 57,
+    "read": 6
+   },
+   "2021": {
+    "eligible": 5,
+    "frame": 121,
+    "read": 14
+   },
+   "2022": {
+    "eligible": 5,
+    "frame": 288,
+    "read": 18
+   },
+   "2023": {
+    "eligible": 5,
+    "frame": 431,
+    "read": 16
+   },
+   "2024": {
+    "eligible": 5,
+    "frame": 578,
+    "read": 15
+   },
+   "2025": {
+    "eligible": 4,
+    "frame": 991,
+    "read": 26
+   },
+   "2026": {
+    "eligible": 3,
+    "frame": 1225,
+    "read": 26
+   }
+  },
+  "eligibility": {
+   "own_and_public": 12,
+   "public_only": 24
+  },
+  "eligible": 36,
+  "minutes": {
+   "all": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    6,
+    6,
+    6,
+    6,
+    8,
+    9,
+    12,
+    13,
+    16
+   ],
+   "eligible_median": 4,
+   "total": 359
+  },
+  "not_eligible": {
+   "no_join": 20,
+   "not_single_cell_rna": 12,
+   "one_dataset": 62,
+   "other": 4
+  },
+  "not_fetched_in_the_head": {
+   "2019": [],
+   "2020": [],
+   "2021": [],
+   "2022": [
+    "PMC9095494"
+   ],
+   "2023": [],
+   "2024": [],
+   "2025": [],
+   "2026": []
+  },
+  "precision": {
+   "hi": 0.3494,
+   "k": 36,
+   "lo": 0.2008,
+   "n": 134,
+   "share": 0.2687
+  },
+  "read": 134,
+  "read_beyond_the_cut": [
+   "PMC11531753",
+   "PMC11171588",
+   "PMC11003185",
+   "PMC11247783"
+  ]
+ },
+ "version": 2
+}

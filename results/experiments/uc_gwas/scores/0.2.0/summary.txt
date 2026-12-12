@@ -1,0 +1,312 @@
+== open units, changed: n = 6210 units, 1034 papers
+route	within_1mb % [95% CI]	nearest % [CI]	on %	far	tie	none	NCBI right/wrong of judged
+exact	0.0 [0.0, 0.0]	0.0 [0.0, 0.0]	0.0	0	0	6210	0/0 of 2092
+committee	49.4 [45.5, 54.3]	22.3 [19.9, 25.0]	20.7	113	25	2978	1528/4 of 2092
+ncbi_today	48.3 [44.8, 52.4]	22.1 [19.7, 24.9]	20.5	131	135	2924	1659/0 of 2092 (not independent)
+release_aware	29.0 [26.2, 32.4]	13.7 [11.5, 16.2]	12.6	31	36	4344	1462/4 of 2092
+release_prev	31.4 [28.5, 35.0]	14.6 [12.3, 17.3]	13.4	55	39	4164	1472/3 of 2092
+archive_nearest	57.5 [53.7, 61.4]	28.2 [24.3, 32.3]	25.5	95	86	2456	1510/5 of 2092
+loc_ncbi	15.2 [12.4, 18.0]	5.8 [4.5, 7.1]	4.9	37	0	5212	514/0 of 2092 (not independent)
+composite	79.3 [76.4, 81.6]	37.1 [32.3, 41.7]	33.2	158	41	1046	2075/5 of 2092 (not independent)
+idtrack_date_recorded	77.3 [74.2, 79.8]	37.1 [32.3, 41.6]	33.2	181	176	1043	1956/13 of 2092
+idtrack_none	77.7 [74.5, 80.2]	37.0 [32.2, 41.5]	33.1	182	175	1023	1962/11 of 2092
+idtrack_self	74.4 [71.0, 77.2]	36.6 [31.7, 41.1]	32.7	144	408	1033	1899/9 of 2092
+idtrack_date	77.6 [74.5, 80.0]	37.1 [32.4, 41.6]	33.2	182	176	1026	1960/13 of 2092
+== open units, all: n = 45513 units, 1931 papers
+route	within_1mb % [95% CI]	nearest % [CI]	on %	far	tie	none	NCBI right/wrong of judged
+exact	84.4 [83.1, 85.4]	44.2 [39.7, 48.8]	40.7	793	0	6210	39168/56 of 41316
+committee	91.1 [90.0, 92.0]	47.3 [42.3, 52.1]	43.5	906	25	2978	40696/60 of 41316
+ncbi_today	91.1 [89.9, 92.0]	47.4 [42.5, 52.2]	43.6	925	137	2927	40879/2 of 41316 (not independent)
+release_aware	86.8 [85.5, 88.1]	45.6 [40.8, 50.3]	41.9	807	561	4641	39888/42 of 41316
+release_prev	87.0 [85.7, 88.2]	45.6 [40.9, 50.4]	42.0	824	604	4485	39833/42 of 41316
+archive_nearest	91.0 [89.8, 92.0]	47.7 [42.6, 52.6]	43.8	877	617	2575	40080/56 of 41316
+loc_ncbi	2.1 [1.7, 2.5]	0.8 [0.6, 1.0]	0.7	37	0	44515	514/0 of 41316 (not independent)
+composite	95.2 [94.1, 96.0]	49.3 [44.0, 54.3]	45.2	951	41	1046	41243/61 of 41316 (not independent)
+idtrack_date_recorded	94.6 [93.6, 95.4]	49.2 [43.9, 54.2]	45.1	972	344	1125	40894/83 of 41316
+idtrack_none	95.0 [93.9, 95.9]	49.4 [44.1, 54.4]	45.3	981	226	1055	41122/21 of 41316
+idtrack_self	93.0 [91.9, 93.9]	48.7 [43.5, 53.7]	44.6	912	1193	1065	40303/51 of 41316
+idtrack_date	94.7 [93.7, 95.6]	49.3 [44.0, 54.3]	45.2	975	352	1059	40933/86 of 41316
+== paired on the open units (difference a - b, bootstrap over papers)
+idtrack_date - composite [all]: within 1 Mb -0.5 points [-0.6, -0.3] (a only 223 units / 148 papers; b only 429 / 199); nearest -0.0 [-0.1, 0.0]; harm of a: far 45, NCBI 79; harm of b: far 9, NCBI 45
+idtrack_none - composite [all]: within 1 Mb -0.2 points [-0.3, -0.0] (a only 222 units / 149 papers; b only 302 / 163); nearest 0.1 [0.0, 0.1]; harm of a: far 40, NCBI 13; harm of b: far 8, NCBI 53
+idtrack_self - composite [all]: within 1 Mb -2.2 points [-2.5, -1.8] (a only 193 units / 126 papers; b only 1173 / 551); nearest -0.6 [-0.8, -0.5]; harm of a: far 29, NCBI 49; harm of b: far 10, NCBI 44
+idtrack_date_recorded - composite [all]: within 1 Mb -0.6 points [-0.7, -0.4] (a only 213 units / 141 papers; b only 474 / 225); nearest -0.1 [-0.2, -0.0]; harm of a: far 45, NCBI 76; harm of b: far 12, NCBI 49
+idtrack_date - committee [all]: within 1 Mb 3.6 points [2.9, 4.5] (a only 1895 units / 397 papers; b only 246 / 134); nearest 2.0 [1.5, 2.6]; harm of a: far 80, NCBI 80; harm of b: far 1, NCBI 45
+idtrack_date - release_aware [all]: within 1 Mb 7.9 points [7.0, 8.9] (a only 3782 units / 793 papers; b only 168 / 98); nearest 3.7 [3.0, 4.3]; harm of a: far 165, NCBI 40; harm of b: far 0, NCBI 2
+idtrack_date - archive_nearest [all]: within 1 Mb 3.7 points [3.1, 4.3] (a only 1899 units / 555 papers; b only 215 / 120); nearest 1.5 [1.2, 1.9]; harm of a: far 99, NCBI 32; harm of b: far 1, NCBI 7
+idtrack_date - composite_alive [all]: within 1 Mb -0.0 points [-0.4, 0.4] (a only 418 units / 172 papers; b only 430 / 199); nearest 0.3 [0.1, 0.6]; harm of a: far 45, NCBI 80; harm of b: far 9, NCBI 45
+idtrack_date - idtrack_date_recorded [all]: within 1 Mb 0.1 points [0.1, 0.2] (a only 55 units / 47 papers; b only 0 / 0); nearest 0.1 [0.0, 0.1]; harm of a: far 3, NCBI 3; harm of b: far 0, NCBI 0
+idtrack_date - idtrack_none [all]: within 1 Mb -0.3 points [-0.4, -0.2] (a only 89 units / 65 papers; b only 215 / 116); nearest -0.1 [-0.2, -0.1]; harm of a: far 10, NCBI 67; harm of b: far 2, NCBI 3
+composite - committee [all]: within 1 Mb 4.1 points [3.3, 4.9] (a only 1855 units / 363 papers; b only 0 / 0); nearest 2.0 [1.5, 2.6]; harm of a: far 45, NCBI 1; harm of b: far 0, NCBI 0
+idtrack_date - composite [changed]: within 1 Mb -1.7 points [-2.7, -0.8] (a only 155 units / 107 papers; b only 262 / 137); nearest -0.0 [-0.4, 0.3]; harm of a: far 42, NCBI 11; harm of b: far 8, NCBI 2
+idtrack_none - composite [changed]: within 1 Mb -1.6 points [-2.7, -0.7] (a only 152 units / 110 papers; b only 252 / 136); nearest -0.2 [-0.6, 0.3]; harm of a: far 40, NCBI 9; harm of b: far 8, NCBI 3
+idtrack_self - composite [changed]: within 1 Mb -4.9 points [-6.5, -3.6] (a only 137 units / 95 papers; b only 439 / 221); nearest -0.6 [-1.2, -0.1]; harm of a: far 23, NCBI 9; harm of b: far 9, NCBI 2
+idtrack_date_recorded - composite [changed]: within 1 Mb -2.0 points [-2.9, -1.0] (a only 148 units / 101 papers; b only 271 / 142); nearest -0.0 [-0.4, 0.3]; harm of a: far 42, NCBI 11; harm of b: far 9, NCBI 2
+idtrack_date - committee [changed]: within 1 Mb 28.1 points [23.2, 32.6] (a only 1827 units / 379 papers; b only 79 / 54); nearest 14.8 [11.3, 18.2]; harm of a: far 77, NCBI 12; harm of b: far 0, NCBI 2
+idtrack_date - release_aware [changed]: within 1 Mb 48.6 points [44.8, 52.1] (a only 3053 units / 633 papers; b only 33 / 27); nearest 23.4 [19.9, 27.1]; harm of a: far 151, NCBI 11; harm of b: far 0, NCBI 0
+idtrack_date - archive_nearest [changed]: within 1 Mb 20.1 points [16.8, 23.4] (a only 1327 units / 404 papers; b only 77 / 55); nearest 8.9 [6.9, 11.0]; harm of a: far 89, NCBI 11; harm of b: far 0, NCBI 1
+idtrack_date - composite_alive [changed]: within 1 Mb 1.4 points [-1.1, 4.4] (a only 350 units / 131 papers; b only 263 / 137); nearest 2.5 [0.8, 4.4]; harm of a: far 42, NCBI 12; harm of b: far 8, NCBI 2
+idtrack_date - idtrack_date_recorded [changed]: within 1 Mb 0.3 points [0.1, 0.4] (a only 16 units / 15 papers; b only 0 / 0); nearest 0.0 [0.0, 0.1]; harm of a: far 1, NCBI 0; harm of b: far 0, NCBI 0
+idtrack_date - idtrack_none [changed]: within 1 Mb -0.1 points [-0.5, 0.3] (a only 58 units / 42 papers; b only 65 / 44); nearest 0.1 [-0.1, 0.4]; harm of a: far 6, NCBI 6; harm of b: far 1, NCBI 3
+composite - committee [changed]: within 1 Mb 29.9 points [25.2, 34.1] (a only 1855 units / 363 papers; b only 0 / 0); nearest 14.9 [11.3, 18.2]; harm of a: far 45, NCBI 1; harm of b: far 0, NCBI 0
+== chance.tsv, open units
+scope	route	units	on	nearest	within_1mb
+open	committee	6210	0.000161	0.000161	0.001288
+open	composite	6210	0.0003221	0.0004831	0.003382
+open	idtrack_date	6210	0	0	0.002576
+open	idtrack_none	6210	0.0004831	0.0004831	0.002093
+
+== papers.tsv, open units
+scope	route	subset	papers	every_unit_within_1mb	every_unit_answered	seen_left_out
+open	exact	all	1931	860	897	0
+open	committee	all	1931	1195	1286	0
+open	ncbi_today	all	1931	1169	1288	0
+open	loc_ncbi	all	1931	1	1	0
+open	ensembl_id	all	1931	0	0	0
+open	release_aware	all	1931	930	1036	0
+open	release_prev	all	1931	931	1043	0
+open	archive_nearest	all	1931	1092	1240	0
+open	archive_alive	all	1931	1151	1239	0
+open	composite	all	1931	1323	1459	0
+open	composite_alive	all	1931	1310	1443	0
+open	idtrack_none	all	1931	1323	1499	0
+open	idtrack_date	all	1931	1305	1499	0
+open	idtrack_date_recorded	all	1931	1289	1476	0
+open	idtrack_self	all	1931	1082	1501	0
+open	exact	changed	1034	0	0	0
+open	committee	changed	1034	371	389	0
+open	ncbi_today	changed	1034	337	393	0
+open	loc_ncbi	changed	1034	35	37	0
+open	ensembl_id	changed	1034	2	2	0
+open	release_aware	changed	1034	192	196	0
+open	release_prev	changed	1034	200	205	0
+open	archive_nearest	changed	1034	355	373	0
+open	archive_alive	changed	1034	340	356	0
+open	composite	changed	1034	527	562	0
+open	composite_alive	changed	1034	512	546	0
+open	idtrack_none	changed	1034	523	610	0
+open	idtrack_date	changed	1034	525	610	0
+open	idtrack_date_recorded	changed	1034	522	607	0
+open	idtrack_self	changed	1034	465	611	0
+open	exact	approved	1886	1645	1886	0
+open	committee	approved	1886	1645	1886	0
+open	ncbi_today	approved	1886	1661	1884	0
+open	loc_ncbi	approved	1886	0	0	0
+open	ensembl_id	approved	1886	0	0	0
+open	release_aware	approved	1886	1433	1704	0
+open	release_prev	approved	1886	1414	1693	0
+open	archive_nearest	approved	1886	1484	1794	0
+open	archive_alive	approved	1886	1605	1819	0
+open	composite	approved	1886	1645	1886	0
+open	composite_alive	approved	1886	1645	1886	0
+open	idtrack_none	approved	1886	1647	1860	0
+open	idtrack_date	approved	1886	1618	1859	0
+open	idtrack_date_recorded	approved	1886	1597	1818	0
+open	idtrack_self	approved	1886	1334	1860	0
+open	exact	changed_kind_accession	61	0	0	0
+open	committee	changed_kind_accession	61	0	0	0
+open	ncbi_today	changed_kind_accession	61	0	0	0
+open	loc_ncbi	changed_kind_accession	61	0	0	0
+open	ensembl_id	changed_kind_accession	61	0	0	0
+open	release_aware	changed_kind_accession	61	22	22	0
+open	release_prev	changed_kind_accession	61	21	21	0
+open	archive_nearest	changed_kind_accession	61	43	44	0
+open	archive_alive	changed_kind_accession	61	38	39	0
+open	composite	changed_kind_accession	61	43	44	0
+open	composite_alive	changed_kind_accession	61	38	39	0
+open	idtrack_none	changed_kind_accession	61	47	49	0
+open	idtrack_date	changed_kind_accession	61	47	49	0
+open	idtrack_date_recorded	changed_kind_accession	61	47	49	0
+open	idtrack_self	changed_kind_accession	61	28	47	0
+open	exact	changed_kind_approved_case	9	0	0	0
+open	committee	changed_kind_approved_case	9	9	9	0
+open	ncbi_today	changed_kind_approved_case	9	0	0	0
+open	loc_ncbi	changed_kind_approved_case	9	0	0	0
+open	ensembl_id	changed_kind_approved_case	9	0	0	0
+open	release_aware	changed_kind_approved_case	9	8	9	0
+open	release_prev	changed_kind_approved_case	9	8	9	0
+open	archive_nearest	changed_kind_approved_case	9	0	0	0
+open	archive_alive	changed_kind_approved_case	9	0	0	0
+open	composite	changed_kind_approved_case	9	9	9	0
+open	composite_alive	changed_kind_approved_case	9	9	9	0
+open	idtrack_none	changed_kind_approved_case	9	9	9	0
+open	idtrack_date	changed_kind_approved_case	9	9	9	0
+open	idtrack_date_recorded	changed_kind_approved_case	9	9	9	0
+open	idtrack_self	changed_kind_approved_case	9	9	9	0
+open	exact	changed_kind_cdna	164	0	0	0
+open	committee	changed_kind_cdna	164	108	109	0
+open	ncbi_today	changed_kind_cdna	164	72	72	0
+open	loc_ncbi	changed_kind_cdna	164	0	0	0
+open	ensembl_id	changed_kind_cdna	164	0	0	0
+open	release_aware	changed_kind_cdna	164	39	39	0
+open	release_prev	changed_kind_cdna	164	39	39	0
+open	archive_nearest	changed_kind_cdna	164	89	89	0
+open	archive_alive	changed_kind_cdna	164	85	85	0
+open	composite	changed_kind_cdna	164	137	138	0
+open	composite_alive	changed_kind_cdna	164	137	138	0
+open	idtrack_none	changed_kind_cdna	164	149	153	0
+open	idtrack_date	changed_kind_cdna	164	149	153	0
+open	idtrack_date_recorded	changed_kind_cdna	164	148	152	0
+open	idtrack_self	changed_kind_cdna	164	148	153	0
+open	exact	changed_kind_clone	91	0	0	0
+open	committee	changed_kind_clone	91	6	6	0
+open	ncbi_today	changed_kind_clone	91	2	2	0
+open	loc_ncbi	changed_kind_clone	91	0	0	0
+open	ensembl_id	changed_kind_clone	91	0	0	0
+open	release_aware	changed_kind_clone	91	23	23	0
+open	release_prev	changed_kind_clone	91	26	27	0
+open	archive_nearest	changed_kind_clone	91	75	79	0
+open	archive_alive	changed_kind_clone	91	59	63	0
+open	composite	changed_kind_clone	91	75	79	0
+open	composite_alive	changed_kind_clone	91	59	63	0
+open	idtrack_none	changed_kind_clone	91	76	79	0
+open	idtrack_date	changed_kind_clone	91	74	79	0
+open	idtrack_date_recorded	changed_kind_clone	91	74	79	0
+open	idtrack_self	changed_kind_clone	91	66	79	0
+open	exact	changed_kind_loc	311	0	0	0
+open	committee	changed_kind_loc	311	5	5	0
+open	ncbi_today	changed_kind_loc	311	13	13	0
+open	loc_ncbi	changed_kind_loc	311	162	176	0
+open	ensembl_id	changed_kind_loc	311	0	0	0
+open	release_aware	changed_kind_loc	311	0	0	0
+open	release_prev	changed_kind_loc	311	0	0	0
+open	archive_nearest	changed_kind_loc	311	1	1	0
+open	archive_alive	changed_kind_loc	311	1	1	0
+open	composite	changed_kind_loc	311	162	176	0
+open	composite_alive	changed_kind_loc	311	162	176	0
+open	idtrack_none	changed_kind_loc	311	145	155	0
+open	idtrack_date	changed_kind_loc	311	142	155	0
+open	idtrack_date_recorded	changed_kind_loc	311	141	154	0
+open	idtrack_self	changed_kind_loc	311	129	155	0
+open	exact	changed_kind_orf	342	0	0	0
+open	committee	changed_kind_orf	342	319	335	0
+open	ncbi_today	changed_kind_orf	342	303	322	0
+open	loc_ncbi	changed_kind_orf	342	0	0	0
+open	ensembl_id	changed_kind_orf	342	0	0	0
+open	release_aware	changed_kind_orf	342	147	155	0
+open	release_prev	changed_kind_orf	342	154	163	0
+open	archive_nearest	changed_kind_orf	342	296	316	0
+open	archive_alive	changed_kind_orf	342	276	293	0
+open	composite	changed_kind_orf	342	320	336	0
+open	composite_alive	changed_kind_orf	342	319	335	0
+open	idtrack_none	changed_kind_orf	342	321	336	0
+open	idtrack_date	changed_kind_orf	342	319	336	0
+open	idtrack_date_recorded	changed_kind_orf	342	319	335	0
+open	idtrack_self	changed_kind_orf	342	310	335	0
+open	exact	changed_kind_other	805	0	0	0
+open	committee	changed_kind_other	805	416	446	0
+open	ncbi_today	changed_kind_other	805	393	470	0
+open	loc_ncbi	changed_kind_other	805	0	0	0
+open	ensembl_id	changed_kind_other	805	3	3	0
+open	release_aware	changed_kind_other	805	193	196	0
+open	release_prev	changed_kind_other	805	203	208	0
+open	archive_nearest	changed_kind_other	805	363	394	0
+open	archive_alive	changed_kind_other	805	366	393	0
+open	composite	changed_kind_other	805	431	473	0
+open	composite_alive	changed_kind_other	805	426	468	0
+open	idtrack_none	changed_kind_other	805	427	523	0
+open	idtrack_date	changed_kind_other	805	432	523	0
+open	idtrack_date_recorded	changed_kind_other	805	428	518	0
+open	idtrack_self	changed_kind_other	805	388	524	0
+open	exact	changed_kind_readthrough	22	0	0	0
+open	committee	changed_kind_readthrough	22	1	1	0
+open	ncbi_today	changed_kind_readthrough	22	1	1	0
+open	loc_ncbi	changed_kind_readthrough	22	0	0	0
+open	ensembl_id	changed_kind_readthrough	22	0	0	0
+open	release_aware	changed_kind_readthrough	22	1	1	0
+open	release_prev	changed_kind_readthrough	22	1	1	0
+open	archive_nearest	changed_kind_readthrough	22	3	3	0
+open	archive_alive	changed_kind_readthrough	22	3	3	0
+open	composite	changed_kind_readthrough	22	3	3	0
+open	composite_alive	changed_kind_readthrough	22	3	3	0
+open	idtrack_none	changed_kind_readthrough	22	3	3	0
+open	idtrack_date	changed_kind_readthrough	22	3	3	0
+open	idtrack_date_recorded	changed_kind_readthrough	22	3	3	0
+open	idtrack_self	changed_kind_readthrough	22	3	3	0
+
+== tiers.tsv, open units
+scope	route	how	units	seen_left_out
+open	release_aware	exact:gene	40737	0
+open	release_aware	not_a_name	4567	0
+open	release_aware	exact:transcript	88	0
+open	release_aware	exact:ends	74	0
+open	release_aware	exact:gene,transcript	32	0
+open	release_aware	case:gene	14	0
+open	release_aware	case:transcript	1	0
+open	archive_nearest	exact:gene	42750	0
+open	archive_nearest	not_a_name	2428	0
+open	archive_nearest	exact:transcript	153	0
+open	archive_nearest	exact:ends	147	0
+open	archive_nearest	exact:gene,transcript	35	0
+open	composite	committee	42535	0
+open	composite		1046	0
+open	composite	loc_ncbi	973	0
+open	composite	archive_nearest	556	0
+open	composite	release_aware	275	0
+open	composite	ensembl_id	128	0
+
+== changed open units within 1 Mb by year of publication
+year	committee	composite	exact	idtrack_date	idtrack_none	idtrack_self	release_aware
+2007	0.818	0.864	0.0	0.864	0.864	0.864	0.364
+2008	0.661	0.732	0.0	0.804	0.804	0.804	0.5
+2009	0.678	0.724	0.0	0.701	0.724	0.678	0.448
+2010	0.575	0.729	0.0	0.72	0.724	0.687	0.402
+2011	0.566	0.72	0.0	0.736	0.747	0.681	0.429
+2012	0.502	0.683	0.0	0.649	0.642	0.577	0.343
+2013	0.714	0.831	0.0	0.821	0.815	0.793	0.29
+2014	0.611	0.757	0.0	0.745	0.733	0.676	0.3
+2015	0.483	0.708	0.0	0.658	0.663	0.65	0.289
+2016	0.576	0.834	0.0	0.811	0.816	0.782	0.445
+2017	0.486	0.792	0.0	0.787	0.787	0.744	0.337
+2018	0.411	0.828	0.0	0.819	0.822	0.804	0.236
+2019	0.383	0.839	0.0	0.826	0.824	0.806	0.204
+2020	0.507	0.798	0.0	0.763	0.77	0.692	0.262
+
+== self-dating of the open papers: 1932 papers, 1918 dated; the newest release read minus the release at the date: median 37, within 5 releases 45, after the date by more than 5 1829, before by more than 5 44; from the oldest release read: median -27; band width median 69, one release 5
+== enrichment (Enrichr GWAS_Catalog_2019 asked with MSigDB hallmark and Reactome sets)
+version	against	significant	significant_against	gained	lost	gained_terms	lost_terms	gained_by_nearest	gained_by_within_1mb	gained_by_far	gained_without_reread_hit
+committee	published	12449	12062	405	18	175	18	122	165	6	112
+committee	composite	12449	12464	0	15	0	14	0	0	0	0
+composite	published	12464	12062	419	17	182	17	125	166	6	122
+idtrack_date	published	12500	12062	459	21	197	19	129	191	7	132
+idtrack_date	composite	12500	12464	58	22	31	9	1	40	2	15
+
+== control (gnomAD v2.1.1 to genes of the target), open half
+stratum	route	fold	rows	judged_units	seen_left_out	right	wrong	tie	none	answered_unjudged	loeuf_rho	loeuf_pairs
+all_judged	symbol_exact	open	8597	8597	0	7904	22	0	671	0	0.8463	7780
+all_judged	symbol_committee	open	8597	8597	0	8491	29	4	73	0	0.8467	8367
+all_judged	id_same	open	8597	8597	0	8550	20	0	27	0	0.8478	8410
+all_judged	id_record	open	8597	8597	0	8570	20	5	2	0	0.8466	8429
+all_judged	id_then_committee	open	8597	8597	0	8569	21	0	7	0	0.8474	8430
+all_judged	idtrack_id	open	8597	8597	0	8572	20	5	0	0	0.8461	8431
+all_judged	idtrack_symbol	open	8597	8597	0	8561	30	6	0	0	0.8459	8429
+first_decile	symbol_exact	open	851	851	0	810	0	0	41	0	0.4838	810
+first_decile	symbol_committee	open	851	851	0	848	0	0	3	0	0.4879	848
+first_decile	id_same	open	851	851	0	850	0	0	1	0	0.4889	850
+first_decile	id_record	open	851	851	0	850	0	0	1	0	0.4889	850
+first_decile	id_then_committee	open	851	851	0	850	0	0	1	0	0.4889	850
+first_decile	idtrack_id	open	851	851	0	851	0	0	0	0	0.489	851
+first_decile	idtrack_symbol	open	851	851	0	851	0	0	0	0	0.489	851
+id_not_truth	symbol_exact	open	47	47	0	16	10	0	21	0	0.2525	23
+id_not_truth	symbol_committee	open	47	47	0	24	13	0	10	0	0.4685	33
+id_not_truth	id_same	open	47	47	0	0	20	0	27	0		9
+id_not_truth	id_record	open	47	47	0	20	20	5	2	0	0.3441	28
+id_not_truth	id_then_committee	open	47	47	0	19	21	0	7	0	0.5639	29
+id_not_truth	idtrack_id	open	47	47	0	22	20	5	0	0	0.2212	30
+id_not_truth	idtrack_symbol	open	47	47	0	22	20	5	0	0	0.225	31
+symbol_not_approved_today	symbol_exact	open	671	671	0	0	0	0	671	0		0
+symbol_not_approved_today	symbol_committee	open	671	671	0	587	7	4	73	0	0.8447	587
+symbol_not_approved_today	id_same	open	671	671	0	650	5	0	16	0	0.8469	644
+symbol_not_approved_today	id_record	open	671	671	0	661	5	3	2	0	0.8351	654
+symbol_not_approved_today	id_then_committee	open	671	671	0	658	6	0	7	0	0.8455	653
+symbol_not_approved_today	idtrack_id	open	671	671	0	663	5	3	0	0	0.8276	656
+symbol_not_approved_today	idtrack_symbol	open	671	671	0	661	7	3	0	0	0.8278	655
+no_truth	symbol_exact	open	1339	0	0	0	0	0	0	911	0.7779	415
+no_truth	symbol_committee	open	1339	0	0	0	0	0	0	1086	0.7705	462
+no_truth	id_same	open	1339	0	0	0	0	0	0	1049	0.827	357
+no_truth	id_record	open	1339	0	0	0	0	0	0	1123	0.7849	390
+no_truth	id_then_committee	open	1339	0	0	0	0	0	0	1226	0.7771	465
+no_truth	idtrack_id	open	1339	0	0	0	0	0	0	1236	0.7595	456
+no_truth	idtrack_symbol	open	1339	0	0	0	0	0	0	1244	0.7525	460
+
+== the careful routes' inputs: Ensembl's gene tables of 69 releases (48 to 116), 2.65 GB as GTF files; the transcript and translation history of the target's core database; the committee's file; NCBI's gene_info, gene_history and gene2ensembl

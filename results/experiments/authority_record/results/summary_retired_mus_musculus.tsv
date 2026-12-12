@@ -1,0 +1,112 @@
+reading	table	group	route	against	half	lines	judged_units	left_out_seen	right	right_or_tie	wrong	harm	lost	right_lo	right_hi	wrong_lo	wrong_hi	difference	difference_lo	difference_hi	right_only_route	right_only_against	answered	unanswered	truth_cls
+a_truth	all	all	by_id		open	2507	2221	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	all	all	release_aware		open	2507	2221	0	0.030714	0.421619	0.044276	0.044276	0.534105	0.023543	0.038616	0.036145	0.053678								
+a_truth	all	all	record_tiers		open	2507	2221	0	0.125249	0.52493	0.069007	0.069007	0.406063	0.11252	0.139442	0.059085	0.080321								
+a_truth	all	all	updater		open	2507	2221	0	0.998006	0.998006	0.000798	0.000798	0.001197	0.996372	0.999605	0.0	0.002019								
+a_truth	all	all	idtrack_recorded		open	2507	2221	0	0.130834	0.523335	0.049462	0.049462	0.427204	0.117951	0.146	0.040601	0.05831								
+a_truth	all	all	idtrack_inferred		open	2507	2221	0	0.47148	0.886318	0.061827	0.061827	0.051855	0.448345	0.491179	0.050345	0.071797								
+a_truth	record	gene	by_id		open	1168	1014	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	gene	release_aware		open	1168	1014	0	0.065925	0.904966	0.095034	0.095034	0.0	0.049871	0.083048	0.077586	0.113481								
+a_truth	record	gene	record_tiers		open	1168	1014	0	0.065925	0.904966	0.095034	0.095034	0.0	0.049871	0.083048	0.077586	0.113481								
+a_truth	record	gene	updater		open	1168	1014	0	0.999144	0.999144	0.000856	0.000856	0.0	0.997373	1.0	0.0	0.00262								
+a_truth	record	gene	idtrack_recorded		open	1168	1014	0	0.065925	0.904966	0.095034	0.095034	0.0	0.049871	0.083048	0.077586	0.113481								
+a_truth	record	gene	idtrack_inferred		open	1168	1014	0	0.065925	0.904966	0.095034	0.095034	0.0	0.049871	0.083048	0.077586	0.113481								
+a_truth	record	none	by_id		open	1018	952	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	release_aware		open	1018	952	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	record_tiers		open	1018	952	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	updater		open	1018	952	0	0.997053	0.997053	0.000982	0.000982	0.001965	0.99309	1.0	0.0	0.002976								
+a_truth	record	none	idtrack_recorded		open	1018	952	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	idtrack_inferred		open	1018	952	0	0.794695	0.843811	0.028487	0.028487	0.127701	0.769531	0.820488	0.017787	0.039961								
+a_truth	record	transcript	by_id		open	321	306	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	release_aware		open	321	306	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	record_tiers		open	321	306	0	0.738318	0.806854	0.193146	0.193146	0.0	0.687879	0.787037	0.148148	0.242236								
+a_truth	record	transcript	updater		open	321	306	0	0.996885	0.996885	0.0	0.0	0.003115	0.987692	1.0	0.0	0.0								
+a_truth	record	transcript	idtrack_recorded		open	321	306	0	0.781931	0.794393	0.040498	0.040498	0.165109	0.727829	0.827044	0.018809	0.064815								
+a_truth	record	transcript	idtrack_inferred		open	321	306	0	0.922118	0.953271	0.046729	0.046729	0.0	0.891975	0.952681	0.025078	0.072327								
+a_truth	without_name_bridges	all	by_id		open	2507	2221	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	without_name_bridges	all	release_aware		open	2507	2221	0	0.030714	0.421619	0.044276	0.044276	0.534105	0.023543	0.038616	0.036145	0.053678								
+a_truth	without_name_bridges	all	record_tiers		open	2507	2221	0	0.125249	0.52493	0.069007	0.069007	0.406063	0.11252	0.139442	0.059085	0.080321								
+a_truth	without_name_bridges	all	updater		open	2507	2221	0	0.998006	0.998006	0.000798	0.000798	0.001197	0.996372	0.999605	0.0	0.002019								
+a_truth	without_name_bridges	all	idtrack_recorded		open	2507	2221	0	0.130834	0.523335	0.049462	0.049462	0.427204	0.117951	0.146	0.040601	0.05831								
+a_truth	without_name_bridges	all	idtrack_inferred		open	1749	1538	0	0.277301	0.841624	0.084048	0.084048	0.074328	0.253417	0.300635	0.069204	0.09966								
+a_truth	paired_without_name_bridges	all	idtrack_inferred	record_tiers	open	1749	1538	0										0.09777	0.083096	0.111302	171	0			
+a_truth	paired_without_name_bridges	all	idtrack_inferred	release_aware	open	1749	1538	0										0.233276	0.210881	0.254159	408	0			
+a_truth	paired	all	idtrack_recorded	release_aware	open	2507	2221	0										0.10012	0.088729	0.112045	251	0			
+a_truth	no_gene	committee_absent	by_id		open			0															0	37	committee_absent
+a_truth	no_gene	committee_absent	idtrack_inferred		open			0															14	23	committee_absent
+a_truth	no_gene	committee_absent	idtrack_recorded		open			0															13	24	committee_absent
+a_truth	no_gene	committee_absent	record_tiers		open			0															13	24	committee_absent
+a_truth	no_gene	committee_absent	release_aware		open			0															1	36	committee_absent
+a_truth	no_gene	committee_absent	updater		open			0															0	37	committee_absent
+a_truth	no_gene	committee_dead_id	by_id		open			0															0	6	committee_dead_id
+a_truth	no_gene	committee_dead_id	idtrack_inferred		open			0															4	2	committee_dead_id
+a_truth	no_gene	committee_dead_id	idtrack_recorded		open			0															1	5	committee_dead_id
+a_truth	no_gene	committee_dead_id	record_tiers		open			0															1	5	committee_dead_id
+a_truth	no_gene	committee_dead_id	release_aware		open			0															1	5	committee_dead_id
+a_truth	no_gene	committee_dead_id	updater		open			0															6	0	committee_dead_id
+a_truth	no_gene	committee_merged	by_id		open			0															0	1979	committee_merged
+a_truth	no_gene	committee_merged	idtrack_inferred		open			0															1175	804	committee_merged
+a_truth	no_gene	committee_merged	idtrack_recorded		open			0															190	1789	committee_merged
+a_truth	no_gene	committee_merged	record_tiers		open			0															197	1782	committee_merged
+a_truth	no_gene	committee_merged	release_aware		open			0															153	1826	committee_merged
+a_truth	no_gene	committee_merged	updater		open			0															2	1977	committee_merged
+a_truth	no_gene	committee_no_ensembl	by_id		open			0															0	426	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	idtrack_inferred		open			0															225	201	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	idtrack_recorded		open			0															160	266	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	record_tiers		open			0															164	262	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	release_aware		open			0															124	302	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	updater		open			0															0	426	committee_no_ensembl
+a_truth	all	all	by_id		sealed	2599	2273	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	all	all	release_aware		sealed	2599	2273	0	0.036168	0.378222	0.04925	0.04925	0.572528	0.026758	0.044884	0.038902	0.060069								
+a_truth	all	all	record_tiers		sealed	2599	2273	0	0.139284	0.489419	0.071951	0.071951	0.43863	0.124151	0.156691	0.060255	0.082827								
+a_truth	record	gene	by_id		sealed	1111	986	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	gene	release_aware		sealed	1111	986	0	0.084608	0.884788	0.115212	0.115212	0.0	0.06709	0.105263	0.092793	0.1379								
+a_truth	record	gene	record_tiers		sealed	1111	986	0	0.084608	0.884788	0.115212	0.115212	0.0	0.06709	0.105263	0.092793	0.1379								
+a_truth	record	none	by_id		sealed	1140	1017	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	release_aware		sealed	1140	1017	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	record_tiers		sealed	1140	1017	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	by_id		sealed	348	324	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	release_aware		sealed	348	324	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	record_tiers		sealed	348	324	0	0.770115	0.83046	0.16954	0.16954	0.0	0.724242	0.818942	0.128065	0.21194								
+a_truth	without_name_bridges	all	by_id		sealed	2599	2273	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	without_name_bridges	all	release_aware		sealed	2599	2273	0	0.036168	0.378222	0.04925	0.04925	0.572528	0.026758	0.044884	0.038902	0.060069								
+a_truth	without_name_bridges	all	record_tiers		sealed	2599	2273	0	0.139284	0.489419	0.071951	0.071951	0.43863	0.124151	0.156691	0.060255	0.082827								
+a_truth	no_gene	committee_absent	by_id		sealed			0															0	27	committee_absent
+a_truth	no_gene	committee_absent	record_tiers		sealed			0															5	22	committee_absent
+a_truth	no_gene	committee_absent	release_aware		sealed			0															0	27	committee_absent
+a_truth	no_gene	committee_dead_id	by_id		sealed			0															0	4	committee_dead_id
+a_truth	no_gene	committee_dead_id	record_tiers		sealed			0															1	3	committee_dead_id
+a_truth	no_gene	committee_dead_id	release_aware		sealed			0															1	3	committee_dead_id
+a_truth	no_gene	committee_merged	by_id		sealed			0															0	2031	committee_merged
+a_truth	no_gene	committee_merged	record_tiers		sealed			0															181	1850	committee_merged
+a_truth	no_gene	committee_merged	release_aware		sealed			0															141	1890	committee_merged
+a_truth	no_gene	committee_no_ensembl	by_id		sealed			0															0	434	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	record_tiers		sealed			0															149	285	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	release_aware		sealed			0															116	318	committee_no_ensembl
+a_truth	all	all	by_id		both	5106	4494	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	all	all	release_aware		both	5106	4494	0	0.03349	0.39953	0.046808	0.046808	0.553662	0.02798	0.039708	0.040078	0.054627								
+a_truth	all	all	record_tiers		both	5106	4494	0	0.132393	0.506855	0.070505	0.070505	0.42264	0.121147	0.143896	0.062573	0.079174								
+a_truth	record	gene	by_id		both	2279	2000	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	gene	release_aware		both	2279	2000	0	0.075033	0.895129	0.104871	0.104871	0.0	0.062798	0.088558	0.090275	0.119774								
+a_truth	record	gene	record_tiers		both	2279	2000	0	0.075033	0.895129	0.104871	0.104871	0.0	0.062798	0.088558	0.090275	0.119774								
+a_truth	record	none	by_id		both	2158	1969	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	release_aware		both	2158	1969	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	none	record_tiers		both	2158	1969	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	by_id		both	669	630	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	release_aware		both	669	630	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	record	transcript	record_tiers		both	669	630	0	0.754858	0.819133	0.180867	0.180867	0.0	0.721816	0.786982	0.151786	0.210287								
+a_truth	without_name_bridges	all	by_id		both	5106	4494	0	0.0	0.0	0.0	0.0	1.0	0.0	0.0	0.0	0.0								
+a_truth	without_name_bridges	all	release_aware		both	5106	4494	0	0.03349	0.39953	0.046808	0.046808	0.553662	0.02798	0.039708	0.040078	0.054627								
+a_truth	without_name_bridges	all	record_tiers		both	5106	4494	0	0.132393	0.506855	0.070505	0.070505	0.42264	0.121147	0.143896	0.062573	0.079174								
+a_truth	no_gene	committee_absent	by_id		both			0															0	64	committee_absent
+a_truth	no_gene	committee_absent	record_tiers		both			0															18	46	committee_absent
+a_truth	no_gene	committee_absent	release_aware		both			0															1	63	committee_absent
+a_truth	no_gene	committee_dead_id	by_id		both			0															0	10	committee_dead_id
+a_truth	no_gene	committee_dead_id	record_tiers		both			0															2	8	committee_dead_id
+a_truth	no_gene	committee_dead_id	release_aware		both			0															2	8	committee_dead_id
+a_truth	no_gene	committee_merged	by_id		both			0															0	4010	committee_merged
+a_truth	no_gene	committee_merged	record_tiers		both			0															378	3632	committee_merged
+a_truth	no_gene	committee_merged	release_aware		both			0															294	3716	committee_merged
+a_truth	no_gene	committee_no_ensembl	by_id		both			0															0	860	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	record_tiers		both			0															313	547	committee_no_ensembl
+a_truth	no_gene	committee_no_ensembl	release_aware		both			0															240	620	committee_no_ensembl

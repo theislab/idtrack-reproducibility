@@ -1,0 +1,52 @@
+organism	relation	place	content	retired
+homo_sapiens	chain	another gene	another gene	3
+homo_sapiens	chain	another gene	silent	1
+homo_sapiens	chain	another gene	the record's gene	5
+homo_sapiens	chain	no gene	another gene	18
+homo_sapiens	chain	no gene	silent	32
+homo_sapiens	chain	no gene	the record's gene	103
+homo_sapiens	chain	no gene	with others	7
+homo_sapiens	chain	not comparable	another gene	33
+homo_sapiens	chain	not comparable	silent	83
+homo_sapiens	chain	not comparable	the record's gene	1863
+homo_sapiens	chain	not comparable	with others	30
+homo_sapiens	chain	the record's gene	silent	5
+homo_sapiens	chain	the record's gene	the record's gene	11
+homo_sapiens	chain	the record's gene	with others	1
+homo_sapiens	same	no gene	another gene	8
+homo_sapiens	same	no gene	the record's gene	1232
+homo_sapiens	same	no gene	with others	2
+homo_sapiens	same	the record's gene	the record's gene	12
+mus_musculus	chain	another gene	another gene	11
+mus_musculus	chain	another gene	silent	21
+mus_musculus	chain	another gene	the record's gene	108
+mus_musculus	chain	no gene	another gene	60
+mus_musculus	chain	no gene	silent	90
+mus_musculus	chain	no gene	the record's gene	117
+mus_musculus	chain	no gene	with others	1
+mus_musculus	chain	not comparable	another gene	2
+mus_musculus	chain	not comparable	silent	24
+mus_musculus	chain	not comparable	the record's gene	32
+mus_musculus	chain	the record's gene	silent	9
+mus_musculus	chain	the record's gene	the record's gene	93
+mus_musculus	same	no gene	another gene	1
+mus_musculus	same	no gene	the record's gene	450
+mus_musculus	same	the record's gene	the record's gene	1
+macaca_fascicularis	none	not comparable	another gene	12
+macaca_fascicularis	none	not comparable	silent	18
+macaca_fascicularis	none	not comparable	the record's gene	83
+macaca_mulatta	none	not comparable	another gene	38
+macaca_mulatta	none	not comparable	silent	51
+macaca_mulatta	none	not comparable	the record's gene	190
+macaca_mulatta	none	not comparable	with others	2
+sus_scrofa	none	not comparable	another gene	61
+sus_scrofa	none	not comparable	silent	183
+sus_scrofa	none	not comparable	the record's gene	790
+sus_scrofa	none	not comparable	with others	2
+sus_scrofa	same	another gene	another gene	1
+sus_scrofa	same	another gene	the record's gene	6
+sus_scrofa	same	no gene	another gene	18
+sus_scrofa	same	no gene	silent	30
+sus_scrofa	same	no gene	the record's gene	95
+sus_scrofa	same	no gene	with others	1
+sus_scrofa	same	the record's gene	the record's gene	12

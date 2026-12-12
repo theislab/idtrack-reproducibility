@@ -1,0 +1,91 @@
+set	metric	seed	conditions	targets	exact	read	difference	low	high	interval	read_higher	read_lower	fold
+padded_exact	pearson_de_delta	1	2	2	0.918945	0.89173	-0.027215				0	2	open
+padded_exact	pearson_de_delta	2	5	5	0.907898	0.863347	-0.04455				1	4	open
+padded_exact	pearson_de_delta	3	3	3	0.939706	0.843809	-0.095897				0	3	open
+padded_exact	pearson_de_delta	mean_of_seeds	10	7	0.922183	0.866295	-0.055887	-0.144614	0.03284	t over 3 seeds	1	9	open
+padded_exact	pearson_de_delta	pooled_conditions	10	7	0.91965	0.863162	-0.056487	-0.104724	-0.015295	10000 draws of targets	1	9	open
+padded_exact	pearson_delta	1	2	2	0.721114	0.852845	0.131731				2	0	open
+padded_exact	pearson_delta	2	5	5	0.768649	0.766197	-0.002452				3	2	open
+padded_exact	pearson_delta	3	3	3	0.777608	0.78489	0.007282				2	1	open
+padded_exact	pearson_delta	mean_of_seeds	10	7	0.75579	0.801311	0.04552	-0.14034	0.231381	t over 3 seeds	7	3	open
+padded_exact	pearson_delta	pooled_conditions	10	7	0.76183	0.789135	0.027305	-0.046298	0.071062	10000 draws of targets	7	3	open
+padded_exact	pearson_de	1	2	2	0.985229	0.981496	-0.003732				0	2	open
+padded_exact	pearson_de	2	5	5	0.966457	0.940408	-0.026049				0	5	open
+padded_exact	pearson_de	3	3	3	0.973685	0.943522	-0.030163				0	3	open
+padded_exact	pearson_de	mean_of_seeds	10	7	0.975124	0.955142	-0.019981	-0.05531	0.015348	t over 3 seeds	0	10	open
+padded_exact	pearson_de	pooled_conditions	10	7	0.97238	0.94956	-0.02282	-0.044486	-0.009399	10000 draws of targets	0	10	open
+padded_exact	pearson	1	2	2	0.992238	0.996405	0.004167				2	0	open
+padded_exact	pearson	2	5	5	0.989209	0.988575	-0.000634				3	2	open
+padded_exact	pearson	3	3	3	0.992163	0.991961	-0.000202				2	1	open
+padded_exact	pearson	mean_of_seeds	10	7	0.991203	0.992314	0.00111	-0.005487	0.007708	t over 3 seeds	7	3	open
+padded_exact	pearson	pooled_conditions	10	7	0.990701	0.991157	0.000456	-0.002886	0.002321	10000 draws of targets	7	3	open
+padded_exact	pearson_delta_top20_de_non_dropout	1	2	2	0.918945	0.89173	-0.027215				0	2	open
+padded_exact	pearson_delta_top20_de_non_dropout	2	5	5	0.908122	0.862922	-0.0452				1	4	open
+padded_exact	pearson_delta_top20_de_non_dropout	3	3	3	0.939706	0.843809	-0.095897				0	3	open
+padded_exact	pearson_delta_top20_de_non_dropout	mean_of_seeds	10	7	0.922258	0.866154	-0.056104	-0.144579	0.032371	t over 3 seeds	1	9	open
+padded_exact	pearson_delta_top20_de_non_dropout	pooled_conditions	10	7	0.919762	0.86295	-0.056812	-0.105797	-0.015401	10000 draws of targets	1	9	open
+padded_exact	pearson_top20_de_non_dropout	1	2	2	0.985229	0.981496	-0.003732				0	2	open
+padded_exact	pearson_top20_de_non_dropout	2	5	5	0.964877	0.935688	-0.029189				0	5	open
+padded_exact	pearson_top20_de_non_dropout	3	3	3	0.973685	0.943522	-0.030163				0	3	open
+padded_exact	pearson_top20_de_non_dropout	mean_of_seeds	10	7	0.974597	0.953569	-0.021028	-0.058257	0.016201	t over 3 seeds	0	10	open
+padded_exact	pearson_top20_de_non_dropout	pooled_conditions	10	7	0.97159	0.9472	-0.02439	-0.049386	-0.009652	10000 draws of targets	0	10	open
+all	pearson_de_delta	1	22	22	0.800212	0.786629	-0.013584				11	11	open
+all	pearson_de_delta	2	22	22	0.853804	0.852532	-0.001272				14	8	open
+all	pearson_de_delta	3	22	22	0.89078	0.877909	-0.012871				10	12	open
+all	pearson_de_delta	mean_of_seeds	66	54	0.848266	0.839024	-0.009242	-0.026412	0.007928	t over 3 seeds	35	31	open
+all	pearson_de_delta	pooled_conditions	66	54	0.848266	0.839024	-0.009242	-0.021956	0.002775	10000 draws of targets	35	31	open
+all	pearson_delta	1	22	22	0.627861	0.719271	0.091409				19	3	open
+all	pearson_delta	2	22	22	0.677477	0.745574	0.068097				19	3	open
+all	pearson_delta	3	22	22	0.715532	0.79504	0.079508				20	2	open
+all	pearson_delta	mean_of_seeds	66	54	0.673623	0.753295	0.079671	0.050714	0.108629	t over 3 seeds	58	8	open
+all	pearson_delta	pooled_conditions	66	54	0.673623	0.753295	0.079671	0.061302	0.095617	10000 draws of targets	58	8	open
+all	pearson_de	1	22	22	0.978541	0.980454	0.001913				16	6	open
+all	pearson_de	2	22	22	0.969329	0.96431	-0.005018				8	14	open
+all	pearson_de	3	22	22	0.964839	0.96228	-0.002559				14	8	open
+all	pearson_de	mean_of_seeds	66	54	0.970903	0.969015	-0.001888	-0.010617	0.006841	t over 3 seeds	38	28	open
+all	pearson_de	pooled_conditions	66	54	0.970903	0.969015	-0.001888	-0.005634	0.001336	10000 draws of targets	38	28	open
+all	pearson	1	22	22	0.990427	0.992481	0.002054				19	3	open
+all	pearson	2	22	22	0.989735	0.991365	0.001629				19	3	open
+all	pearson	3	22	22	0.991516	0.993247	0.001732				20	2	open
+all	pearson	mean_of_seeds	66	54	0.99056	0.992364	0.001805	0.001255	0.002355	t over 3 seeds	58	8	open
+all	pearson	pooled_conditions	66	54	0.99056	0.992364	0.001805	0.001198	0.002309	10000 draws of targets	58	8	open
+all	pearson_delta_top20_de_non_dropout	1	22	22	0.800366	0.788168	-0.012198				12	10	open
+all	pearson_delta_top20_de_non_dropout	2	22	22	0.853697	0.852162	-0.001536				14	8	open
+all	pearson_delta_top20_de_non_dropout	3	22	22	0.890868	0.876341	-0.014528				8	14	open
+all	pearson_delta_top20_de_non_dropout	mean_of_seeds	66	54	0.84831	0.83889	-0.00942	-0.026628	0.007788	t over 3 seeds	34	32	open
+all	pearson_delta_top20_de_non_dropout	pooled_conditions	66	54	0.84831	0.83889	-0.00942	-0.021857	0.002406	10000 draws of targets	34	32	open
+all	pearson_top20_de_non_dropout	1	22	22	0.975512	0.977555	0.002043				16	6	open
+all	pearson_top20_de_non_dropout	2	22	22	0.968453	0.963022	-0.005431				8	14	open
+all	pearson_top20_de_non_dropout	3	22	22	0.964059	0.961715	-0.002344				14	8	open
+all	pearson_top20_de_non_dropout	mean_of_seeds	66	54	0.969341	0.967431	-0.00191	-0.01124	0.00742	t over 3 seeds	38	28	open
+all	pearson_top20_de_non_dropout	pooled_conditions	66	54	0.969341	0.967431	-0.00191	-0.006049	0.001569	10000 draws of targets	38	28	open
+fed_both	pearson_de_delta	1	20	20	0.788339	0.776119	-0.012221				11	9	open
+fed_both	pearson_de_delta	2	17	17	0.837894	0.849351	0.011457				13	4	open
+fed_both	pearson_de_delta	3	19	19	0.883055	0.883294	0.000239				10	9	open
+fed_both	pearson_de_delta	mean_of_seeds	56	47	0.836429	0.836255	-0.000175	-0.029598	0.029248	t over 3 seeds	34	22	open
+fed_both	pearson_de_delta	pooled_conditions	56	47	0.835518	0.834713	-0.000805	-0.012032	0.009823	10000 draws of targets	34	22	open
+fed_both	pearson_delta	1	20	20	0.618536	0.705913	0.087377				17	3	open
+fed_both	pearson_delta	2	17	17	0.650661	0.739508	0.088847				16	1	open
+fed_both	pearson_delta	3	19	19	0.705731	0.796643	0.090912				18	1	open
+fed_both	pearson_delta	mean_of_seeds	56	47	0.658309	0.747355	0.089045	0.084634	0.093457	t over 3 seeds	51	5	open
+fed_both	pearson_delta	pooled_conditions	56	47	0.657872	0.746895	0.089023	0.069999	0.10492	10000 draws of targets	51	5	open
+fed_both	pearson_de	1	20	20	0.977872	0.98035	0.002478				16	4	open
+fed_both	pearson_de	2	17	17	0.970173	0.97134	0.001167				8	9	open
+fed_both	pearson_de	3	19	19	0.963442	0.965242	0.0018				14	5	open
+fed_both	pearson_de	mean_of_seeds	56	47	0.970496	0.972311	0.001815	0.000187	0.003443	t over 3 seeds	38	18	open
+fed_both	pearson_de	pooled_conditions	56	47	0.970639	0.972489	0.00185	-0.000134	0.003807	10000 draws of targets	38	18	open
+fed_both	pearson	1	20	20	0.990246	0.992089	0.001842				17	3	open
+fed_both	pearson	2	17	17	0.98989	0.992185	0.002295				16	1	open
+fed_both	pearson	3	19	19	0.991414	0.993451	0.002037				18	1	open
+fed_both	pearson	mean_of_seeds	56	47	0.990517	0.992575	0.002058	0.001494	0.002622	t over 3 seeds	51	5	open
+fed_both	pearson	pooled_conditions	56	47	0.990534	0.99258	0.002046	0.001483	0.002514	10000 draws of targets	51	5	open
+fed_both	pearson_delta_top20_de_non_dropout	1	20	20	0.788508	0.777812	-0.010696				12	8	open
+fed_both	pearson_delta_top20_de_non_dropout	2	17	17	0.83769	0.848997	0.011307				13	4	open
+fed_both	pearson_delta_top20_de_non_dropout	3	19	19	0.883157	0.881477	-0.00168				8	11	open
+fed_both	pearson_delta_top20_de_non_dropout	mean_of_seeds	56	47	0.836452	0.836095	-0.000356	-0.027834	0.027121	t over 3 seeds	33	23	open
+fed_both	pearson_delta_top20_de_non_dropout	pooled_conditions	56	47	0.835551	0.834594	-0.000957	-0.011649	0.009272	10000 draws of targets	33	23	open
+fed_both	pearson_top20_de_non_dropout	1	20	20	0.97454	0.977161	0.002621				16	4	open
+fed_both	pearson_top20_de_non_dropout	2	17	17	0.969505	0.971062	0.001557				8	9	open
+fed_both	pearson_top20_de_non_dropout	3	19	19	0.962539	0.964588	0.002049				14	5	open
+fed_both	pearson_top20_de_non_dropout	mean_of_seeds	56	47	0.968861	0.970937	0.002076	0.000753	0.003398	t over 3 seeds	38	18	open
+fed_both	pearson_top20_de_non_dropout	pooled_conditions	56	47	0.96894	0.971044	0.002104	2.5e-05	0.004169	10000 draws of targets	38	18	open

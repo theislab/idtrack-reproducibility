@@ -1,0 +1,17 @@
+year	study	name	citation	pmid	sequenced	genome	cancer_type	import_date
+2008	luad_tsp	Lung Adenocarcinoma (TSP, Nature 2008)	Ding et al. Nature 2008	18948947	163	hg19	luad	2026-01-07 17:08:39
+2010	sarc_mskcc	Sarcoma (MSKCC/Broad, Nat Genet 2010)	Barretina et al. Nat Genet 2010	20601955	207	hg19	soft_tissue	2026-01-13 12:50:04
+2011	ov_tcga_pub	Ovarian Serous Cystadenocarcinoma (TCGA, Nature 2011)	TCGA, Nature 2011	21720365	316	hg19	hgsoc	2026-01-21 10:59:48
+2012	luad_broad	Lung Adenocarcinoma (Broad, Cell 2012)	Imielinksi et al. Cell 2012	22980975	183	hg19	luad	2026-01-07 15:52:36
+2013	kirc_tcga_pub	Kidney Renal Clear Cell Carcinoma (TCGA, Nature 2013)	TCGA, Nature 2013	23792563	426	hg19	ccrcc	2026-02-19 12:30:50
+2014	thca_tcga_pub	Papillary Thyroid Carcinoma (TCGA, Cell 2014)	TCGA, Cell 2014	25417114	496	hg19	thpa	2026-01-13 16:56:35
+2015	brca_tcga_pub2015	Breast Invasive Carcinoma (TCGA, Cell 2015)	TCGA, Cell 2015	26451490	817	hg19	brca	2026-01-05 20:15:17
+2016	brca_metabric	Breast Cancer (METABRIC, Nature 2012 & Nat Commun 2016)	Pereira et al. Nat Commun 2016, Rueda et al. Nature 2019, Curtis et al. Nature 2012	27161491,30867590,22522925	2433	hg19	brca	2026-01-05 16:15:29
+2017	dlbcl_duke_2017	Diffuse Large B-Cell Lymphoma (Duke, Cell 2017)	Reddy et al. Cell 2017	28985567	1001	hg19	dlbclnos	2026-01-07 12:47:19
+2018	prad_p1000	Prostate Adenocarcinoma (MSK/DFCI, Nature Genetics 2018)	Armenia et al. Nat Genet 2018	29610475	1013	hg19	prad	2026-01-16 18:06:51
+2019	glioma_mskcc_2019	Glioma (MSK, Clin Cancer Res 2019)	Jonsson et al. Clin Cancer Res 2019	31263031	1004	hg19	difg	2026-01-07 13:10:52
+2020	luad_oncosg_2020	Lung Adenocarcinoma (OncoSG, Nat Genet 2020)	Chen et al. Nat Genet 2020	32015526	302	hg19	luad	2026-01-07 16:04:16
+2021	paad_cptac_2021	Pancreatic Ductal Adenocarcinoma (CPTAC, Cell 2021)	Liwei Cao et al. Cell 2021	34534465	140	hg19	paad	2026-01-12 14:00:14
+2022	sarcoma_msk_2022	Soft Tissue and Bone Sarcoma (MSK, Nat Commun 2022)	Gounder et. al. Nat Comm 2022	35705558	7494	hg19	soft_tissue	2026-01-13 13:06:59
+2023	gist_msk_2023	Gastrointestinal Stromal Tumors (MSK, Clin Cancer Res 2023)	Dermawan et al. Clin Cancer Res 2023	37477937	469	hg19	gist	2026-01-07 13:17:58
+2024	hcc_clca_2024	Hepatocellular Carcinoma (CLCA, Nature 2024)	Chen L et al. Nature 2024	38355797	494	hg19	hcc	2026-01-07 14:23:07
