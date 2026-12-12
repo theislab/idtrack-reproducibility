@@ -155,6 +155,9 @@ FIGURE_A = S.LIBRARIES[FIGURE_LIBRARY]["vendor_release"]
 FIGURE_SCORES = f"truth/{FIGURE_LIBRARY}/exon50/{FIGURE_A}_{TARGET}/scores_{{label}}.tsv"
 """The scores the paper's second figure reads: the pilot's library, rule `exon50`, the release of the vendor's own
 matrix of it (93) against the target release, within one assembly (docs/paper.md)."""
+FIGURE_PAIRED = f"truth/{FIGURE_LIBRARY}/exon50/{FIGURE_A}_{TARGET}/paired_{{label}}.tsv"
+"""The same pair's routes against each baseline, paired: the open half of the margin the paper states on it, beside
+its sealed twin."""
 
 
 def _family(family):
@@ -322,7 +325,7 @@ PUBLISH = ("retired/{label}/homo_sapiens_summary_open.tsv", "retired/{label}/mus
            "retired/{label}/homo_sapiens_by_place_class_open.tsv", "retired/{label}/mus_musculus_by_place_class_open.tsv",
            "tables/{label}/routes.tsv", "tables/{label}/pairs.tsv", "tables/{label}/kept_id_moved_open.tsv",
            "tables/{label}/named.tsv", "tables/{label}/vendor.tsv", "tables/{label}/intervals.tsv",
-           "tables/{label}/intervals_paired.tsv", FIGURE_SCORES)
+           "tables/{label}/intervals_paired.tsv", FIGURE_SCORES, FIGURE_PAIRED)
 """The headline tables."""
 
 COSTS = ("tables/{label}/costs.tsv", "undated_call/{label}.tsv")
