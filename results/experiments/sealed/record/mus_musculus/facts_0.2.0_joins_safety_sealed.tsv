@@ -1,0 +1,13 @@
+years	fold	gene_set	route	pairs	units_median	kept_median	kept_min	lost_median	wrong_record_median	wrong_record_max	wrong_median
+5	sealed	all	idtrack	12	19435.0	0.98009	0.96667	0.014515	0.00121	0.0036	0.001315
+5	sealed	all	idtrack_recorded	3	26492.0	0.99203	0.9842	0.00448	0.0035	0.0036	0.0035
+5	sealed	all	recipe	65	18392.0	0.975	0.92264	0.01049	0.00219	0.00299	0.00523
+5	sealed	protein_coding	idtrack	12	10801.0	0.99335	0.98081	0.005515	0.00118	0.00159	0.00118
+5	sealed	protein_coding	idtrack_recorded	3	10723.0	0.99344	0.99326	0.00601	0.00055	0.00064	0.00055
+5	sealed	protein_coding	recipe	65	11075.0	0.9778	0.9548	0.00458	0.00262	0.0037	0.00326
+5	both	all	idtrack	12	39032.0	0.98027	0.96726	0.014565	0.00164	0.00313	0.00169
+5	both	all	idtrack_recorded	3	53263.0	0.99284	0.98505	0.00413	0.00303	0.00313	0.00303
+5	both	all	recipe	65	36872.0	0.97501	0.92023	0.01037	0.0024	0.00327	0.0053
+5	both	protein_coding	idtrack	12	21605.0	0.99301	0.98028	0.00578	0.00122	0.00199	0.00122
+5	both	protein_coding	idtrack_recorded	3	21441.0	0.99305	0.99297	0.00626	0.00069	0.00073	0.00069
+5	both	protein_coding	recipe	65	22131.0	0.97767	0.95345	0.00486	0.00259	0.00344	0.00308

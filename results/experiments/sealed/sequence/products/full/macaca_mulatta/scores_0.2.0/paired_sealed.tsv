@@ -1,0 +1,1727 @@
+fold	region	change	lines	other	measure	n	units	left_out	strict_left_out	idtrack	other_rate	difference	lower	upper
+sealed	primary	within	all	history	exact	0	0	0	0					
+sealed	primary	within	all	history	right	0	0	0	0					
+sealed	primary	within	all	history	wrong	0	0	0	0					
+sealed	primary	within	all	walk	exact	0	0	0	0					
+sealed	primary	within	all	walk	right	0	0	0	0					
+sealed	primary	within	all	walk	wrong	0	0	0	0					
+sealed	primary	within	all	tier2	exact	0	0	0	0					
+sealed	primary	within	all	tier2	right	0	0	0	0					
+sealed	primary	within	all	tier2	wrong	0	0	0	0					
+sealed	primary	within	all	symbol	exact	0	0	0	0					
+sealed	primary	within	all	symbol	right	0	0	0	0					
+sealed	primary	within	all	symbol	wrong	0	0	0	0					
+sealed	primary	within	all	place_rule	exact	0	0	0	0					
+sealed	primary	within	all	place_rule	right	0	0	0	0					
+sealed	primary	within	all	place_rule	wrong	0	0	0	0					
+sealed	primary	within	record_ends	history	exact	0	0	0	0					
+sealed	primary	within	record_ends	history	right	0	0	0	0					
+sealed	primary	within	record_ends	history	wrong	0	0	0	0					
+sealed	primary	within	record_ends	walk	exact	0	0	0	0					
+sealed	primary	within	record_ends	walk	right	0	0	0	0					
+sealed	primary	within	record_ends	walk	wrong	0	0	0	0					
+sealed	primary	within	record_ends	tier2	exact	0	0	0	0					
+sealed	primary	within	record_ends	tier2	right	0	0	0	0					
+sealed	primary	within	record_ends	tier2	wrong	0	0	0	0					
+sealed	primary	within	record_ends	symbol	exact	0	0	0	0					
+sealed	primary	within	record_ends	symbol	right	0	0	0	0					
+sealed	primary	within	record_ends	symbol	wrong	0	0	0	0					
+sealed	primary	within	record_ends	place_rule	exact	0	0	0	0					
+sealed	primary	within	record_ends	place_rule	right	0	0	0	0					
+sealed	primary	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed	primary	across	all	history	exact	4581	3738	0	0	0.3591	0.1091	0.2499	0.2316	0.2666
+sealed	primary	across	all	history	right	4581	3738	0	0	0.5005	0.2423	0.2582	0.2393	0.2749
+sealed	primary	across	all	history	wrong	4581	3738	0	0	0.0533	0.05	0.0033	0.0017	0.0051
+sealed	primary	across	all	walk	exact	4581	3738	0	0	0.3591	0.0081	0.351	0.326	0.3723
+sealed	primary	across	all	walk	right	4581	3738	0	0	0.5005	0.1395	0.3611	0.3368	0.383
+sealed	primary	across	all	walk	wrong	4581	3738	0	0	0.0533	0.0214	0.0319	0.0247	0.0388
+sealed	primary	across	all	tier2	exact	4581	3738	0	0	0.3591	0.1273	0.2318	0.2106	0.2505
+sealed	primary	across	all	tier2	right	4581	3738	0	0	0.5005	0.2296	0.2709	0.2535	0.2872
+sealed	primary	across	all	tier2	wrong	4581	3738	0	0	0.0533	0.0552	-0.002	-0.0109	0.0076
+sealed	primary	across	all	symbol	exact	4581	3738	0	0	0.3591	0.2392	0.1198	0.1035	0.1359
+sealed	primary	across	all	symbol	right	4581	3738	0	0	0.5005	0.4309	0.0696	0.0442	0.0976
+sealed	primary	across	all	symbol	wrong	4581	3738	0	0	0.0533	0.0033	0.05	0.0394	0.0619
+sealed	primary	across	all	place_rule	exact	4581	3738	0	0	0.3591	0.0	0.3591	0.3352	0.3799
+sealed	primary	across	all	place_rule	right	4581	3738	0	0	0.5005	0.0	0.5005	0.4772	0.5265
+sealed	primary	across	all	place_rule	wrong	4581	3738	0	0	0.0533	0.0	0.0533	0.0429	0.0653
+sealed	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=exact	8	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=includes	8	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=none	20	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=wrong	1	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=none;symbol=exact	970	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=none;symbol=includes	46	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=none;symbol=none	591	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=exact;walk=none;symbol=wrong	1	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=exact	43	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=includes	236	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=none	321	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=wrong	2	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=none;symbol=exact	15	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=none;symbol=includes	4	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=none;symbol=none	18	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=includes;walk=none;symbol=wrong	4	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=none;walk=none;symbol=exact	36	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=none;walk=none;symbol=includes	501	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=none;walk=none;symbol=none	1503	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=none;walk=none;symbol=wrong	4	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=part;walk=none;symbol=exact	2	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=part;walk=none;symbol=none	2	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=part;walk=none;symbol=part	1	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=exact	19	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=includes	44	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=none	83	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=exact	3	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=includes	38	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=none	54	3738	0	0					
+sealed	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=wrong	3	3738	0	0					
+sealed	primary	across	record_ends	history	exact	3254	3098	0	0	0.3565	0.0108	0.3457	0.327	0.3633
+sealed	primary	across	record_ends	history	right	3254	3098	0	0	0.3675	0.0111	0.3565	0.338	0.3746
+sealed	primary	across	record_ends	history	wrong	3254	3098	0	0	0.02	0.016	0.004	0.0021	0.0062
+sealed	primary	across	record_ends	walk	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed	primary	across	record_ends	walk	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed	primary	across	record_ends	walk	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed	primary	across	record_ends	tier2	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed	primary	across	record_ends	tier2	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed	primary	across	record_ends	tier2	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed	primary	across	record_ends	symbol	exact	3254	3098	0	0	0.3565	0.2787	0.0778	0.0668	0.0885
+sealed	primary	across	record_ends	symbol	right	3254	3098	0	0	0.3675	0.4582	-0.0907	-0.1116	-0.0705
+sealed	primary	across	record_ends	symbol	wrong	3254	3098	0	0	0.02	0.0022	0.0178	0.0111	0.0253
+sealed	primary	across	record_ends	place_rule	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed	primary	across	record_ends	place_rule	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed	primary	across	record_ends	place_rule	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=exact	860	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=includes	39	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=none	260	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=wrong	1	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=exact	13	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=includes	4	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=none	15	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=wrong	2	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=exact	30	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=includes	500	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=none	1459	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=wrong	4	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=part;walk=none;symbol=exact	1	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=part;walk=none;symbol=part	1	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=exact	3	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=includes	40	3098	0	0					
+sealed	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=none	22	3098	0	0					
+sealed	primary	all	all	history	exact	4581	3738	0	0	0.3591	0.1091	0.2499	0.2316	0.2666
+sealed	primary	all	all	history	right	4581	3738	0	0	0.5005	0.2423	0.2582	0.2393	0.2749
+sealed	primary	all	all	history	wrong	4581	3738	0	0	0.0533	0.05	0.0033	0.0017	0.0051
+sealed	primary	all	all	walk	exact	4581	3738	0	0	0.3591	0.0081	0.351	0.326	0.3723
+sealed	primary	all	all	walk	right	4581	3738	0	0	0.5005	0.1395	0.3611	0.3368	0.383
+sealed	primary	all	all	walk	wrong	4581	3738	0	0	0.0533	0.0214	0.0319	0.0247	0.0388
+sealed	primary	all	all	tier2	exact	4581	3738	0	0	0.3591	0.1273	0.2318	0.2106	0.2505
+sealed	primary	all	all	tier2	right	4581	3738	0	0	0.5005	0.2296	0.2709	0.2535	0.2872
+sealed	primary	all	all	tier2	wrong	4581	3738	0	0	0.0533	0.0552	-0.002	-0.0109	0.0076
+sealed	primary	all	all	symbol	exact	4581	3738	0	0	0.3591	0.2392	0.1198	0.1035	0.1359
+sealed	primary	all	all	symbol	right	4581	3738	0	0	0.5005	0.4309	0.0696	0.0442	0.0976
+sealed	primary	all	all	symbol	wrong	4581	3738	0	0	0.0533	0.0033	0.05	0.0394	0.0619
+sealed	primary	all	all	place_rule	exact	4581	3738	0	0	0.3591	0.0	0.3591	0.3352	0.3799
+sealed	primary	all	all	place_rule	right	4581	3738	0	0	0.5005	0.0	0.5005	0.4772	0.5265
+sealed	primary	all	all	place_rule	wrong	4581	3738	0	0	0.0533	0.0	0.0533	0.0429	0.0653
+sealed	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=exact	8	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=includes	8	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=none	20	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=wrong	1	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=none;symbol=exact	970	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=none;symbol=includes	46	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=none;symbol=none	591	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=exact;walk=none;symbol=wrong	1	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=exact	43	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=includes	236	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=none	321	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=wrong	2	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=none;symbol=exact	15	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=none;symbol=includes	4	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=none;symbol=none	18	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=includes;walk=none;symbol=wrong	4	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=none;walk=none;symbol=exact	36	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=none;walk=none;symbol=includes	501	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=none;walk=none;symbol=none	1503	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=none;walk=none;symbol=wrong	4	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=part;walk=none;symbol=exact	2	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=part;walk=none;symbol=none	2	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=part;walk=none;symbol=part	1	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=exact	19	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=includes	44	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=none	83	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=exact	3	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=includes	38	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=none	54	3738	0	0					
+sealed	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=wrong	3	3738	0	0					
+sealed	primary	all	record_ends	history	exact	3254	3098	0	0	0.3565	0.0108	0.3457	0.327	0.3633
+sealed	primary	all	record_ends	history	right	3254	3098	0	0	0.3675	0.0111	0.3565	0.338	0.3746
+sealed	primary	all	record_ends	history	wrong	3254	3098	0	0	0.02	0.016	0.004	0.0021	0.0062
+sealed	primary	all	record_ends	walk	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed	primary	all	record_ends	walk	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed	primary	all	record_ends	walk	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed	primary	all	record_ends	tier2	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed	primary	all	record_ends	tier2	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed	primary	all	record_ends	tier2	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed	primary	all	record_ends	symbol	exact	3254	3098	0	0	0.3565	0.2787	0.0778	0.0668	0.0885
+sealed	primary	all	record_ends	symbol	right	3254	3098	0	0	0.3675	0.4582	-0.0907	-0.1116	-0.0705
+sealed	primary	all	record_ends	symbol	wrong	3254	3098	0	0	0.02	0.0022	0.0178	0.0111	0.0253
+sealed	primary	all	record_ends	place_rule	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed	primary	all	record_ends	place_rule	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed	primary	all	record_ends	place_rule	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=exact	860	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=includes	39	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=none	260	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=wrong	1	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=exact	13	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=includes	4	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=none	15	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=wrong	2	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=exact	30	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=includes	500	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=none	1459	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=wrong	4	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=part;walk=none;symbol=exact	1	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=part;walk=none;symbol=part	1	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=exact	3	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=includes	40	3098	0	0					
+sealed	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=none	22	3098	0	0					
+sealed	primary	last_step	all	history	exact	0	0	0	0					
+sealed	primary	last_step	all	history	right	0	0	0	0					
+sealed	primary	last_step	all	history	wrong	0	0	0	0					
+sealed	primary	last_step	all	walk	exact	0	0	0	0					
+sealed	primary	last_step	all	walk	right	0	0	0	0					
+sealed	primary	last_step	all	walk	wrong	0	0	0	0					
+sealed	primary	last_step	all	tier2	exact	0	0	0	0					
+sealed	primary	last_step	all	tier2	right	0	0	0	0					
+sealed	primary	last_step	all	tier2	wrong	0	0	0	0					
+sealed	primary	last_step	all	symbol	exact	0	0	0	0					
+sealed	primary	last_step	all	symbol	right	0	0	0	0					
+sealed	primary	last_step	all	symbol	wrong	0	0	0	0					
+sealed	primary	last_step	all	place_rule	exact	0	0	0	0					
+sealed	primary	last_step	all	place_rule	right	0	0	0	0					
+sealed	primary	last_step	all	place_rule	wrong	0	0	0	0					
+sealed	primary	last_step	record_ends	history	exact	0	0	0	0					
+sealed	primary	last_step	record_ends	history	right	0	0	0	0					
+sealed	primary	last_step	record_ends	history	wrong	0	0	0	0					
+sealed	primary	last_step	record_ends	walk	exact	0	0	0	0					
+sealed	primary	last_step	record_ends	walk	right	0	0	0	0					
+sealed	primary	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed	primary	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed	primary	last_step	record_ends	tier2	right	0	0	0	0					
+sealed	primary	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed	primary	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed	primary	last_step	record_ends	symbol	right	0	0	0	0					
+sealed	primary	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed	primary	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed	primary	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed	primary	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed	patch	within	all	history	exact	0	0	0	0					
+sealed	patch	within	all	history	right	0	0	0	0					
+sealed	patch	within	all	history	wrong	0	0	0	0					
+sealed	patch	within	all	walk	exact	0	0	0	0					
+sealed	patch	within	all	walk	right	0	0	0	0					
+sealed	patch	within	all	walk	wrong	0	0	0	0					
+sealed	patch	within	all	tier2	exact	0	0	0	0					
+sealed	patch	within	all	tier2	right	0	0	0	0					
+sealed	patch	within	all	tier2	wrong	0	0	0	0					
+sealed	patch	within	all	symbol	exact	0	0	0	0					
+sealed	patch	within	all	symbol	right	0	0	0	0					
+sealed	patch	within	all	symbol	wrong	0	0	0	0					
+sealed	patch	within	all	place_rule	exact	0	0	0	0					
+sealed	patch	within	all	place_rule	right	0	0	0	0					
+sealed	patch	within	all	place_rule	wrong	0	0	0	0					
+sealed	patch	within	record_ends	history	exact	0	0	0	0					
+sealed	patch	within	record_ends	history	right	0	0	0	0					
+sealed	patch	within	record_ends	history	wrong	0	0	0	0					
+sealed	patch	within	record_ends	walk	exact	0	0	0	0					
+sealed	patch	within	record_ends	walk	right	0	0	0	0					
+sealed	patch	within	record_ends	walk	wrong	0	0	0	0					
+sealed	patch	within	record_ends	tier2	exact	0	0	0	0					
+sealed	patch	within	record_ends	tier2	right	0	0	0	0					
+sealed	patch	within	record_ends	tier2	wrong	0	0	0	0					
+sealed	patch	within	record_ends	symbol	exact	0	0	0	0					
+sealed	patch	within	record_ends	symbol	right	0	0	0	0					
+sealed	patch	within	record_ends	symbol	wrong	0	0	0	0					
+sealed	patch	within	record_ends	place_rule	exact	0	0	0	0					
+sealed	patch	within	record_ends	place_rule	right	0	0	0	0					
+sealed	patch	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed	patch	across	all	history	exact	0	0	0	0					
+sealed	patch	across	all	history	right	0	0	0	0					
+sealed	patch	across	all	history	wrong	0	0	0	0					
+sealed	patch	across	all	walk	exact	0	0	0	0					
+sealed	patch	across	all	walk	right	0	0	0	0					
+sealed	patch	across	all	walk	wrong	0	0	0	0					
+sealed	patch	across	all	tier2	exact	0	0	0	0					
+sealed	patch	across	all	tier2	right	0	0	0	0					
+sealed	patch	across	all	tier2	wrong	0	0	0	0					
+sealed	patch	across	all	symbol	exact	0	0	0	0					
+sealed	patch	across	all	symbol	right	0	0	0	0					
+sealed	patch	across	all	symbol	wrong	0	0	0	0					
+sealed	patch	across	all	place_rule	exact	0	0	0	0					
+sealed	patch	across	all	place_rule	right	0	0	0	0					
+sealed	patch	across	all	place_rule	wrong	0	0	0	0					
+sealed	patch	across	record_ends	history	exact	0	0	0	0					
+sealed	patch	across	record_ends	history	right	0	0	0	0					
+sealed	patch	across	record_ends	history	wrong	0	0	0	0					
+sealed	patch	across	record_ends	walk	exact	0	0	0	0					
+sealed	patch	across	record_ends	walk	right	0	0	0	0					
+sealed	patch	across	record_ends	walk	wrong	0	0	0	0					
+sealed	patch	across	record_ends	tier2	exact	0	0	0	0					
+sealed	patch	across	record_ends	tier2	right	0	0	0	0					
+sealed	patch	across	record_ends	tier2	wrong	0	0	0	0					
+sealed	patch	across	record_ends	symbol	exact	0	0	0	0					
+sealed	patch	across	record_ends	symbol	right	0	0	0	0					
+sealed	patch	across	record_ends	symbol	wrong	0	0	0	0					
+sealed	patch	across	record_ends	place_rule	exact	0	0	0	0					
+sealed	patch	across	record_ends	place_rule	right	0	0	0	0					
+sealed	patch	across	record_ends	place_rule	wrong	0	0	0	0					
+sealed	patch	all	all	history	exact	0	0	0	0					
+sealed	patch	all	all	history	right	0	0	0	0					
+sealed	patch	all	all	history	wrong	0	0	0	0					
+sealed	patch	all	all	walk	exact	0	0	0	0					
+sealed	patch	all	all	walk	right	0	0	0	0					
+sealed	patch	all	all	walk	wrong	0	0	0	0					
+sealed	patch	all	all	tier2	exact	0	0	0	0					
+sealed	patch	all	all	tier2	right	0	0	0	0					
+sealed	patch	all	all	tier2	wrong	0	0	0	0					
+sealed	patch	all	all	symbol	exact	0	0	0	0					
+sealed	patch	all	all	symbol	right	0	0	0	0					
+sealed	patch	all	all	symbol	wrong	0	0	0	0					
+sealed	patch	all	all	place_rule	exact	0	0	0	0					
+sealed	patch	all	all	place_rule	right	0	0	0	0					
+sealed	patch	all	all	place_rule	wrong	0	0	0	0					
+sealed	patch	all	record_ends	history	exact	0	0	0	0					
+sealed	patch	all	record_ends	history	right	0	0	0	0					
+sealed	patch	all	record_ends	history	wrong	0	0	0	0					
+sealed	patch	all	record_ends	walk	exact	0	0	0	0					
+sealed	patch	all	record_ends	walk	right	0	0	0	0					
+sealed	patch	all	record_ends	walk	wrong	0	0	0	0					
+sealed	patch	all	record_ends	tier2	exact	0	0	0	0					
+sealed	patch	all	record_ends	tier2	right	0	0	0	0					
+sealed	patch	all	record_ends	tier2	wrong	0	0	0	0					
+sealed	patch	all	record_ends	symbol	exact	0	0	0	0					
+sealed	patch	all	record_ends	symbol	right	0	0	0	0					
+sealed	patch	all	record_ends	symbol	wrong	0	0	0	0					
+sealed	patch	all	record_ends	place_rule	exact	0	0	0	0					
+sealed	patch	all	record_ends	place_rule	right	0	0	0	0					
+sealed	patch	all	record_ends	place_rule	wrong	0	0	0	0					
+sealed	patch	last_step	all	history	exact	0	0	0	0					
+sealed	patch	last_step	all	history	right	0	0	0	0					
+sealed	patch	last_step	all	history	wrong	0	0	0	0					
+sealed	patch	last_step	all	walk	exact	0	0	0	0					
+sealed	patch	last_step	all	walk	right	0	0	0	0					
+sealed	patch	last_step	all	walk	wrong	0	0	0	0					
+sealed	patch	last_step	all	tier2	exact	0	0	0	0					
+sealed	patch	last_step	all	tier2	right	0	0	0	0					
+sealed	patch	last_step	all	tier2	wrong	0	0	0	0					
+sealed	patch	last_step	all	symbol	exact	0	0	0	0					
+sealed	patch	last_step	all	symbol	right	0	0	0	0					
+sealed	patch	last_step	all	symbol	wrong	0	0	0	0					
+sealed	patch	last_step	all	place_rule	exact	0	0	0	0					
+sealed	patch	last_step	all	place_rule	right	0	0	0	0					
+sealed	patch	last_step	all	place_rule	wrong	0	0	0	0					
+sealed	patch	last_step	record_ends	history	exact	0	0	0	0					
+sealed	patch	last_step	record_ends	history	right	0	0	0	0					
+sealed	patch	last_step	record_ends	history	wrong	0	0	0	0					
+sealed	patch	last_step	record_ends	walk	exact	0	0	0	0					
+sealed	patch	last_step	record_ends	walk	right	0	0	0	0					
+sealed	patch	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed	patch	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed	patch	last_step	record_ends	tier2	right	0	0	0	0					
+sealed	patch	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed	patch	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed	patch	last_step	record_ends	symbol	right	0	0	0	0					
+sealed	patch	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed	patch	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed	patch	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed	patch	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	all	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	all	history	right	0	0	0	0					
+sealed	haplotype_or_patch	within	all	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	all	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	all	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	within	all	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	all	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	all	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	within	all	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	all	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	all	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	within	all	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	all	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	all	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	within	all	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	history	right	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	all	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	all	history	right	0	0	0	0					
+sealed	haplotype_or_patch	across	all	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	all	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	all	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	across	all	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	all	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	all	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	across	all	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	all	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	all	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	across	all	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	all	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	all	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	across	all	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	history	right	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	across	record_ends	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	all	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	all	history	right	0	0	0	0					
+sealed	haplotype_or_patch	all	all	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	all	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	all	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	all	all	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	all	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	all	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	all	all	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	all	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	all	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	all	all	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	all	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	all	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	all	all	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	history	right	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	all	record_ends	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	history	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	all	place_rule	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	history	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	history	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	history	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	walk	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	walk	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	tier2	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	symbol	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed	haplotype_or_patch	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed	par	within	all	history	exact	0	0	0	0					
+sealed	par	within	all	history	right	0	0	0	0					
+sealed	par	within	all	history	wrong	0	0	0	0					
+sealed	par	within	all	walk	exact	0	0	0	0					
+sealed	par	within	all	walk	right	0	0	0	0					
+sealed	par	within	all	walk	wrong	0	0	0	0					
+sealed	par	within	all	tier2	exact	0	0	0	0					
+sealed	par	within	all	tier2	right	0	0	0	0					
+sealed	par	within	all	tier2	wrong	0	0	0	0					
+sealed	par	within	all	symbol	exact	0	0	0	0					
+sealed	par	within	all	symbol	right	0	0	0	0					
+sealed	par	within	all	symbol	wrong	0	0	0	0					
+sealed	par	within	all	place_rule	exact	0	0	0	0					
+sealed	par	within	all	place_rule	right	0	0	0	0					
+sealed	par	within	all	place_rule	wrong	0	0	0	0					
+sealed	par	within	record_ends	history	exact	0	0	0	0					
+sealed	par	within	record_ends	history	right	0	0	0	0					
+sealed	par	within	record_ends	history	wrong	0	0	0	0					
+sealed	par	within	record_ends	walk	exact	0	0	0	0					
+sealed	par	within	record_ends	walk	right	0	0	0	0					
+sealed	par	within	record_ends	walk	wrong	0	0	0	0					
+sealed	par	within	record_ends	tier2	exact	0	0	0	0					
+sealed	par	within	record_ends	tier2	right	0	0	0	0					
+sealed	par	within	record_ends	tier2	wrong	0	0	0	0					
+sealed	par	within	record_ends	symbol	exact	0	0	0	0					
+sealed	par	within	record_ends	symbol	right	0	0	0	0					
+sealed	par	within	record_ends	symbol	wrong	0	0	0	0					
+sealed	par	within	record_ends	place_rule	exact	0	0	0	0					
+sealed	par	within	record_ends	place_rule	right	0	0	0	0					
+sealed	par	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed	par	across	all	history	exact	0	0	0	0					
+sealed	par	across	all	history	right	0	0	0	0					
+sealed	par	across	all	history	wrong	0	0	0	0					
+sealed	par	across	all	walk	exact	0	0	0	0					
+sealed	par	across	all	walk	right	0	0	0	0					
+sealed	par	across	all	walk	wrong	0	0	0	0					
+sealed	par	across	all	tier2	exact	0	0	0	0					
+sealed	par	across	all	tier2	right	0	0	0	0					
+sealed	par	across	all	tier2	wrong	0	0	0	0					
+sealed	par	across	all	symbol	exact	0	0	0	0					
+sealed	par	across	all	symbol	right	0	0	0	0					
+sealed	par	across	all	symbol	wrong	0	0	0	0					
+sealed	par	across	all	place_rule	exact	0	0	0	0					
+sealed	par	across	all	place_rule	right	0	0	0	0					
+sealed	par	across	all	place_rule	wrong	0	0	0	0					
+sealed	par	across	record_ends	history	exact	0	0	0	0					
+sealed	par	across	record_ends	history	right	0	0	0	0					
+sealed	par	across	record_ends	history	wrong	0	0	0	0					
+sealed	par	across	record_ends	walk	exact	0	0	0	0					
+sealed	par	across	record_ends	walk	right	0	0	0	0					
+sealed	par	across	record_ends	walk	wrong	0	0	0	0					
+sealed	par	across	record_ends	tier2	exact	0	0	0	0					
+sealed	par	across	record_ends	tier2	right	0	0	0	0					
+sealed	par	across	record_ends	tier2	wrong	0	0	0	0					
+sealed	par	across	record_ends	symbol	exact	0	0	0	0					
+sealed	par	across	record_ends	symbol	right	0	0	0	0					
+sealed	par	across	record_ends	symbol	wrong	0	0	0	0					
+sealed	par	across	record_ends	place_rule	exact	0	0	0	0					
+sealed	par	across	record_ends	place_rule	right	0	0	0	0					
+sealed	par	across	record_ends	place_rule	wrong	0	0	0	0					
+sealed	par	all	all	history	exact	0	0	0	0					
+sealed	par	all	all	history	right	0	0	0	0					
+sealed	par	all	all	history	wrong	0	0	0	0					
+sealed	par	all	all	walk	exact	0	0	0	0					
+sealed	par	all	all	walk	right	0	0	0	0					
+sealed	par	all	all	walk	wrong	0	0	0	0					
+sealed	par	all	all	tier2	exact	0	0	0	0					
+sealed	par	all	all	tier2	right	0	0	0	0					
+sealed	par	all	all	tier2	wrong	0	0	0	0					
+sealed	par	all	all	symbol	exact	0	0	0	0					
+sealed	par	all	all	symbol	right	0	0	0	0					
+sealed	par	all	all	symbol	wrong	0	0	0	0					
+sealed	par	all	all	place_rule	exact	0	0	0	0					
+sealed	par	all	all	place_rule	right	0	0	0	0					
+sealed	par	all	all	place_rule	wrong	0	0	0	0					
+sealed	par	all	record_ends	history	exact	0	0	0	0					
+sealed	par	all	record_ends	history	right	0	0	0	0					
+sealed	par	all	record_ends	history	wrong	0	0	0	0					
+sealed	par	all	record_ends	walk	exact	0	0	0	0					
+sealed	par	all	record_ends	walk	right	0	0	0	0					
+sealed	par	all	record_ends	walk	wrong	0	0	0	0					
+sealed	par	all	record_ends	tier2	exact	0	0	0	0					
+sealed	par	all	record_ends	tier2	right	0	0	0	0					
+sealed	par	all	record_ends	tier2	wrong	0	0	0	0					
+sealed	par	all	record_ends	symbol	exact	0	0	0	0					
+sealed	par	all	record_ends	symbol	right	0	0	0	0					
+sealed	par	all	record_ends	symbol	wrong	0	0	0	0					
+sealed	par	all	record_ends	place_rule	exact	0	0	0	0					
+sealed	par	all	record_ends	place_rule	right	0	0	0	0					
+sealed	par	all	record_ends	place_rule	wrong	0	0	0	0					
+sealed	par	last_step	all	history	exact	0	0	0	0					
+sealed	par	last_step	all	history	right	0	0	0	0					
+sealed	par	last_step	all	history	wrong	0	0	0	0					
+sealed	par	last_step	all	walk	exact	0	0	0	0					
+sealed	par	last_step	all	walk	right	0	0	0	0					
+sealed	par	last_step	all	walk	wrong	0	0	0	0					
+sealed	par	last_step	all	tier2	exact	0	0	0	0					
+sealed	par	last_step	all	tier2	right	0	0	0	0					
+sealed	par	last_step	all	tier2	wrong	0	0	0	0					
+sealed	par	last_step	all	symbol	exact	0	0	0	0					
+sealed	par	last_step	all	symbol	right	0	0	0	0					
+sealed	par	last_step	all	symbol	wrong	0	0	0	0					
+sealed	par	last_step	all	place_rule	exact	0	0	0	0					
+sealed	par	last_step	all	place_rule	right	0	0	0	0					
+sealed	par	last_step	all	place_rule	wrong	0	0	0	0					
+sealed	par	last_step	record_ends	history	exact	0	0	0	0					
+sealed	par	last_step	record_ends	history	right	0	0	0	0					
+sealed	par	last_step	record_ends	history	wrong	0	0	0	0					
+sealed	par	last_step	record_ends	walk	exact	0	0	0	0					
+sealed	par	last_step	record_ends	walk	right	0	0	0	0					
+sealed	par	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed	par	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed	par	last_step	record_ends	tier2	right	0	0	0	0					
+sealed	par	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed	par	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed	par	last_step	record_ends	symbol	right	0	0	0	0					
+sealed	par	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed	par	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed	par	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed	par	last_step	record_ends	place_rule	wrong	0	0	0	0					
+both	primary	within	all	history	exact	0	0	0	0					
+both	primary	within	all	history	right	0	0	0	0					
+both	primary	within	all	history	wrong	0	0	0	0					
+both	primary	within	all	walk	exact	0	0	0	0					
+both	primary	within	all	walk	right	0	0	0	0					
+both	primary	within	all	walk	wrong	0	0	0	0					
+both	primary	within	all	tier2	exact	0	0	0	0					
+both	primary	within	all	tier2	right	0	0	0	0					
+both	primary	within	all	tier2	wrong	0	0	0	0					
+both	primary	within	all	symbol	exact	0	0	0	0					
+both	primary	within	all	symbol	right	0	0	0	0					
+both	primary	within	all	symbol	wrong	0	0	0	0					
+both	primary	within	all	place_rule	exact	0	0	0	0					
+both	primary	within	all	place_rule	right	0	0	0	0					
+both	primary	within	all	place_rule	wrong	0	0	0	0					
+both	primary	within	record_ends	history	exact	0	0	0	0					
+both	primary	within	record_ends	history	right	0	0	0	0					
+both	primary	within	record_ends	history	wrong	0	0	0	0					
+both	primary	within	record_ends	walk	exact	0	0	0	0					
+both	primary	within	record_ends	walk	right	0	0	0	0					
+both	primary	within	record_ends	walk	wrong	0	0	0	0					
+both	primary	within	record_ends	tier2	exact	0	0	0	0					
+both	primary	within	record_ends	tier2	right	0	0	0	0					
+both	primary	within	record_ends	tier2	wrong	0	0	0	0					
+both	primary	within	record_ends	symbol	exact	0	0	0	0					
+both	primary	within	record_ends	symbol	right	0	0	0	0					
+both	primary	within	record_ends	symbol	wrong	0	0	0	0					
+both	primary	within	record_ends	place_rule	exact	0	0	0	0					
+both	primary	within	record_ends	place_rule	right	0	0	0	0					
+both	primary	within	record_ends	place_rule	wrong	0	0	0	0					
+both	primary	across	all	history	exact	8874	7330	0	0	0.3641	0.1095	0.2546	0.242	0.2672
+both	primary	across	all	history	right	8874	7330	0	0	0.5036	0.2408	0.2628	0.2497	0.2761
+both	primary	across	all	history	wrong	8874	7330	0	0	0.0473	0.0434	0.0039	0.0027	0.0053
+both	primary	across	all	walk	exact	8874	7330	0	0	0.3641	0.0105	0.3536	0.339	0.3703
+both	primary	across	all	walk	right	8874	7330	0	0	0.5036	0.1404	0.3632	0.3481	0.3802
+both	primary	across	all	walk	wrong	8874	7330	0	0	0.0473	0.0201	0.0273	0.023	0.0319
+both	primary	across	all	tier2	exact	8874	7330	0	0	0.3641	0.126	0.2381	0.2229	0.2545
+both	primary	across	all	tier2	right	8874	7330	0	0	0.5036	0.2262	0.2774	0.2653	0.2901
+both	primary	across	all	tier2	wrong	8874	7330	0	0	0.0473	0.0541	-0.0068	-0.0122	-0.0007
+both	primary	across	all	symbol	exact	8874	7330	0	0	0.3641	0.2382	0.1259	0.1153	0.1366
+both	primary	across	all	symbol	right	8874	7330	0	0	0.5036	0.4282	0.0754	0.0553	0.0943
+both	primary	across	all	symbol	wrong	8874	7330	0	0	0.0473	0.0033	0.0441	0.0371	0.0514
+both	primary	across	all	place_rule	exact	8874	7330	0	0	0.3641	0.0	0.3641	0.3494	0.3809
+both	primary	across	all	place_rule	right	8874	7330	0	0	0.5036	0.0	0.5036	0.4846	0.5213
+both	primary	across	all	place_rule	wrong	8874	7330	0	0	0.0473	0.0	0.0473	0.0403	0.0549
+both	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=exact	19	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=includes	20	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=none	53	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=wrong	1	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=none;symbol=exact	1878	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=none;symbol=includes	78	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=none;symbol=none	1180	7330	0	0					
+both	primary	across	all	crossed	idtrack=exact;walk=none;symbol=wrong	2	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=exact	65	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=includes	452	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=none	633	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=wrong	3	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=none;symbol=exact	26	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=none;symbol=includes	5	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=none;symbol=none	40	7330	0	0					
+both	primary	across	all	crossed	idtrack=includes;walk=none;symbol=wrong	5	7330	0	0					
+both	primary	across	all	crossed	idtrack=none;walk=none;symbol=exact	77	7330	0	0					
+both	primary	across	all	crossed	idtrack=none;walk=none;symbol=includes	1001	7330	0	0					
+both	primary	across	all	crossed	idtrack=none;walk=none;symbol=none	2896	7330	0	0					
+both	primary	across	all	crossed	idtrack=none;walk=none;symbol=wrong	11	7330	0	0					
+both	primary	across	all	crossed	idtrack=part;walk=none;symbol=exact	3	7330	0	0					
+both	primary	across	all	crossed	idtrack=part;walk=none;symbol=none	3	7330	0	0					
+both	primary	across	all	crossed	idtrack=part;walk=none;symbol=part	3	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=exact	36	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=includes	57	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=none	146	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=wrong	3	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=exact	10	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=includes	70	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=none	94	7330	0	0					
+both	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=wrong	4	7330	0	0					
+both	primary	across	record_ends	history	exact	6345	6096	0	0	0.3595	0.0098	0.3497	0.3373	0.3628
+both	primary	across	record_ends	history	right	6345	6096	0	0	0.3704	0.0099	0.3604	0.3479	0.3734
+both	primary	across	record_ends	history	wrong	6345	6096	0	0	0.015	0.0099	0.005	0.0035	0.0067
+both	primary	across	record_ends	walk	exact	6345	6096	0	0	0.3595	0.0	0.3595	0.3473	0.3722
+both	primary	across	record_ends	walk	right	6345	6096	0	0	0.3704	0.0	0.3704	0.3579	0.3833
+both	primary	across	record_ends	walk	wrong	6345	6096	0	0	0.015	0.0	0.015	0.0111	0.0193
+both	primary	across	record_ends	tier2	exact	6345	6096	0	0	0.3595	0.0	0.3595	0.3473	0.3722
+both	primary	across	record_ends	tier2	right	6345	6096	0	0	0.3704	0.0	0.3704	0.3579	0.3833
+both	primary	across	record_ends	tier2	wrong	6345	6096	0	0	0.015	0.0	0.015	0.0111	0.0193
+both	primary	across	record_ends	symbol	exact	6345	6096	0	0	0.3595	0.279	0.0805	0.0727	0.0889
+both	primary	across	record_ends	symbol	right	6345	6096	0	0	0.3704	0.4547	-0.0843	-0.0995	-0.0694
+both	primary	across	record_ends	symbol	wrong	6345	6096	0	0	0.015	0.0028	0.0121	0.0082	0.0165
+both	primary	across	record_ends	place_rule	exact	6345	6096	0	0	0.3595	0.0	0.3595	0.3473	0.3722
+both	primary	across	record_ends	place_rule	right	6345	6096	0	0	0.3704	0.0	0.3704	0.3579	0.3833
+both	primary	across	record_ends	place_rule	wrong	6345	6096	0	0	0.015	0.0	0.015	0.0111	0.0193
+both	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=exact	1671	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=includes	64	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=none	545	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=wrong	1	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=exact	24	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=includes	5	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=none	34	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=wrong	3	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=exact	69	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=includes	998	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=none	2822	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=wrong	11	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=part;walk=none;symbol=exact	1	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=part;walk=none;symbol=part	2	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=exact	5	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=includes	46	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=none	41	6096	0	0					
+both	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=wrong	3	6096	0	0					
+both	primary	all	all	history	exact	8874	7330	0	0	0.3641	0.1095	0.2546	0.242	0.2672
+both	primary	all	all	history	right	8874	7330	0	0	0.5036	0.2408	0.2628	0.2497	0.2761
+both	primary	all	all	history	wrong	8874	7330	0	0	0.0473	0.0434	0.0039	0.0027	0.0053
+both	primary	all	all	walk	exact	8874	7330	0	0	0.3641	0.0105	0.3536	0.339	0.3703
+both	primary	all	all	walk	right	8874	7330	0	0	0.5036	0.1404	0.3632	0.3481	0.3802
+both	primary	all	all	walk	wrong	8874	7330	0	0	0.0473	0.0201	0.0273	0.023	0.0319
+both	primary	all	all	tier2	exact	8874	7330	0	0	0.3641	0.126	0.2381	0.2229	0.2545
+both	primary	all	all	tier2	right	8874	7330	0	0	0.5036	0.2262	0.2774	0.2653	0.2901
+both	primary	all	all	tier2	wrong	8874	7330	0	0	0.0473	0.0541	-0.0068	-0.0122	-0.0007
+both	primary	all	all	symbol	exact	8874	7330	0	0	0.3641	0.2382	0.1259	0.1153	0.1366
+both	primary	all	all	symbol	right	8874	7330	0	0	0.5036	0.4282	0.0754	0.0553	0.0943
+both	primary	all	all	symbol	wrong	8874	7330	0	0	0.0473	0.0033	0.0441	0.0371	0.0514
+both	primary	all	all	place_rule	exact	8874	7330	0	0	0.3641	0.0	0.3641	0.3494	0.3809
+both	primary	all	all	place_rule	right	8874	7330	0	0	0.5036	0.0	0.5036	0.4846	0.5213
+both	primary	all	all	place_rule	wrong	8874	7330	0	0	0.0473	0.0	0.0473	0.0403	0.0549
+both	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=exact	19	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=includes	20	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=none	53	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=wrong	1	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=none;symbol=exact	1878	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=none;symbol=includes	78	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=none;symbol=none	1180	7330	0	0					
+both	primary	all	all	crossed	idtrack=exact;walk=none;symbol=wrong	2	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=exact	65	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=includes	452	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=none	633	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=wrong	3	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=none;symbol=exact	26	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=none;symbol=includes	5	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=none;symbol=none	40	7330	0	0					
+both	primary	all	all	crossed	idtrack=includes;walk=none;symbol=wrong	5	7330	0	0					
+both	primary	all	all	crossed	idtrack=none;walk=none;symbol=exact	77	7330	0	0					
+both	primary	all	all	crossed	idtrack=none;walk=none;symbol=includes	1001	7330	0	0					
+both	primary	all	all	crossed	idtrack=none;walk=none;symbol=none	2896	7330	0	0					
+both	primary	all	all	crossed	idtrack=none;walk=none;symbol=wrong	11	7330	0	0					
+both	primary	all	all	crossed	idtrack=part;walk=none;symbol=exact	3	7330	0	0					
+both	primary	all	all	crossed	idtrack=part;walk=none;symbol=none	3	7330	0	0					
+both	primary	all	all	crossed	idtrack=part;walk=none;symbol=part	3	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=exact	36	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=includes	57	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=none	146	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=wrong	3	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=exact	10	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=includes	70	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=none	94	7330	0	0					
+both	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=wrong	4	7330	0	0					
+both	primary	all	record_ends	history	exact	6345	6096	0	0	0.3595	0.0098	0.3497	0.3373	0.3628
+both	primary	all	record_ends	history	right	6345	6096	0	0	0.3704	0.0099	0.3604	0.3479	0.3734
+both	primary	all	record_ends	history	wrong	6345	6096	0	0	0.015	0.0099	0.005	0.0035	0.0067
+both	primary	all	record_ends	walk	exact	6345	6096	0	0	0.3595	0.0	0.3595	0.3473	0.3722
+both	primary	all	record_ends	walk	right	6345	6096	0	0	0.3704	0.0	0.3704	0.3579	0.3833
+both	primary	all	record_ends	walk	wrong	6345	6096	0	0	0.015	0.0	0.015	0.0111	0.0193
+both	primary	all	record_ends	tier2	exact	6345	6096	0	0	0.3595	0.0	0.3595	0.3473	0.3722
+both	primary	all	record_ends	tier2	right	6345	6096	0	0	0.3704	0.0	0.3704	0.3579	0.3833
+both	primary	all	record_ends	tier2	wrong	6345	6096	0	0	0.015	0.0	0.015	0.0111	0.0193
+both	primary	all	record_ends	symbol	exact	6345	6096	0	0	0.3595	0.279	0.0805	0.0727	0.0889
+both	primary	all	record_ends	symbol	right	6345	6096	0	0	0.3704	0.4547	-0.0843	-0.0995	-0.0694
+both	primary	all	record_ends	symbol	wrong	6345	6096	0	0	0.015	0.0028	0.0121	0.0082	0.0165
+both	primary	all	record_ends	place_rule	exact	6345	6096	0	0	0.3595	0.0	0.3595	0.3473	0.3722
+both	primary	all	record_ends	place_rule	right	6345	6096	0	0	0.3704	0.0	0.3704	0.3579	0.3833
+both	primary	all	record_ends	place_rule	wrong	6345	6096	0	0	0.015	0.0	0.015	0.0111	0.0193
+both	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=exact	1671	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=includes	64	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=none	545	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=wrong	1	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=exact	24	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=includes	5	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=none	34	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=wrong	3	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=exact	69	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=includes	998	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=none	2822	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=wrong	11	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=part;walk=none;symbol=exact	1	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=part;walk=none;symbol=part	2	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=exact	5	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=includes	46	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=none	41	6096	0	0					
+both	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=wrong	3	6096	0	0					
+both	primary	last_step	all	history	exact	0	0	0	0					
+both	primary	last_step	all	history	right	0	0	0	0					
+both	primary	last_step	all	history	wrong	0	0	0	0					
+both	primary	last_step	all	walk	exact	0	0	0	0					
+both	primary	last_step	all	walk	right	0	0	0	0					
+both	primary	last_step	all	walk	wrong	0	0	0	0					
+both	primary	last_step	all	tier2	exact	0	0	0	0					
+both	primary	last_step	all	tier2	right	0	0	0	0					
+both	primary	last_step	all	tier2	wrong	0	0	0	0					
+both	primary	last_step	all	symbol	exact	0	0	0	0					
+both	primary	last_step	all	symbol	right	0	0	0	0					
+both	primary	last_step	all	symbol	wrong	0	0	0	0					
+both	primary	last_step	all	place_rule	exact	0	0	0	0					
+both	primary	last_step	all	place_rule	right	0	0	0	0					
+both	primary	last_step	all	place_rule	wrong	0	0	0	0					
+both	primary	last_step	record_ends	history	exact	0	0	0	0					
+both	primary	last_step	record_ends	history	right	0	0	0	0					
+both	primary	last_step	record_ends	history	wrong	0	0	0	0					
+both	primary	last_step	record_ends	walk	exact	0	0	0	0					
+both	primary	last_step	record_ends	walk	right	0	0	0	0					
+both	primary	last_step	record_ends	walk	wrong	0	0	0	0					
+both	primary	last_step	record_ends	tier2	exact	0	0	0	0					
+both	primary	last_step	record_ends	tier2	right	0	0	0	0					
+both	primary	last_step	record_ends	tier2	wrong	0	0	0	0					
+both	primary	last_step	record_ends	symbol	exact	0	0	0	0					
+both	primary	last_step	record_ends	symbol	right	0	0	0	0					
+both	primary	last_step	record_ends	symbol	wrong	0	0	0	0					
+both	primary	last_step	record_ends	place_rule	exact	0	0	0	0					
+both	primary	last_step	record_ends	place_rule	right	0	0	0	0					
+both	primary	last_step	record_ends	place_rule	wrong	0	0	0	0					
+both	patch	within	all	history	exact	0	0	0	0					
+both	patch	within	all	history	right	0	0	0	0					
+both	patch	within	all	history	wrong	0	0	0	0					
+both	patch	within	all	walk	exact	0	0	0	0					
+both	patch	within	all	walk	right	0	0	0	0					
+both	patch	within	all	walk	wrong	0	0	0	0					
+both	patch	within	all	tier2	exact	0	0	0	0					
+both	patch	within	all	tier2	right	0	0	0	0					
+both	patch	within	all	tier2	wrong	0	0	0	0					
+both	patch	within	all	symbol	exact	0	0	0	0					
+both	patch	within	all	symbol	right	0	0	0	0					
+both	patch	within	all	symbol	wrong	0	0	0	0					
+both	patch	within	all	place_rule	exact	0	0	0	0					
+both	patch	within	all	place_rule	right	0	0	0	0					
+both	patch	within	all	place_rule	wrong	0	0	0	0					
+both	patch	within	record_ends	history	exact	0	0	0	0					
+both	patch	within	record_ends	history	right	0	0	0	0					
+both	patch	within	record_ends	history	wrong	0	0	0	0					
+both	patch	within	record_ends	walk	exact	0	0	0	0					
+both	patch	within	record_ends	walk	right	0	0	0	0					
+both	patch	within	record_ends	walk	wrong	0	0	0	0					
+both	patch	within	record_ends	tier2	exact	0	0	0	0					
+both	patch	within	record_ends	tier2	right	0	0	0	0					
+both	patch	within	record_ends	tier2	wrong	0	0	0	0					
+both	patch	within	record_ends	symbol	exact	0	0	0	0					
+both	patch	within	record_ends	symbol	right	0	0	0	0					
+both	patch	within	record_ends	symbol	wrong	0	0	0	0					
+both	patch	within	record_ends	place_rule	exact	0	0	0	0					
+both	patch	within	record_ends	place_rule	right	0	0	0	0					
+both	patch	within	record_ends	place_rule	wrong	0	0	0	0					
+both	patch	across	all	history	exact	0	0	0	0					
+both	patch	across	all	history	right	0	0	0	0					
+both	patch	across	all	history	wrong	0	0	0	0					
+both	patch	across	all	walk	exact	0	0	0	0					
+both	patch	across	all	walk	right	0	0	0	0					
+both	patch	across	all	walk	wrong	0	0	0	0					
+both	patch	across	all	tier2	exact	0	0	0	0					
+both	patch	across	all	tier2	right	0	0	0	0					
+both	patch	across	all	tier2	wrong	0	0	0	0					
+both	patch	across	all	symbol	exact	0	0	0	0					
+both	patch	across	all	symbol	right	0	0	0	0					
+both	patch	across	all	symbol	wrong	0	0	0	0					
+both	patch	across	all	place_rule	exact	0	0	0	0					
+both	patch	across	all	place_rule	right	0	0	0	0					
+both	patch	across	all	place_rule	wrong	0	0	0	0					
+both	patch	across	record_ends	history	exact	0	0	0	0					
+both	patch	across	record_ends	history	right	0	0	0	0					
+both	patch	across	record_ends	history	wrong	0	0	0	0					
+both	patch	across	record_ends	walk	exact	0	0	0	0					
+both	patch	across	record_ends	walk	right	0	0	0	0					
+both	patch	across	record_ends	walk	wrong	0	0	0	0					
+both	patch	across	record_ends	tier2	exact	0	0	0	0					
+both	patch	across	record_ends	tier2	right	0	0	0	0					
+both	patch	across	record_ends	tier2	wrong	0	0	0	0					
+both	patch	across	record_ends	symbol	exact	0	0	0	0					
+both	patch	across	record_ends	symbol	right	0	0	0	0					
+both	patch	across	record_ends	symbol	wrong	0	0	0	0					
+both	patch	across	record_ends	place_rule	exact	0	0	0	0					
+both	patch	across	record_ends	place_rule	right	0	0	0	0					
+both	patch	across	record_ends	place_rule	wrong	0	0	0	0					
+both	patch	all	all	history	exact	0	0	0	0					
+both	patch	all	all	history	right	0	0	0	0					
+both	patch	all	all	history	wrong	0	0	0	0					
+both	patch	all	all	walk	exact	0	0	0	0					
+both	patch	all	all	walk	right	0	0	0	0					
+both	patch	all	all	walk	wrong	0	0	0	0					
+both	patch	all	all	tier2	exact	0	0	0	0					
+both	patch	all	all	tier2	right	0	0	0	0					
+both	patch	all	all	tier2	wrong	0	0	0	0					
+both	patch	all	all	symbol	exact	0	0	0	0					
+both	patch	all	all	symbol	right	0	0	0	0					
+both	patch	all	all	symbol	wrong	0	0	0	0					
+both	patch	all	all	place_rule	exact	0	0	0	0					
+both	patch	all	all	place_rule	right	0	0	0	0					
+both	patch	all	all	place_rule	wrong	0	0	0	0					
+both	patch	all	record_ends	history	exact	0	0	0	0					
+both	patch	all	record_ends	history	right	0	0	0	0					
+both	patch	all	record_ends	history	wrong	0	0	0	0					
+both	patch	all	record_ends	walk	exact	0	0	0	0					
+both	patch	all	record_ends	walk	right	0	0	0	0					
+both	patch	all	record_ends	walk	wrong	0	0	0	0					
+both	patch	all	record_ends	tier2	exact	0	0	0	0					
+both	patch	all	record_ends	tier2	right	0	0	0	0					
+both	patch	all	record_ends	tier2	wrong	0	0	0	0					
+both	patch	all	record_ends	symbol	exact	0	0	0	0					
+both	patch	all	record_ends	symbol	right	0	0	0	0					
+both	patch	all	record_ends	symbol	wrong	0	0	0	0					
+both	patch	all	record_ends	place_rule	exact	0	0	0	0					
+both	patch	all	record_ends	place_rule	right	0	0	0	0					
+both	patch	all	record_ends	place_rule	wrong	0	0	0	0					
+both	patch	last_step	all	history	exact	0	0	0	0					
+both	patch	last_step	all	history	right	0	0	0	0					
+both	patch	last_step	all	history	wrong	0	0	0	0					
+both	patch	last_step	all	walk	exact	0	0	0	0					
+both	patch	last_step	all	walk	right	0	0	0	0					
+both	patch	last_step	all	walk	wrong	0	0	0	0					
+both	patch	last_step	all	tier2	exact	0	0	0	0					
+both	patch	last_step	all	tier2	right	0	0	0	0					
+both	patch	last_step	all	tier2	wrong	0	0	0	0					
+both	patch	last_step	all	symbol	exact	0	0	0	0					
+both	patch	last_step	all	symbol	right	0	0	0	0					
+both	patch	last_step	all	symbol	wrong	0	0	0	0					
+both	patch	last_step	all	place_rule	exact	0	0	0	0					
+both	patch	last_step	all	place_rule	right	0	0	0	0					
+both	patch	last_step	all	place_rule	wrong	0	0	0	0					
+both	patch	last_step	record_ends	history	exact	0	0	0	0					
+both	patch	last_step	record_ends	history	right	0	0	0	0					
+both	patch	last_step	record_ends	history	wrong	0	0	0	0					
+both	patch	last_step	record_ends	walk	exact	0	0	0	0					
+both	patch	last_step	record_ends	walk	right	0	0	0	0					
+both	patch	last_step	record_ends	walk	wrong	0	0	0	0					
+both	patch	last_step	record_ends	tier2	exact	0	0	0	0					
+both	patch	last_step	record_ends	tier2	right	0	0	0	0					
+both	patch	last_step	record_ends	tier2	wrong	0	0	0	0					
+both	patch	last_step	record_ends	symbol	exact	0	0	0	0					
+both	patch	last_step	record_ends	symbol	right	0	0	0	0					
+both	patch	last_step	record_ends	symbol	wrong	0	0	0	0					
+both	patch	last_step	record_ends	place_rule	exact	0	0	0	0					
+both	patch	last_step	record_ends	place_rule	right	0	0	0	0					
+both	patch	last_step	record_ends	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	within	all	history	exact	0	0	0	0					
+both	haplotype_or_patch	within	all	history	right	0	0	0	0					
+both	haplotype_or_patch	within	all	history	wrong	0	0	0	0					
+both	haplotype_or_patch	within	all	walk	exact	0	0	0	0					
+both	haplotype_or_patch	within	all	walk	right	0	0	0	0					
+both	haplotype_or_patch	within	all	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	within	all	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	within	all	tier2	right	0	0	0	0					
+both	haplotype_or_patch	within	all	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	within	all	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	within	all	symbol	right	0	0	0	0					
+both	haplotype_or_patch	within	all	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	within	all	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	within	all	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	within	all	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	history	exact	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	history	right	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	history	wrong	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	walk	exact	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	walk	right	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	tier2	right	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	symbol	right	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	within	record_ends	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	across	all	history	exact	0	0	0	0					
+both	haplotype_or_patch	across	all	history	right	0	0	0	0					
+both	haplotype_or_patch	across	all	history	wrong	0	0	0	0					
+both	haplotype_or_patch	across	all	walk	exact	0	0	0	0					
+both	haplotype_or_patch	across	all	walk	right	0	0	0	0					
+both	haplotype_or_patch	across	all	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	across	all	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	across	all	tier2	right	0	0	0	0					
+both	haplotype_or_patch	across	all	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	across	all	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	across	all	symbol	right	0	0	0	0					
+both	haplotype_or_patch	across	all	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	across	all	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	across	all	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	across	all	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	history	exact	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	history	right	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	history	wrong	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	walk	exact	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	walk	right	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	tier2	right	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	symbol	right	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	across	record_ends	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	all	all	history	exact	0	0	0	0					
+both	haplotype_or_patch	all	all	history	right	0	0	0	0					
+both	haplotype_or_patch	all	all	history	wrong	0	0	0	0					
+both	haplotype_or_patch	all	all	walk	exact	0	0	0	0					
+both	haplotype_or_patch	all	all	walk	right	0	0	0	0					
+both	haplotype_or_patch	all	all	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	all	all	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	all	all	tier2	right	0	0	0	0					
+both	haplotype_or_patch	all	all	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	all	all	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	all	all	symbol	right	0	0	0	0					
+both	haplotype_or_patch	all	all	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	all	all	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	all	all	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	all	all	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	history	exact	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	history	right	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	history	wrong	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	walk	exact	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	walk	right	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	tier2	right	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	symbol	right	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	all	record_ends	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	all	history	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	all	history	right	0	0	0	0					
+both	haplotype_or_patch	last_step	all	history	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	all	walk	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	all	walk	right	0	0	0	0					
+both	haplotype_or_patch	last_step	all	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	all	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	all	tier2	right	0	0	0	0					
+both	haplotype_or_patch	last_step	all	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	all	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	all	symbol	right	0	0	0	0					
+both	haplotype_or_patch	last_step	all	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	all	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	all	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	last_step	all	place_rule	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	history	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	history	right	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	history	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	walk	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	walk	right	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	walk	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	tier2	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	tier2	right	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	tier2	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	symbol	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	symbol	right	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	symbol	wrong	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	place_rule	exact	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	place_rule	right	0	0	0	0					
+both	haplotype_or_patch	last_step	record_ends	place_rule	wrong	0	0	0	0					
+both	par	within	all	history	exact	0	0	0	0					
+both	par	within	all	history	right	0	0	0	0					
+both	par	within	all	history	wrong	0	0	0	0					
+both	par	within	all	walk	exact	0	0	0	0					
+both	par	within	all	walk	right	0	0	0	0					
+both	par	within	all	walk	wrong	0	0	0	0					
+both	par	within	all	tier2	exact	0	0	0	0					
+both	par	within	all	tier2	right	0	0	0	0					
+both	par	within	all	tier2	wrong	0	0	0	0					
+both	par	within	all	symbol	exact	0	0	0	0					
+both	par	within	all	symbol	right	0	0	0	0					
+both	par	within	all	symbol	wrong	0	0	0	0					
+both	par	within	all	place_rule	exact	0	0	0	0					
+both	par	within	all	place_rule	right	0	0	0	0					
+both	par	within	all	place_rule	wrong	0	0	0	0					
+both	par	within	record_ends	history	exact	0	0	0	0					
+both	par	within	record_ends	history	right	0	0	0	0					
+both	par	within	record_ends	history	wrong	0	0	0	0					
+both	par	within	record_ends	walk	exact	0	0	0	0					
+both	par	within	record_ends	walk	right	0	0	0	0					
+both	par	within	record_ends	walk	wrong	0	0	0	0					
+both	par	within	record_ends	tier2	exact	0	0	0	0					
+both	par	within	record_ends	tier2	right	0	0	0	0					
+both	par	within	record_ends	tier2	wrong	0	0	0	0					
+both	par	within	record_ends	symbol	exact	0	0	0	0					
+both	par	within	record_ends	symbol	right	0	0	0	0					
+both	par	within	record_ends	symbol	wrong	0	0	0	0					
+both	par	within	record_ends	place_rule	exact	0	0	0	0					
+both	par	within	record_ends	place_rule	right	0	0	0	0					
+both	par	within	record_ends	place_rule	wrong	0	0	0	0					
+both	par	across	all	history	exact	0	0	0	0					
+both	par	across	all	history	right	0	0	0	0					
+both	par	across	all	history	wrong	0	0	0	0					
+both	par	across	all	walk	exact	0	0	0	0					
+both	par	across	all	walk	right	0	0	0	0					
+both	par	across	all	walk	wrong	0	0	0	0					
+both	par	across	all	tier2	exact	0	0	0	0					
+both	par	across	all	tier2	right	0	0	0	0					
+both	par	across	all	tier2	wrong	0	0	0	0					
+both	par	across	all	symbol	exact	0	0	0	0					
+both	par	across	all	symbol	right	0	0	0	0					
+both	par	across	all	symbol	wrong	0	0	0	0					
+both	par	across	all	place_rule	exact	0	0	0	0					
+both	par	across	all	place_rule	right	0	0	0	0					
+both	par	across	all	place_rule	wrong	0	0	0	0					
+both	par	across	record_ends	history	exact	0	0	0	0					
+both	par	across	record_ends	history	right	0	0	0	0					
+both	par	across	record_ends	history	wrong	0	0	0	0					
+both	par	across	record_ends	walk	exact	0	0	0	0					
+both	par	across	record_ends	walk	right	0	0	0	0					
+both	par	across	record_ends	walk	wrong	0	0	0	0					
+both	par	across	record_ends	tier2	exact	0	0	0	0					
+both	par	across	record_ends	tier2	right	0	0	0	0					
+both	par	across	record_ends	tier2	wrong	0	0	0	0					
+both	par	across	record_ends	symbol	exact	0	0	0	0					
+both	par	across	record_ends	symbol	right	0	0	0	0					
+both	par	across	record_ends	symbol	wrong	0	0	0	0					
+both	par	across	record_ends	place_rule	exact	0	0	0	0					
+both	par	across	record_ends	place_rule	right	0	0	0	0					
+both	par	across	record_ends	place_rule	wrong	0	0	0	0					
+both	par	all	all	history	exact	0	0	0	0					
+both	par	all	all	history	right	0	0	0	0					
+both	par	all	all	history	wrong	0	0	0	0					
+both	par	all	all	walk	exact	0	0	0	0					
+both	par	all	all	walk	right	0	0	0	0					
+both	par	all	all	walk	wrong	0	0	0	0					
+both	par	all	all	tier2	exact	0	0	0	0					
+both	par	all	all	tier2	right	0	0	0	0					
+both	par	all	all	tier2	wrong	0	0	0	0					
+both	par	all	all	symbol	exact	0	0	0	0					
+both	par	all	all	symbol	right	0	0	0	0					
+both	par	all	all	symbol	wrong	0	0	0	0					
+both	par	all	all	place_rule	exact	0	0	0	0					
+both	par	all	all	place_rule	right	0	0	0	0					
+both	par	all	all	place_rule	wrong	0	0	0	0					
+both	par	all	record_ends	history	exact	0	0	0	0					
+both	par	all	record_ends	history	right	0	0	0	0					
+both	par	all	record_ends	history	wrong	0	0	0	0					
+both	par	all	record_ends	walk	exact	0	0	0	0					
+both	par	all	record_ends	walk	right	0	0	0	0					
+both	par	all	record_ends	walk	wrong	0	0	0	0					
+both	par	all	record_ends	tier2	exact	0	0	0	0					
+both	par	all	record_ends	tier2	right	0	0	0	0					
+both	par	all	record_ends	tier2	wrong	0	0	0	0					
+both	par	all	record_ends	symbol	exact	0	0	0	0					
+both	par	all	record_ends	symbol	right	0	0	0	0					
+both	par	all	record_ends	symbol	wrong	0	0	0	0					
+both	par	all	record_ends	place_rule	exact	0	0	0	0					
+both	par	all	record_ends	place_rule	right	0	0	0	0					
+both	par	all	record_ends	place_rule	wrong	0	0	0	0					
+both	par	last_step	all	history	exact	0	0	0	0					
+both	par	last_step	all	history	right	0	0	0	0					
+both	par	last_step	all	history	wrong	0	0	0	0					
+both	par	last_step	all	walk	exact	0	0	0	0					
+both	par	last_step	all	walk	right	0	0	0	0					
+both	par	last_step	all	walk	wrong	0	0	0	0					
+both	par	last_step	all	tier2	exact	0	0	0	0					
+both	par	last_step	all	tier2	right	0	0	0	0					
+both	par	last_step	all	tier2	wrong	0	0	0	0					
+both	par	last_step	all	symbol	exact	0	0	0	0					
+both	par	last_step	all	symbol	right	0	0	0	0					
+both	par	last_step	all	symbol	wrong	0	0	0	0					
+both	par	last_step	all	place_rule	exact	0	0	0	0					
+both	par	last_step	all	place_rule	right	0	0	0	0					
+both	par	last_step	all	place_rule	wrong	0	0	0	0					
+both	par	last_step	record_ends	history	exact	0	0	0	0					
+both	par	last_step	record_ends	history	right	0	0	0	0					
+both	par	last_step	record_ends	history	wrong	0	0	0	0					
+both	par	last_step	record_ends	walk	exact	0	0	0	0					
+both	par	last_step	record_ends	walk	right	0	0	0	0					
+both	par	last_step	record_ends	walk	wrong	0	0	0	0					
+both	par	last_step	record_ends	tier2	exact	0	0	0	0					
+both	par	last_step	record_ends	tier2	right	0	0	0	0					
+both	par	last_step	record_ends	tier2	wrong	0	0	0	0					
+both	par	last_step	record_ends	symbol	exact	0	0	0	0					
+both	par	last_step	record_ends	symbol	right	0	0	0	0					
+both	par	last_step	record_ends	symbol	wrong	0	0	0	0					
+both	par	last_step	record_ends	place_rule	exact	0	0	0	0					
+both	par	last_step	record_ends	place_rule	right	0	0	0	0					
+both	par	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	primary	within	all	history	exact	0	0	0	0					
+sealed_strict	primary	within	all	history	right	0	0	0	0					
+sealed_strict	primary	within	all	history	wrong	0	0	0	0					
+sealed_strict	primary	within	all	walk	exact	0	0	0	0					
+sealed_strict	primary	within	all	walk	right	0	0	0	0					
+sealed_strict	primary	within	all	walk	wrong	0	0	0	0					
+sealed_strict	primary	within	all	tier2	exact	0	0	0	0					
+sealed_strict	primary	within	all	tier2	right	0	0	0	0					
+sealed_strict	primary	within	all	tier2	wrong	0	0	0	0					
+sealed_strict	primary	within	all	symbol	exact	0	0	0	0					
+sealed_strict	primary	within	all	symbol	right	0	0	0	0					
+sealed_strict	primary	within	all	symbol	wrong	0	0	0	0					
+sealed_strict	primary	within	all	place_rule	exact	0	0	0	0					
+sealed_strict	primary	within	all	place_rule	right	0	0	0	0					
+sealed_strict	primary	within	all	place_rule	wrong	0	0	0	0					
+sealed_strict	primary	within	record_ends	history	exact	0	0	0	0					
+sealed_strict	primary	within	record_ends	history	right	0	0	0	0					
+sealed_strict	primary	within	record_ends	history	wrong	0	0	0	0					
+sealed_strict	primary	within	record_ends	walk	exact	0	0	0	0					
+sealed_strict	primary	within	record_ends	walk	right	0	0	0	0					
+sealed_strict	primary	within	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	primary	within	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	primary	within	record_ends	tier2	right	0	0	0	0					
+sealed_strict	primary	within	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	primary	within	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	primary	within	record_ends	symbol	right	0	0	0	0					
+sealed_strict	primary	within	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	primary	within	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	primary	within	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	primary	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	primary	across	all	history	exact	4581	3738	0	0	0.3591	0.1091	0.2499	0.2316	0.2666
+sealed_strict	primary	across	all	history	right	4581	3738	0	0	0.5005	0.2423	0.2582	0.2393	0.2749
+sealed_strict	primary	across	all	history	wrong	4581	3738	0	0	0.0533	0.05	0.0033	0.0017	0.0051
+sealed_strict	primary	across	all	walk	exact	4581	3738	0	0	0.3591	0.0081	0.351	0.326	0.3723
+sealed_strict	primary	across	all	walk	right	4581	3738	0	0	0.5005	0.1395	0.3611	0.3368	0.383
+sealed_strict	primary	across	all	walk	wrong	4581	3738	0	0	0.0533	0.0214	0.0319	0.0247	0.0388
+sealed_strict	primary	across	all	tier2	exact	4581	3738	0	0	0.3591	0.1273	0.2318	0.2106	0.2505
+sealed_strict	primary	across	all	tier2	right	4581	3738	0	0	0.5005	0.2296	0.2709	0.2535	0.2872
+sealed_strict	primary	across	all	tier2	wrong	4581	3738	0	0	0.0533	0.0552	-0.002	-0.0109	0.0076
+sealed_strict	primary	across	all	symbol	exact	4581	3738	0	0	0.3591	0.2392	0.1198	0.1035	0.1359
+sealed_strict	primary	across	all	symbol	right	4581	3738	0	0	0.5005	0.4309	0.0696	0.0442	0.0976
+sealed_strict	primary	across	all	symbol	wrong	4581	3738	0	0	0.0533	0.0033	0.05	0.0394	0.0619
+sealed_strict	primary	across	all	place_rule	exact	4581	3738	0	0	0.3591	0.0	0.3591	0.3352	0.3799
+sealed_strict	primary	across	all	place_rule	right	4581	3738	0	0	0.5005	0.0	0.5005	0.4772	0.5265
+sealed_strict	primary	across	all	place_rule	wrong	4581	3738	0	0	0.0533	0.0	0.0533	0.0429	0.0653
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=exact	8	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=includes	8	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=none	20	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=exact;symbol=wrong	1	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=none;symbol=exact	970	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=none;symbol=includes	46	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=none;symbol=none	591	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=exact;walk=none;symbol=wrong	1	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=exact	43	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=includes	236	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=none	321	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=includes;symbol=wrong	2	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=none;symbol=exact	15	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=none;symbol=includes	4	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=none;symbol=none	18	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=includes;walk=none;symbol=wrong	4	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=none;walk=none;symbol=exact	36	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=none;walk=none;symbol=includes	501	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=none;walk=none;symbol=none	1503	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=none;walk=none;symbol=wrong	4	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=part;walk=none;symbol=exact	2	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=part;walk=none;symbol=none	2	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=part;walk=none;symbol=part	1	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=exact	19	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=includes	44	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=none;symbol=none	83	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=exact	3	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=includes	38	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=none	54	3738	0	0					
+sealed_strict	primary	across	all	crossed	idtrack=wrong;walk=wrong;symbol=wrong	3	3738	0	0					
+sealed_strict	primary	across	record_ends	history	exact	3254	3098	0	0	0.3565	0.0108	0.3457	0.327	0.3633
+sealed_strict	primary	across	record_ends	history	right	3254	3098	0	0	0.3675	0.0111	0.3565	0.338	0.3746
+sealed_strict	primary	across	record_ends	history	wrong	3254	3098	0	0	0.02	0.016	0.004	0.0021	0.0062
+sealed_strict	primary	across	record_ends	walk	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed_strict	primary	across	record_ends	walk	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed_strict	primary	across	record_ends	walk	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed_strict	primary	across	record_ends	tier2	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed_strict	primary	across	record_ends	tier2	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed_strict	primary	across	record_ends	tier2	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed_strict	primary	across	record_ends	symbol	exact	3254	3098	0	0	0.3565	0.2787	0.0778	0.0668	0.0885
+sealed_strict	primary	across	record_ends	symbol	right	3254	3098	0	0	0.3675	0.4582	-0.0907	-0.1116	-0.0705
+sealed_strict	primary	across	record_ends	symbol	wrong	3254	3098	0	0	0.02	0.0022	0.0178	0.0111	0.0253
+sealed_strict	primary	across	record_ends	place_rule	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed_strict	primary	across	record_ends	place_rule	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed_strict	primary	across	record_ends	place_rule	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed_strict	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=exact	860	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=includes	39	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=none	260	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=exact;walk=none;symbol=wrong	1	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=exact	13	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=includes	4	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=none	15	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=includes;walk=none;symbol=wrong	2	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=exact	30	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=includes	500	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=none	1459	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=none;walk=none;symbol=wrong	4	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=part;walk=none;symbol=exact	1	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=part;walk=none;symbol=part	1	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=exact	3	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=includes	40	3098	0	0					
+sealed_strict	primary	across	record_ends	crossed	idtrack=wrong;walk=none;symbol=none	22	3098	0	0					
+sealed_strict	primary	all	all	history	exact	4581	3738	0	0	0.3591	0.1091	0.2499	0.2316	0.2666
+sealed_strict	primary	all	all	history	right	4581	3738	0	0	0.5005	0.2423	0.2582	0.2393	0.2749
+sealed_strict	primary	all	all	history	wrong	4581	3738	0	0	0.0533	0.05	0.0033	0.0017	0.0051
+sealed_strict	primary	all	all	walk	exact	4581	3738	0	0	0.3591	0.0081	0.351	0.326	0.3723
+sealed_strict	primary	all	all	walk	right	4581	3738	0	0	0.5005	0.1395	0.3611	0.3368	0.383
+sealed_strict	primary	all	all	walk	wrong	4581	3738	0	0	0.0533	0.0214	0.0319	0.0247	0.0388
+sealed_strict	primary	all	all	tier2	exact	4581	3738	0	0	0.3591	0.1273	0.2318	0.2106	0.2505
+sealed_strict	primary	all	all	tier2	right	4581	3738	0	0	0.5005	0.2296	0.2709	0.2535	0.2872
+sealed_strict	primary	all	all	tier2	wrong	4581	3738	0	0	0.0533	0.0552	-0.002	-0.0109	0.0076
+sealed_strict	primary	all	all	symbol	exact	4581	3738	0	0	0.3591	0.2392	0.1198	0.1035	0.1359
+sealed_strict	primary	all	all	symbol	right	4581	3738	0	0	0.5005	0.4309	0.0696	0.0442	0.0976
+sealed_strict	primary	all	all	symbol	wrong	4581	3738	0	0	0.0533	0.0033	0.05	0.0394	0.0619
+sealed_strict	primary	all	all	place_rule	exact	4581	3738	0	0	0.3591	0.0	0.3591	0.3352	0.3799
+sealed_strict	primary	all	all	place_rule	right	4581	3738	0	0	0.5005	0.0	0.5005	0.4772	0.5265
+sealed_strict	primary	all	all	place_rule	wrong	4581	3738	0	0	0.0533	0.0	0.0533	0.0429	0.0653
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=exact	8	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=includes	8	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=none	20	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=exact;symbol=wrong	1	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=none;symbol=exact	970	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=none;symbol=includes	46	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=none;symbol=none	591	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=exact;walk=none;symbol=wrong	1	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=exact	43	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=includes	236	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=none	321	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=includes;symbol=wrong	2	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=none;symbol=exact	15	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=none;symbol=includes	4	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=none;symbol=none	18	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=includes;walk=none;symbol=wrong	4	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=none;walk=none;symbol=exact	36	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=none;walk=none;symbol=includes	501	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=none;walk=none;symbol=none	1503	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=none;walk=none;symbol=wrong	4	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=part;walk=none;symbol=exact	2	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=part;walk=none;symbol=none	2	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=part;walk=none;symbol=part	1	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=exact	19	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=includes	44	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=none;symbol=none	83	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=exact	3	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=includes	38	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=none	54	3738	0	0					
+sealed_strict	primary	all	all	crossed	idtrack=wrong;walk=wrong;symbol=wrong	3	3738	0	0					
+sealed_strict	primary	all	record_ends	history	exact	3254	3098	0	0	0.3565	0.0108	0.3457	0.327	0.3633
+sealed_strict	primary	all	record_ends	history	right	3254	3098	0	0	0.3675	0.0111	0.3565	0.338	0.3746
+sealed_strict	primary	all	record_ends	history	wrong	3254	3098	0	0	0.02	0.016	0.004	0.0021	0.0062
+sealed_strict	primary	all	record_ends	walk	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed_strict	primary	all	record_ends	walk	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed_strict	primary	all	record_ends	walk	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed_strict	primary	all	record_ends	tier2	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed_strict	primary	all	record_ends	tier2	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed_strict	primary	all	record_ends	tier2	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed_strict	primary	all	record_ends	symbol	exact	3254	3098	0	0	0.3565	0.2787	0.0778	0.0668	0.0885
+sealed_strict	primary	all	record_ends	symbol	right	3254	3098	0	0	0.3675	0.4582	-0.0907	-0.1116	-0.0705
+sealed_strict	primary	all	record_ends	symbol	wrong	3254	3098	0	0	0.02	0.0022	0.0178	0.0111	0.0253
+sealed_strict	primary	all	record_ends	place_rule	exact	3254	3098	0	0	0.3565	0.0	0.3565	0.3382	0.3742
+sealed_strict	primary	all	record_ends	place_rule	right	3254	3098	0	0	0.3675	0.0	0.3675	0.3494	0.3857
+sealed_strict	primary	all	record_ends	place_rule	wrong	3254	3098	0	0	0.02	0.0	0.02	0.0137	0.0271
+sealed_strict	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=exact	860	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=includes	39	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=none	260	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=exact;walk=none;symbol=wrong	1	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=exact	13	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=includes	4	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=none	15	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=includes;walk=none;symbol=wrong	2	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=exact	30	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=includes	500	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=none	1459	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=none;walk=none;symbol=wrong	4	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=part;walk=none;symbol=exact	1	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=part;walk=none;symbol=part	1	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=exact	3	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=includes	40	3098	0	0					
+sealed_strict	primary	all	record_ends	crossed	idtrack=wrong;walk=none;symbol=none	22	3098	0	0					
+sealed_strict	primary	last_step	all	history	exact	0	0	0	0					
+sealed_strict	primary	last_step	all	history	right	0	0	0	0					
+sealed_strict	primary	last_step	all	history	wrong	0	0	0	0					
+sealed_strict	primary	last_step	all	walk	exact	0	0	0	0					
+sealed_strict	primary	last_step	all	walk	right	0	0	0	0					
+sealed_strict	primary	last_step	all	walk	wrong	0	0	0	0					
+sealed_strict	primary	last_step	all	tier2	exact	0	0	0	0					
+sealed_strict	primary	last_step	all	tier2	right	0	0	0	0					
+sealed_strict	primary	last_step	all	tier2	wrong	0	0	0	0					
+sealed_strict	primary	last_step	all	symbol	exact	0	0	0	0					
+sealed_strict	primary	last_step	all	symbol	right	0	0	0	0					
+sealed_strict	primary	last_step	all	symbol	wrong	0	0	0	0					
+sealed_strict	primary	last_step	all	place_rule	exact	0	0	0	0					
+sealed_strict	primary	last_step	all	place_rule	right	0	0	0	0					
+sealed_strict	primary	last_step	all	place_rule	wrong	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	history	exact	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	history	right	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	history	wrong	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	walk	exact	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	walk	right	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	tier2	right	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	symbol	right	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	primary	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	within	all	history	exact	0	0	0	0					
+sealed_strict	patch	within	all	history	right	0	0	0	0					
+sealed_strict	patch	within	all	history	wrong	0	0	0	0					
+sealed_strict	patch	within	all	walk	exact	0	0	0	0					
+sealed_strict	patch	within	all	walk	right	0	0	0	0					
+sealed_strict	patch	within	all	walk	wrong	0	0	0	0					
+sealed_strict	patch	within	all	tier2	exact	0	0	0	0					
+sealed_strict	patch	within	all	tier2	right	0	0	0	0					
+sealed_strict	patch	within	all	tier2	wrong	0	0	0	0					
+sealed_strict	patch	within	all	symbol	exact	0	0	0	0					
+sealed_strict	patch	within	all	symbol	right	0	0	0	0					
+sealed_strict	patch	within	all	symbol	wrong	0	0	0	0					
+sealed_strict	patch	within	all	place_rule	exact	0	0	0	0					
+sealed_strict	patch	within	all	place_rule	right	0	0	0	0					
+sealed_strict	patch	within	all	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	within	record_ends	history	exact	0	0	0	0					
+sealed_strict	patch	within	record_ends	history	right	0	0	0	0					
+sealed_strict	patch	within	record_ends	history	wrong	0	0	0	0					
+sealed_strict	patch	within	record_ends	walk	exact	0	0	0	0					
+sealed_strict	patch	within	record_ends	walk	right	0	0	0	0					
+sealed_strict	patch	within	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	patch	within	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	patch	within	record_ends	tier2	right	0	0	0	0					
+sealed_strict	patch	within	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	patch	within	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	patch	within	record_ends	symbol	right	0	0	0	0					
+sealed_strict	patch	within	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	patch	within	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	patch	within	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	patch	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	across	all	history	exact	0	0	0	0					
+sealed_strict	patch	across	all	history	right	0	0	0	0					
+sealed_strict	patch	across	all	history	wrong	0	0	0	0					
+sealed_strict	patch	across	all	walk	exact	0	0	0	0					
+sealed_strict	patch	across	all	walk	right	0	0	0	0					
+sealed_strict	patch	across	all	walk	wrong	0	0	0	0					
+sealed_strict	patch	across	all	tier2	exact	0	0	0	0					
+sealed_strict	patch	across	all	tier2	right	0	0	0	0					
+sealed_strict	patch	across	all	tier2	wrong	0	0	0	0					
+sealed_strict	patch	across	all	symbol	exact	0	0	0	0					
+sealed_strict	patch	across	all	symbol	right	0	0	0	0					
+sealed_strict	patch	across	all	symbol	wrong	0	0	0	0					
+sealed_strict	patch	across	all	place_rule	exact	0	0	0	0					
+sealed_strict	patch	across	all	place_rule	right	0	0	0	0					
+sealed_strict	patch	across	all	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	across	record_ends	history	exact	0	0	0	0					
+sealed_strict	patch	across	record_ends	history	right	0	0	0	0					
+sealed_strict	patch	across	record_ends	history	wrong	0	0	0	0					
+sealed_strict	patch	across	record_ends	walk	exact	0	0	0	0					
+sealed_strict	patch	across	record_ends	walk	right	0	0	0	0					
+sealed_strict	patch	across	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	patch	across	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	patch	across	record_ends	tier2	right	0	0	0	0					
+sealed_strict	patch	across	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	patch	across	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	patch	across	record_ends	symbol	right	0	0	0	0					
+sealed_strict	patch	across	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	patch	across	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	patch	across	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	patch	across	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	all	all	history	exact	0	0	0	0					
+sealed_strict	patch	all	all	history	right	0	0	0	0					
+sealed_strict	patch	all	all	history	wrong	0	0	0	0					
+sealed_strict	patch	all	all	walk	exact	0	0	0	0					
+sealed_strict	patch	all	all	walk	right	0	0	0	0					
+sealed_strict	patch	all	all	walk	wrong	0	0	0	0					
+sealed_strict	patch	all	all	tier2	exact	0	0	0	0					
+sealed_strict	patch	all	all	tier2	right	0	0	0	0					
+sealed_strict	patch	all	all	tier2	wrong	0	0	0	0					
+sealed_strict	patch	all	all	symbol	exact	0	0	0	0					
+sealed_strict	patch	all	all	symbol	right	0	0	0	0					
+sealed_strict	patch	all	all	symbol	wrong	0	0	0	0					
+sealed_strict	patch	all	all	place_rule	exact	0	0	0	0					
+sealed_strict	patch	all	all	place_rule	right	0	0	0	0					
+sealed_strict	patch	all	all	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	all	record_ends	history	exact	0	0	0	0					
+sealed_strict	patch	all	record_ends	history	right	0	0	0	0					
+sealed_strict	patch	all	record_ends	history	wrong	0	0	0	0					
+sealed_strict	patch	all	record_ends	walk	exact	0	0	0	0					
+sealed_strict	patch	all	record_ends	walk	right	0	0	0	0					
+sealed_strict	patch	all	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	patch	all	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	patch	all	record_ends	tier2	right	0	0	0	0					
+sealed_strict	patch	all	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	patch	all	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	patch	all	record_ends	symbol	right	0	0	0	0					
+sealed_strict	patch	all	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	patch	all	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	patch	all	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	patch	all	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	last_step	all	history	exact	0	0	0	0					
+sealed_strict	patch	last_step	all	history	right	0	0	0	0					
+sealed_strict	patch	last_step	all	history	wrong	0	0	0	0					
+sealed_strict	patch	last_step	all	walk	exact	0	0	0	0					
+sealed_strict	patch	last_step	all	walk	right	0	0	0	0					
+sealed_strict	patch	last_step	all	walk	wrong	0	0	0	0					
+sealed_strict	patch	last_step	all	tier2	exact	0	0	0	0					
+sealed_strict	patch	last_step	all	tier2	right	0	0	0	0					
+sealed_strict	patch	last_step	all	tier2	wrong	0	0	0	0					
+sealed_strict	patch	last_step	all	symbol	exact	0	0	0	0					
+sealed_strict	patch	last_step	all	symbol	right	0	0	0	0					
+sealed_strict	patch	last_step	all	symbol	wrong	0	0	0	0					
+sealed_strict	patch	last_step	all	place_rule	exact	0	0	0	0					
+sealed_strict	patch	last_step	all	place_rule	right	0	0	0	0					
+sealed_strict	patch	last_step	all	place_rule	wrong	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	history	exact	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	history	right	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	history	wrong	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	walk	exact	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	walk	right	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	tier2	right	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	symbol	right	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	patch	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	all	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	all	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	across	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	all	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	all	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	all	place_rule	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	history	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	history	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	history	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	walk	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	walk	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	tier2	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	symbol	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	haplotype_or_patch	last_step	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	par	within	all	history	exact	0	0	0	0					
+sealed_strict	par	within	all	history	right	0	0	0	0					
+sealed_strict	par	within	all	history	wrong	0	0	0	0					
+sealed_strict	par	within	all	walk	exact	0	0	0	0					
+sealed_strict	par	within	all	walk	right	0	0	0	0					
+sealed_strict	par	within	all	walk	wrong	0	0	0	0					
+sealed_strict	par	within	all	tier2	exact	0	0	0	0					
+sealed_strict	par	within	all	tier2	right	0	0	0	0					
+sealed_strict	par	within	all	tier2	wrong	0	0	0	0					
+sealed_strict	par	within	all	symbol	exact	0	0	0	0					
+sealed_strict	par	within	all	symbol	right	0	0	0	0					
+sealed_strict	par	within	all	symbol	wrong	0	0	0	0					
+sealed_strict	par	within	all	place_rule	exact	0	0	0	0					
+sealed_strict	par	within	all	place_rule	right	0	0	0	0					
+sealed_strict	par	within	all	place_rule	wrong	0	0	0	0					
+sealed_strict	par	within	record_ends	history	exact	0	0	0	0					
+sealed_strict	par	within	record_ends	history	right	0	0	0	0					
+sealed_strict	par	within	record_ends	history	wrong	0	0	0	0					
+sealed_strict	par	within	record_ends	walk	exact	0	0	0	0					
+sealed_strict	par	within	record_ends	walk	right	0	0	0	0					
+sealed_strict	par	within	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	par	within	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	par	within	record_ends	tier2	right	0	0	0	0					
+sealed_strict	par	within	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	par	within	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	par	within	record_ends	symbol	right	0	0	0	0					
+sealed_strict	par	within	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	par	within	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	par	within	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	par	within	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	par	across	all	history	exact	0	0	0	0					
+sealed_strict	par	across	all	history	right	0	0	0	0					
+sealed_strict	par	across	all	history	wrong	0	0	0	0					
+sealed_strict	par	across	all	walk	exact	0	0	0	0					
+sealed_strict	par	across	all	walk	right	0	0	0	0					
+sealed_strict	par	across	all	walk	wrong	0	0	0	0					
+sealed_strict	par	across	all	tier2	exact	0	0	0	0					
+sealed_strict	par	across	all	tier2	right	0	0	0	0					
+sealed_strict	par	across	all	tier2	wrong	0	0	0	0					
+sealed_strict	par	across	all	symbol	exact	0	0	0	0					
+sealed_strict	par	across	all	symbol	right	0	0	0	0					
+sealed_strict	par	across	all	symbol	wrong	0	0	0	0					
+sealed_strict	par	across	all	place_rule	exact	0	0	0	0					
+sealed_strict	par	across	all	place_rule	right	0	0	0	0					
+sealed_strict	par	across	all	place_rule	wrong	0	0	0	0					
+sealed_strict	par	across	record_ends	history	exact	0	0	0	0					
+sealed_strict	par	across	record_ends	history	right	0	0	0	0					
+sealed_strict	par	across	record_ends	history	wrong	0	0	0	0					
+sealed_strict	par	across	record_ends	walk	exact	0	0	0	0					
+sealed_strict	par	across	record_ends	walk	right	0	0	0	0					
+sealed_strict	par	across	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	par	across	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	par	across	record_ends	tier2	right	0	0	0	0					
+sealed_strict	par	across	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	par	across	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	par	across	record_ends	symbol	right	0	0	0	0					
+sealed_strict	par	across	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	par	across	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	par	across	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	par	across	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	par	all	all	history	exact	0	0	0	0					
+sealed_strict	par	all	all	history	right	0	0	0	0					
+sealed_strict	par	all	all	history	wrong	0	0	0	0					
+sealed_strict	par	all	all	walk	exact	0	0	0	0					
+sealed_strict	par	all	all	walk	right	0	0	0	0					
+sealed_strict	par	all	all	walk	wrong	0	0	0	0					
+sealed_strict	par	all	all	tier2	exact	0	0	0	0					
+sealed_strict	par	all	all	tier2	right	0	0	0	0					
+sealed_strict	par	all	all	tier2	wrong	0	0	0	0					
+sealed_strict	par	all	all	symbol	exact	0	0	0	0					
+sealed_strict	par	all	all	symbol	right	0	0	0	0					
+sealed_strict	par	all	all	symbol	wrong	0	0	0	0					
+sealed_strict	par	all	all	place_rule	exact	0	0	0	0					
+sealed_strict	par	all	all	place_rule	right	0	0	0	0					
+sealed_strict	par	all	all	place_rule	wrong	0	0	0	0					
+sealed_strict	par	all	record_ends	history	exact	0	0	0	0					
+sealed_strict	par	all	record_ends	history	right	0	0	0	0					
+sealed_strict	par	all	record_ends	history	wrong	0	0	0	0					
+sealed_strict	par	all	record_ends	walk	exact	0	0	0	0					
+sealed_strict	par	all	record_ends	walk	right	0	0	0	0					
+sealed_strict	par	all	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	par	all	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	par	all	record_ends	tier2	right	0	0	0	0					
+sealed_strict	par	all	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	par	all	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	par	all	record_ends	symbol	right	0	0	0	0					
+sealed_strict	par	all	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	par	all	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	par	all	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	par	all	record_ends	place_rule	wrong	0	0	0	0					
+sealed_strict	par	last_step	all	history	exact	0	0	0	0					
+sealed_strict	par	last_step	all	history	right	0	0	0	0					
+sealed_strict	par	last_step	all	history	wrong	0	0	0	0					
+sealed_strict	par	last_step	all	walk	exact	0	0	0	0					
+sealed_strict	par	last_step	all	walk	right	0	0	0	0					
+sealed_strict	par	last_step	all	walk	wrong	0	0	0	0					
+sealed_strict	par	last_step	all	tier2	exact	0	0	0	0					
+sealed_strict	par	last_step	all	tier2	right	0	0	0	0					
+sealed_strict	par	last_step	all	tier2	wrong	0	0	0	0					
+sealed_strict	par	last_step	all	symbol	exact	0	0	0	0					
+sealed_strict	par	last_step	all	symbol	right	0	0	0	0					
+sealed_strict	par	last_step	all	symbol	wrong	0	0	0	0					
+sealed_strict	par	last_step	all	place_rule	exact	0	0	0	0					
+sealed_strict	par	last_step	all	place_rule	right	0	0	0	0					
+sealed_strict	par	last_step	all	place_rule	wrong	0	0	0	0					
+sealed_strict	par	last_step	record_ends	history	exact	0	0	0	0					
+sealed_strict	par	last_step	record_ends	history	right	0	0	0	0					
+sealed_strict	par	last_step	record_ends	history	wrong	0	0	0	0					
+sealed_strict	par	last_step	record_ends	walk	exact	0	0	0	0					
+sealed_strict	par	last_step	record_ends	walk	right	0	0	0	0					
+sealed_strict	par	last_step	record_ends	walk	wrong	0	0	0	0					
+sealed_strict	par	last_step	record_ends	tier2	exact	0	0	0	0					
+sealed_strict	par	last_step	record_ends	tier2	right	0	0	0	0					
+sealed_strict	par	last_step	record_ends	tier2	wrong	0	0	0	0					
+sealed_strict	par	last_step	record_ends	symbol	exact	0	0	0	0					
+sealed_strict	par	last_step	record_ends	symbol	right	0	0	0	0					
+sealed_strict	par	last_step	record_ends	symbol	wrong	0	0	0	0					
+sealed_strict	par	last_step	record_ends	place_rule	exact	0	0	0	0					
+sealed_strict	par	last_step	record_ends	place_rule	right	0	0	0	0					
+sealed_strict	par	last_step	record_ends	place_rule	wrong	0	0	0	0					

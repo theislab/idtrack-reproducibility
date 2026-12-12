@@ -1,0 +1,9 @@
+task	id_db	id_status	route	half	units	answered	right	tie	another	answered_none	rightly_none	none	undecided	judged_units	left_out_seen
+proteomes	uniprot	deleted	idtrack	sealed	987	947	502	0	29	397	32	4	23	872	0
+proteomes	uniprot	deleted	idtrack	both	1883	1798	944	1	57	765	73	5	38	1673	0
+proteomes	uniprot	secondary	idtrack	sealed	806	754	688	2	9	0	0	51	56	600	0
+proteomes	uniprot	secondary	idtrack	both	1566	1455	1356	4	16	0	0	110	80	1179	0
+proteomes	uniprot	deleted	coalesced	sealed	987	895	475	2	26	370	59	32	23	872	0
+proteomes	uniprot	deleted	coalesced	both	1883	1704	911	3	40	715	123	53	38	1673	0
+proteomes	uniprot	secondary	coalesced	sealed	806	802	733	11	3	0	0	3	56	600	0
+proteomes	uniprot	secondary	coalesced	both	1566	1560	1460	17	5	0	0	4	80	1179	0

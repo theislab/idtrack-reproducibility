@@ -1,0 +1,9 @@
+task	id_db	id_status	route	half	units	answered	right	tie	another	answered_none	rightly_none	none	undecided	judged_units	left_out_seen
+guides	ncbi_gene	replaced	idtrack	sealed	27	25	20	1	0	0	0	1	5	22	0
+guides	ncbi_gene	replaced	idtrack	both	43	38	29	1	0	0	0	4	9	34	0
+guides	ncbi_gene	withdrawn	idtrack	sealed	5	1	1	0	0	0	0	4	0	5	1
+guides	ncbi_gene	withdrawn	idtrack	both	8	3	3	0	0	0	0	4	1	7	1
+guides	ncbi_gene	replaced	coalesced	sealed	27	27	22	0	0	0	0	0	5	22	0
+guides	ncbi_gene	replaced	coalesced	both	43	43	34	0	0	0	0	0	9	34	0
+guides	ncbi_gene	withdrawn	coalesced	sealed	5	0	0	0	0	0	0	5	0	5	1
+guides	ncbi_gene	withdrawn	coalesced	both	8	2	1	0	0	0	0	6	1	7	1

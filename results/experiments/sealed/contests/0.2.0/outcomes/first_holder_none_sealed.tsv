@@ -1,0 +1,21 @@
+contest	relation	cls	organism	truth	use	half	units	dropped_forbidden_cell	dropped_judged_by_another_truth	dropped_no_truth	dropped_truth_several	dropped_truth_none	judged	judged_units	left_out_seen	right	other_right	neither	record_lacks_truth	share	low	high	lineage_low	lineage_high	lineages	cell_0.85	cell_0.90	cell_0.95	note	kind	cells_with_30	outcome_0.85	outcome_0.90	outcome_0.95	word	judges	agreement	side	default	command	commit	label	no_unit
+first_holder	none	retired	homo_sapiens	sequence	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															
+first_holder	none	retired	homo_sapiens	sequence	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															0
+first_holder	none	retired	homo_sapiens	committees	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															
+first_holder	none	retired	homo_sapiens	committees	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															0
+first_holder	none	retired	homo_sapiens	committees_any_duplicate	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0				printed beside: the wider rule for duplicates														
+first_holder	none	retired	homo_sapiens	committees_any_duplicate	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0				printed beside: the wider rule for duplicates														0
+first_holder	none	retired	macaca_fascicularis	sequence	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															
+first_holder	none	retired	macaca_fascicularis	sequence	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															0
+first_holder	none	retired	macaca_mulatta	sequence	accuracy	sealed	35	0	0	0	6	2	27	27	0	3	22.0	2	1	0.1111	0.0385	0.2806	0.0	0.2593	27	not_run	not_run	not_run															
+first_holder	none	retired	macaca_mulatta	sequence	accuracy	both	71	0	0	0	9	6	56	56	0	8	40.0	8	3	0.1429	0.0742	0.2574	0.0536	0.25	56	default	default	default															0
+first_holder	none	retired	mus_musculus	sequence	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															
+first_holder	none	retired	mus_musculus	sequence	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															0
+first_holder	none	retired	mus_musculus	committees	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															
+first_holder	none	retired	mus_musculus	committees	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0	not_run	not_run	not_run															0
+first_holder	none	retired	mus_musculus	committees_any_duplicate	accuracy	sealed	0	0	0	0	0	0	0	0	0	0	0	0	0						0				printed beside: the wider rule for duplicates														
+first_holder	none	retired	mus_musculus	committees_any_duplicate	accuracy	both	0	0	0	0	0	0	0	0	0	0	0	0	0						0				printed beside: the wider rule for duplicates														0
+first_holder	none	retired	sus_scrofa	sequence	accuracy	sealed	55	0	0	2	2	0	51	50	0	12	33.0	6	1	0.2353	0.14	0.3676	0.12	0.3725	50	default	default	default															
+first_holder	none	retired	sus_scrofa	sequence	accuracy	both	102	0	0	2	5	1	94	93	0	25	59.0	10	5	0.266	0.1871	0.3632	0.1789	0.3617	93	default	default	default															0
+first_holder	none	retired	all	all		sealed							78			15														challenger at the bar	1	default	default	default	target	sequence;committees		the first holder, walked by its record	the holder at the target	python -m idtrack_reproducibility.experiments.contests.contest --label 0.2.0 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store>	8688294	0.2.0	
+first_holder	none	retired	all	all		both							150			33														challenger at the bar	2	default	default	default	target	sequence;committees		the first holder, walked by its record	the holder at the target	python -m idtrack_reproducibility.experiments.contests.contest --label 0.2.0 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store>	8688294	0.2.0	

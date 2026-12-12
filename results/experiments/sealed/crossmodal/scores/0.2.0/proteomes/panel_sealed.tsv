@@ -1,0 +1,101 @@
+task	table	half	usual	units	not_attached	not_attached_share	judged	usual_not_right	usual_another	read_back	read_back_share	idtrack_another	target_release	judged_units	left_out_seen
+proteomes	all	sealed	name_exact	100713	16940	0.16820072880363013	42132	8170	463	7652	0.18161967150859204	460	116	22108	7
+proteomes	all	sealed	uniprot_today_first	100713	16940	0.16820072880363013	42132	9045	3	8462	0.20084496344821037	460	116	22108	7
+proteomes	all	both	name_exact	100713	16940	0.16820072880363013	84935	16743	918	15720	0.1850827103078825	896	116	44332	7
+proteomes	all	both	uniprot_today_first	100713	16940	0.16820072880363013	84935	18216	3	17071	0.20098899158179784	896	116	44332	7
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	sealed	name_exact	5494	5494	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	sealed	uniprot_today_first	5494	5494	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	both	name_exact	5494	5494	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000168:maxquant_txt__proteinGroups.txt	both	uniprot_today_first	5494	5494	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	sealed	name_exact	4791	73	0.015236902525568774	2375	207	25	183	0.07705263157894737	24	116	2375	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	sealed	uniprot_today_first	4791	73	0.015236902525568774	2375	359	0	332	0.13978947368421052	24	116	2375	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	both	name_exact	4791	73	0.015236902525568774	4721	433	50	388	0.08218597754712985	45	116	4721	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_SAX_txt__proteinGroups.txt	both	uniprot_today_first	4791	73	0.015236902525568774	4721	759	0	709	0.15018004660029655	45	116	4721	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	sealed	name_exact	1863	16	0.008588298443370907	896	69	10	61	0.06808035714285714	9	116	896	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	sealed	uniprot_today_first	1863	16	0.008588298443370907	896	141	0	131	0.14620535714285715	9	116	896	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	both	name_exact	1863	16	0.008588298443370907	1833	145	22	131	0.07146753955264594	15	116	1833	1
+proteomes	PXD000172:HeLa_NE_AbsoluteQuantification_txt__HeLa_NE_iBAQ_txt__proteinGroups.txt	both	uniprot_today_first	1863	16	0.008588298443370907	1833	298	0	282	0.15384615384615385	15	116	1833	1
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	sealed	name_exact	4985	37	0.007422266800401204	2379	2379	0	2373	0.9974779319041615	3	116	2379	2
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	sealed	uniprot_today_first	4985	37	0.007422266800401204	2379	216	0	210	0.08827238335435057	3	116	2379	2
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	both	name_exact	4985	37	0.007422266800401204	4926	4926	0	4909	0.9965489240763297	9	116	4926	2
+proteomes	PXD000328:MaxQuant_THP-1_Differentiation__MaxQuant_THP-1_Differentiation__proteinGroups.txt	both	uniprot_today_first	4985	37	0.007422266800401204	4926	477	0	460	0.09338205440519691	9	116	4926	2
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	sealed	name_exact	1423	9	0.006324666198172874	699	334	11	334	0.47782546494992845	0	116	699	0
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	sealed	uniprot_today_first	1423	9	0.006324666198172874	699	3	0	3	0.004291845493562232	0	116	699	0
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	both	name_exact	1423	9	0.006324666198172874	1415	710	22	708	0.5003533568904593	2	116	1415	0
+proteomes	PXD000386:MaxQuantOutput__combined__txt__proteinGroups.txt	both	uniprot_today_first	1423	9	0.006324666198172874	1415	12	0	10	0.007067137809187279	2	116	1415	0
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	sealed	name_exact	2333	2333	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	sealed	uniprot_today_first	2333	2333	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	both	name_exact	2333	2333	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000511:20131003_Eguren_Garcia_CdH1_SILAC_MEFS_proteinGroups.txt	both	uniprot_today_first	2333	2333	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000512:txt__txt__proteinGroups.txt	sealed	name_exact	4003	4003	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000512:txt__txt__proteinGroups.txt	sealed	uniprot_today_first	4003	4003	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000512:txt__txt__proteinGroups.txt	both	name_exact	4003	4003	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000512:txt__txt__proteinGroups.txt	both	uniprot_today_first	4003	4003	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	sealed	name_exact	6824	51	0.007473622508792497	3372	250	4	248	0.07354685646500593	2	116	3372	2
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	sealed	uniprot_today_first	6824	51	0.007473622508792497	3372	27	0	20	0.005931198102016607	2	116	3372	2
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	both	name_exact	6824	51	0.007473622508792497	6782	545	4	540	0.07962253022707166	5	116	6782	2
+proteomes	PXD000528:WP_Mix1_txt__WP_Mix1_txt__proteinGroups.txt	both	uniprot_today_first	6824	51	0.007473622508792497	6782	64	0	47	0.006930109112356237	5	116	6782	2
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	sealed	name_exact	2305	67	0.029067245119305855	1129	125	12	108	0.09565987599645705	18	116	1129	0
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	sealed	uniprot_today_first	2305	67	0.029067245119305855	1129	169	0	149	0.13197519929140833	18	116	1129	0
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	both	name_exact	2305	67	0.029067245119305855	2281	243	27	213	0.0933800964489259	32	116	2281	0
+proteomes	PXD000772:MaxQuantoutput__proteinGroups.txt	both	uniprot_today_first	2305	67	0.029067245119305855	2281	314	0	280	0.12275317843051294	32	116	2281	0
+proteomes	PXD000776:txt__proteinGroups.txt	sealed	name_exact	874	15	0.017162471395881007	436	20	4	15	0.034403669724770644	5	116	436	0
+proteomes	PXD000776:txt__proteinGroups.txt	sealed	uniprot_today_first	874	15	0.017162471395881007	436	62	0	57	0.13073394495412843	5	116	436	0
+proteomes	PXD000776:txt__proteinGroups.txt	both	name_exact	874	15	0.017162471395881007	856	52	11	41	0.04789719626168224	10	116	856	0
+proteomes	PXD000776:txt__proteinGroups.txt	both	uniprot_today_first	874	15	0.017162471395881007	856	129	0	117	0.1366822429906542	10	116	856	0
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	sealed	name_exact	609	3	0.0049261083743842365	304	18	3	16	0.05263157894736842	2	116	304	0
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	sealed	uniprot_today_first	609	3	0.0049261083743842365	304	34	0	32	0.10526315789473684	2	116	304	0
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	both	name_exact	609	3	0.0049261083743842365	601	42	10	37	0.06156405990016639	5	116	601	0
+proteomes	PXD000932:MaxQuant_Output__txt__proteinGroups.txt	both	uniprot_today_first	609	3	0.0049261083743842365	601	82	0	77	0.1281198003327787	5	116	601	0
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	sealed	name_exact	3311	43	0.012987012987012988	1662	146	15	131	0.07882069795427196	13	116	1662	1
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	sealed	uniprot_today_first	3311	43	0.012987012987012988	1662	256	0	240	0.1444043321299639	13	116	1662	1
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	both	name_exact	3311	43	0.012987012987012988	3270	301	35	268	0.0819571865443425	31	116	3270	1
+proteomes	PXD001085:MaxQuant_output__proteinGroups.txt	both	uniprot_today_first	3311	43	0.012987012987012988	3270	525	0	489	0.14954128440366973	31	116	3270	1
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	sealed	name_exact	11237	452	0.04022425914389962	5418	678	90	586	0.10815799187892211	91	116	5418	1
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	sealed	uniprot_today_first	11237	452	0.04022425914389962	5418	1675	0	1580	0.2916205241786637	91	116	5418	1
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	both	name_exact	11237	452	0.04022425914389962	11013	1344	178	1161	0.10542086624897848	177	116	11013	1
+proteomes	PXD001250:search_v3_CulturedCellTypes__proteinGroups.txt	both	uniprot_today_first	11237	452	0.04022425914389962	11013	3313	0	3125	0.28375556160900756	177	116	11013	1
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	sealed	name_exact	3599	21	0.005834954153931648	1708	136	41	102	0.059718969555035126	34	116	1708	2
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	sealed	uniprot_today_first	3599	21	0.005834954153931648	1708	478	0	443	0.25936768149882905	34	116	1708	2
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	both	name_exact	3599	21	0.005834954153931648	3475	294	83	221	0.06359712230215828	74	116	3475	2
+proteomes	PXD001549:MaxQuant_output__proteinGroups.txt	both	uniprot_today_first	3599	21	0.005834954153931648	3475	957	0	882	0.2538129496402878	74	116	3475	2
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	sealed	name_exact	5514	398	0.07217990569459558	2658	251	2	249	0.09367945823927765	1	116	2658	0
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	sealed	uniprot_today_first	5514	398	0.07217990569459558	2658	380	1	375	0.14108352144469527	1	116	2658	0
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	both	name_exact	5514	398	0.07217990569459558	5466	506	6	502	0.09184046834979875	3	116	5466	0
+proteomes	PXD001639:mq_analysis_txt__proteinGroups.txt	both	uniprot_today_first	5514	398	0.07217990569459558	5466	751	1	740	0.13538236370289058	3	116	5466	0
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	sealed	name_exact	3968	28	0.007056451612903226	1935	1935	0	1932	0.9984496124031008	2	116	1935	0
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	sealed	uniprot_today_first	3968	28	0.007056451612903226	1935	1935	0	1932	0.9984496124031008	2	116	1935	0
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	both	name_exact	3968	28	0.007056451612903226	3935	3935	0	3930	0.9987293519695044	3	116	3935	0
+proteomes	PXD001660:Cytosol_Control_48h_txt__proteinGroups.txt	both	uniprot_today_first	3968	28	0.007056451612903226	3935	3935	0	3930	0.9987293519695044	3	116	3935	0
+proteomes	PXD001810:_proteins1_proteinGroups.txt	sealed	name_exact	2231	2231	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD001810:_proteins1_proteinGroups.txt	sealed	uniprot_today_first	2231	2231	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD001810:_proteins1_proteinGroups.txt	both	name_exact	2231	2231	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD001810:_proteins1_proteinGroups.txt	both	uniprot_today_first	2231	2231	1.0	0	0	0	0		0	116	0	0
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	sealed	name_exact	2104	13	0.006178707224334601	996	79	18	62	0.06224899598393574	17	116	996	0
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	sealed	uniprot_today_first	2104	13	0.006178707224334601	996	256	0	233	0.23393574297188754	17	116	996	0
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	both	name_exact	2104	13	0.006178707224334601	2031	165	38	132	0.06499261447562776	33	116	2031	0
+proteomes	PXD001863:HEK_HeLa_MCF_MaxQuant_proteinID__txt_tableS5__proteinGroups.txt	both	uniprot_today_first	2104	13	0.006178707224334601	2031	508	0	468	0.23042836041358936	33	116	2031	0
+proteomes	PXD002252:proteinGroups.txt	sealed	name_exact	745	5	0.006711409395973154	367	45	16	31	0.08446866485013624	14	116	367	0
+proteomes	PXD002252:proteinGroups.txt	sealed	uniprot_today_first	745	5	0.006711409395973154	367	106	0	92	0.2506811989100817	14	116	367	0
+proteomes	PXD002252:proteinGroups.txt	both	name_exact	745	5	0.006711409395973154	709	78	28	52	0.07334273624823695	25	116	709	0
+proteomes	PXD002252:proteinGroups.txt	both	uniprot_today_first	745	5	0.006711409395973154	709	208	0	182	0.2566995768688293	25	116	709	0
+proteomes	PXD002918:proteinGroups.txt	sealed	name_exact	1418	518	0.36530324400564174	641	240	52	141	0.21996879875195008	79	116	641	0
+proteomes	PXD002918:proteinGroups.txt	sealed	uniprot_today_first	1418	518	0.36530324400564174	641	319	0	210	0.32761310452418096	79	116	641	0
+proteomes	PXD002918:proteinGroups.txt	both	name_exact	1418	518	0.36530324400564174	1319	496	102	297	0.22517058377558757	152	116	1319	0
+proteomes	PXD002918:proteinGroups.txt	both	uniprot_today_first	1418	518	0.36530324400564174	1319	652	0	435	0.3297952994692949	152	116	1319	0
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	sealed	name_exact	2555	183	0.07162426614481408	1218	96	1	96	0.07881773399014778	0	116	1218	0
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	sealed	uniprot_today_first	2555	183	0.07162426614481408	1218	92	0	88	0.0722495894909688	0	116	1218	0
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	both	name_exact	2555	183	0.07162426614481408	2526	191	1	191	0.07561361836896278	1	116	2526	0
+proteomes	PXD003263:all_reps_uniprot_mouse_canonical.txt__all_reps_uniprot_mouse_canonical.txt__txt__proteinGroups.txt	both	uniprot_today_first	2555	183	0.07162426614481408	2526	163	0	158	0.0625494853523357	1	116	2526	0
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	sealed	name_exact	7533	158	0.020974379397318464	3738	315	21	298	0.07972177635098983	16	116	3738	1
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	sealed	uniprot_today_first	7533	158	0.020974379397318464	3738	387	1	368	0.09844836811128946	16	116	3738	1
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	both	name_exact	7533	158	0.020974379397318464	7488	629	41	597	0.0797275641025641	29	116	7488	1
+proteomes	PXD003306:MaxQuant_Output__proteinGroups.txt	both	uniprot_today_first	7533	158	0.020974379397318464	7488	765	1	729	0.09735576923076923	29	116	7488	1
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	sealed	name_exact	315	151	0.4793650793650794	112	71	3	52	0.4642857142857143	13	116	112	0
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	sealed	uniprot_today_first	315	151	0.4793650793650794	112	65	0	44	0.39285714285714285	13	116	112	0
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	both	name_exact	315	151	0.4793650793650794	195	127	5	101	0.517948717948718	20	116	195	0
+proteomes	PXD004082:MaxQuanttxtDM__txt__proteinGroups.txt	both	uniprot_today_first	315	151	0.4793650793650794	195	98	0	69	0.35384615384615387	20	116	195	0
+proteomes	PXD004452:SearchResults__proteinGroups.txt	sealed	name_exact	20679	638	0.030852555732869096	10089	776	135	634	0.06284071761324214	117	116	10089	4
+proteomes	PXD004452:SearchResults__proteinGroups.txt	sealed	uniprot_today_first	20679	638	0.030852555732869096	10089	2085	1	1923	0.19060362771335118	117	116	10089	4
+proteomes	PXD004452:SearchResults__proteinGroups.txt	both	name_exact	20679	638	0.030852555732869096	20093	1581	255	1301	0.06474891753346937	225	116	20093	4
+proteomes	PXD004452:SearchResults__proteinGroups.txt	both	uniprot_today_first	20679	638	0.030852555732869096	20093	4206	1	3882	0.19320161250186632	225	116	20093	4

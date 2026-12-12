@@ -1,0 +1,9 @@
+task	id_db	id_status	route	half	units	answered	right	tie	another	answered_none	rightly_none	none	undecided	judged_units	left_out_seen
+network	ensembl_protein	replaced	idtrack	sealed	1238	1180	294	360	252	0	0	18	314	442	0
+network	ensembl_protein	replaced	idtrack	both	2488	2368	592	760	506	0	0	36	594	905	0
+network	ensembl_protein	withdrawn	idtrack	sealed	32624	20086	9454	118	636	0	0	1256	21160	5466	3
+network	ensembl_protein	withdrawn	idtrack	both	65630	40394	18918	220	1288	0	0	2574	42630	10985	3
+network	ensembl_protein	replaced	coalesced	sealed	1238	267	193	0	25	0	0	706	314	442	0
+network	ensembl_protein	replaced	coalesced	both	2488	561	425	0	43	0	0	1426	594	905	0
+network	ensembl_protein	withdrawn	coalesced	sealed	32624	18425	9083	16	491	0	0	1874	21160	5466	3
+network	ensembl_protein	withdrawn	coalesced	both	65630	37008	18125	38	989	0	0	3848	42630	10985	3

@@ -1,0 +1,11 @@
+task	table	half	column	kind	read	strings	share	total	judged_units	left_out_seen
+arrays	all	sealed	id_answered	ncbi_gene	1	66271	0.9667824006535566	68548	23556	6
+arrays	all	both	id_answered	ncbi_gene	1	132977	0.9666063341838033	137571	47436	6
+arrays	GPL10558	sealed	id_answered	ncbi_gene	1	15442	0.9932462854570013	15547	10317	5
+arrays	GPL10558	both	id_answered	ncbi_gene	1	31032	0.993151123343788	31246	20745	5
+arrays	GPL1261	sealed	id_answered	ncbi_gene	1	17599	0.912527221818936	19286	10348	0
+arrays	GPL1261	both	id_answered	ncbi_gene	1	35259	0.9122403042612093	38651	20886	0
+arrays	GPL570	sealed	id_answered	ncbi_gene	1	20942	0.9781867438927554	21409	10355	6
+arrays	GPL570	both	id_answered	ncbi_gene	1	41937	0.9778943686603707	42885	20842	6
+arrays	GPL6885	sealed	id_answered	ncbi_gene	1	12288	0.9985372988785958	12306	8483	0
+arrays	GPL6885	both	id_answered	ncbi_gene	1	24749	0.9983863810561135	24789	17126	0

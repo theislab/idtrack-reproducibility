@@ -1,0 +1,9 @@
+task	id_db	id_status	route	half	units	answered	right	tie	another	answered_none	rightly_none	none	undecided	judged_units	left_out_seen
+chromatin	ncbi_gene	replaced	idtrack	sealed	55	44	16	0	2	0	5	1	31	24	0
+chromatin	ncbi_gene	replaced	idtrack	both	95	78	32	0	2	0	7	2	52	43	0
+chromatin	ncbi_gene	withdrawn	idtrack	sealed	19	3	1	0	0	0	8	0	10	9	1
+chromatin	ncbi_gene	withdrawn	idtrack	both	35	8	3	0	0	1	12	0	19	16	1
+chromatin	ncbi_gene	replaced	coalesced	sealed	55	52	9	0	10	3	2	0	31	24	0
+chromatin	ncbi_gene	replaced	coalesced	both	95	91	17	1	18	4	3	0	52	43	0
+chromatin	ncbi_gene	withdrawn	coalesced	sealed	19	16	0	0	1	6	2	0	10	9	1
+chromatin	ncbi_gene	withdrawn	coalesced	both	35	31	1	0	1	11	2	1	19	16	1

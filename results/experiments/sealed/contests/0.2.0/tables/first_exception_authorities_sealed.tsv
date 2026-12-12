@@ -1,0 +1,175 @@
+organism	relation	statements	committee_dated_reading	ncbi_own_pairing	half	genes	judged_units	left_out_seen
+homo_sapiens	chain	equal_votes	content's gene	no NCBI gene at the release read	sealed	1	1	0
+homo_sapiens	chain	equal_votes	content's gene	no NCBI gene at the release read	both	1	1	0
+homo_sapiens	chain	equal_votes	no dated reading	NCBI gene shared with another gene then	sealed	15	15	0
+homo_sapiens	chain	equal_votes	no dated reading	NCBI gene shared with another gene then	both	23	23	0
+homo_sapiens	chain	equal_votes	no dated reading	another gene	sealed	0	0	0
+homo_sapiens	chain	equal_votes	no dated reading	another gene	both	1	1	0
+homo_sapiens	chain	equal_votes	no dated reading	content's gene	sealed	11	11	1
+homo_sapiens	chain	equal_votes	no dated reading	content's gene	both	18	18	1
+homo_sapiens	chain	equal_votes	no dated reading	no Ensembl gene	sealed	4	4	0
+homo_sapiens	chain	equal_votes	no dated reading	no Ensembl gene	both	7	7	0
+homo_sapiens	chain	equal_votes	no dated reading	no NCBI gene at the release read	sealed	31	31	0
+homo_sapiens	chain	equal_votes	no dated reading	no NCBI gene at the release read	both	74	74	0
+homo_sapiens	chain	equal_votes	no dated reading	the id itself	sealed	0	0	0
+homo_sapiens	chain	equal_votes	no dated reading	the id itself	both	1	1	0
+homo_sapiens	chain	equal_votes	the id itself	NCBI gene shared with another gene then	sealed	16	16	0
+homo_sapiens	chain	equal_votes	the id itself	NCBI gene shared with another gene then	both	32	32	0
+homo_sapiens	chain	equal_votes	the id itself	another gene	sealed	1	1	0
+homo_sapiens	chain	equal_votes	the id itself	another gene	both	2	2	0
+homo_sapiens	chain	equal_votes	the id itself	both	sealed	3	3	0
+homo_sapiens	chain	equal_votes	the id itself	both	both	3	3	0
+homo_sapiens	chain	equal_votes	the id itself	content's gene	sealed	48	48	0
+homo_sapiens	chain	equal_votes	the id itself	content's gene	both	91	91	0
+homo_sapiens	chain	equal_votes	the id itself	no Ensembl gene	sealed	22	22	0
+homo_sapiens	chain	equal_votes	the id itself	no Ensembl gene	both	41	41	0
+homo_sapiens	chain	equal_votes	the id itself	no NCBI gene at the release read	sealed	115	115	0
+homo_sapiens	chain	equal_votes	the id itself	no NCBI gene at the release read	both	220	220	0
+homo_sapiens	chain	equal_votes	the id itself	the id itself	sealed	11	11	0
+homo_sapiens	chain	equal_votes	the id itself	the id itself	both	25	25	0
+homo_sapiens	chain	flagged	content's gene	content's gene	sealed	2	2	0
+homo_sapiens	chain	flagged	content's gene	content's gene	both	5	5	0
+homo_sapiens	chain	flagged	content's gene	no NCBI gene at the release read	sealed	1	1	0
+homo_sapiens	chain	flagged	content's gene	no NCBI gene at the release read	both	2	2	0
+homo_sapiens	chain	flagged	no Ensembl gene	no Ensembl gene	sealed	1	1	0
+homo_sapiens	chain	flagged	no Ensembl gene	no Ensembl gene	both	2	2	0
+homo_sapiens	chain	flagged	no dated reading	NCBI gene shared with another gene then	sealed	10	10	0
+homo_sapiens	chain	flagged	no dated reading	NCBI gene shared with another gene then	both	19	19	0
+homo_sapiens	chain	flagged	no dated reading	another gene	sealed	1	1	0
+homo_sapiens	chain	flagged	no dated reading	another gene	both	3	3	0
+homo_sapiens	chain	flagged	no dated reading	both	sealed	0	0	0
+homo_sapiens	chain	flagged	no dated reading	both	both	1	1	0
+homo_sapiens	chain	flagged	no dated reading	content's gene	sealed	12	12	0
+homo_sapiens	chain	flagged	no dated reading	content's gene	both	26	26	0
+homo_sapiens	chain	flagged	no dated reading	no Ensembl gene	sealed	2	2	0
+homo_sapiens	chain	flagged	no dated reading	no Ensembl gene	both	6	6	0
+homo_sapiens	chain	flagged	no dated reading	no NCBI gene at the release read	sealed	42	42	1
+homo_sapiens	chain	flagged	no dated reading	no NCBI gene at the release read	both	76	76	1
+homo_sapiens	chain	flagged	no dated reading	the id itself	sealed	1	1	0
+homo_sapiens	chain	flagged	no dated reading	the id itself	both	1	1	0
+homo_sapiens	chain	flagged	the id itself	NCBI gene shared with another gene then	sealed	20	20	1
+homo_sapiens	chain	flagged	the id itself	NCBI gene shared with another gene then	both	40	40	1
+homo_sapiens	chain	flagged	the id itself	another gene	sealed	2	2	0
+homo_sapiens	chain	flagged	the id itself	another gene	both	4	4	0
+homo_sapiens	chain	flagged	the id itself	both	sealed	0	0	0
+homo_sapiens	chain	flagged	the id itself	both	both	1	1	0
+homo_sapiens	chain	flagged	the id itself	content's gene	sealed	94	94	1
+homo_sapiens	chain	flagged	the id itself	content's gene	both	193	193	1
+homo_sapiens	chain	flagged	the id itself	no Ensembl gene	sealed	44	44	0
+homo_sapiens	chain	flagged	the id itself	no Ensembl gene	both	66	66	0
+homo_sapiens	chain	flagged	the id itself	no NCBI gene at the release read	sealed	78	78	0
+homo_sapiens	chain	flagged	the id itself	no NCBI gene at the release read	both	172	172	0
+homo_sapiens	chain	flagged	the id itself	the id itself	sealed	13	13	5
+homo_sapiens	chain	flagged	the id itself	the id itself	both	24	24	5
+homo_sapiens	same	equal_votes	content's gene	no NCBI gene at the release read	sealed	1	1	0
+homo_sapiens	same	equal_votes	content's gene	no NCBI gene at the release read	both	3	3	0
+homo_sapiens	same	equal_votes	no Ensembl gene	no NCBI gene at the release read	sealed	1	1	0
+homo_sapiens	same	equal_votes	no Ensembl gene	no NCBI gene at the release read	both	1	1	0
+homo_sapiens	same	equal_votes	no dated reading	NCBI gene shared with another gene then	sealed	39	39	1
+homo_sapiens	same	equal_votes	no dated reading	NCBI gene shared with another gene then	both	64	64	1
+homo_sapiens	same	equal_votes	no dated reading	content's gene	sealed	12	12	0
+homo_sapiens	same	equal_votes	no dated reading	content's gene	both	17	17	0
+homo_sapiens	same	equal_votes	no dated reading	no Ensembl gene	sealed	6	6	0
+homo_sapiens	same	equal_votes	no dated reading	no Ensembl gene	both	11	11	0
+homo_sapiens	same	equal_votes	no dated reading	no NCBI gene at the release read	sealed	101	101	2
+homo_sapiens	same	equal_votes	no dated reading	no NCBI gene at the release read	both	214	214	2
+homo_sapiens	same	equal_votes	no dated reading	the id itself	sealed	0	0	0
+homo_sapiens	same	equal_votes	no dated reading	the id itself	both	1	1	0
+homo_sapiens	same	equal_votes	the id itself	NCBI gene shared with another gene then	sealed	9	9	0
+homo_sapiens	same	equal_votes	the id itself	NCBI gene shared with another gene then	both	19	19	0
+homo_sapiens	same	equal_votes	the id itself	another gene	sealed	1	1	0
+homo_sapiens	same	equal_votes	the id itself	another gene	both	2	2	0
+homo_sapiens	same	equal_votes	the id itself	both	sealed	1	1	0
+homo_sapiens	same	equal_votes	the id itself	both	both	1	1	0
+homo_sapiens	same	equal_votes	the id itself	content's gene	sealed	65	65	0
+homo_sapiens	same	equal_votes	the id itself	content's gene	both	118	118	0
+homo_sapiens	same	equal_votes	the id itself	no Ensembl gene	sealed	26	26	0
+homo_sapiens	same	equal_votes	the id itself	no Ensembl gene	both	46	46	0
+homo_sapiens	same	equal_votes	the id itself	no NCBI gene at the release read	sealed	165	165	0
+homo_sapiens	same	equal_votes	the id itself	no NCBI gene at the release read	both	348	348	0
+homo_sapiens	same	equal_votes	the id itself	the id itself	sealed	16	16	3
+homo_sapiens	same	equal_votes	the id itself	the id itself	both	25	25	3
+homo_sapiens	same	flagged	content's gene	NCBI gene shared with another gene then	sealed	1	1	0
+homo_sapiens	same	flagged	content's gene	NCBI gene shared with another gene then	both	1	1	0
+homo_sapiens	same	flagged	content's gene	content's gene	sealed	2	2	0
+homo_sapiens	same	flagged	content's gene	content's gene	both	5	5	0
+homo_sapiens	same	flagged	content's gene	no NCBI gene at the release read	sealed	1	1	0
+homo_sapiens	same	flagged	content's gene	no NCBI gene at the release read	both	2	2	0
+homo_sapiens	same	flagged	no Ensembl gene	no Ensembl gene	sealed	1	1	0
+homo_sapiens	same	flagged	no Ensembl gene	no Ensembl gene	both	2	2	0
+homo_sapiens	same	flagged	no dated reading	NCBI gene shared with another gene then	sealed	20	20	4
+homo_sapiens	same	flagged	no dated reading	NCBI gene shared with another gene then	both	44	44	4
+homo_sapiens	same	flagged	no dated reading	another gene	sealed	2	2	0
+homo_sapiens	same	flagged	no dated reading	another gene	both	2	2	0
+homo_sapiens	same	flagged	no dated reading	content's gene	sealed	15	15	1
+homo_sapiens	same	flagged	no dated reading	content's gene	both	29	29	1
+homo_sapiens	same	flagged	no dated reading	no Ensembl gene	sealed	3	3	0
+homo_sapiens	same	flagged	no dated reading	no Ensembl gene	both	11	11	0
+homo_sapiens	same	flagged	no dated reading	no NCBI gene at the release read	sealed	79	79	3
+homo_sapiens	same	flagged	no dated reading	no NCBI gene at the release read	both	134	134	3
+homo_sapiens	same	flagged	no dated reading	the id itself	sealed	2	2	0
+homo_sapiens	same	flagged	no dated reading	the id itself	both	3	3	0
+homo_sapiens	same	flagged	the id itself	NCBI gene shared with another gene then	sealed	15	15	2
+homo_sapiens	same	flagged	the id itself	NCBI gene shared with another gene then	both	29	29	2
+homo_sapiens	same	flagged	the id itself	another gene	sealed	3	3	0
+homo_sapiens	same	flagged	the id itself	another gene	both	6	6	0
+homo_sapiens	same	flagged	the id itself	content's gene	sealed	112	112	1
+homo_sapiens	same	flagged	the id itself	content's gene	both	235	235	1
+homo_sapiens	same	flagged	the id itself	no Ensembl gene	sealed	44	44	0
+homo_sapiens	same	flagged	the id itself	no Ensembl gene	both	76	76	0
+homo_sapiens	same	flagged	the id itself	no NCBI gene at the release read	sealed	118	118	0
+homo_sapiens	same	flagged	the id itself	no NCBI gene at the release read	both	243	243	0
+homo_sapiens	same	flagged	the id itself	the id itself	sealed	13	13	7
+homo_sapiens	same	flagged	the id itself	the id itself	both	21	21	7
+mus_musculus	chain	equal_votes	no dated reading	NCBI gene shared with another gene then	sealed	0	0	0
+mus_musculus	chain	equal_votes	no dated reading	NCBI gene shared with another gene then	both	2	2	0
+mus_musculus	chain	equal_votes	no dated reading	both	sealed	0	0	0
+mus_musculus	chain	equal_votes	no dated reading	both	both	5	5	0
+mus_musculus	chain	equal_votes	no dated reading	content's gene	sealed	6	6	0
+mus_musculus	chain	equal_votes	no dated reading	content's gene	both	8	8	0
+mus_musculus	chain	equal_votes	no dated reading	no Ensembl gene	sealed	0	0	0
+mus_musculus	chain	equal_votes	no dated reading	no Ensembl gene	both	1	1	0
+mus_musculus	chain	equal_votes	no dated reading	no NCBI gene at the release read	sealed	180	180	0
+mus_musculus	chain	equal_votes	no dated reading	no NCBI gene at the release read	both	330	330	0
+mus_musculus	chain	equal_votes	no dated reading	the id itself	sealed	21	21	0
+mus_musculus	chain	equal_votes	no dated reading	the id itself	both	31	31	0
+mus_musculus	chain	flagged	no dated reading	NCBI gene shared with another gene then	sealed	0	0	0
+mus_musculus	chain	flagged	no dated reading	NCBI gene shared with another gene then	both	1	1	0
+mus_musculus	chain	flagged	no dated reading	another gene	sealed	1	1	0
+mus_musculus	chain	flagged	no dated reading	another gene	both	3	3	0
+mus_musculus	chain	flagged	no dated reading	both	sealed	2	2	0
+mus_musculus	chain	flagged	no dated reading	both	both	2	2	0
+mus_musculus	chain	flagged	no dated reading	content's gene	sealed	11	11	0
+mus_musculus	chain	flagged	no dated reading	content's gene	both	24	24	0
+mus_musculus	chain	flagged	no dated reading	no Ensembl gene	sealed	1	1	0
+mus_musculus	chain	flagged	no dated reading	no Ensembl gene	both	2	2	0
+mus_musculus	chain	flagged	no dated reading	no NCBI gene at the release read	sealed	105	105	0
+mus_musculus	chain	flagged	no dated reading	no NCBI gene at the release read	both	178	178	0
+mus_musculus	chain	flagged	no dated reading	the id itself	sealed	7	7	0
+mus_musculus	chain	flagged	no dated reading	the id itself	both	17	17	0
+mus_musculus	same	equal_votes	no dated reading	NCBI gene shared with another gene then	sealed	1	1	0
+mus_musculus	same	equal_votes	no dated reading	NCBI gene shared with another gene then	both	3	3	0
+mus_musculus	same	equal_votes	no dated reading	another gene	sealed	1	1	0
+mus_musculus	same	equal_votes	no dated reading	another gene	both	1	1	0
+mus_musculus	same	equal_votes	no dated reading	both	sealed	1	1	0
+mus_musculus	same	equal_votes	no dated reading	both	both	3	3	0
+mus_musculus	same	equal_votes	no dated reading	content's gene	sealed	46	46	0
+mus_musculus	same	equal_votes	no dated reading	content's gene	both	77	77	0
+mus_musculus	same	equal_votes	no dated reading	no Ensembl gene	sealed	2	2	0
+mus_musculus	same	equal_votes	no dated reading	no Ensembl gene	both	12	12	0
+mus_musculus	same	equal_votes	no dated reading	no NCBI gene at the release read	sealed	129	129	0
+mus_musculus	same	equal_votes	no dated reading	no NCBI gene at the release read	both	233	233	0
+mus_musculus	same	equal_votes	no dated reading	the id itself	sealed	3	3	0
+mus_musculus	same	equal_votes	no dated reading	the id itself	both	11	11	0
+mus_musculus	same	flagged	no dated reading	NCBI gene shared with another gene then	sealed	2	2	0
+mus_musculus	same	flagged	no dated reading	NCBI gene shared with another gene then	both	6	6	0
+mus_musculus	same	flagged	no dated reading	both	sealed	2	2	0
+mus_musculus	same	flagged	no dated reading	both	both	2	2	0
+mus_musculus	same	flagged	no dated reading	content's gene	sealed	35	35	0
+mus_musculus	same	flagged	no dated reading	content's gene	both	61	61	0
+mus_musculus	same	flagged	no dated reading	no Ensembl gene	sealed	2	2	0
+mus_musculus	same	flagged	no dated reading	no Ensembl gene	both	7	7	0
+mus_musculus	same	flagged	no dated reading	no NCBI gene at the release read	sealed	60	60	0
+mus_musculus	same	flagged	no dated reading	no NCBI gene at the release read	both	104	104	0
+mus_musculus	same	flagged	no dated reading	the id itself	sealed	1	1	0
+mus_musculus	same	flagged	no dated reading	the id itself	both	1	1	0

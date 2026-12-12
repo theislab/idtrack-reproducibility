@@ -1,0 +1,5 @@
+task	table	half	column	kind	read	strings	share	total	judged_units	left_out_seen
+pqtl	all	sealed	id_answered	uniprot	1	937	0.9957492029755579	941	705	1
+pqtl	all	both	id_answered	uniprot	1	1948	0.9959100204498977	1956	1452	1
+pqtl	sun2018_st4	sealed	id_answered	uniprot	1	937	0.9957492029755579	941	705	1
+pqtl	sun2018_st4	both	id_answered	uniprot	1	1948	0.9959100204498977	1956	1452	1

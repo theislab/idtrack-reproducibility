@@ -1,0 +1,5 @@
+task	table	half	usual	units	not_attached	not_attached_share	judged	usual_not_right	usual_another	read_back	read_back_share	idtrack_another	target_release	judged_units	left_out_seen
+pqtl	all	sealed	label_exact	1957	20	0.010219724067450179	925	30	2	29	0.03135135135135135	1	116	691	1
+pqtl	all	both	label_exact	1957	20	0.010219724067450179	1926	72	2	71	0.03686396677050883	1	116	1428	1
+pqtl	sun2018_st4	sealed	label_exact	1957	20	0.010219724067450179	925	30	2	29	0.03135135135135135	1	116	691	1
+pqtl	sun2018_st4	both	label_exact	1957	20	0.010219724067450179	1926	72	2	71	0.03686396677050883	1	116	1428	1

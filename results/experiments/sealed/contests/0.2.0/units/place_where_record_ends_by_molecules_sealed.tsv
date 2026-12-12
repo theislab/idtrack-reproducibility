@@ -1,0 +1,1369 @@
+organism	library	half	gene_id	read	target	relation	molecules	rule_speaks	rule_gene	top_gene	recount_place_gene	judged_by_matrix
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000005955	75	116	chain	10589	0		ENSG00000278311		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000006075	75	116	chain	1141	0		ENSG00000277632		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000034063	75	116	chain	135	1	ENSG00000276043	ENSG00000276043	ENSG00000276043	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000056661	75	116	chain	29	0		ENSG00000277258		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000108264	75	116	chain	1187	0		ENSG00000276234		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000108270	75	116	chain	4468	0		ENSG00000275700		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000108278	75	116	chain	4579	0		ENSG00000273611		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000129277	75	116	chain	4059	0		ENSG00000275302		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000129282	75	116	chain	329	0		ENSG00000278619		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000130489	75	116	chain	15100	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000140181	75	116	chain	1230	0		ENSG00000291003		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000141140	75	116	chain	1218	0		ENSG00000278259		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000141720	75	116	chain	1269	0		ENSG00000276293		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000152022	75	116	chain	2308	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000152268	75	116	chain	299	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000154035	75	116	chain	589	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000161326	75	116	chain	267	0		ENSG00000276023		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000163067	75	116	chain	267	1	ENSG00000275111	ENSG00000275111	ENSG00000275111	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000163386	75	116	chain	6810	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000167765	75	116	chain	83	0		ENSG00000289037	ENSG00000289037	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000175898	75	116	chain	333	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000178430	75	116	chain	247	0		ENSG00000164300		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000178972	75	116	chain	50	0		ENSG00000182162		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000179837	75	116	chain	1913	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000181039	75	116	chain	66	0		ENSG00000272031	ENSG00000272031	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000182500	75	116	chain	5252	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000182909	75	116	chain	1796	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000183405	75	116	chain	808	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000183748	75	116	chain	65	0		ENSG00000260314		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000184551	75	116	chain	335	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000196927	75	116	chain	401	0		ENSG00000103550		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000196960	75	116	chain	20	0		ENSG00000285781		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000197146	75	116	chain	951	0		ENSG00000026297		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000197604	75	116	chain	56	0		ENSG00000280401	ENSG00000280401	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000197846	75	116	chain	353	0		ENSG00000277224		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000198150	75	116	chain	92	0		ENSG00000184619	ENSG00000184619	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000198339	75	116	chain	51	0		ENSG00000276180	ENSG00000276180	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000198518	75	116	chain	706	0		ENSG00000276966		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000202129	75	116	chain	21	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000203260	75	116	chain	167	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000203276	75	116	chain	176	0		ENSG00000280378	ENSG00000280378	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000203377	75	116	chain	20	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000203504	75	116	chain	361	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000204377	75	116	chain	42	0		ENSG00000288398	ENSG00000288398	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000204957	75	116	chain	56	1	ENSG00000279539	ENSG00000279539	ENSG00000279539	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000205663	75	116	chain	125	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000205664	75	116	chain	656	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000206176	75	116	chain	143	0		ENSG00000278558		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000206902	75	116	chain	95	0		ENSG00000274967	ENSG00000274967	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000207939	75	116	chain	330	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000211874	75	116	chain	60	0		ENSG00000277734		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000212456	75	116	chain	5534	1	ENSG00000274210	ENSG00000287979	ENSG00000274210	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000212768	75	116	chain	55	0		ENSG00000279364	ENSG00000279364	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000212884	75	116	chain	169	0		ENSG00000307088		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000213971	75	116	chain	506	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000214982	75	116	chain	329	0		ENSG00000227345		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000215513	75	116	chain	226	0		ENSG00000290425		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000215699	75	116	chain	1321	0		ENSG00000188529		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000215705	75	116	chain	58	0		ENSG00000307088		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000215750	75	116	chain	93	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000216109	75	116	chain	53	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000220032	75	116	chain	27	1	ENSG00000275763	ENSG00000275763	ENSG00000275763	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000221163	75	116	chain	64	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000221423	75	116	chain	55	0		ENSG00000251562		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000222894	75	116	chain	50	0		ENSG00000204569		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000223722	75	116	chain	25	0		ENSG00000300510	ENSG00000300510	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000224298	75	116	chain	62	0		ENSG00000277089		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000225241	75	116	chain	489	0		ENSG00000270231		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000225892	75	116	chain	79	0		ENSG00000291201	ENSG00000291201	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000228265	75	116	chain	160	0		ENSG00000285230	ENSG00000285230	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000228906	75	116	chain	156	0		ENSG00000225470	ENSG00000225470	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000229245	75	116	chain	228	0		ENSG00000234156	ENSG00000234156	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000229645	75	116	chain	877	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000229874	75	116	chain	324	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000230036	75	116	chain	25	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000230055	75	116	chain	4097	0		ENSG00000277972		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000230850	75	116	chain	28	0		ENSG00000293919		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000231027	75	116	chain	293	0		ENSG00000284690	ENSG00000284690	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000231485	75	116	chain	23	0		ENSG00000162434	ENSG00000162434	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000231599	75	116	chain	47	0		ENSG00000230426	ENSG00000230426	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000231734	75	116	chain	30	0		ENSG00000291232		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000233368	75	116	chain	561	0		ENSG00000301565		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000234449	75	116	chain	95	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000234978	75	116	chain	64	0		ENSG00000306402		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000235117	75	116	chain	535	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000235261	75	116	chain	35	0		ENSG00000214401		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000235982	75	116	chain	36	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000236002	75	116	chain	86	0		ENSG00000274756		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000236016	75	116	chain	1003	0		ENSG00000072786		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000237253	75	116	chain	46	0		ENSG00000291158		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000237683	75	116	chain	774	0		ENSG00000308579		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238368	75	116	chain	35	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238403	75	116	chain	28	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238425	75	116	chain	50	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238462	75	116	chain	44	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238511	75	116	chain	83	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238528	75	116	chain	40	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238549	75	116	chain	36	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238604	75	116	chain	24	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238612	75	116	chain	58	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238661	75	116	chain	55	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238716	75	116	chain	35	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238763	75	116	chain	248	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238815	75	116	chain	24	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238858	75	116	chain	80	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238946	75	116	chain	22	0		ENSG00000167703		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238948	75	116	chain	23	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000238975	75	116	chain	120	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000239100	75	116	chain	92	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000239159	75	116	chain	61	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000239520	75	116	chain	48	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000240754	75	116	chain	37	0		ENSG00000293455	ENSG00000293455	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000241084	75	116	chain	37	0		ENSG00000204055	ENSG00000204055	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000241732	75	116	chain	50	0		ENSG00000169860	ENSG00000169860	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000241781	75	116	chain	21	0		ENSG00000294255		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000243251	75	116	chain	21	0		ENSG00000225830	ENSG00000225830	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000243790	75	116	chain	29	0		ENSG00000260144		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000248166	75	116	chain	79	1	ENSG00000275210	ENSG00000275210	ENSG00000275210	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000248835	75	116	chain	111	0		ENSG00000215883	ENSG00000215883	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000252295	75	116	chain	110	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000252310	75	116	chain	59	0		ENSG00000286171	ENSG00000286171	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000252698	75	116	chain	97	0		ENSG00000290039		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000252732	75	116	chain	36	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000252921	75	116	chain	81	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000253017	75	116	chain	47	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000253050	75	116	chain	282	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000254982	75	116	chain	53	0		ENSG00000275029		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000255495	75	116	chain	129	0		ENSG00000255052	ENSG00000255052	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000255823	75	116	chain	66	0		ENSG00000210082		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000256383	75	116	chain	57	0		ENSG00000279329	ENSG00000279329	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000256618	75	116	chain	45	0		ENSG00000310581		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000256885	75	116	chain	135	0		ENSG00000087053	ENSG00000087053	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000256892	75	116	chain	28	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000257110	75	116	chain	21	0		ENSG00000121390		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000257151	75	116	chain	417	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000257499	75	116	chain	88	0		ENSG00000135439	ENSG00000135439	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000258297	75	116	chain	1317	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000258929	75	116	chain	268	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000258946	75	116	chain	38	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000259344	75	116	chain	31	0		ENSG00000274253		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000259758	75	116	chain	2209	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000259886	75	116	chain	61	0		ENSG00000189420	ENSG00000189420	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000259894	75	116	chain	31	0		ENSG00000183208	ENSG00000183208	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260006	75	116	chain	395	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260336	75	116	chain	3656	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260359	75	116	chain	313	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260396	75	116	chain	22	0		ENSG00000143869	ENSG00000143869	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260539	75	116	chain	2140	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260787	75	116	chain	108	0		ENSG00000140391	ENSG00000140391	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260831	75	116	chain	35	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000260977	75	116	chain	24	0		ENSG00000171150	ENSG00000171150	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261005	75	116	chain	287	0		ENSG00000277969		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261337	75	116	chain	83	0		ENSG00000245532		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261355	75	116	chain	355	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261534	75	116	chain	27	0		ENSG00000175764	ENSG00000175764	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261589	75	116	chain	60	0		ENSG00000166263	ENSG00000166263	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261597	75	116	chain	23	0		ENSG00000104047	ENSG00000104047	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000261827	75	116	chain	979	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000263691	75	116	chain	39	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000263806	75	116	chain	107	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264043	75	116	chain	38	0		ENSG00000084112	ENSG00000084112	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264305	75	116	chain	59	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264442	75	116	chain	22	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264469	75	116	chain	280	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264535	75	116	chain	29	0		ENSG00000198498		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264819	75	116	chain	35	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264856	75	116	chain	73	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264868	75	116	chain	118	0		ENSG00000127954	ENSG00000127954	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000264952	75	116	chain	20	0		ENSG00000207175		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000265122	75	116	chain	24	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000265642	75	116	chain	37	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266040	75	116	chain	23	0		ENSG00000275532		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266044	75	116	chain	24	0		ENSG00000120925	ENSG00000284062	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266269	75	116	chain	37	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266343	75	116	chain	21	0		ENSG00000133943		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266345	75	116	chain	108	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266457	75	116	chain	25	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266606	75	116	chain	74	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266658	75	116	chain	23038	0		ENSG00000251562		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266753	75	116	chain	874	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000266854	75	116	chain	24	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267003	75	116	chain	186	0		ENSG00000267519		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267067	75	116	chain	36	0		ENSG00000275720		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267163	75	116	chain	32	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267350	75	116	chain	330	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267701	75	116	chain	528	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267941	75	116	chain	45	0		ENSG00000279785	ENSG00000279785	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000267964	75	116	chain	57	0		ENSG00000279689		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268171	75	116	chain	68	0		ENSG00000283156		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268175	75	116	chain	21	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268220	75	116	chain	381	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268313	75	116	chain	176	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268340	75	116	chain	78	0		ENSG00000126001	ENSG00000126001	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268466	75	116	chain	29	0		ENSG00000279636	ENSG00000279636	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268538	75	116	chain	24	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268568	75	116	chain	66	0		ENSG00000183864		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268816	75	116	chain	92	0		ENSG00000170892	ENSG00000170892	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000268852	75	116	chain	895	0		ENSG00000141551		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269048	75	116	chain	27	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269089	75	116	chain	816	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269094	75	116	chain	166	0		ENSG00000279119		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269131	75	116	chain	464	0		ENSG00000064607		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269165	75	116	chain	33	0		ENSG00000279863	ENSG00000279863	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269175	75	116	chain	382	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269215	75	116	chain	1387	0		ENSG00000082074		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269282	75	116	chain	22	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269290	75	116	chain	326	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269396	75	116	chain	34	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269415	75	116	chain	24	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269554	75	116	chain	40	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269619	75	116	chain	32	0		ENSG00000134830	ENSG00000134830	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269640	75	116	chain	2540	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269772	75	116	chain	24	0		ENSG00000035403	ENSG00000035403	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269808	75	116	chain	58	0		ENSG00000105063		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269832	75	116	chain	224	0		ENSG00000165516		1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269890	75	116	chain	47	0		ENSG00000269934	ENSG00000269934	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269946	75	116	chain	34	0		ENSG00000269929	ENSG00000269929	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269948	75	116	chain	147	0		ENSG00000188649	ENSG00000188649	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269974	75	116	chain	26	0		ENSG00000285077	ENSG00000285077	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269979	75	116	chain	30	0		ENSG00000148187	ENSG00000148187	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269990	75	116	chain	274	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000269996	75	116	chain	1920	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000270010	75	116	chain	23	0		ENSG00000267221	ENSG00000267221	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000270028	75	116	chain	23	0		ENSG00000250091	ENSG00000250091	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000270704	75	116	chain	43	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000270750	75	116	chain	29	0		ENSG00000109670	ENSG00000109670	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000270901	75	116	chain	90	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000271347	75	116	chain	28	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000271529	75	116	chain	20	1	ENSG00000281490	ENSG00000281490	ENSG00000281490	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000271769	75	116	chain	30	0		ENSG00000157895	ENSG00000157895	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000271912	75	116	chain	162	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000271927	75	116	chain	250	0		ENSG00000147316	ENSG00000147316	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000271975	75	116	chain	652	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272005	75	116	chain	163	0		ENSG00000147364	ENSG00000147364	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272016	75	116	chain	65	0		ENSG00000164236	ENSG00000164236	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272040	75	116	chain	160	0		ENSG00000122008	ENSG00000122008	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272048	75	116	chain	241	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272065	75	116	chain	347	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272091	75	116	chain	132	0		ENSG00000116209	ENSG00000116209	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272093	75	116	chain	49	0		ENSG00000049883	ENSG00000049883	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272201	75	116	chain	152	0		ENSG00000126749	ENSG00000126749	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272216	75	116	chain	1382	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272250	75	116	chain	23	0		ENSG00000271009	ENSG00000271009	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272267	75	116	chain	25	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272301	75	116	chain	31	0		ENSG00000179240	ENSG00000179240	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272308	75	116	chain	43	0		ENSG00000049167	ENSG00000049167	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272382	75	116	chain	70	0		ENSG00000251131	ENSG00000251131	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272444	75	116	chain	53	0		ENSG00000271780	ENSG00000271780	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272452	75	116	chain	176	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272544	75	116	chain	513	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272565	75	116	chain	1068	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272644	75	116	chain	83	0		ENSG00000187736	ENSG00000187736	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272859	75	116	chain	32	0		ENSG00000163626	ENSG00000163626	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000272947	75	116	chain	39	0		ENSG00000114491	ENSG00000114491	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273075	75	116	chain	47	0				1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273081	75	116	chain	62	0		ENSG00000090263	ENSG00000090263	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273190	75	116	chain	47	0		ENSG00000121864	ENSG00000121864	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273290	75	116	chain	771	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273389	75	116	chain	26	0		ENSG00000109339	ENSG00000109339	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273466	75	116	chain	105	0		ENSG00000115568	ENSG00000115568	1
+homo_sapiens	10k_PBMC_3p_nextgem_Chromium_X	sealed	ENSG00000273486	75	116	chain	158	0		ENSG00000239213	ENSG00000239213	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000005955	75	116	chain	715	0		ENSG00000278311		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000006075	75	116	chain	93	0		ENSG00000277632		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000108264	75	116	chain	98	0		ENSG00000276234		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000108270	75	116	chain	306	0		ENSG00000275700		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000108278	75	116	chain	274	0		ENSG00000273611		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000129277	75	116	chain	333	0		ENSG00000275302		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000130489	75	116	chain	1043	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000140181	75	116	chain	75	0		ENSG00000291003		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000141140	75	116	chain	81	0		ENSG00000278259		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000141720	75	116	chain	98	0		ENSG00000276293		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000152022	75	116	chain	190	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000152268	75	116	chain	21	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000154035	75	116	chain	48	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000163386	75	116	chain	658	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000175898	75	116	chain	28	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000179837	75	116	chain	142	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000182500	75	116	chain	357	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000182909	75	116	chain	58	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000183405	75	116	chain	96	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000184551	75	116	chain	33	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000197146	75	116	chain	98	0		ENSG00000026297		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000197846	75	116	chain	48	0		ENSG00000277224		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000198518	75	116	chain	95	0		ENSG00000276966		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000205664	75	116	chain	42	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000207939	75	116	chain	30	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000212456	75	116	chain	409	1	ENSG00000274210	ENSG00000287979	ENSG00000274210	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000213971	75	116	chain	35	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000214982	75	116	chain	30	0		ENSG00000227345		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000215513	75	116	chain	20	0		ENSG00000290425		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000215699	75	116	chain	87	0		ENSG00000188529		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000225241	75	116	chain	39	0		ENSG00000270231		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000229645	75	116	chain	74	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000229874	75	116	chain	54	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000230055	75	116	chain	250	0		ENSG00000277972		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000233368	75	116	chain	34	0		ENSG00000301565		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000235117	75	116	chain	31	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000236016	75	116	chain	48	0				1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000237683	75	116	chain	101	0		ENSG00000308579		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000257151	75	116	chain	23	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000258297	75	116	chain	71	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000259758	75	116	chain	120	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000260336	75	116	chain	259	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000260359	75	116	chain	31	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000260539	75	116	chain	147	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000261005	75	116	chain	37	0		ENSG00000277969		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000261355	75	116	chain	30	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000261827	75	116	chain	102	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000266658	75	116	chain	18561	0		ENSG00000210082		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000266753	75	116	chain	54	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000267350	75	116	chain	38	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000267701	75	116	chain	25	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000268220	75	116	chain	25	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000268852	75	116	chain	43	0				1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000269089	75	116	chain	72	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000269131	75	116	chain	30	0		ENSG00000064607		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000269175	75	116	chain	23	0				1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000269215	75	116	chain	91	0		ENSG00000082074		1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000269640	75	116	chain	171	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000269996	75	116	chain	112	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000271912	75	116	chain	22	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000271975	75	116	chain	47	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000272065	75	116	chain	20	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000272216	75	116	chain	114	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000272544	75	116	chain	52	0				1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000272565	75	116	chain	103	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	500_PBMC_3p_LT_Chromium_X	sealed	ENSG00000273290	75	116	chain	53	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000005955	75	116	chain	4160	0		ENSG00000278311		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000006075	75	116	chain	6773	0		ENSG00000277632		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000034063	75	116	chain	41	1	ENSG00000276043	ENSG00000276043	ENSG00000276043	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000108264	75	116	chain	376	0		ENSG00000276234		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000108270	75	116	chain	1642	0		ENSG00000275700		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000108278	75	116	chain	1662	0		ENSG00000273611		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000129277	75	116	chain	5591	0		ENSG00000275302		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000129282	75	116	chain	114	0		ENSG00000278619		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000130489	75	116	chain	2265	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000140181	75	116	chain	404	0		ENSG00000291003		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000141140	75	116	chain	487	0		ENSG00000278259		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000141720	75	116	chain	461	0		ENSG00000276293		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000152022	75	116	chain	919	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000152268	75	116	chain	88	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000154035	75	116	chain	198	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000161326	75	116	chain	170	0		ENSG00000276023		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000163067	75	116	chain	79	1	ENSG00000275111	ENSG00000275111	ENSG00000275111	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000163386	75	116	chain	2284	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000175898	75	116	chain	79	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000178430	75	116	chain	101	0		ENSG00000135940		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000178972	75	116	chain	24	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000179837	75	116	chain	689	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000180725	75	116	chain	20	1	ENSG00000279719	ENSG00000279719	ENSG00000279719	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000181039	75	116	chain	43	0		ENSG00000272031	ENSG00000272031	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000182500	75	116	chain	2365	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000182909	75	116	chain	374	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000183405	75	116	chain	346	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000183748	75	116	chain	31	0		ENSG00000260314		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000184551	75	116	chain	184	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000184674	75	116	chain	177	0		ENSG00000102786		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000196927	75	116	chain	126	0		ENSG00000259807		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000197146	75	116	chain	344	0		ENSG00000026297		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000197846	75	116	chain	269	0		ENSG00000277224		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000198150	75	116	chain	27	0		ENSG00000184619	ENSG00000184619	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000198518	75	116	chain	271	0		ENSG00000276966		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000203260	75	116	chain	40	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000203276	75	116	chain	35	0		ENSG00000280378	ENSG00000280378	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000203504	75	116	chain	135	0		ENSG00000182899		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000204957	75	116	chain	54	1	ENSG00000279539	ENSG00000279539	ENSG00000279539	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000205021	75	116	chain	330	0		ENSG00000276085		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000205663	75	116	chain	103	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000205664	75	116	chain	112	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000207939	75	116	chain	81	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000208317	75	116	chain	39	1	ENSG00000310744	ENSG00000234741	ENSG00000310744	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000211874	75	116	chain	27	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000212884	75	116	chain	71	0		ENSG00000307088		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000213971	75	116	chain	253	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000214982	75	116	chain	108	0		ENSG00000227345		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000215699	75	116	chain	545	0		ENSG00000188529		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000215705	75	116	chain	20	0		ENSG00000307088		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000221423	75	116	chain	95	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000222894	75	116	chain	57	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000224298	75	116	chain	44	0		ENSG00000277089		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000225241	75	116	chain	190	0		ENSG00000270231		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000225892	75	116	chain	31	0			ENSG00000291201	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000228265	75	116	chain	65	0		ENSG00000285230	ENSG00000285230	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000228906	75	116	chain	28	0		ENSG00000225470	ENSG00000225470	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000229245	75	116	chain	32	0		ENSG00000234156	ENSG00000234156	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000229645	75	116	chain	342	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000229874	75	116	chain	88	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000230055	75	116	chain	1402	0		ENSG00000277972		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000230850	75	116	chain	41	0		ENSG00000293919		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000231027	75	116	chain	65	0		ENSG00000284690	ENSG00000284690	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000233368	75	116	chain	157	0		ENSG00000301565		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000234978	75	116	chain	34	0		ENSG00000306402		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000235117	75	116	chain	70	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000235231	75	116	chain	353	0		ENSG00000280285		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000236002	75	116	chain	29	0		ENSG00000274756		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000236016	75	116	chain	636	0		ENSG00000109111		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000237683	75	116	chain	156	0		ENSG00000308579		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000238368	75	116	chain	55	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000238661	75	116	chain	44	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000238763	75	116	chain	107	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000238815	75	116	chain	33	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000243790	75	116	chain	26	0		ENSG00000260144		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000248835	75	116	chain	20	0		ENSG00000215883	ENSG00000215883	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000252310	75	116	chain	25	0		ENSG00000286171	ENSG00000286171	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000253050	75	116	chain	52	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000254982	75	116	chain	39	0		ENSG00000275029		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000256383	75	116	chain	24	0		ENSG00000279329	ENSG00000279329	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000257151	75	116	chain	158	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000257499	75	116	chain	45	0		ENSG00000135439	ENSG00000135439	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000258297	75	116	chain	283	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000258929	75	116	chain	301	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000259344	75	116	chain	22	0		ENSG00000274253		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000259758	75	116	chain	598	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000260006	75	116	chain	144	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000260336	75	116	chain	744	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000260359	75	116	chain	82	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000260539	75	116	chain	707	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000260787	75	116	chain	22	0		ENSG00000140391	ENSG00000140391	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000261005	75	116	chain	221	0		ENSG00000277969		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000261355	75	116	chain	73	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000261827	75	116	chain	201	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000263806	75	116	chain	54	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000264469	75	116	chain	144	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000264868	75	116	chain	23	0		ENSG00000127954	ENSG00000127954	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000265642	75	116	chain	20	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000266658	75	116	chain	24148	0		ENSG00000013374		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000266753	75	116	chain	394	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000267003	75	116	chain	32	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000267350	75	116	chain	119	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000267701	75	116	chain	146	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000267941	75	116	chain	26	0		ENSG00000279785	ENSG00000279785	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000267964	75	116	chain	27	0		ENSG00000005075		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000268220	75	116	chain	123	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000268340	75	116	chain	31	0		ENSG00000126001	ENSG00000126001	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000268568	75	116	chain	33	0		ENSG00000183864		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000268816	75	116	chain	37	0		ENSG00000170892	ENSG00000170892	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000268852	75	116	chain	325	0		ENSG00000141551		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269089	75	116	chain	729	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269094	75	116	chain	63	0		ENSG00000279119		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269131	75	116	chain	110	0		ENSG00000064607		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269175	75	116	chain	52	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269215	75	116	chain	199	0		ENSG00000082074		1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269290	75	116	chain	121	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269510	75	116	chain	23	0		ENSG00000279608	ENSG00000279608	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269554	75	116	chain	81	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269640	75	116	chain	529	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269832	75	116	chain	28	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269890	75	116	chain	21	0		ENSG00000269934	ENSG00000269934	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269948	75	116	chain	20	0		ENSG00000188649	ENSG00000188649	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269990	75	116	chain	56	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000269996	75	116	chain	428	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000270901	75	116	chain	29	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000271347	75	116	chain	21	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000271912	75	116	chain	68	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000271927	75	116	chain	87	0		ENSG00000147316	ENSG00000147316	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000271975	75	116	chain	272	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272005	75	116	chain	41	0		ENSG00000147364	ENSG00000147364	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272016	75	116	chain	24	0		ENSG00000164236	ENSG00000164236	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272048	75	116	chain	39	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272065	75	116	chain	82	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272091	75	116	chain	31	0		ENSG00000116209	ENSG00000116209	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272201	75	116	chain	56	0		ENSG00000126749	ENSG00000126749	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272216	75	116	chain	293	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272382	75	116	chain	31	0		ENSG00000251131	ENSG00000251131	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272452	75	116	chain	88	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272544	75	116	chain	151	0				1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272565	75	116	chain	373	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000272644	75	116	chain	34	0		ENSG00000187736	ENSG00000187736	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000273081	75	116	chain	22	0		ENSG00000090263	ENSG00000090263	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000273290	75	116	chain	133	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000273466	75	116	chain	35	0		ENSG00000115568	ENSG00000115568	1
+homo_sapiens	5k_pbmc_protein_v3_nextgem	sealed	ENSG00000273486	75	116	chain	66	0		ENSG00000239213	ENSG00000239213	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000005955	75	116	chain	5052	0		ENSG00000278311		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000006075	75	116	chain	7593	0		ENSG00000277632		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000034063	75	116	chain	70	1	ENSG00000276043	ENSG00000276043	ENSG00000276043	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000108264	75	116	chain	317	0		ENSG00000276234		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000108270	75	116	chain	2264	0		ENSG00000275700		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000108278	75	116	chain	2228	0		ENSG00000273611		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000129277	75	116	chain	5510	0		ENSG00000275302		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000129282	75	116	chain	174	0		ENSG00000278619		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000130489	75	116	chain	2711	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000140181	75	116	chain	421	0		ENSG00000291003		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000141140	75	116	chain	568	0		ENSG00000278259		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000141720	75	116	chain	507	0		ENSG00000276293		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000152022	75	116	chain	1007	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000152268	75	116	chain	148	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000154035	75	116	chain	240	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000161326	75	116	chain	252	0		ENSG00000276023		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000163067	75	116	chain	107	1	ENSG00000275111	ENSG00000275111	ENSG00000275111	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000163386	75	116	chain	3708	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000175898	75	116	chain	98	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000178430	75	116	chain	105	0		ENSG00000101745		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000179837	75	116	chain	1178	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000181039	75	116	chain	44	0		ENSG00000272031	ENSG00000272031	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000182500	75	116	chain	3081	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000182909	75	116	chain	509	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000183405	75	116	chain	494	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000183748	75	116	chain	39	0		ENSG00000260314		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000184551	75	116	chain	213	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000184674	75	116	chain	232	0		ENSG00000109929		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000196927	75	116	chain	194	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000197146	75	116	chain	411	0		ENSG00000026297		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000197604	75	116	chain	41	0		ENSG00000280401	ENSG00000280401	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000197846	75	116	chain	217	0		ENSG00000277224		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000198150	75	116	chain	43	0		ENSG00000184619	ENSG00000184619	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000198518	75	116	chain	251	0		ENSG00000276966		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000203260	75	116	chain	99	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000203276	75	116	chain	62	0		ENSG00000280378	ENSG00000280378	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000203504	75	116	chain	221	0		ENSG00000198886		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000204957	75	116	chain	58	1	ENSG00000279539	ENSG00000279539	ENSG00000279539	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000205021	75	116	chain	324	0		ENSG00000276085		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000205663	75	116	chain	202	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000205664	75	116	chain	161	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000206902	75	116	chain	49	0		ENSG00000274967	ENSG00000274967	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000207939	75	116	chain	77	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000208317	75	116	chain	31	1	ENSG00000310744	ENSG00000234741	ENSG00000310744	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000211874	75	116	chain	39	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000212456	75	116	chain	33	1	ENSG00000274210	ENSG00000274210	ENSG00000274210	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000212884	75	116	chain	92	0		ENSG00000307088		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000213971	75	116	chain	339	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000214982	75	116	chain	93	0		ENSG00000227345		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000215699	75	116	chain	998	0		ENSG00000188529		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000215705	75	116	chain	24	0		ENSG00000307088		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000220032	75	116	chain	24	1	ENSG00000275763	ENSG00000275763	ENSG00000275763	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000221163	75	116	chain	44	0		ENSG00000108021		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000221423	75	116	chain	288	0		ENSG00000064393		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000221625	75	116	chain	24	0		ENSG00000075415	ENSG00000075415	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000222894	75	116	chain	75	0		ENSG00000204569		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000224298	75	116	chain	22	0		ENSG00000277089		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000225241	75	116	chain	189	0		ENSG00000270231		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000225892	75	116	chain	46	0		ENSG00000054282	ENSG00000291201	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000228265	75	116	chain	61	0		ENSG00000285230	ENSG00000285230	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000228906	75	116	chain	35	0		ENSG00000225470	ENSG00000225470	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000229245	75	116	chain	33	0		ENSG00000234156	ENSG00000234156	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000229645	75	116	chain	368	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000229874	75	116	chain	65	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000230055	75	116	chain	1677	0		ENSG00000277972		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000230850	75	116	chain	72	0		ENSG00000293919		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000231027	75	116	chain	41	0		ENSG00000284690	ENSG00000284690	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000231485	75	116	chain	32	0		ENSG00000162434	ENSG00000162434	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000231599	75	116	chain	29	0		ENSG00000230426	ENSG00000230426	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000233368	75	116	chain	396	0		ENSG00000301565		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000234978	75	116	chain	53	0		ENSG00000306402		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000235117	75	116	chain	114	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000235231	75	116	chain	475	0		ENSG00000280285		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000235982	75	116	chain	20	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000236002	75	116	chain	23	0		ENSG00000274756		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000236016	75	116	chain	827	0		ENSG00000028277		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000237253	75	116	chain	20	0		ENSG00000290578		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000237683	75	116	chain	294	0		ENSG00000308579		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238368	75	116	chain	36	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238511	75	116	chain	28	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238661	75	116	chain	33	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238716	75	116	chain	23	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238763	75	116	chain	103	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238815	75	116	chain	22	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238858	75	116	chain	31	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238946	75	116	chain	25	0		ENSG00000167703		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000238975	75	116	chain	44	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000239015	75	116	chain	21	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000239100	75	116	chain	30	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000239159	75	116	chain	65	0		ENSG00000019582		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000241732	75	116	chain	23	0		ENSG00000169860	ENSG00000169860	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000243790	75	116	chain	51	0		ENSG00000260144		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000248835	75	116	chain	35	0		ENSG00000215883	ENSG00000215883	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000252295	75	116	chain	39	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000252310	75	116	chain	24	0		ENSG00000286171	ENSG00000286171	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000252732	75	116	chain	28	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000252921	75	116	chain	27	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000253050	75	116	chain	146	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000254982	75	116	chain	35	0		ENSG00000275029		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000256383	75	116	chain	23	0		ENSG00000279329	ENSG00000279329	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000257151	75	116	chain	191	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000257499	75	116	chain	37	0		ENSG00000135439	ENSG00000135439	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000258297	75	116	chain	385	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000258929	75	116	chain	433	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000259344	75	116	chain	20	0		ENSG00000274253		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000259758	75	116	chain	744	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000259886	75	116	chain	24	0		ENSG00000189420	ENSG00000189420	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000260006	75	116	chain	285	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000260336	75	116	chain	1181	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000260359	75	116	chain	117	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000260539	75	116	chain	1082	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000260787	75	116	chain	22	0		ENSG00000140391	ENSG00000140391	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000261005	75	116	chain	248	0		ENSG00000277969		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000261355	75	116	chain	97	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000261534	75	116	chain	25	0		ENSG00000175764	ENSG00000175764	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000261589	75	116	chain	24	0		ENSG00000166263	ENSG00000166263	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000261827	75	116	chain	243	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000263806	75	116	chain	67	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264043	75	116	chain	25	0		ENSG00000084112	ENSG00000084112	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264194	75	116	chain	35	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264255	75	116	chain	26	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264305	75	116	chain	36	0		ENSG00000159023		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264442	75	116	chain	54	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264469	75	116	chain	152	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264868	75	116	chain	23	0		ENSG00000127954	ENSG00000127954	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000264952	75	116	chain	20	0		ENSG00000207175		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000265122	75	116	chain	47	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000265642	75	116	chain	26	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000266040	75	116	chain	22	0		ENSG00000275532		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000266345	75	116	chain	84	0		ENSG00000100345		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000266606	75	116	chain	56	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000266658	75	116	chain	14330	0		ENSG00000294255		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000266753	75	116	chain	482	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000266854	75	116	chain	22	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000267003	75	116	chain	31	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000267350	75	116	chain	77	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000267701	75	116	chain	279	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000267964	75	116	chain	30	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000268171	75	116	chain	22	0		ENSG00000283156		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000268220	75	116	chain	118	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000268340	75	116	chain	102	0		ENSG00000126001	ENSG00000126001	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000268568	75	116	chain	23	0		ENSG00000183864		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000268816	75	116	chain	60	0		ENSG00000170892	ENSG00000170892	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000268852	75	116	chain	479	0		ENSG00000141551		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269089	75	116	chain	858	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269094	75	116	chain	102	0		ENSG00000279119		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269131	75	116	chain	136	0		ENSG00000064607		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269175	75	116	chain	86	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269215	75	116	chain	99	0		ENSG00000082074		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269290	75	116	chain	188	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269510	75	116	chain	26	0		ENSG00000279608	ENSG00000279608	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269554	75	116	chain	112	0		ENSG00000162585		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269640	75	116	chain	624	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269832	75	116	chain	37	0		ENSG00000165516		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269890	75	116	chain	20	0		ENSG00000269934	ENSG00000269934	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269948	75	116	chain	28	0		ENSG00000188649	ENSG00000188649	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269990	75	116	chain	87	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000269996	75	116	chain	557	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000270901	75	116	chain	24	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000271347	75	116	chain	21	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000271912	75	116	chain	119	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000271927	75	116	chain	95	0		ENSG00000147316	ENSG00000147316	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000271975	75	116	chain	393	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272005	75	116	chain	54	0		ENSG00000147364	ENSG00000147364	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272016	75	116	chain	26	0		ENSG00000164236	ENSG00000164236	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272048	75	116	chain	85	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272065	75	116	chain	117	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272091	75	116	chain	43	0		ENSG00000116209	ENSG00000116209	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272201	75	116	chain	52	0		ENSG00000126749	ENSG00000126749	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272216	75	116	chain	263	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272267	75	116	chain	32	0				1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272308	75	116	chain	21	0		ENSG00000049167	ENSG00000049167	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272382	75	116	chain	35	0		ENSG00000251131	ENSG00000251131	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272452	75	116	chain	140	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272468	75	116	chain	29	0		ENSG00000124635	ENSG00000124635	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272544	75	116	chain	239	0		ENSG00000125538		1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272565	75	116	chain	494	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000272644	75	116	chain	50	0		ENSG00000187736	ENSG00000187736	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000273081	75	116	chain	34	0		ENSG00000090263	ENSG00000090263	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000273290	75	116	chain	160	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000273466	75	116	chain	53	0		ENSG00000115568	ENSG00000115568	1
+homo_sapiens	5k_pbmc_v3	sealed	ENSG00000273486	75	116	chain	89	0		ENSG00000239213	ENSG00000239213	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000005955	75	116	chain	739	0		ENSG00000278311		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000006075	75	116	chain	104	0		ENSG00000277632		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000017373	75	116	chain	1212	0		ENSG00000277363		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000056661	75	116	chain	87	0		ENSG00000277258		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000108264	75	116	chain	193	0		ENSG00000276234		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000108270	75	116	chain	88	0		ENSG00000275700		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000108278	75	116	chain	209	0		ENSG00000273611		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000129277	75	116	chain	143	0		ENSG00000275302		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000130489	75	116	chain	51	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000140181	75	116	chain	422	0		ENSG00000291003		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000141140	75	116	chain	268	0		ENSG00000278259		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000141720	75	116	chain	530	0		ENSG00000276293		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000152022	75	116	chain	116	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000152268	75	116	chain	209	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000161326	75	116	chain	71	0		ENSG00000276023		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000163067	75	116	chain	24	1	ENSG00000275111	ENSG00000275111	ENSG00000275111	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000163386	75	116	chain	291	0		ENSG00000271425	ENSG00000271425	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000167765	75	116	chain	49	0		ENSG00000289037	ENSG00000289037	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000175898	75	116	chain	22	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000178430	75	116	chain	32	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000179837	75	116	chain	101	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000180081	75	116	chain	24	0		ENSG00000213973	ENSG00000213973	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000181039	75	116	chain	109	0		ENSG00000272031	ENSG00000272031	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000182404	75	116	chain	91	0		ENSG00000119906		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000182500	75	116	chain	36	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000182851	75	116	chain	97	0		ENSG00000277494	ENSG00000277494	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000182909	75	116	chain	81	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000184258	75	116	chain	66	0		ENSG00000288642	ENSG00000288642	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000184674	75	116	chain	401	0		ENSG00000306635		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000186322	75	116	chain	20	0		ENSG00000197978		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000196963	75	116	chain	152	0		ENSG00000272674	ENSG00000272674	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000197146	75	116	chain	43	0		ENSG00000026297		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000197846	75	116	chain	20	0		ENSG00000277224		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000198150	75	116	chain	85	0		ENSG00000184619	ENSG00000184619	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000198518	75	116	chain	210	0		ENSG00000276966		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000203260	75	116	chain	78	0		ENSG00000168314		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000203276	75	116	chain	107	0		ENSG00000280378	ENSG00000280378	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000203403	75	116	chain	37	1	ENSG00000279619	ENSG00000279619	ENSG00000279619	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000203504	75	116	chain	109	0		ENSG00000109911		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000203507	75	116	chain	22	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000203614	75	116	chain	72	1	ENSG00000279135	ENSG00000279135	ENSG00000279135	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000205664	75	116	chain	27	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000206902	75	116	chain	26	0		ENSG00000274967	ENSG00000274967	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000213971	75	116	chain	158	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000214982	75	116	chain	118	0		ENSG00000227345		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000215635	75	116	chain	22	0		ENSG00000263278		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000215699	75	116	chain	192	0		ENSG00000188529		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000215750	75	116	chain	129	0		ENSG00000300051		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000221163	75	116	chain	23	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000221870	75	116	chain	309	0		ENSG00000185985	ENSG00000185985	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000222301	75	116	chain	47	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000223477	75	116	chain	39	0		ENSG00000285294	ENSG00000285294	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000225241	75	116	chain	73	0		ENSG00000269713		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000226852	75	116	chain	44	0		ENSG00000116329	ENSG00000116329	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000227895	75	116	chain	27	0		ENSG00000286592	ENSG00000286592	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000228798	75	116	chain	52	0		ENSG00000215386	ENSG00000215386	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000228906	75	116	chain	39	0		ENSG00000225470	ENSG00000225470	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000229645	75	116	chain	50	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000229874	75	116	chain	123	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000230055	75	116	chain	144	0		ENSG00000277972		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000230850	75	116	chain	25	0		ENSG00000306402		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000232018	75	116	chain	269	0		ENSG00000225746	ENSG00000225746	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000234978	75	116	chain	134	0		ENSG00000306402		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000235231	75	116	chain	45	0		ENSG00000280285		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000236016	75	116	chain	51	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000238615	75	116	chain	50	0		ENSG00000156802		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000238631	75	116	chain	26	0		ENSG00000118515	ENSG00000118515	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000238858	75	116	chain	38	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000238975	75	116	chain	22	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000239100	75	116	chain	52	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000239159	75	116	chain	35	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000239520	75	116	chain	21	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000241732	75	116	chain	85	0		ENSG00000169860	ENSG00000169860	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000243444	75	116	chain	1010	0		ENSG00000157654	ENSG00000157654	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000243790	75	116	chain	31	0		ENSG00000260144		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000246448	75	116	chain	22	0		ENSG00000251600	ENSG00000251600	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000248835	75	116	chain	22	0		ENSG00000215883	ENSG00000215883	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000249694	75	116	chain	24	0		ENSG00000277526	ENSG00000277526	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000250686	75	116	chain	31	0		ENSG00000112232	ENSG00000112232	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000252295	75	116	chain	31	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000252354	75	116	chain	33	0		ENSG00000197380		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000252698	75	116	chain	20	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000254982	75	116	chain	56	0		ENSG00000275029		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000255098	75	116	chain	62	0		ENSG00000283674		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000256383	75	116	chain	63	0		ENSG00000279329	ENSG00000279329	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000256391	75	116	chain	95	0		ENSG00000112541	ENSG00000112541	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000256731	75	116	chain	25	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000256885	75	116	chain	39	0		ENSG00000087053	ENSG00000087053	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000257151	75	116	chain	3675	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000257499	75	116	chain	43	0		ENSG00000135439	ENSG00000135439	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000258297	75	116	chain	181	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000259344	75	116	chain	207	0		ENSG00000274253		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000259758	75	116	chain	1152	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000260006	75	116	chain	34	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000260336	75	116	chain	157	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000260539	75	116	chain	395	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000260938	75	116	chain	110	0		ENSG00000075391	ENSG00000075391	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261185	75	116	chain	26	0		ENSG00000135824	ENSG00000135824	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261355	75	116	chain	149	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261374	75	116	chain	79	0		ENSG00000140323	ENSG00000140323	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261452	75	116	chain	189	0		ENSG00000084710	ENSG00000084710	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261534	75	116	chain	96	0		ENSG00000175764	ENSG00000175764	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261589	75	116	chain	43	0		ENSG00000166263	ENSG00000166263	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261597	75	116	chain	173	0		ENSG00000104047	ENSG00000104047	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000261827	75	116	chain	217	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000263738	75	116	chain	21	0		ENSG00000120251	ENSG00000120251	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000264469	75	116	chain	21	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000265830	75	116	chain	25	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000266658	75	116	chain	22523	0		ENSG00000294255		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000266753	75	116	chain	172	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000267230	75	116	chain	28	0		ENSG00000271605		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000267350	75	116	chain	29	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000267473	75	116	chain	22	0		ENSG00000188766	ENSG00000188766	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000267701	75	116	chain	32	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000267941	75	116	chain	24	0		ENSG00000279785	ENSG00000279785	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268171	75	116	chain	109	0		ENSG00000283156		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268175	75	116	chain	27	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268220	75	116	chain	23	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268313	75	116	chain	29	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268340	75	116	chain	26	0		ENSG00000126001	ENSG00000126001	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268466	75	116	chain	20	0		ENSG00000279636	ENSG00000279636	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268549	75	116	chain	29	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268657	75	116	chain	20	0		ENSG00000279286	ENSG00000279286	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000268852	75	116	chain	33	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269089	75	116	chain	79	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269131	75	116	chain	99	0		ENSG00000064607		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269282	75	116	chain	66	0		ENSG00000275228		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269290	75	116	chain	32	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269375	75	116	chain	31	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269510	75	116	chain	31	0		ENSG00000279608	ENSG00000279608	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269563	75	116	chain	32	0				1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269690	75	116	chain	41	0		ENSG00000134369	ENSG00000134369	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269923	75	116	chain	58	0		ENSG00000275389	ENSG00000275389	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269948	75	116	chain	50	0		ENSG00000188649	ENSG00000188649	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269990	75	116	chain	34	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000269996	75	116	chain	572	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000270028	75	116	chain	24	0		ENSG00000250091	ENSG00000250091	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000270235	75	116	chain	24	0		ENSG00000130643	ENSG00000130643	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000270704	75	116	chain	67	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000270750	75	116	chain	20	0		ENSG00000109670	ENSG00000109670	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000271347	75	116	chain	75	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000271912	75	116	chain	38	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000271927	75	116	chain	37	0		ENSG00000147316	ENSG00000147316	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000271975	75	116	chain	77	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272005	75	116	chain	124	0		ENSG00000147364	ENSG00000147364	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272016	75	116	chain	127	0		ENSG00000164236	ENSG00000164236	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272040	75	116	chain	25	0		ENSG00000122008	ENSG00000122008	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272048	75	116	chain	60	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272091	75	116	chain	70	0		ENSG00000116209	ENSG00000116209	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272216	75	116	chain	1574	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272294	75	116	chain	26	0		ENSG00000196767	ENSG00000196767	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272301	75	116	chain	48	0		ENSG00000179240	ENSG00000179240	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272444	75	116	chain	22	0		ENSG00000271780	ENSG00000271780	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272452	75	116	chain	79	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272544	75	116	chain	53	0		ENSG00000184205		1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272565	75	116	chain	314	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272732	75	116	chain	77	0		ENSG00000272894	ENSG00000272894	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000272796	75	116	chain	27	0		ENSG00000133216	ENSG00000133216	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000273290	75	116	chain	105	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	human_brain_3k	sealed	ENSG00000273486	75	116	chain	26	0		ENSG00000239213	ENSG00000239213	1
+homo_sapiens	pbmc3k	sealed	ENSG00000005955	75	116	chain	695	0		ENSG00000278311		1
+homo_sapiens	pbmc3k	sealed	ENSG00000006075	75	116	chain	1326	0		ENSG00000277632		1
+homo_sapiens	pbmc3k	sealed	ENSG00000108264	75	116	chain	65	0		ENSG00000276234		1
+homo_sapiens	pbmc3k	sealed	ENSG00000108270	75	116	chain	427	0		ENSG00000275700		1
+homo_sapiens	pbmc3k	sealed	ENSG00000108278	75	116	chain	644	0		ENSG00000273611		1
+homo_sapiens	pbmc3k	sealed	ENSG00000129277	75	116	chain	1020	0		ENSG00000275302		1
+homo_sapiens	pbmc3k	sealed	ENSG00000129282	75	116	chain	57	0		ENSG00000278619		1
+homo_sapiens	pbmc3k	sealed	ENSG00000130489	75	116	chain	501	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	pbmc3k	sealed	ENSG00000140181	75	116	chain	39	0		ENSG00000291003		1
+homo_sapiens	pbmc3k	sealed	ENSG00000141140	75	116	chain	52	0		ENSG00000278259		1
+homo_sapiens	pbmc3k	sealed	ENSG00000141720	75	116	chain	24	0		ENSG00000276293		1
+homo_sapiens	pbmc3k	sealed	ENSG00000152022	75	116	chain	143	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	pbmc3k	sealed	ENSG00000161326	75	116	chain	50	0		ENSG00000276023		1
+homo_sapiens	pbmc3k	sealed	ENSG00000163386	75	116	chain	183	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	pbmc3k	sealed	ENSG00000179837	75	116	chain	89	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	pbmc3k	sealed	ENSG00000182500	75	116	chain	357	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	pbmc3k	sealed	ENSG00000182909	75	116	chain	32	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	pbmc3k	sealed	ENSG00000183405	75	116	chain	378	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	pbmc3k	sealed	ENSG00000184674	75	116	chain	53	0		ENSG00000141959		1
+homo_sapiens	pbmc3k	sealed	ENSG00000198518	75	116	chain	22	0		ENSG00000276966		1
+homo_sapiens	pbmc3k	sealed	ENSG00000203504	75	116	chain	21	0				1
+homo_sapiens	pbmc3k	sealed	ENSG00000205664	75	116	chain	77	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	pbmc3k	sealed	ENSG00000206902	75	116	chain	24	0		ENSG00000274967	ENSG00000274967	1
+homo_sapiens	pbmc3k	sealed	ENSG00000207939	75	116	chain	21	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	pbmc3k	sealed	ENSG00000212456	75	116	chain	138	1	ENSG00000274210	ENSG00000287979	ENSG00000274210	1
+homo_sapiens	pbmc3k	sealed	ENSG00000213971	75	116	chain	40	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	pbmc3k	sealed	ENSG00000215699	75	116	chain	65	0		ENSG00000188529		1
+homo_sapiens	pbmc3k	sealed	ENSG00000230055	75	116	chain	526	0		ENSG00000277972		1
+homo_sapiens	pbmc3k	sealed	ENSG00000233368	75	116	chain	120	0		ENSG00000301565		1
+homo_sapiens	pbmc3k	sealed	ENSG00000235231	75	116	chain	23	0		ENSG00000089234		1
+homo_sapiens	pbmc3k	sealed	ENSG00000236016	75	116	chain	214	0		ENSG00000023318		1
+homo_sapiens	pbmc3k	sealed	ENSG00000252295	75	116	chain	43	0		ENSG00000075142		1
+homo_sapiens	pbmc3k	sealed	ENSG00000253050	75	116	chain	21	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	pbmc3k	sealed	ENSG00000256515	75	116	chain	71	0		ENSG00000276085		1
+homo_sapiens	pbmc3k	sealed	ENSG00000258929	75	116	chain	37	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	pbmc3k	sealed	ENSG00000259758	75	116	chain	90	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	pbmc3k	sealed	ENSG00000260336	75	116	chain	89	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	pbmc3k	sealed	ENSG00000260539	75	116	chain	20	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	pbmc3k	sealed	ENSG00000261005	75	116	chain	55	0		ENSG00000277969		1
+homo_sapiens	pbmc3k	sealed	ENSG00000266658	75	116	chain	87	0		ENSG00000196295		1
+homo_sapiens	pbmc3k	sealed	ENSG00000266753	75	116	chain	34	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	pbmc3k	sealed	ENSG00000268852	75	116	chain	20	0				1
+homo_sapiens	pbmc3k	sealed	ENSG00000269089	75	116	chain	165	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	pbmc3k	sealed	ENSG00000269640	75	116	chain	119	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	pbmc3k	sealed	ENSG00000269996	75	116	chain	41	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	pbmc3k	sealed	ENSG00000271975	75	116	chain	25	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	pbmc3k	sealed	ENSG00000272565	75	116	chain	28	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000005955	75	116	chain	3885	0		ENSG00000278311		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000006075	75	116	chain	557	0		ENSG00000277632		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000034063	75	116	chain	217	1	ENSG00000276043	ENSG00000276043	ENSG00000276043	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000108264	75	116	chain	225	0		ENSG00000276234		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000108270	75	116	chain	1834	0		ENSG00000275700		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000108278	75	116	chain	1507	0		ENSG00000273611		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000129277	75	116	chain	1516	0		ENSG00000275302		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000129282	75	116	chain	142	0		ENSG00000278619		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000130489	75	116	chain	2958	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000140181	75	116	chain	571	0		ENSG00000291003		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000141140	75	116	chain	494	0		ENSG00000278259		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000141720	75	116	chain	329	0		ENSG00000276293		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000152022	75	116	chain	691	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000152268	75	116	chain	127	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000154035	75	116	chain	149	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000161326	75	116	chain	144	0		ENSG00000276023		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000163067	75	116	chain	64	1	ENSG00000275111	ENSG00000275111	ENSG00000275111	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000163386	75	116	chain	2073	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000175898	75	116	chain	107	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000178430	75	116	chain	59	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000178972	75	116	chain	25	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000179837	75	116	chain	966	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000181039	75	116	chain	26	0		ENSG00000272031	ENSG00000272031	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000182500	75	116	chain	2373	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000182909	75	116	chain	127	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000183405	75	116	chain	210	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000183558	75	116	chain	24	0		ENSG00000288825	ENSG00000288825	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000184551	75	116	chain	372	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000184674	75	116	chain	215	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000196927	75	116	chain	91	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000197146	75	116	chain	138	0		ENSG00000026297		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000197846	75	116	chain	68	0		ENSG00000277224		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000198150	75	116	chain	22	0		ENSG00000184619	ENSG00000184619	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000198339	75	116	chain	23	0		ENSG00000276180	ENSG00000276180	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000198518	75	116	chain	64	0		ENSG00000276966		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000203260	75	116	chain	79	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000203276	75	116	chain	35	0		ENSG00000280378	ENSG00000280378	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000203504	75	116	chain	95	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000204957	75	116	chain	28	1	ENSG00000279539	ENSG00000279539	ENSG00000279539	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000205663	75	116	chain	27	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000205664	75	116	chain	330	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000206176	75	116	chain	283	0		ENSG00000278558		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000206902	75	116	chain	28	0		ENSG00000274967	ENSG00000274967	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000207939	75	116	chain	190	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000211874	75	116	chain	31	0		ENSG00000211784		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000212456	75	116	chain	2667	1	ENSG00000274210	ENSG00000287979	ENSG00000274210	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000212884	75	116	chain	53	0		ENSG00000307088		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000213971	75	116	chain	183	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000214982	75	116	chain	44	0		ENSG00000227345		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000215513	75	116	chain	223	0		ENSG00000290425		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000215699	75	116	chain	320	0		ENSG00000188529		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000215705	75	116	chain	20	0		ENSG00000307088		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000222894	75	116	chain	23	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000224298	75	116	chain	29	0		ENSG00000277089		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000225241	75	116	chain	57	0		ENSG00000269713		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000225892	75	116	chain	82	0		ENSG00000291208	ENSG00000291201	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000228265	75	116	chain	58	0		ENSG00000285230	ENSG00000285230	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000228906	75	116	chain	36	0		ENSG00000225470	ENSG00000225470	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000229645	75	116	chain	389	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000229874	75	116	chain	62	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000230055	75	116	chain	1682	0		ENSG00000277972		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000231027	75	116	chain	21	0		ENSG00000284690	ENSG00000284690	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000231485	75	116	chain	20	0		ENSG00000162434	ENSG00000162434	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000231599	75	116	chain	24	0		ENSG00000230426	ENSG00000230426	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000233368	75	116	chain	224	0		ENSG00000301565		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000234449	75	116	chain	61	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000235117	75	116	chain	257	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000235231	75	116	chain	228	0		ENSG00000280285		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000236016	75	116	chain	2069	0		ENSG00000135317		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000236030	75	116	chain	20	0		ENSG00000230426	ENSG00000230426	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000237253	75	116	chain	23	0		ENSG00000291158		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000237683	75	116	chain	196	0		ENSG00000308579		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000238368	75	116	chain	37	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000238511	75	116	chain	68	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000238763	75	116	chain	46	0		ENSG00000140678		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000239100	75	116	chain	28	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000248166	75	116	chain	48	1	ENSG00000275210	ENSG00000275210	ENSG00000275210	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000248835	75	116	chain	30	0		ENSG00000215883	ENSG00000215883	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000252921	75	116	chain	28	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000253050	75	116	chain	132	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000254982	75	116	chain	43	0		ENSG00000275029		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000256383	75	116	chain	24	0		ENSG00000279329	ENSG00000279329	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000256515	75	116	chain	30	0		ENSG00000276085		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000257151	75	116	chain	174	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000257499	75	116	chain	57	0		ENSG00000135439	ENSG00000135439	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000258297	75	116	chain	400	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000258929	75	116	chain	127	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000259747	75	116	chain	25	0		ENSG00000175779	ENSG00000175779	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000259758	75	116	chain	586	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000260006	75	116	chain	198	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000260336	75	116	chain	878	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000260359	75	116	chain	96	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000260539	75	116	chain	855	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000260787	75	116	chain	27	0		ENSG00000140391	ENSG00000140391	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000261005	75	116	chain	160	0		ENSG00000277969		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000261355	75	116	chain	112	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000261827	75	116	chain	325	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000263806	75	116	chain	51	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000264469	75	116	chain	38	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000264868	75	116	chain	20	0		ENSG00000127954	ENSG00000127954	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000265642	75	116	chain	23	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000266040	75	116	chain	21	0		ENSG00000275532		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000266658	75	116	chain	2690	0		ENSG00000116212		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000266753	75	116	chain	288	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000267067	75	116	chain	23	0		ENSG00000275720		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000267350	75	116	chain	33	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000267701	75	116	chain	112	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000267964	75	116	chain	31	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000268220	75	116	chain	134	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000268340	75	116	chain	45	0		ENSG00000126001	ENSG00000126001	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000268816	75	116	chain	47	0		ENSG00000170892	ENSG00000170892	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000268852	75	116	chain	326	0		ENSG00000141551		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269089	75	116	chain	501	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269094	75	116	chain	71	0		ENSG00000279119		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269131	75	116	chain	129	0		ENSG00000064607		1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269175	75	116	chain	100	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269290	75	116	chain	241	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269640	75	116	chain	545	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269832	75	116	chain	20	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269948	75	116	chain	33	0		ENSG00000188649	ENSG00000188649	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269990	75	116	chain	137	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000269996	75	116	chain	520	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000271347	75	116	chain	33	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000271912	75	116	chain	41	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000271927	75	116	chain	78	0		ENSG00000147316	ENSG00000147316	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000271975	75	116	chain	364	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272005	75	116	chain	40	0		ENSG00000147364	ENSG00000147364	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272040	75	116	chain	45	0		ENSG00000122008	ENSG00000122008	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272048	75	116	chain	72	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272065	75	116	chain	136	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272091	75	116	chain	35	0		ENSG00000116209	ENSG00000116209	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272201	75	116	chain	49	0		ENSG00000126749	ENSG00000126749	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272216	75	116	chain	180	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272382	75	116	chain	28	0		ENSG00000251131	ENSG00000251131	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272452	75	116	chain	71	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272544	75	116	chain	120	0				1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000272565	75	116	chain	422	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000273190	75	116	chain	27	0		ENSG00000121864	ENSG00000121864	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000273290	75	116	chain	118	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000273466	75	116	chain	41	0		ENSG00000115568	ENSG00000115568	1
+homo_sapiens	pbmc_10k_protein_v3	sealed	ENSG00000273486	75	116	chain	92	0		ENSG00000239213	ENSG00000239213	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000005955	75	116	chain	10662	0		ENSG00000278311		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000006075	75	116	chain	5517	0		ENSG00000277632		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000034063	75	116	chain	175	1	ENSG00000276043	ENSG00000276043	ENSG00000276043	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000056661	75	116	chain	31	0		ENSG00000277258		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000108264	75	116	chain	729	0		ENSG00000276234		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000108270	75	116	chain	4196	0		ENSG00000275700		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000108278	75	116	chain	4459	0		ENSG00000273611		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000129277	75	116	chain	3513	0		ENSG00000275302		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000129282	75	116	chain	320	0		ENSG00000278619		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000130489	75	116	chain	5281	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000140181	75	116	chain	1223	0		ENSG00000291003		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000141140	75	116	chain	1415	0		ENSG00000278259		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000141720	75	116	chain	1121	0		ENSG00000276293		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000152022	75	116	chain	2163	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000152268	75	116	chain	553	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000154035	75	116	chain	611	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000161326	75	116	chain	347	0		ENSG00000276023		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000163067	75	116	chain	219	1	ENSG00000275111	ENSG00000275111	ENSG00000275111	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000163386	75	116	chain	6404	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000167765	75	116	chain	42	0		ENSG00000289037	ENSG00000289037	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000175898	75	116	chain	228	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000178430	75	116	chain	242	0		ENSG00000126602		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000178972	75	116	chain	111	0		ENSG00000268635		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000179837	75	116	chain	2559	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000180725	75	116	chain	29	1	ENSG00000279719	ENSG00000279719	ENSG00000279719	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000181039	75	116	chain	69	0		ENSG00000272031	ENSG00000272031	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000182500	75	116	chain	6487	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000182909	75	116	chain	851	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000183405	75	116	chain	1422	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000183558	75	116	chain	63	0		ENSG00000288825	ENSG00000288825	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000184551	75	116	chain	797	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000184674	75	116	chain	913	0		ENSG00000306635		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000196927	75	116	chain	573	0		ENSG00000115295		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000197146	75	116	chain	807	0		ENSG00000026297		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000197604	75	116	chain	58	0		ENSG00000280401	ENSG00000280401	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000197825	75	116	chain	24	0		ENSG00000115758		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000197846	75	116	chain	362	0		ENSG00000277224		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000198150	75	116	chain	107	0		ENSG00000184619	ENSG00000184619	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000198339	75	116	chain	23	0		ENSG00000276180	ENSG00000276180	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000198518	75	116	chain	500	0		ENSG00000276966		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000203260	75	116	chain	284	0		ENSG00000168385		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000203276	75	116	chain	158	0		ENSG00000280378	ENSG00000280378	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000203377	75	116	chain	67	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000203403	75	116	chain	22	1	ENSG00000279619	ENSG00000279619	ENSG00000279619	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000203504	75	116	chain	437	0		ENSG00000125740		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000204377	75	116	chain	47	0		ENSG00000288398	ENSG00000288398	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000204957	75	116	chain	103	1	ENSG00000279539	ENSG00000279539	ENSG00000279539	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000205664	75	116	chain	304	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000206902	75	116	chain	144	0		ENSG00000274967	ENSG00000274967	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000207939	75	116	chain	222	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000208317	75	116	chain	26	1	ENSG00000310744	ENSG00000234741	ENSG00000310744	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000211874	75	116	chain	62	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000212456	75	116	chain	4090	1	ENSG00000274210	ENSG00000287979	ENSG00000274210	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000212884	75	116	chain	60	0		ENSG00000307088		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000213971	75	116	chain	577	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000214982	75	116	chain	152	0		ENSG00000227345		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000215699	75	116	chain	901	0		ENSG00000188529		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000215750	75	116	chain	151	0		ENSG00000300051		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000216109	75	116	chain	52	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000220032	75	116	chain	56	1	ENSG00000275763	ENSG00000275763	ENSG00000275763	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000221027	75	116	chain	22	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000221163	75	116	chain	77	0		ENSG00000169508		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000221423	75	116	chain	28	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000221625	75	116	chain	29	0		ENSG00000075415	ENSG00000075415	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000222301	75	116	chain	22	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000222894	75	116	chain	85	0		ENSG00000204569		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000224298	75	116	chain	73	0		ENSG00000277089		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000225241	75	116	chain	346	0		ENSG00000270231		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000225704	75	116	chain	20	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000225784	75	116	chain	29	0		ENSG00000239883		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000225892	75	116	chain	43	0			ENSG00000291201	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000228265	75	116	chain	167	0		ENSG00000285230	ENSG00000285230	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000228906	75	116	chain	79	0		ENSG00000225470	ENSG00000225470	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000229645	75	116	chain	1157	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000229874	75	116	chain	198	0		ENSG00000266028	ENSG00000266028	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000230036	75	116	chain	23	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000230055	75	116	chain	3562	0		ENSG00000277972		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000230850	75	116	chain	203	0		ENSG00000293919		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000231027	75	116	chain	26	0		ENSG00000284690	ENSG00000284690	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000231485	75	116	chain	55	0		ENSG00000162434	ENSG00000162434	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000231599	75	116	chain	45	0		ENSG00000230426	ENSG00000230426	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000231734	75	116	chain	35	0		ENSG00000291232		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000233368	75	116	chain	780	0		ENSG00000301565		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000234978	75	116	chain	102	0		ENSG00000306402		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000235117	75	116	chain	435	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000235231	75	116	chain	721	0		ENSG00000280285		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000236002	75	116	chain	32	0		ENSG00000274756		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000236016	75	116	chain	598	0		ENSG00000074966		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000236030	75	116	chain	27	0		ENSG00000230426	ENSG00000230426	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000237253	75	116	chain	26	0		ENSG00000237343		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000237683	75	116	chain	806	0		ENSG00000308579		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238403	75	116	chain	27	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238425	75	116	chain	40	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238462	75	116	chain	29	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238511	75	116	chain	132	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238528	75	116	chain	34	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238549	75	116	chain	37	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238612	75	116	chain	36	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238661	75	116	chain	24	0		ENSG00000139146		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238716	75	116	chain	52	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238763	75	116	chain	189	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238815	75	116	chain	25	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238858	75	116	chain	67	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238931	75	116	chain	22	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238946	75	116	chain	43	0		ENSG00000167703		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238948	75	116	chain	28	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000238975	75	116	chain	132	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000239015	75	116	chain	28	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000239100	75	116	chain	66	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000239159	75	116	chain	74	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000239520	75	116	chain	26	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000241084	75	116	chain	23	0		ENSG00000204055	ENSG00000204055	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000241732	75	116	chain	75	0		ENSG00000169860	ENSG00000169860	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000241781	75	116	chain	27	0		ENSG00000294255		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000243790	75	116	chain	52	0		ENSG00000260144		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000248166	75	116	chain	95	1	ENSG00000275210	ENSG00000275210	ENSG00000275210	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000248835	75	116	chain	76	0		ENSG00000215883	ENSG00000215883	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000252295	75	116	chain	105	0		ENSG00000162777		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000252310	75	116	chain	65	0		ENSG00000286171	ENSG00000286171	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000252698	75	116	chain	45	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000252732	75	116	chain	48	0		ENSG00000155508		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000252921	75	116	chain	65	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000253017	75	116	chain	27	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000253050	75	116	chain	345	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000254982	75	116	chain	81	0		ENSG00000275029		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000255495	75	116	chain	46	0		ENSG00000255052	ENSG00000255052	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000256373	75	116	chain	24	1	ENSG00000275119	ENSG00000275119	ENSG00000275119	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000256383	75	116	chain	42	0		ENSG00000279329	ENSG00000279329	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000256885	75	116	chain	74	0		ENSG00000087053	ENSG00000087053	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000257151	75	116	chain	528	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000257499	75	116	chain	108	0		ENSG00000135439	ENSG00000135439	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000258297	75	116	chain	1187	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000258929	75	116	chain	631	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000258946	75	116	chain	35	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000259344	75	116	chain	34	0		ENSG00000274253		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000259747	75	116	chain	22	0		ENSG00000175779	ENSG00000175779	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000259758	75	116	chain	2027	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000259886	75	116	chain	51	0		ENSG00000189420	ENSG00000189420	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000259894	75	116	chain	20	0		ENSG00000183208	ENSG00000183208	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260006	75	116	chain	585	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260052	75	116	chain	28	0		ENSG00000260086	ENSG00000260086	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260336	75	116	chain	3153	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260359	75	116	chain	367	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260396	75	116	chain	21	0		ENSG00000143869	ENSG00000143869	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260539	75	116	chain	2014	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260787	75	116	chain	82	0		ENSG00000140391	ENSG00000140391	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260831	75	116	chain	33	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260938	75	116	chain	26	0		ENSG00000075391	ENSG00000075391	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000260977	75	116	chain	24	0		ENSG00000171150	ENSG00000171150	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261005	75	116	chain	426	0		ENSG00000277969		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261270	75	116	chain	22	0		ENSG00000051108	ENSG00000051108	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261337	75	116	chain	34	0		ENSG00000251562		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261355	75	116	chain	390	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261534	75	116	chain	43	0		ENSG00000175764	ENSG00000175764	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261589	75	116	chain	34	0		ENSG00000166263	ENSG00000166263	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261597	75	116	chain	35	0		ENSG00000104047	ENSG00000104047	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000261827	75	116	chain	801	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000263806	75	116	chain	41	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000263888	75	116	chain	29	0		ENSG00000007944		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264043	75	116	chain	34	0		ENSG00000084112	ENSG00000084112	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264046	75	116	chain	31	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264255	75	116	chain	46	0		ENSG00000137106		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264305	75	116	chain	69	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264442	75	116	chain	61	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264469	75	116	chain	240	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264819	75	116	chain	41	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264856	75	116	chain	40	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264868	75	116	chain	97	0		ENSG00000127954	ENSG00000127954	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000264952	75	116	chain	49	0		ENSG00000207175		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000265122	75	116	chain	32	0		ENSG00000155115		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000265642	75	116	chain	34	0		ENSG00000107551		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000265714	75	116	chain	25	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266040	75	116	chain	27	0		ENSG00000275532		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266044	75	116	chain	26	0		ENSG00000120925	ENSG00000284062	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266269	75	116	chain	44	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266345	75	116	chain	154	0		ENSG00000100216		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266408	75	116	chain	20	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266457	75	116	chain	20	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266606	75	116	chain	121	0		ENSG00000142396		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266628	75	116	chain	20	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266658	75	116	chain	10958	0		ENSG00000294255		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266753	75	116	chain	1117	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000266854	75	116	chain	25	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000267003	75	116	chain	66	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000267350	75	116	chain	139	0		ENSG00000176994	ENSG00000176994	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000267701	75	116	chain	504	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000267941	75	116	chain	38	0		ENSG00000279785	ENSG00000279785	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000267964	75	116	chain	99	0		ENSG00000279689		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268171	75	116	chain	68	0		ENSG00000283156		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268220	75	116	chain	223	0		ENSG00000173890	ENSG00000173890	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268313	75	116	chain	34	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268340	75	116	chain	157	0		ENSG00000126001	ENSG00000126001	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268538	75	116	chain	32	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268549	75	116	chain	21	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268568	75	116	chain	36	0		ENSG00000183864		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268816	75	116	chain	133	0		ENSG00000170892	ENSG00000170892	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000268852	75	116	chain	998	0		ENSG00000085265		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269048	75	116	chain	26	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269089	75	116	chain	1683	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269094	75	116	chain	157	0		ENSG00000279119		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269131	75	116	chain	358	0		ENSG00000064607		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269175	75	116	chain	275	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269215	75	116	chain	255	0		ENSG00000082074		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269282	75	116	chain	23	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269290	75	116	chain	566	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269396	75	116	chain	38	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269554	75	116	chain	90	0		ENSG00000162585		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269563	75	116	chain	30	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269619	75	116	chain	42	0		ENSG00000134830	ENSG00000134830	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269640	75	116	chain	1494	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269772	75	116	chain	35	0		ENSG00000035403	ENSG00000035403	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269808	75	116	chain	41	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269832	75	116	chain	130	0		ENSG00000122218		1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269890	75	116	chain	29	0		ENSG00000269934	ENSG00000269934	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269948	75	116	chain	100	0		ENSG00000188649	ENSG00000188649	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269974	75	116	chain	20	0		ENSG00000285077	ENSG00000285077	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269990	75	116	chain	340	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000269996	75	116	chain	1844	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000270010	75	116	chain	35	0		ENSG00000267221	ENSG00000267221	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000270028	75	116	chain	25	0		ENSG00000250091	ENSG00000250091	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000270169	75	116	chain	29	0		ENSG00000172663	ENSG00000172663	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000270901	75	116	chain	40	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000271347	75	116	chain	86	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000271769	75	116	chain	26	0		ENSG00000157895	ENSG00000157895	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000271912	75	116	chain	219	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000271927	75	116	chain	196	0		ENSG00000147316	ENSG00000147316	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000271975	75	116	chain	915	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272005	75	116	chain	127	0		ENSG00000147364	ENSG00000147364	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272016	75	116	chain	61	0		ENSG00000164236	ENSG00000164236	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272040	75	116	chain	123	0		ENSG00000122008	ENSG00000122008	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272048	75	116	chain	224	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272065	75	116	chain	433	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272091	75	116	chain	126	0		ENSG00000116209	ENSG00000116209	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272093	75	116	chain	47	0		ENSG00000049883	ENSG00000049883	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272201	75	116	chain	142	0		ENSG00000126749	ENSG00000126749	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272216	75	116	chain	1361	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272267	75	116	chain	91	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272308	75	116	chain	66	0		ENSG00000049167	ENSG00000049167	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272382	75	116	chain	60	0		ENSG00000251131	ENSG00000251131	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272444	75	116	chain	36	0		ENSG00000271780	ENSG00000271780	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272452	75	116	chain	271	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272468	75	116	chain	22	0		ENSG00000124635	ENSG00000124635	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272544	75	116	chain	625	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272565	75	116	chain	1286	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272644	75	116	chain	93	0		ENSG00000187736	ENSG00000187736	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272732	75	116	chain	21	0		ENSG00000272894	ENSG00000272894	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272859	75	116	chain	27	0		ENSG00000163626	ENSG00000163626	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000272947	75	116	chain	48	0		ENSG00000114491	ENSG00000114491	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273075	75	116	chain	33	0				1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273081	75	116	chain	48	0		ENSG00000090263	ENSG00000090263	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273097	75	116	chain	27	0		ENSG00000170088	ENSG00000170088	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273190	75	116	chain	57	0		ENSG00000121864	ENSG00000121864	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273290	75	116	chain	490	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273466	75	116	chain	145	0		ENSG00000115568	ENSG00000115568	1
+homo_sapiens	pbmc_10k_v3	sealed	ENSG00000273486	75	116	chain	307	0		ENSG00000239213	ENSG00000239213	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000005955	75	116	chain	1004	0		ENSG00000278311		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000006075	75	116	chain	598	0		ENSG00000277632		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000108264	75	116	chain	67	0		ENSG00000276234		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000108270	75	116	chain	447	0		ENSG00000275700		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000108278	75	116	chain	503	0		ENSG00000273611		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000129277	75	116	chain	296	0		ENSG00000275302		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000129282	75	116	chain	33	0		ENSG00000278619		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000130489	75	116	chain	582	0		ENSG00000284194	ENSG00000284194	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000140181	75	116	chain	122	0		ENSG00000291003		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000141140	75	116	chain	157	0		ENSG00000278259		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000141720	75	116	chain	129	0		ENSG00000276293		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000152022	75	116	chain	181	0		ENSG00000271601	ENSG00000271601	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000152268	75	116	chain	56	0		ENSG00000262655	ENSG00000262655	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000154035	75	116	chain	65	0		ENSG00000274180	ENSG00000274180	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000161326	75	116	chain	30	0		ENSG00000276023		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000163386	75	116	chain	887	0		ENSG00000270629	ENSG00000271425	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000175898	75	116	chain	23	0		ENSG00000267534	ENSG00000267534	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000178430	75	116	chain	24	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000179837	75	116	chain	297	0		ENSG00000259956	ENSG00000259956	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000182500	75	116	chain	675	0		ENSG00000276045	ENSG00000276045	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000182909	75	116	chain	62	0		ENSG00000275183	ENSG00000275183	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000183405	75	116	chain	143	0		ENSG00000263266	ENSG00000263266	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000184551	75	116	chain	99	0		ENSG00000280407	ENSG00000280407	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000184674	75	116	chain	106	0		ENSG00000306635		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000196927	75	116	chain	61	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000197146	75	116	chain	69	0		ENSG00000026297		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000197846	75	116	chain	37	0		ENSG00000277224		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000198518	75	116	chain	44	0		ENSG00000276966		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000203260	75	116	chain	29	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000203504	75	116	chain	54	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000205664	75	116	chain	47	0		ENSG00000285756	ENSG00000285756	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000207939	75	116	chain	27	0		ENSG00000274536	ENSG00000284567	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000212456	75	116	chain	429	1	ENSG00000274210	ENSG00000287979	ENSG00000274210	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000213971	75	116	chain	56	1	ENSG00000284428	ENSG00000284428	ENSG00000284428	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000215699	75	116	chain	99	0		ENSG00000188529		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000215750	75	116	chain	23	0		ENSG00000291050		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000225241	75	116	chain	32	0		ENSG00000269713		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000229645	75	116	chain	114	0		ENSG00000176438	ENSG00000176438	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000230055	75	116	chain	335	0		ENSG00000277972		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000230850	75	116	chain	30	0		ENSG00000293919		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000233368	75	116	chain	96	0		ENSG00000301565		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000235117	75	116	chain	45	0		ENSG00000180539	ENSG00000180539	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000235231	75	116	chain	97	0		ENSG00000280285		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000236016	75	116	chain	34	0		ENSG00000286808		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000237683	75	116	chain	101	0		ENSG00000308579		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000253050	75	116	chain	45	1	ENSG00000283499	ENSG00000283499	ENSG00000283499	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000257151	75	116	chain	44	0		ENSG00000224078	ENSG00000224078	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000258297	75	116	chain	104	0		ENSG00000173933	ENSG00000173933	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000258929	75	116	chain	69	0		ENSG00000214900	ENSG00000214900	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000259758	75	116	chain	202	0		ENSG00000123908	ENSG00000123908	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000260006	75	116	chain	54	0		ENSG00000082153	ENSG00000082153	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000260336	75	116	chain	309	0		ENSG00000169871	ENSG00000169871	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000260359	75	116	chain	27	0		ENSG00000140563	ENSG00000140563	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000260539	75	116	chain	211	0		ENSG00000090863	ENSG00000090863	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000261005	75	116	chain	40	0		ENSG00000277969		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000261355	75	116	chain	34	0		ENSG00000166326	ENSG00000166326	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000261827	75	116	chain	76	0		ENSG00000089041	ENSG00000089041	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000264469	75	116	chain	27	0		ENSG00000109046	ENSG00000109046	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000266658	75	116	chain	1179	0		ENSG00000115268		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000266753	75	116	chain	130	0		ENSG00000108306	ENSG00000108306	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000267701	75	116	chain	52	0		ENSG00000171791	ENSG00000171791	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000268852	75	116	chain	95	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269089	75	116	chain	154	0		ENSG00000279491	ENSG00000279491	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269131	75	116	chain	36	0		ENSG00000064607		1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269175	75	116	chain	35	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269290	75	116	chain	57	0		ENSG00000168067	ENSG00000168067	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269640	75	116	chain	148	0		ENSG00000282851	ENSG00000282851	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269990	75	116	chain	26	0		ENSG00000174165	ENSG00000174165	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000269996	75	116	chain	175	0		ENSG00000171943	ENSG00000171943	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000271912	75	116	chain	31	0		ENSG00000179886	ENSG00000179886	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000271975	75	116	chain	91	0		ENSG00000164983	ENSG00000164983	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000272048	75	116	chain	27	0		ENSG00000119772	ENSG00000119772	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000272065	75	116	chain	47	0		ENSG00000112343	ENSG00000112343	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000272216	75	116	chain	96	1	ENSG00000274422	ENSG00000274422	ENSG00000274422	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000272452	75	116	chain	23	0		ENSG00000188846	ENSG00000188846	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000272544	75	116	chain	54	0				1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000272565	75	116	chain	108	0		ENSG00000175066	ENSG00000175066	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000273290	75	116	chain	40	0		ENSG00000133028	ENSG00000133028	1
+homo_sapiens	pbmc_1k_v3	sealed	ENSG00000273486	75	116	chain	32	0		ENSG00000239213	ENSG00000239213	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000035310	102	116	chain	306	0		ENSMUSG00000118665	ENSMUSG00000118665	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000039530	102	116	chain	552	0		ENSMUSG00000118664	ENSMUSG00000118664	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000044068	102	116	chain	102	0		ENSMUSG00000121808	ENSMUSG00000121808	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000048406	102	116	chain	115	0		ENSMUSG00000124599	ENSMUSG00000124599	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000051412	102	116	chain	363	0		ENSMUSG00000012443		1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000073179	102	116	chain	42	0		ENSMUSG00000121318	ENSMUSG00000121318	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000074210	102	116	chain	33	0				1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000075014	102	116	chain	42	0		ENSMUSG00000135935	ENSMUSG00000135935	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000080544	102	116	chain	25	1	ENSMUSG00002075338	ENSMUSG00002075338	ENSMUSG00002075338	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000089177	102	116	chain	26	1	ENSMUSG00002076413	ENSMUSG00002076413	ENSMUSG00002076413	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000095742	102	116	chain	24	0				1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000098749	102	116	chain	45	1	ENSMUSG00002075580	ENSMUSG00000087658	ENSMUSG00002075580	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000099143	102	116	chain	22	1	ENSMUSG00002076121	ENSMUSG00002076121	ENSMUSG00002076121	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000101599	102	116	chain	291	0		ENSMUSG00000084799		1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000103821	102	116	chain	231	0		ENSMUSG00000030512		1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000116164	102	116	chain	24	0		ENSMUSG00000097093	ENSMUSG00000097093	1
+mus_musculus	heart_1k_v3	sealed	ENSMUSG00000118642	102	116	chain	76	0		ENSMUSG00000085255		1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000035310	102	116	chain	197	0		ENSMUSG00000118665	ENSMUSG00000118665	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000039530	102	116	chain	1614	0		ENSMUSG00000118664	ENSMUSG00000118664	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000044068	102	116	chain	145	0		ENSMUSG00000121808	ENSMUSG00000121808	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000048406	102	116	chain	359	0		ENSMUSG00000124599	ENSMUSG00000124599	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000051412	102	116	chain	843	0				1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000060530	102	116	chain	51	0		ENSMUSG00000121790	ENSMUSG00000121790	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000066378	102	116	chain	20	0				1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000073179	102	116	chain	108	0		ENSMUSG00000121318	ENSMUSG00000121318	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000080544	102	116	chain	148	1	ENSMUSG00002075338	ENSMUSG00002075338	ENSMUSG00002075338	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000084625	102	116	chain	23	1	ENSMUSG00002076724	ENSMUSG00002076724	ENSMUSG00002076724	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000088171	102	116	chain	30	1	ENSMUSG00002075003	ENSMUSG00002075003	ENSMUSG00002075003	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000089177	102	116	chain	24	1	ENSMUSG00002076413	ENSMUSG00002076413	ENSMUSG00002076413	1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000101599	102	116	chain	203	0		ENSMUSG00000084799		1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000103821	102	116	chain	79	0				1
+mus_musculus	neuron_1k_v3	sealed	ENSMUSG00000118642	102	116	chain	57	0		ENSMUSG00000085255		1

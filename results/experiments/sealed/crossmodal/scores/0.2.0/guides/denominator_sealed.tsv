@@ -1,0 +1,9 @@
+task	table	half	column	kind	read	strings	share	total	judged_units	left_out_seen
+guides	all	sealed	id_answered	ncbi_gene	1	28469	0.9994032156146879	28486	19372	7
+guides	all	both	id_answered	ncbi_gene	1	57264	0.9995461686158142	57290	38950	7
+guides	avana	sealed	id_answered	ncbi_gene	1	9192	1.0	9192	9192	1
+guides	avana	both	id_answered	ncbi_gene	1	18504	1.0	18504	18504	1
+guides	brie	sealed	id_answered	ncbi_gene	1	9785	0.9997956472872177	9787	9787	0
+guides	brie	both	id_answered	ncbi_gene	1	19670	0.9997966859814984	19674	19674	0
+guides	brunello	sealed	id_answered	ncbi_gene	1	9492	0.9984222152098454	9507	9507	2
+guides	brunello	both	id_answered	ncbi_gene	1	19090	0.9988488907492675	19112	19112	2

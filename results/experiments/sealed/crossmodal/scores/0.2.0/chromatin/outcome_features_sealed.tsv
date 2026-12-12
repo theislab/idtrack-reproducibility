@@ -1,0 +1,15 @@
+route	role	half	features	with_own_score	without	paired_with_another_score	judged_units	left_out_seen
+coalesced	coalesced	sealed	803	795	8	49	806	1
+coalesced_ensembl_first	coalesced_other	sealed	803	792	11	48	806	1
+coalesced_name_first	coalesced_other	sealed	803	796	7	46	806	1
+idtrack	idtrack	sealed	803	789	14	46	806	1
+idtrack_dated	idtrack_dated	sealed	803	790	13	45	806	1
+idtrack_name	idtrack_extra	sealed	803	796	7	44	806	1
+idtrack_recorded	idtrack_recorded	sealed	803	789	14	46	806	1
+coalesced	coalesced	both	1597	1577	20	83	1611	1
+coalesced_ensembl_first	coalesced_other	both	1597	1574	23	83	1611	1
+coalesced_name_first	coalesced_other	both	1597	1579	18	80	1611	1
+idtrack	idtrack	both	1597	1577	20	81	1611	1
+idtrack_dated	idtrack_dated	both	1597	1577	20	80	1611	1
+idtrack_name	idtrack_extra	both	1597	1586	11	80	1611	1
+idtrack_recorded	idtrack_recorded	both	1597	1577	20	81	1611	1

@@ -1,0 +1,241 @@
+organism	relation	first_speaks	half	sequence_judged	sequence_judged_units	sequence_left_out_seen	sequence_right	sequence_use	committees_judged	committees_judged_units	committees_left_out_seen	committees_right	committees_use
+homo_sapiens	chain	content_one_gene	sealed	634	627	0	558.0	accuracy	205	197	0	171.0	accuracy
+homo_sapiens	chain	content_one_gene	both	1267	1255	0	1110.0	accuracy	435	419	0	363.0	accuracy
+homo_sapiens	chain	content_several	sealed	7	7	0	2.0	accuracy	5	5	0	1.25	accuracy
+homo_sapiens	chain	content_several	both	12	12	0	3.5	accuracy	11	10	0	3.75	accuracy
+homo_sapiens	chain	keys_one_gene	sealed	2126	2090	1	1081.0	accuracy	35	33	1	17.0	accuracy
+homo_sapiens	chain	keys_one_gene	both	4121	4077	1	2195.0	accuracy	56	54	1	23.0	accuracy
+homo_sapiens	chain	keys_several	sealed	271	268	3	106.75	accuracy	4	4	0	1.33	accuracy
+homo_sapiens	chain	keys_several	both	521	518	3	198.65	accuracy	10	10	0	3.17	accuracy
+homo_sapiens	chain	place_one_gene	sealed	1876	1864	11	1875.0	agreement	364	291	0	347.0	accuracy
+homo_sapiens	chain	place_one_gene	both	3893	3881	11	3890.0	agreement	775	632	0	743.0	accuracy
+homo_sapiens	chain	place_several	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	chain	place_several	both	0	0	0	0		0	0	0	0	
+homo_sapiens	chain	record_one_gene	sealed	89	61	1	65.0	accuracy	43	35	1	28.0	accuracy
+homo_sapiens	chain	record_one_gene	both	173	121	1	126.0	accuracy	86	71	1	60.0	accuracy
+homo_sapiens	chain	record_several	sealed	127	47	2	32.54	accuracy	119	98	1	28.18	accuracy
+homo_sapiens	chain	record_several	both	274	97	2	64.43	accuracy	232	207	1	53.98	accuracy
+homo_sapiens	none	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	content_one_gene	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	content_several	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	content_several	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	keys_one_gene	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	keys_several	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	keys_several	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	place_one_gene	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	place_several	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	place_several	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	record_one_gene	both	0	0	0	0		0	0	0	0	
+homo_sapiens	none	record_several	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	none	record_several	both	0	0	0	0		0	0	0	0	
+homo_sapiens	same	content_one_gene	sealed	474	474	0	470.0	accuracy	206	204	1	195.0	accuracy
+homo_sapiens	same	content_one_gene	both	983	982	0	974.0	accuracy	383	381	1	366.0	accuracy
+homo_sapiens	same	content_several	sealed	1	1	0	0.5	accuracy	1	1	0	0.5	accuracy
+homo_sapiens	same	content_several	both	2	2	0	1.0	accuracy	2	2	0	1.0	accuracy
+homo_sapiens	same	keys_one_gene	sealed	142	142	0	49.0	accuracy	2	2	1	1.0	accuracy
+homo_sapiens	same	keys_one_gene	both	347	345	0	114.0	accuracy	6	6	1	2.0	accuracy
+homo_sapiens	same	keys_several	sealed	18	18	0	6.67	accuracy	1	1	0	0.5	accuracy
+homo_sapiens	same	keys_several	both	33	33	0	10.96	accuracy	1	1	0	0.5	accuracy
+homo_sapiens	same	place_one_gene	sealed	0	0	0	0	forbidden	23	23	0	21.0	accuracy
+homo_sapiens	same	place_one_gene	both	0	0	0	0	forbidden	42	42	0	39.0	accuracy
+homo_sapiens	same	place_several	sealed	0	0	0	0		0	0	0	0	
+homo_sapiens	same	place_several	both	0	0	0	0		0	0	0	0	
+homo_sapiens	same	record_one_gene	sealed	600	481	0	598.0	accuracy	58	56	0	57.0	accuracy
+homo_sapiens	same	record_one_gene	both	1119	921	0	1114.0	accuracy	119	115	0	117.0	accuracy
+homo_sapiens	same	record_several	sealed	21	7	0	6.35	accuracy	23	22	0	10.12	accuracy
+homo_sapiens	same	record_several	both	31	13	0	10.85	accuracy	39	36	0	15.85	accuracy
+macaca_fascicularis	chain	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	content_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	content_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	content_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	keys_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	keys_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	keys_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	place_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	place_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	place_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	record_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	record_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	chain	record_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	content_one_gene	sealed	279	279	0	237.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	content_one_gene	both	548	548	0	461.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	content_several	sealed	6	6	0	1.5	accuracy	0	0	0	0	
+macaca_fascicularis	none	content_several	both	10	10	0	3.2	accuracy	0	0	0	0	
+macaca_fascicularis	none	keys_one_gene	sealed	243	243	0	238.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	keys_one_gene	both	487	487	0	481.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	keys_several	sealed	97	97	0	1.26	accuracy	0	0	0	0	
+macaca_fascicularis	none	keys_several	both	204	204	0	2.51	accuracy	0	0	0	0	
+macaca_fascicularis	none	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	place_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	place_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	place_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	none	record_one_gene	sealed	28	19	0	21.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	record_one_gene	both	54	35	0	38.0	accuracy	0	0	0	0	
+macaca_fascicularis	none	record_several	sealed	353	93	0	91.82	accuracy	0	0	0	0	
+macaca_fascicularis	none	record_several	both	667	175	0	167.92	accuracy	0	0	0	0	
+macaca_fascicularis	same	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	content_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	content_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	content_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	keys_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	keys_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	keys_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	place_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	place_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	place_several	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	record_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	record_several	sealed	0	0	0	0		0	0	0	0	
+macaca_fascicularis	same	record_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	content_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	content_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	content_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	keys_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	keys_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	keys_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	place_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	place_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	place_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	record_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	record_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	chain	record_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	content_one_gene	sealed	592	514	0	463.0	accuracy	0	0	0	0	
+macaca_mulatta	none	content_one_gene	both	1083	982	0	879.0	accuracy	0	0	0	0	
+macaca_mulatta	none	content_several	sealed	10	9	0	2.5	accuracy	0	0	0	0	
+macaca_mulatta	none	content_several	both	15	14	0	3.0	accuracy	0	0	0	0	
+macaca_mulatta	none	keys_one_gene	sealed	1158	1158	0	1138.0	accuracy	0	0	0	0	
+macaca_mulatta	none	keys_one_gene	both	2263	2260	0	2224.0	accuracy	0	0	0	0	
+macaca_mulatta	none	keys_several	sealed	377	334	0	15.44	accuracy	0	0	0	0	
+macaca_mulatta	none	keys_several	both	727	651	0	26.91	accuracy	0	0	0	0	
+macaca_mulatta	none	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	place_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	place_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	place_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	none	record_one_gene	sealed	63	29	0	37.0	accuracy	0	0	0	0	
+macaca_mulatta	none	record_one_gene	both	156	71	0	93.0	accuracy	0	0	0	0	
+macaca_mulatta	none	record_several	sealed	674	85	0	142.33	accuracy	0	0	0	0	
+macaca_mulatta	none	record_several	both	1268	162	0	258.39	accuracy	0	0	0	0	
+macaca_mulatta	same	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	content_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	content_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	content_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	keys_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	keys_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	keys_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	place_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	place_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	place_several	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	record_one_gene	both	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	record_several	sealed	0	0	0	0		0	0	0	0	
+macaca_mulatta	same	record_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	chain	content_one_gene	sealed	443	436	0	390.0	accuracy	222	211	0	176.0	accuracy
+mus_musculus	chain	content_one_gene	both	894	884	0	788.0	accuracy	420	402	0	330.0	accuracy
+mus_musculus	chain	content_several	sealed	5	5	0	2.33	accuracy	5	5	0	2.33	accuracy
+mus_musculus	chain	content_several	both	10	10	0	4.17	accuracy	15	15	0	6.17	accuracy
+mus_musculus	chain	keys_one_gene	sealed	775	765	0	668.0	accuracy	23	18	0	12.0	accuracy
+mus_musculus	chain	keys_one_gene	both	1517	1478	0	1300.0	accuracy	44	34	0	20.0	accuracy
+mus_musculus	chain	keys_several	sealed	45	45	0	16.95	accuracy	2	2	0	0.5	accuracy
+mus_musculus	chain	keys_several	both	88	86	0	33.08	accuracy	8	7	0	1.0	accuracy
+mus_musculus	chain	place_one_gene	sealed	1153	1097	3	1143.0	agreement	121	114	0	113.0	accuracy
+mus_musculus	chain	place_one_gene	both	2295	2192	3	2279.0	agreement	226	215	0	215.0	accuracy
+mus_musculus	chain	place_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	chain	place_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	chain	record_one_gene	sealed	167	77	0	93.0	accuracy	154	129	0	83.0	accuracy
+mus_musculus	chain	record_one_gene	both	388	167	0	216.0	accuracy	287	243	0	156.0	accuracy
+mus_musculus	chain	record_several	sealed	606	174	2	169.13	accuracy	940	849	0	234.22	accuracy
+mus_musculus	chain	record_several	both	1534	348	2	394.49	accuracy	1965	1744	0	472.69	accuracy
+mus_musculus	none	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	content_one_gene	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	content_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	content_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	keys_one_gene	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	keys_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	keys_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	place_one_gene	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	place_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	place_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	record_one_gene	both	0	0	0	0		0	0	0	0	
+mus_musculus	none	record_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	none	record_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	same	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	same	content_one_gene	both	0	0	0	0		0	0	0	0	
+mus_musculus	same	content_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	same	content_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	same	keys_one_gene	sealed	12	12	0	11.0	accuracy	0	0	0	0	forbidden
+mus_musculus	same	keys_one_gene	both	20	20	0	19.0	accuracy	0	0	0	0	forbidden
+mus_musculus	same	keys_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	same	keys_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	same	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	same	place_one_gene	both	0	0	0	0	forbidden	0	0	0	0	
+mus_musculus	same	place_several	sealed	0	0	0	0		0	0	0	0	
+mus_musculus	same	place_several	both	0	0	0	0		0	0	0	0	
+mus_musculus	same	record_one_gene	sealed	212	191	0	212.0	accuracy	8	7	0	8.0	accuracy
+mus_musculus	same	record_one_gene	both	440	392	0	439.0	accuracy	11	10	0	11.0	accuracy
+mus_musculus	same	record_several	sealed	9	5	0	4.2	accuracy	0	0	0	0	
+mus_musculus	same	record_several	both	18	9	0	7.2	accuracy	2	2	0	1.0	accuracy
+sus_scrofa	chain	content_one_gene	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	content_one_gene	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	content_several	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	content_several	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	keys_one_gene	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	keys_one_gene	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	keys_several	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	keys_several	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	place_one_gene	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	place_several	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	place_several	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	record_one_gene	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	record_one_gene	both	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	record_several	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	chain	record_several	both	0	0	0	0		0	0	0	0	
+sus_scrofa	none	content_one_gene	sealed	543	519	0	487.0	accuracy	0	0	0	0	
+sus_scrofa	none	content_one_gene	both	1089	1034	0	958.0	accuracy	0	0	0	0	
+sus_scrofa	none	content_several	sealed	3	3	0	1.5	accuracy	0	0	0	0	
+sus_scrofa	none	content_several	both	5	5	0	2.5	accuracy	0	0	0	0	
+sus_scrofa	none	keys_one_gene	sealed	1732	1708	0	1682.0	accuracy	0	0	0	0	
+sus_scrofa	none	keys_one_gene	both	3512	3449	0	3406.0	accuracy	0	0	0	0	
+sus_scrofa	none	keys_several	sealed	127	115	0	28.33	accuracy	0	0	0	0	
+sus_scrofa	none	keys_several	both	230	215	0	53.82	accuracy	0	0	0	0	
+sus_scrofa	none	place_one_gene	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	none	place_one_gene	both	0	0	0	0		0	0	0	0	
+sus_scrofa	none	place_several	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	none	place_several	both	0	0	0	0		0	0	0	0	
+sus_scrofa	none	record_one_gene	sealed	467	190	0	434.0	accuracy	0	0	0	0	
+sus_scrofa	none	record_one_gene	both	963	395	0	879.0	accuracy	0	0	0	0	
+sus_scrofa	none	record_several	sealed	714	77	0	124.6	accuracy	0	0	0	0	
+sus_scrofa	none	record_several	both	1432	154	0	235.88	accuracy	0	0	0	0	
+sus_scrofa	same	content_one_gene	sealed	146	143	0	123.0	accuracy	0	0	0	0	
+sus_scrofa	same	content_one_gene	both	318	311	0	270.0	accuracy	0	0	0	0	
+sus_scrofa	same	content_several	sealed	3	3	0	1.5	accuracy	0	0	0	0	
+sus_scrofa	same	content_several	both	5	5	0	2.33	accuracy	0	0	0	0	
+sus_scrofa	same	keys_one_gene	sealed	166	163	0	156.0	accuracy	0	0	0	0	
+sus_scrofa	same	keys_one_gene	both	352	343	0	334.0	accuracy	0	0	0	0	
+sus_scrofa	same	keys_several	sealed	5	5	0	2.5	accuracy	0	0	0	0	
+sus_scrofa	same	keys_several	both	10	10	0	5.0	accuracy	0	0	0	0	
+sus_scrofa	same	place_one_gene	sealed	0	0	0	0	forbidden	0	0	0	0	
+sus_scrofa	same	place_one_gene	both	0	0	0	0	forbidden	0	0	0	0	
+sus_scrofa	same	place_several	sealed	0	0	0	0		0	0	0	0	
+sus_scrofa	same	place_several	both	0	0	0	0		0	0	0	0	
+sus_scrofa	same	record_one_gene	sealed	36	21	0	21.0	accuracy	0	0	0	0	
+sus_scrofa	same	record_one_gene	both	99	55	0	52.0	accuracy	0	0	0	0	
+sus_scrofa	same	record_several	sealed	568	109	0	144.72	accuracy	0	0	0	0	
+sus_scrofa	same	record_several	both	1153	209	0	279.34	accuracy	0	0	0	0	

@@ -1,0 +1,37 @@
+scope	route	how	units	seen_left_out
+sealed	release_aware	exact:gene	55651	2
+sealed	release_aware	not_a_name	6795	2
+sealed	release_aware	exact:transcript	117	2
+sealed	release_aware	exact:ends	114	2
+sealed	release_aware	exact:gene,transcript	41	2
+sealed	release_aware	case:gene	32	2
+sealed	release_aware	case:transcript	1	2
+sealed	archive_nearest	exact:gene	59333	2
+sealed	archive_nearest	not_a_name	2772	2
+sealed	archive_nearest	exact:ends	318	2
+sealed	archive_nearest	exact:transcript	286	2
+sealed	archive_nearest	exact:gene,transcript	42	2
+sealed	composite	committee	57335	2
+sealed	composite	archive_nearest	1924	2
+sealed	composite		1617	2
+sealed	composite	loc_ncbi	881	2
+sealed	composite	release_aware	870	2
+sealed	composite	ensembl_id	124	2
+both	release_aware	exact:gene	96388	2
+both	release_aware	not_a_name	11362	2
+both	release_aware	exact:transcript	205	2
+both	release_aware	exact:ends	188	2
+both	release_aware	exact:gene,transcript	73	2
+both	release_aware	case:gene	46	2
+both	release_aware	case:transcript	2	2
+both	archive_nearest	exact:gene	102083	2
+both	archive_nearest	not_a_name	5200	2
+both	archive_nearest	exact:ends	465	2
+both	archive_nearest	exact:transcript	439	2
+both	archive_nearest	exact:gene,transcript	77	2
+both	composite	committee	99870	2
+both	composite		2663	2
+both	composite	archive_nearest	2480	2
+both	composite	loc_ncbi	1854	2
+both	composite	release_aware	1145	2
+both	composite	ensembl_id	252	2

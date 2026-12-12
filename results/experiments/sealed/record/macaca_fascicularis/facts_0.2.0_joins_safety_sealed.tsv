@@ -1,0 +1,13 @@
+years	fold	gene_set	route	pairs	units_median	kept_median	kept_min	lost_median	wrong_record_median	wrong_record_max	wrong_median
+5	sealed	all	idtrack	3	18832.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	sealed	all	idtrack_recorded	3	18832.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	sealed	all	recipe	4	18832.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	sealed	protein_coding	idtrack	3	11069.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	sealed	protein_coding	idtrack_recorded	3	11069.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	sealed	protein_coding	recipe	4	11069.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	both	all	idtrack	3	37708.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	both	all	idtrack_recorded	3	37708.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	both	all	recipe	4	37708.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	both	protein_coding	idtrack	3	22233.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	both	protein_coding	idtrack_recorded	3	22233.0	1.0	1.0	0.0	0.0	0.0	0.0
+5	both	protein_coding	recipe	4	22233.0	1.0	1.0	0.0	0.0	0.0	0.0

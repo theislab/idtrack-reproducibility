@@ -1,0 +1,9 @@
+task	table	half	which	rows	judged	right	tie	another	indeterminate	undecided	right_share	right_low	right_high	judged_units	left_out_seen
+pqtl	all	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+pqtl	all	both	only_idtrack	0	0	0	0	0	0	0				0	0
+pqtl	sun2018_st4	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+pqtl	sun2018_st4	both	only_idtrack	0	0	0	0	0	0	0				0	0
+pqtl	all	sealed	only_coalesced	1	0	0	0	0	0	1				0	0
+pqtl	all	both	only_coalesced	3	0	0	0	0	0	3				0	0
+pqtl	sun2018_st4	sealed	only_coalesced	1	0	0	0	0	0	1				0	0
+pqtl	sun2018_st4	both	only_coalesced	3	0	0	0	0	0	3				0	0

@@ -1,0 +1,69 @@
+task	table	half	which	rows	judged	right	tie	another	indeterminate	undecided	right_share	right_low	right_high	judged_units	left_out_seen
+mutations	all	sealed	only_idtrack	2601	2230	1657	5	568	0	371	0.7430493273542601	0.7239373601789709	0.7623539982030548	1993	0
+mutations	all	both	only_idtrack	5156	4411	3264	13	1134	0	745	0.7399682611652686	0.7262417781809934	0.753199268738574	3960	0
+mutations	brca_metabric	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	brca_metabric	both	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	brca_tcga_pub2015	sealed	only_idtrack	20	18	9	0	9	0	2	0.5	0.2777777777777778	0.7222222222222222	18	0
+mutations	brca_tcga_pub2015	both	only_idtrack	44	37	18	0	19	0	7	0.4864864864864865	0.32432432432432434	0.6486486486486487	37	0
+mutations	dlbcl_duke_2017	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	dlbcl_duke_2017	both	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	gist_msk_2023	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	gist_msk_2023	both	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	glioma_mskcc_2019	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	glioma_mskcc_2019	both	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	hcc_clca_2024	sealed	only_idtrack	1801	1567	1210	3	354	0	234	0.7721761327377153	0.7523931078493937	0.7932354818123803	1567	0
+mutations	hcc_clca_2024	both	only_idtrack	3603	3140	2427	7	706	0	463	0.7729299363057325	0.7585987261146497	0.7878980891719746	3140	0
+mutations	kirc_tcga_pub	sealed	only_idtrack	134	112	58	2	52	0	22	0.5178571428571429	0.42857142857142855	0.6071428571428571	112	0
+mutations	kirc_tcga_pub	both	only_idtrack	263	217	108	3	106	0	46	0.4976958525345622	0.42857142857142855	0.5622119815668203	217	0
+mutations	luad_broad	sealed	only_idtrack	4	4	4	0	0	0	0	1.0	1.0	1.0	4	0
+mutations	luad_broad	both	only_idtrack	6	5	4	0	1	0	1	0.8	0.4	1.0	5	0
+mutations	luad_oncosg_2020	sealed	only_idtrack	543	442	318	0	124	0	101	0.7194570135746606	0.6764705882352942	0.7601809954751131	442	0
+mutations	luad_oncosg_2020	both	only_idtrack	1017	823	591	2	230	0	194	0.7181044957472661	0.6889428918590522	0.7484811664641555	823	0
+mutations	luad_tsp	sealed	only_idtrack	1	1	1	0	0	0	0	1.0	1.0	1.0	1	0
+mutations	luad_tsp	both	only_idtrack	2	1	1	0	0	0	1	1.0	1.0	1.0	1	0
+mutations	ov_tcga_pub	sealed	only_idtrack	73	65	45	0	20	0	8	0.6923076923076923	0.5846153846153846	0.8	65	0
+mutations	ov_tcga_pub	both	only_idtrack	163	138	91	0	47	0	25	0.6594202898550725	0.5797101449275363	0.7391304347826086	138	0
+mutations	paad_cptac_2021	sealed	only_idtrack	4	4	3	0	1	0	0	0.75	0.25	1.0	4	0
+mutations	paad_cptac_2021	both	only_idtrack	12	10	6	0	4	0	2	0.6	0.3	0.9	10	0
+mutations	prad_p1000	sealed	only_idtrack	16	13	6	0	7	0	3	0.46153846153846156	0.15384615384615385	0.6923076923076923	13	0
+mutations	prad_p1000	both	only_idtrack	33	29	10	1	18	0	4	0.3448275862068966	0.1724137931034483	0.5172413793103449	29	0
+mutations	sarc_mskcc	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	sarc_mskcc	both	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	sarcoma_msk_2022	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+mutations	sarcoma_msk_2022	both	only_idtrack	1	1	0	0	1	0	0	0.0	0.0	0.0	1	0
+mutations	thca_tcga_pub	sealed	only_idtrack	5	4	3	0	1	0	1	0.75	0.25	1.0	4	0
+mutations	thca_tcga_pub	both	only_idtrack	12	10	8	0	2	0	2	0.8	0.5	1.0	10	0
+mutations	all	sealed	only_coalesced	712	585	408	0	177	0	127	0.6974358974358974	0.6575809199318569	0.7383820998278829	521	0
+mutations	all	both	only_coalesced	1498	1232	873	1	358	0	266	0.7086038961038961	0.6807473598700243	0.7354368932038835	1086	0
+mutations	brca_metabric	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	brca_metabric	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	brca_tcga_pub2015	sealed	only_coalesced	53	50	50	0	0	0	3	1.0	1.0	1.0	50	0
+mutations	brca_tcga_pub2015	both	only_coalesced	131	124	124	0	0	0	7	1.0	1.0	1.0	124	0
+mutations	dlbcl_duke_2017	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	dlbcl_duke_2017	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	gist_msk_2023	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	gist_msk_2023	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	glioma_mskcc_2019	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	glioma_mskcc_2019	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	hcc_clca_2024	sealed	only_coalesced	225	182	56	0	126	0	43	0.3076923076923077	0.24175824175824176	0.3791208791208791	182	0
+mutations	hcc_clca_2024	both	only_coalesced	434	344	109	0	235	0	90	0.3168604651162791	0.2703488372093023	0.3633720930232558	344	0
+mutations	kirc_tcga_pub	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	kirc_tcga_pub	both	only_coalesced	1	1	1	0	0	0	0	1.0	1.0	1.0	1	0
+mutations	luad_broad	sealed	only_coalesced	21	14	10	0	4	0	7	0.7142857142857143	0.5	0.9285714285714286	14	0
+mutations	luad_broad	both	only_coalesced	40	29	17	0	12	0	11	0.5862068965517241	0.41379310344827586	0.7586206896551724	29	0
+mutations	luad_oncosg_2020	sealed	only_coalesced	387	313	268	0	45	0	74	0.8562300319488818	0.8178913738019169	0.8945686900958466	313	0
+mutations	luad_oncosg_2020	both	only_coalesced	838	680	574	1	105	0	158	0.8441176470588235	0.8176470588235294	0.8705882352941177	680	0
+mutations	luad_tsp	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	luad_tsp	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	ov_tcga_pub	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	ov_tcga_pub	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	paad_cptac_2021	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	paad_cptac_2021	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	prad_p1000	sealed	only_coalesced	26	26	24	0	2	0	0	0.9230769230769231	0.8076923076923077	1.0	26	0
+mutations	prad_p1000	both	only_coalesced	54	54	48	0	6	0	0	0.8888888888888888	0.7962962962962963	0.9629629629629629	54	0
+mutations	sarc_mskcc	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	sarc_mskcc	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	sarcoma_msk_2022	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	sarcoma_msk_2022	both	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	thca_tcga_pub	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+mutations	thca_tcga_pub	both	only_coalesced	0	0	0	0	0	0	0				0	0

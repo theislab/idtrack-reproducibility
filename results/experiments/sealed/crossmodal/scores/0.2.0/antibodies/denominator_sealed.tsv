@@ -1,0 +1,5 @@
+task	table	half	column	kind	read	strings	share	total	judged_units	left_out_seen
+antibodies	all	sealed	id_answered	name	1	92	0.8932038834951457	103	99	1
+antibodies	all	both	id_answered	name	1	195	0.8783783783783784	222	212	1
+antibodies	hao2021_3p	sealed	id_answered	name	1	92	0.8932038834951457	103	99	1
+antibodies	hao2021_3p	both	id_answered	name	1	195	0.8783783783783784	222	212	1

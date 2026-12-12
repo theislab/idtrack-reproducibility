@@ -1,0 +1,5 @@
+task	id_db	id_status	route	half	units	answered	right	tie	another	answered_none	rightly_none	none	undecided	judged_units	left_out_seen
+pqtl	uniprot	secondary	idtrack	sealed	1	1	0	0	0	0	0	0	1	0	0
+pqtl	uniprot	secondary	idtrack	both	3	3	1	0	0	0	0	0	2	1	0
+pqtl	uniprot	secondary	coalesced	sealed	1	1	0	0	0	0	0	0	1	0	0
+pqtl	uniprot	secondary	coalesced	both	3	3	1	0	0	0	0	0	2	1	0

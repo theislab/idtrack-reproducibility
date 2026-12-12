@@ -1,0 +1,241 @@
+{
+ "dating": {
+  "dated_and_stated": 0,
+  "dated_series": 23,
+  "half": "sealed",
+  "ids": {
+   "band_n": {
+    "mean": 1.88,
+    "n": 50,
+    "p100": 9,
+    "p50": 1,
+    "p90": 3,
+    "sum": 94
+   },
+   "band_n_counts": {
+    "1": 30,
+    "2": 14,
+    "3": 3,
+    "9": 3
+   },
+   "dated": 50,
+   "errors": [],
+   "share_not_found": {
+    "mean": 0.0,
+    "n": 50,
+    "p100": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "sum": 0.0
+   }
+  },
+  "ids_vs_symbols": {
+   "bands_meet": 50,
+   "lists": 50,
+   "same_band": 33,
+   "symbols_narrower": 17
+  },
+  "judged_units": 23,
+  "symbols": {
+   "band_n": {
+    "mean": 1.34,
+    "n": 53,
+    "p100": 5,
+    "p50": 1,
+    "p90": 3,
+    "sum": 71
+   },
+   "band_n_counts": {
+    "1": 47,
+    "3": 3,
+    "5": 3
+   },
+   "dated": 53,
+   "errors": [
+    [
+     "none of the strings counts at any release",
+     1
+    ]
+   ],
+   "share_not_found": {
+    "mean": 0.022,
+    "n": 53,
+    "p100": 0.37765205091937765,
+    "p50": 0.0005158461488860947,
+    "p90": 0.0006801990477213332,
+    "sum": 1.149
+   }
+  },
+  "units_left_out": 4
+ },
+ "dating_both": {
+  "dated_and_stated": 2,
+  "dated_series": 42,
+  "half": "both",
+  "ids": {
+   "band_n": {
+    "mean": 1.851,
+    "n": 87,
+    "p100": 9,
+    "p50": 1,
+    "p90": 2,
+    "sum": 161
+   },
+   "band_n_counts": {
+    "1": 46,
+    "2": 32,
+    "3": 3,
+    "5": 3,
+    "9": 3
+   },
+   "dated": 87,
+   "errors": [],
+   "share_not_found": {
+    "mean": 0.0,
+    "n": 87,
+    "p100": 0.0,
+    "p50": 0.0,
+    "p90": 0.0,
+    "sum": 0.0
+   }
+  },
+  "ids_vs_symbols": {
+   "bands_meet": 87,
+   "lists": 87,
+   "same_band": 49,
+   "symbols_narrower": 38
+  },
+  "judged_units": 42,
+  "symbols": {
+   "band_n": {
+    "mean": 1.211,
+    "n": 95,
+    "p100": 5,
+    "p50": 1,
+    "p90": 1,
+    "sum": 115
+   },
+   "band_n_counts": {
+    "1": 88,
+    "3": 4,
+    "5": 3
+   },
+   "dated": 95,
+   "errors": [
+    [
+     "none of the strings counts at any release",
+     1
+    ]
+   ],
+   "share_not_found": {
+    "mean": 0.012,
+    "n": 95,
+    "p100": 0.37765205091937765,
+    "p50": 0.00027321657878200047,
+    "p90": 0.0006801990477213332,
+    "sum": 1.163
+   }
+  },
+  "units_left_out": 4
+ },
+ "dating_within_series_disagreeing": [],
+ "validation": {
+  "checks": 0,
+  "disagreements": [],
+  "half": "sealed",
+  "held": {
+   "ids": 0,
+   "symbols": 0
+  },
+  "judged_units": 0,
+  "of": {
+   "ids": 0,
+   "symbols": 0
+  },
+  "units_left_out": 4
+ },
+ "validation_both": {
+  "checks": 8,
+  "disagreements": [
+   {
+    "all_held": false,
+    "band_hi": 93,
+    "band_lo": 93,
+    "count_at_newest": 31053,
+    "count_at_stated": {
+     "97": 30958
+    },
+    "evidence": {
+     "97": [
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975212",
+       "text": "GRCm38.97"
+      },
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975213",
+       "text": "GRCm38.97"
+      }
+     ]
+    },
+    "held": false,
+    "kind": "ids",
+    "list": "GSE163218/GSE163218_features.tsv.gz",
+    "n": 31053,
+    "organism": "mus_musculus",
+    "series": "GSE163218",
+    "stated": [
+     97
+    ]
+   },
+   {
+    "all_held": false,
+    "band_hi": 93,
+    "band_lo": 93,
+    "count_at_newest": 31001,
+    "count_at_stated": {
+     "97": 30453
+    },
+    "evidence": {
+     "97": [
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975212",
+       "text": "GRCm38.97"
+      },
+      {
+       "field": "!Sample_data_processing",
+       "pattern": "assembly_dot_release",
+       "record": "GSM4975213",
+       "text": "GRCm38.97"
+      }
+     ]
+    },
+    "held": false,
+    "kind": "symbols",
+    "list": "GSE163218/GSE163218_features.tsv.gz",
+    "n": 31017,
+    "organism": "mus_musculus",
+    "series": "GSE163218",
+    "stated": [
+     97
+    ]
+   }
+  ],
+  "half": "both",
+  "held": {
+   "ids": 3,
+   "symbols": 3
+  },
+  "judged_units": 2,
+  "of": {
+   "ids": 4,
+   "symbols": 4
+  },
+  "units_left_out": 4
+ }
+}

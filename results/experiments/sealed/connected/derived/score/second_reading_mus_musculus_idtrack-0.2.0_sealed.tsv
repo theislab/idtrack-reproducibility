@@ -1,0 +1,41 @@
+second_truth	family	organism	route	fold	units	judged_units	seen_left_out	truth_genes	truth_none	right	tie_with_right	other_gene	wrongly_unanswered	answered_truth_none	right_share	right_wilson	other_gene_share	answered_truth_none_share
+sequence_of_declared_none	refseq_protein	mus_musculus	idtrack_recorded	sealed	418	418	0	304	114	267	7	10	20	94	0.8782894736842105	0.8367-0.9104	0.03289473684210526	0.8245614035087719
+sequence_of_declared_none	refseq_protein	mus_musculus	idtrack_inferred	sealed	418	418	0	304	114	277	7	10	10	106	0.9111842105263158	0.8739-0.9382	0.03289473684210526	0.9298245614035088
+sequence_of_declared_none	refseq_protein	mus_musculus	today_table	sealed	418	418	0	304	114	0	0	0	304	0	0.0	0.0000-0.0125	0.0	0.0
+sequence_of_declared_none	refseq_protein	mus_musculus	release_walk	sealed	418	418	0	304	114	265	8	9	22	95	0.8717105263157895	0.8294-0.9047	0.029605263157894735	0.8333333333333334
+sequence_of_declared_none	refseq_protein	mus_musculus	idtrack_recorded	both	873	873	0	654	219	572	20	26	36	189	0.8746177370030581	0.8470-0.8978	0.039755351681957186	0.863013698630137
+sequence_of_declared_none	refseq_protein	mus_musculus	idtrack_inferred	both	873	873	0	654	219	586	20	27	21	210	0.8960244648318043	0.8703-0.9172	0.04128440366972477	0.958904109589041
+sequence_of_declared_none	refseq_protein	mus_musculus	today_table	both	873	873	0	654	219	0	0	0	654	0	0.0	-0.0000-0.0058	0.0	0.0
+sequence_of_declared_none	refseq_protein	mus_musculus	release_walk	both	873	873	0	654	219	566	22	25	41	188	0.8654434250764526	0.8371-0.8895	0.0382262996941896	0.8584474885844748
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	idtrack_recorded	sealed	521	521	0	430	91	394	8	18	10	83	0.9162790697674419	0.8863-0.9389	0.04186046511627907	0.9120879120879121
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	idtrack_inferred	sealed	521	521	0	430	91	398	8	21	3	88	0.9255813953488372	0.8968-0.9468	0.04883720930232558	0.967032967032967
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	today_table	sealed	521	521	0	430	91	0	0	0	430	0	0.0	0.0000-0.0089	0.0	0.0
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	release_walk	sealed	521	521	0	430	91	391	10	18	11	81	0.9093023255813953	0.8784-0.9329	0.04186046511627907	0.8901098901098901
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	idtrack_recorded	both	1000	1000	0	830	170	756	13	45	16	157	0.9108433734939759	0.8895-0.9284	0.05421686746987952	0.9235294117647059
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	idtrack_inferred	both	1000	1000	0	830	170	763	13	49	5	163	0.9192771084337349	0.8988-0.9359	0.05903614457831325	0.9588235294117647
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	today_table	both	1000	1000	0	830	170	0	0	0	830	0	0.0	0.0000-0.0046	0.0	0.0
+sequence_of_declared_none	refseq_protein_predicted	mus_musculus	release_walk	both	1000	1000	0	830	170	752	16	43	19	154	0.9060240963855422	0.8843-0.9240	0.051807228915662654	0.9058823529411765
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	idtrack_recorded	sealed	16	16	0	5	11	3	0	0	2	8	0.6	0.2307-0.8824	0.0	0.7272727272727273
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	idtrack_inferred	sealed	16	16	0	5	11	4	0	0	1	10	0.8	0.3755-0.9638	0.0	0.9090909090909091
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	today_table	sealed	16	16	0	5	11	0	0	0	5	0	0.0	0.0000-0.4345	0.0	0.0
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	release_walk	sealed	16	16	0	5	11	4	0	0	1	7	0.8	0.3755-0.9638	0.0	0.6363636363636364
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	idtrack_recorded	both	22	22	0	6	16	4	0	0	2	12	0.6666666666666666	0.3000-0.9032	0.0	0.75
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	idtrack_inferred	both	22	22	0	6	16	5	0	0	1	15	0.8333333333333334	0.4365-0.9699	0.0	0.9375
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	today_table	both	22	22	0	6	16	0	0	0	6	0	0.0	0.0000-0.3903	0.0	0.0
+sequence_of_declared_none	uniprot_reviewed	mus_musculus	release_walk	both	22	22	0	6	16	5	0	0	1	10	0.8333333333333334	0.4365-0.9699	0.0	0.625
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	idtrack_recorded	sealed	496	496	0	370	126	338	5	16	11	95	0.9135135135135135	0.8805-0.9381	0.043243243243243246	0.753968253968254
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	idtrack_inferred	sealed	496	496	0	370	126	343	6	19	2	111	0.927027027027027	0.8959-0.9494	0.051351351351351354	0.8809523809523809
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	today_table	sealed	496	496	0	370	126	0	0	0	370	0	0.0	-0.0000-0.0103	0.0	0.0
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	release_walk	sealed	496	496	0	370	126	334	6	16	14	92	0.9027027027027027	0.8682-0.9289	0.043243243243243246	0.7301587301587301
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	idtrack_recorded	both	1003	1003	0	760	243	683	10	43	24	191	0.8986842105263158	0.8752-0.9182	0.056578947368421055	0.7860082304526749
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	idtrack_inferred	both	1003	1003	0	760	243	696	12	48	4	215	0.9157894736842105	0.8939-0.9335	0.06315789473684211	0.8847736625514403
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	today_table	both	1003	1003	0	760	243	0	0	0	760	0	0.0	0.0000-0.0050	0.0	0.0
+sequence_of_declared_none	uniprot_unreviewed	mus_musculus	release_walk	both	1003	1003	0	760	243	679	12	42	27	185	0.8934210526315789	0.8695-0.9134	0.05526315789473684	0.7613168724279835
+place_of_ncbi_gene	ncbi_gene	mus_musculus	idtrack_recorded	sealed	1055	1055	0	1055	0	545	80	333	97	0	0.5165876777251185	0.4864-0.5466	0.31563981042654027	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	idtrack_inferred	sealed	1055	1055	0	1055	0	586	86	348	35	0	0.5554502369668246	0.5253-0.5852	0.3298578199052133	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	today_table	sealed	1055	1055	0	1055	0	0	0	0	1055	0	0.0	0.0000-0.0036	0.0	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	release_walk	sealed	1055	1055	0	1055	0	540	80	326	109	0	0.5118483412322274	0.4817-0.5419	0.3090047393364929	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	idtrack_recorded	both	2124	2124	0	2124	0	1153	154	626	191	0	0.5428436911487758	0.5216-0.5639	0.2947269303201507	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	idtrack_inferred	both	2124	2124	0	2124	0	1232	166	667	59	0	0.5800376647834274	0.5589-0.6009	0.314030131826742	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	today_table	both	2124	2124	0	2124	0	0	0	0	2124	0	0.0	0.0000-0.0018	0.0	
+place_of_ncbi_gene	ncbi_gene	mus_musculus	release_walk	both	2124	2124	0	2124	0	1135	155	617	217	0	0.5343691148775894	0.5131-0.5555	0.2904896421845574	

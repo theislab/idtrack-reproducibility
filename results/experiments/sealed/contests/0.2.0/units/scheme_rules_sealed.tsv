@@ -1,0 +1,1297 @@
+pmid	string	kind	read	target	relation	database	accession	scheme	rows	genes	organism	outcome	half
+17529967	LOC643714	loc	48	116	chain	EntrezGene	643714	NCBI gene (formerly Entrezgene)	12341	ENSG00000249231	homo_sapiens	on	sealed
+18193046	LOC440069	loc	48	116	chain	EntrezGene	440069	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+18193046	LOC645044	loc	48	116	chain	EntrezGene	645044	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+18385676	LOC123688	loc	49	116	chain	EntrezGene	123688	NCBI gene (formerly Entrezgene)	12341	ENSG00000188266	homo_sapiens	on	sealed
+18385738	LOC123688	loc	49	116	chain	EntrezGene	123688	NCBI gene (formerly Entrezgene)	12341	ENSG00000188266	homo_sapiens	on	sealed
+18464913	LOC51057	loc	49	116	chain	EntrezGene	51057	NCBI gene (formerly Entrezgene)	12341	ENSG00000143951	homo_sapiens	on	sealed
+18780872	LOC123688	loc	50	116	chain	EntrezGene	123688	NCBI gene (formerly Entrezgene)	12341	ENSG00000188266	homo_sapiens	on	sealed
+18821565	LOC390980	loc	51	116	chain	EntrezGene	390980	NCBI gene (formerly Entrezgene)	12341	ENSG00000204524	homo_sapiens	on	sealed
+19300482	LOC123688	loc	52	116	chain	EntrezGene	123688	NCBI gene (formerly Entrezgene)	12341	ENSG00000188266	homo_sapiens	on	sealed
+19448619	LOC121793	loc	54	116	chain	EntrezGene	121793	NCBI gene (formerly Entrezgene)	12341	ENSG00000153495	homo_sapiens	near	sealed
+19648919	LOC648570	loc	55	116	chain	EntrezGene	648570	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+19734900	LOC64673	loc	55	116	chain	EntrezGene	64673	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+19734900	LOC72901	loc	55	116	chain	EntrezGene	72901	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+19779542	LOC399959	loc	55	116	chain	EntrezGene	399959	NCBI gene (formerly Entrezgene)	12341	ENSG00000255248	homo_sapiens	on	sealed
+19915575	LOC644246	loc	56	116	chain	EntrezGene	644246	NCBI gene (formerly Entrezgene)	12341	ENSG00000214401	homo_sapiens	near	sealed
+20031603	LOC100132805	loc	54	116	chain	EntrezGene	100132805	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC283904	loc	56	116	chain	EntrezGene	283904	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC390415	loc	56	116	chain	EntrezGene	390415	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC401864	loc	56	116	chain	EntrezGene	401864	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC402123	loc	56	116	chain	EntrezGene	402123	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC402642	loc	56	116	chain	EntrezGene	402642	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC441546	loc	56	116	chain	EntrezGene	441546	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC442320	loc	56	116	chain	EntrezGene	442320	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC442511	loc	56	116	chain	EntrezGene	442511	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC544042	loc	56	116	chain	EntrezGene	544042	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC644119	loc	56	116	chain	EntrezGene	644119	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC644282	loc	56	116	chain	EntrezGene	644282	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC644325	loc	56	116	chain	EntrezGene	644325	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC645084	loc	56	116	chain	EntrezGene	645084	NCBI gene (formerly Entrezgene)	12341	ENSG00000006634	homo_sapiens	far	sealed
+20339536	LOC646909	loc	56	116	chain	EntrezGene	646909	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC647065	loc	56	116	chain	EntrezGene	647065	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC647132	loc	56	116	chain	EntrezGene	647132	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC647298	loc	56	116	chain	EntrezGene	647298	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC727878	loc	56	116	chain	EntrezGene	727878	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC728038	loc	56	116	chain	EntrezGene	728038	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC728087	loc	56	116	chain	EntrezGene	728087	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC728184	loc	56	116	chain	EntrezGene	728184	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC728209	loc	56	116	chain	EntrezGene	728209	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC728927	loc	56	116	chain	EntrezGene	728927	NCBI gene (formerly Entrezgene)	12341	ENSG00000234444	homo_sapiens	near	sealed
+20339536	LOC729105	loc	56	116	chain	EntrezGene	729105	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC729388	loc	56	116	chain	EntrezGene	729388	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC729464	loc	56	116	chain	EntrezGene	729464	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20339536	LOC729920	loc	56	116	chain	EntrezGene	729920	NCBI gene (formerly Entrezgene)	12341	ENSG00000214960	homo_sapiens	on	sealed
+20395239	LOC401447	loc	57	116	chain	EntrezGene	401447	NCBI gene (formerly Entrezgene)	12341	ENSG00000230549	homo_sapiens	near	sealed
+20395239	LOC643153	loc	57	116	chain	EntrezGene	643153	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20395239	LOC730245	loc	57	116	chain	EntrezGene	730245	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20400778	LOC338797	loc	57	116	chain	EntrezGene	338797	NCBI gene (formerly Entrezgene)	12341	ENSG00000230294	homo_sapiens	near	sealed
+20400778	LOC400804	loc	57	116	chain	EntrezGene	400804	NCBI gene (formerly Entrezgene)	12341	ENSG00000234754	homo_sapiens	nearest	sealed
+20445134	LOC100129376	loc	57	116	chain	EntrezGene	100129376	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20445134	LOC339760	loc	57	116	chain	EntrezGene	339760	NCBI gene (formerly Entrezgene)	12341	ENSG00000237524	homo_sapiens	nearest	sealed
+20585324	LOC343052	loc	58	116	chain	EntrezGene	343052	NCBI gene (formerly Entrezgene)	12341	ENSG00000291199	homo_sapiens	on	sealed
+20711176	LOC389151	loc	58	116	chain	EntrezGene	389151	NCBI gene (formerly Entrezgene)	12341	ENSG00000184814	homo_sapiens	near	sealed
+20732626	LOC389365	loc	57	116	chain	EntrezGene	389365	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20732626	LOC643308	loc	57	116	chain	EntrezGene	643308	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20889312	LOC393076	loc	59	116	chain	EntrezGene	393076	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+20971583	LOC100132626	loc	59	116	chain	EntrezGene	100132626	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+21151128	LOC100129726	loc	60	116	chain	EntrezGene	100129726	NCBI gene (formerly Entrezgene)	12341	ENSG00000279873	homo_sapiens	near	sealed
+21223598	LOC401365	loc	60	116	chain	EntrezGene	401365	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+21223598	LOC493754	loc	60	116	chain	EntrezGene	493754	NCBI gene (formerly Entrezgene)	12341	ENSG00000291136	homo_sapiens	on	sealed
+21546767	LOC339568	loc	61	116	chain	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+21546767	LOC729980	loc	61	116	chain	EntrezGene	729980	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+21738480	LOC90246	loc	62	116	chain	EntrezGene	90246	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+21761138	LOC120376	loc	62	116	chain	EntrezGene	120376	NCBI gene (formerly Entrezgene)	12341	ENSG00000214290	homo_sapiens	on	sealed
+21804548	LOC338591	loc	63	116	chain	EntrezGene	338591	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+21804548	LOC729675	loc	63	116	chain	EntrezGene	729675	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+21810643	LOC100128714	loc	63	116	chain	EntrezGene	100128714	NCBI gene (formerly Entrezgene)	12341	ENSG00000206187	homo_sapiens	on	sealed
+21909106	LOC389641	loc	63	116	chain	EntrezGene	389641	NCBI gene (formerly Entrezgene)	12341	ENSG00000246582	homo_sapiens	on	sealed
+21926972	LOC440957	loc	63	116	chain	EntrezGene	440957	NCBI gene (formerly Entrezgene)	12341	ENSG00000168273	homo_sapiens	near	sealed
+21926972	LOC731779	loc	63	116	chain	EntrezGene	731779	NCBI gene (formerly Entrezgene)	12341	ENSG00000253595	homo_sapiens	near	sealed
+21980299	LOC100128081	loc	63	116	chain	EntrezGene	100128081	NCBI gene (formerly Entrezgene)	12341	ENSG00000234336	homo_sapiens	on	sealed
+21980299	LOC154449	loc	63	116	chain	EntrezGene	154449	NCBI gene (formerly Entrezgene)	12341	ENSG00000230960	homo_sapiens	near	sealed
+22005931	LOC390958	loc	64	116	chain	EntrezGene	390958	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22197933	LOC100289473	loc	64	116	chain	EntrezGene	100289473	NCBI gene (formerly Entrezgene)	12341	ENSG00000286288	homo_sapiens	on	sealed
+22331829	LOC342994	loc	64	116	chain	EntrezGene	342994	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22425255	LOC388630	loc	65	116	chain	EntrezGene	388630	NCBI gene (formerly Entrezgene)	12341	ENSG00000269113	homo_sapiens	on	sealed
+22437554	LOC100128347	loc	66	116	chain	EntrezGene	100128347	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22437554	LOC729645	loc	66	116	chain	EntrezGene	729645	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22542470	LOC100131899	loc	66	116	chain	EntrezGene	100131899	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22542470	LOC100132612	loc	66	116	chain	EntrezGene	100132612	NCBI gene (formerly Entrezgene)	12341	ENSG00000258869	homo_sapiens	near	sealed
+22542470	LOC151300	loc	66	116	chain	EntrezGene	151300	NCBI gene (formerly Entrezgene)	12341	ENSG00000236445	homo_sapiens	on	sealed
+22542470	LOC387761	loc	66	116	chain	EntrezGene	387761	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22542470	LOC388460	loc	66	116	chain	EntrezGene	388460	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22542470	LOC647132	loc	66	116	chain	EntrezGene	647132	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+22542470	LOC654254	loc	66	116	chain	EntrezGene	654254	NCBI gene (formerly Entrezgene)	12341	ENSG00000186777	homo_sapiens	on	sealed
+22566634	LOC388910	loc	66	116	chain	EntrezGene	388910	NCBI gene (formerly Entrezgene)	12341	ENSG00000187012	homo_sapiens	nearest	sealed
+22589738	LOC129607	loc	66	116	chain	EntrezGene	129607	NCBI gene (formerly Entrezgene)	12341	ENSG00000134326	homo_sapiens	near	sealed
+22589738	LOC131149	loc	66	116	chain	EntrezGene	131149	NCBI gene (formerly Entrezgene)	12341	ENSG00000182447	homo_sapiens	near	sealed
+22589738	LOC400451	loc	66	116	chain	EntrezGene	400451	NCBI gene (formerly Entrezgene)	12341	ENSG00000185442	homo_sapiens	near	sealed
+22589738	LOC642502	loc	66	116	chain	EntrezGene	642502	NCBI gene (formerly Entrezgene)	12341	ENSG00000143252	homo_sapiens	near	sealed
+22589738	LOC646486	loc	66	116	chain	EntrezGene	646486	NCBI gene (formerly Entrezgene)	12341	ENSG00000197416	homo_sapiens	on	sealed
+22589738	LOC92017	loc	66	116	chain	EntrezGene	92017	NCBI gene (formerly Entrezgene)	12341	ENSG00000048471	homo_sapiens	on	sealed
+22788528	LOC100506403	loc	67	116	chain	EntrezGene	100506403	NCBI gene (formerly Entrezgene)	12341	ENSG00000159216	homo_sapiens	on	sealed
+22832964	LOC503519	loc	66	116	chain	EntrezGene	503519	NCBI gene (formerly Entrezgene)	12341	ENSG00000259150	homo_sapiens	near	sealed
+22841784	LOC340515	loc	67	116	chain	EntrezGene	340515	NCBI gene (formerly Entrezgene)	12341	ENSG00000229613	homo_sapiens	near	sealed
+22961001	LOC732275	loc	68	116	chain	EntrezGene	732275	NCBI gene (formerly Entrezgene)	12341	ENSG00000168367	homo_sapiens	near	sealed
+23007406	LOC642340	loc	68	116	chain	EntrezGene	642340	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23049088	LOC100129620	loc	68	116	chain	EntrezGene	100129620	NCBI gene (formerly Entrezgene)	12341	ENSG00000232825	homo_sapiens	on	sealed
+23049088	LOC646021	loc	68	116	chain	EntrezGene	646021	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC100128373	loc	69	116	chain	EntrezGene	100128373	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC100128521	loc	69	116	chain	EntrezGene	100128521	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC100130240	loc	69	116	chain	EntrezGene	100130240	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC100130692	loc	69	116	chain	EntrezGene	100130692	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC152225	loc	69	116	chain	EntrezGene	152225	NCBI gene (formerly Entrezgene)	12341	ENSG00000214407	homo_sapiens	near	sealed
+23192594	LOC347097	loc	69	116	chain	EntrezGene	347097	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC359819	loc	69	116	chain	EntrezGene	359819	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC400750	loc	69	116	chain	EntrezGene	400750	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC442261	loc	69	116	chain	EntrezGene	442261	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC642340	loc	69	116	chain	EntrezGene	642340	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC645687	loc	69	116	chain	EntrezGene	645687	NCBI gene (formerly Entrezgene)	12341	ENSG00000258791	homo_sapiens	near	sealed
+23192594	LOC727839	loc	69	116	chain	EntrezGene	727839	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23192594	LOC728516	loc	69	116	chain	EntrezGene	728516	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC100287225	loc	69	116	chain	EntrezGene	100287225	NCBI gene (formerly Entrezgene)	12341	ENSG00000227115	homo_sapiens	near	sealed
+23251661	LOC100287243	loc	69	116	chain	EntrezGene	100287243	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC100505872	loc	69	116	chain	EntrezGene	100505872	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC100652979	loc	69	116	chain	EntrezGene	100652979	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC121498	loc	69	116	chain	EntrezGene	121498	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC121906	loc	69	116	chain	EntrezGene	121906	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC138972	loc	69	116	chain	EntrezGene	138972	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC150935	loc	69	116	chain	EntrezGene	150935	NCBI gene (formerly Entrezgene)	12341	ENSG00000220256	homo_sapiens	on	sealed
+23251661	LOC152742	loc	69	116	chain	EntrezGene	152742	NCBI gene (formerly Entrezgene)	12341	ENSG00000250634	homo_sapiens	on	sealed
+23251661	LOC154449	loc	69	116	chain	EntrezGene	154449	NCBI gene (formerly Entrezgene)	12341	ENSG00000230960	homo_sapiens	near	sealed
+23251661	LOC200261	loc	69	116	chain	EntrezGene	200261	NCBI gene (formerly Entrezgene)	12341	ENSG00000233746	homo_sapiens	on	sealed
+23251661	LOC284395	loc	69	116	chain	EntrezGene	284395	NCBI gene (formerly Entrezgene)	12341	ENSG00000264515	homo_sapiens	on	sealed
+23251661	LOC286238	loc	69	116	chain	EntrezGene	286238	NCBI gene (formerly Entrezgene)	12341	ENSG00000228189	homo_sapiens	on	sealed
+23251661	LOC338588	loc	69	116	chain	EntrezGene	338588	NCBI gene (formerly Entrezgene)	12341	ENSG00000225269	homo_sapiens	on	sealed
+23251661	LOC338591	loc	69	116	chain	EntrezGene	338591	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC342346	loc	69	116	chain	EntrezGene	342346	NCBI gene (formerly Entrezgene)	12341	ENSG00000205832	homo_sapiens	on	sealed
+23251661	LOC345571	loc	69	116	chain	EntrezGene	345571	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC387869	loc	69	116	chain	EntrezGene	387869	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC387939	loc	69	116	chain	EntrezGene	387939	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC388630	loc	69	116	chain	EntrezGene	388630	NCBI gene (formerly Entrezgene)	12341	ENSG00000269113	homo_sapiens	on	sealed
+23251661	LOC390843	loc	69	116	chain	EntrezGene	390843	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC391383	loc	69	116	chain	EntrezGene	391383	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC391718	loc	69	116	chain	EntrezGene	391718	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC391741	loc	69	116	chain	EntrezGene	391741	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC392285	loc	69	116	chain	EntrezGene	392285	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC401497	loc	69	116	chain	EntrezGene	401497	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC401767	loc	69	116	chain	EntrezGene	401767	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC401864	loc	69	116	chain	EntrezGene	401864	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC440181	loc	69	116	chain	EntrezGene	440181	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC441750	loc	69	116	chain	EntrezGene	441750	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC442017	loc	69	116	chain	EntrezGene	442017	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC442132	loc	69	116	chain	EntrezGene	442132	NCBI gene (formerly Entrezgene)	12341	ENSG00000205976	homo_sapiens	near	sealed
+23251661	LOC442232	loc	69	116	chain	EntrezGene	442232	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC442318	loc	69	116	chain	EntrezGene	442318	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC642513	loc	69	116	chain	EntrezGene	642513	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC642692	loc	69	116	chain	EntrezGene	642692	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC642791	loc	69	116	chain	EntrezGene	642791	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC644192	loc	69	116	chain	EntrezGene	644192	NCBI gene (formerly Entrezgene)	12341	ENSG00000247809	homo_sapiens	near	sealed
+23251661	LOC644357	loc	69	116	chain	EntrezGene	644357	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC644649	loc	69	116	chain	EntrezGene	644649	NCBI gene (formerly Entrezgene)	12341	ENSG00000260240	homo_sapiens	near	sealed
+23251661	LOC644659	loc	69	116	chain	EntrezGene	644659	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC644727	loc	69	116	chain	EntrezGene	644727	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC645355	loc	69	116	chain	EntrezGene	645355	NCBI gene (formerly Entrezgene)	12341	ENSG00000261738	homo_sapiens	on	sealed
+23251661	LOC645481	loc	69	116	chain	EntrezGene	645481	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC645763	loc	69	116	chain	EntrezGene	645763	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC646517	loc	69	116	chain	EntrezGene	646517	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC646841	loc	69	116	chain	EntrezGene	646841	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC647051	loc	69	116	chain	EntrezGene	647051	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC728048	loc	69	116	chain	EntrezGene	728048	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC728323	loc	69	116	chain	EntrezGene	728323	NCBI gene (formerly Entrezgene)	12341	ENSG00000220804;ENSG00000281519;ENSG00000281782	homo_sapiens	tie	sealed
+23251661	LOC728730	loc	69	116	chain	EntrezGene	728730	NCBI gene (formerly Entrezgene)	12341	ENSG00000231312	homo_sapiens	near	sealed
+23251661	LOC729424	loc	69	116	chain	EntrezGene	729424	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23251661	LOC729852	loc	69	116	chain	EntrezGene	729852	NCBI gene (formerly Entrezgene)	12341	ENSG00000219545	homo_sapiens	on	sealed
+23251661	LOC732275	loc	69	116	chain	EntrezGene	732275	NCBI gene (formerly Entrezgene)	12341	ENSG00000168367	homo_sapiens	on	sealed
+23362303	LOC729355	loc	70	116	chain	EntrezGene	729355	NCBI gene (formerly Entrezgene)	12341	ENSG00000261509	homo_sapiens	far	sealed
+23408906	LOC440389	loc	70	116	chain	EntrezGene	440389	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23437003	LOC285735	loc	70	116	chain	EntrezGene	285735	NCBI gene (formerly Entrezgene)	12341	ENSG00000231023	homo_sapiens	on	sealed
+23505323	LOC55908	loc	70	116	chain	EntrezGene	55908	NCBI gene (formerly Entrezgene)	12341	ENSG00000130173	homo_sapiens	on	sealed
+23535732	LOC100288814	loc	70	116	chain	EntrezGene	100288814	NCBI gene (formerly Entrezgene)	12341	ENSG00000234469	homo_sapiens	near	sealed
+23535732	LOC10029	loc	70	116	chain	EntrezGene	10029	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23535732	LOC100293534	loc	70	116	chain	EntrezGene	100293534	NCBI gene (formerly Entrezgene)	12341	ENSG00000233312	homo_sapiens	no_place	sealed
+23535732	LOC10050	loc	70	116	chain	EntrezGene	10050	NCBI gene (formerly Entrezgene)	12341	ENSG00000146039	homo_sapiens	far	sealed
+23535732	LOC100505666	loc	70	116	chain	EntrezGene	100505666	NCBI gene (formerly Entrezgene)	12341	ENSG00000232093	homo_sapiens	near	sealed
+23535732	LOC100505761	loc	70	116	chain	EntrezGene	100505761	NCBI gene (formerly Entrezgene)	12341	ENSG00000269609	homo_sapiens	near	sealed
+23535732	LOC100505815	loc	70	116	chain	EntrezGene	100505815	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23535732	LOC100507547	loc	70	116	chain	EntrezGene	100507547	NCBI gene (formerly Entrezgene)	12341	ENSG00000284954	homo_sapiens	near	sealed
+23535732	LOC127841	loc	70	116	chain	EntrezGene	127841	NCBI gene (formerly Entrezgene)	12341	ENSG00000280924	homo_sapiens	near	sealed
+23535732	LOC255480	loc	70	116	chain	EntrezGene	255480	NCBI gene (formerly Entrezgene)	12341	ENSG00000255399	homo_sapiens	near	sealed
+23535732	LOC285593	loc	70	116	chain	EntrezGene	285593	NCBI gene (formerly Entrezgene)	12341	ENSG00000253955	homo_sapiens	near	sealed
+23535732	LOC72804	loc	70	116	chain	EntrezGene	72804	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23535732	LOC728040	loc	70	116	chain	EntrezGene	728040	NCBI gene (formerly Entrezgene)	12341	ENSG00000250436	homo_sapiens	near	sealed
+23563607	LOC144233	loc	70	116	chain	EntrezGene	144233	NCBI gene (formerly Entrezgene)	12341	ENSG00000186666	homo_sapiens	near	sealed
+23593202	LOC148145	loc	70	116	chain	EntrezGene	148145	NCBI gene (formerly Entrezgene)	12341	ENSG00000267339	homo_sapiens	near	sealed
+23648065	LOC100129345	loc	71	116	chain	EntrezGene	100129345	NCBI gene (formerly Entrezgene)	12341	ENSG00000197176	homo_sapiens	near	sealed
+23648065	LOC100129620	loc	71	116	chain	EntrezGene	100129620	NCBI gene (formerly Entrezgene)	12341	ENSG00000232825	homo_sapiens	on	sealed
+23648065	LOC100131208	loc	71	116	chain	EntrezGene	100131208	NCBI gene (formerly Entrezgene)	12341	ENSG00000227906	homo_sapiens	on	sealed
+23648065	LOC100131425	loc	71	116	chain	EntrezGene	100131425	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100131680	loc	71	116	chain	EntrezGene	100131680	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100289178	loc	71	116	chain	EntrezGene	100289178	NCBI gene (formerly Entrezgene)	12341	ENSG00000232284	homo_sapiens	on	sealed
+23648065	LOC100302666	loc	71	116	chain	EntrezGene	100302666	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100420587	loc	71	116	chain	EntrezGene	100420587	NCBI gene (formerly Entrezgene)	12341	ENSG00000290606	homo_sapiens	near	sealed
+23648065	LOC100421119	loc	71	116	chain	EntrezGene	100421119	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100421527	loc	71	116	chain	EntrezGene	100421527	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100421704	loc	71	116	chain	EntrezGene	100421704	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100505844	loc	71	116	chain	EntrezGene	100505844	NCBI gene (formerly Entrezgene)	12341	ENSG00000224187	homo_sapiens	on	sealed
+23648065	LOC100505995	loc	71	116	chain	EntrezGene	100505995	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC100506622	loc	71	116	chain	EntrezGene	100506622	NCBI gene (formerly Entrezgene)	12341	ENSG00000276476	homo_sapiens	on	sealed
+23648065	LOC151121	loc	71	116	chain	EntrezGene	151121	NCBI gene (formerly Entrezgene)	12341	ENSG00000204460	homo_sapiens	nearest	sealed
+23648065	LOC284215	loc	71	116	chain	EntrezGene	284215	NCBI gene (formerly Entrezgene)	12341	ENSG00000261520	homo_sapiens	near	sealed
+23648065	LOC284294	loc	71	116	chain	EntrezGene	284294	NCBI gene (formerly Entrezgene)	12341	ENSG00000267134	homo_sapiens	near	sealed
+23648065	LOC339822	loc	71	116	chain	EntrezGene	339822	NCBI gene (formerly Entrezgene)	12341	ENSG00000272342;ENSG00000281362	homo_sapiens	tie	sealed
+23648065	LOC348751	loc	71	116	chain	EntrezGene	348751	NCBI gene (formerly Entrezgene)	12341	ENSG00000226124	homo_sapiens	on	sealed
+23648065	LOC388630	loc	71	116	chain	EntrezGene	388630	NCBI gene (formerly Entrezgene)	12341	ENSG00000269113	homo_sapiens	near	sealed
+23648065	LOC391470	loc	71	116	chain	EntrezGene	391470	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC442668	loc	71	116	chain	EntrezGene	442668	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC644534	loc	71	116	chain	EntrezGene	644534	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC651644	loc	71	116	chain	EntrezGene	651644	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23648065	LOC728192	loc	71	116	chain	EntrezGene	728192	NCBI gene (formerly Entrezgene)	12341	ENSG00000233532	homo_sapiens	near	sealed
+23648065	LOC729984	loc	71	116	chain	EntrezGene	729984	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23696881	LOC100192378	loc	71	116	chain	EntrezGene	100192378	NCBI gene (formerly Entrezgene)	12341	ENSG00000253661	homo_sapiens	near	sealed
+23708191	LOC100507266	loc	71	116	chain	EntrezGene	100507266	NCBI gene (formerly Entrezgene)	12341	ENSG00000247708	homo_sapiens	on	sealed
+23720494	LOC388588	loc	71	116	chain	EntrezGene	388588	NCBI gene (formerly Entrezgene)	12341	ENSG00000235169	homo_sapiens	on	sealed
+23726366	LOC55908	loc	71	116	chain	EntrezGene	55908	NCBI gene (formerly Entrezgene)	12341	ENSG00000130173	homo_sapiens	near	sealed
+23834954	LOC729939	loc	71	116	chain	EntrezGene	729939	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23870195	LOC100652953	loc	72	116	chain	EntrezGene	100652953	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23870195	LOC646730	loc	72	116	chain	EntrezGene	646730	NCBI gene (formerly Entrezgene)	12341	ENSG00000242104	homo_sapiens	near	sealed
+23934736	LOC100129158	loc	72	116	chain	EntrezGene	100129158	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC100129465	loc	72	116	chain	EntrezGene	100129465	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC100129535	loc	72	116	chain	EntrezGene	100129535	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC100130177	loc	72	116	chain	EntrezGene	100130177	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC100130231	loc	72	116	chain	EntrezGene	100130231	NCBI gene (formerly Entrezgene)	12341	ENSG00000245164	homo_sapiens	near	sealed
+23934736	LOC100130247	loc	72	116	chain	EntrezGene	100130247	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC100130792	loc	72	116	chain	EntrezGene	100130792	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC100131022	loc	72	116	chain	EntrezGene	100131022	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC121906	loc	72	116	chain	EntrezGene	121906	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC138412	loc	72	116	chain	EntrezGene	138412	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC149844	loc	72	116	chain	EntrezGene	149844	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC389370	loc	72	116	chain	EntrezGene	389370	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC399774	loc	72	116	chain	EntrezGene	399774	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC402233	loc	72	116	chain	EntrezGene	402233	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC727977	loc	72	116	chain	EntrezGene	727977	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC729006	loc	72	116	chain	EntrezGene	729006	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC729146	loc	72	116	chain	EntrezGene	729146	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC729217	loc	72	116	chain	EntrezGene	729217	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23934736	LOC729635	loc	72	116	chain	EntrezGene	729635	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+23967269	LOC730217	loc	72	116	chain	EntrezGene	730217	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24025145	LOC100129861	loc	72	116	chain	EntrezGene	100129861	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24025145	LOC100130235	loc	72	116	chain	EntrezGene	100130235	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24025145	LOC100507143	loc	72	116	chain	EntrezGene	100507143	NCBI gene (formerly Entrezgene)	12341	ENSG00000232170	homo_sapiens	on	sealed
+24025145	LOC100507652	loc	72	116	chain	EntrezGene	100507652	NCBI gene (formerly Entrezgene)	12341	ENSG00000230250	homo_sapiens	near	sealed
+24047446	LOC100130203	loc	72	116	chain	EntrezGene	100130203	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24047446	LOC158435	loc	72	116	chain	EntrezGene	158435	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24057671	LOC100508120	loc	72	116	chain	EntrezGene	100508120	NCBI gene (formerly Entrezgene)	12341	ENSG00000250903	homo_sapiens	on	sealed
+24096698	LOC100131869	loc	73	116	chain	EntrezGene	100131869	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24096698	LOC643623	loc	73	116	chain	EntrezGene	643623	NCBI gene (formerly Entrezgene)	12341	ENSG00000224506	homo_sapiens	on	sealed
+24097068	LOC84931	loc	73	116	chain	EntrezGene	84931	NCBI gene (formerly Entrezgene)	12341	ENSG00000280409	homo_sapiens	near	sealed
+24166409	LOC100507053	loc	74	116	chain	EntrezGene	100507053	NCBI gene (formerly Entrezgene)	12341	ENSG00000246090	homo_sapiens	on	sealed
+24322204	LOC100287612	loc	73	116	chain	EntrezGene	100287612	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24351856	LOC157273	loc	73	116	chain	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+24390342	LOC100506023	loc	73	116	chain	EntrezGene	100506023	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24390342	LOC100506403	loc	73	116	chain	EntrezGene	100506403	NCBI gene (formerly Entrezgene)	12341	ENSG00000159216	homo_sapiens	on	sealed
+24390342	LOC145837	loc	73	116	chain	EntrezGene	145837	NCBI gene (formerly Entrezgene)	12341	ENSG00000245750	homo_sapiens	on	sealed
+24390342	LOC339442	loc	73	116	chain	EntrezGene	339442	NCBI gene (formerly Entrezgene)	12341	ENSG00000237290	homo_sapiens	near	sealed
+24478790	LOC100128993	loc	74	116	chain	EntrezGene	100128993	NCBI gene (formerly Entrezgene)	12341	ENSG00000253557	homo_sapiens	on	sealed
+24528284	LOC100132273	loc	75	116	chain	EntrezGene	100132273	NCBI gene (formerly Entrezgene)	12341	ENSG00000237037	homo_sapiens	on	sealed
+24528284	LOC388906	loc	75	116	chain	EntrezGene	388906	NCBI gene (formerly Entrezgene)	12341	ENSG00000182057	homo_sapiens	near	sealed
+24556642	LOC100507421	loc	75	116	chain	EntrezGene	100507421	NCBI gene (formerly Entrezgene)	12341	ENSG00000261115	homo_sapiens	on	sealed
+24556642	LOC643723	loc	75	116	chain	EntrezGene	643723	NCBI gene (formerly Entrezgene)	12341	ENSG00000228063	homo_sapiens	near	sealed
+24556642	LOC729852	loc	75	116	chain	EntrezGene	729852	NCBI gene (formerly Entrezgene)	12341	ENSG00000219545	homo_sapiens	on	sealed
+24571439	LOC100129259	loc	75	116	chain	EntrezGene	100129259	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24621683	LOC645949	loc	75	116	chain	EntrezGene	645949	NCBI gene (formerly Entrezgene)	12341	ENSG00000229621	homo_sapiens	near	sealed
+24665060	LOC100419716	loc	75	116	chain	EntrezGene	100419716	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24665060	LOC644924	loc	75	116	chain	EntrezGene	644924	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24684796	LOC729911	loc	75	116	chain	EntrezGene	729911	NCBI gene (formerly Entrezgene)	12341	ENSG00000259234	homo_sapiens	on	sealed
+24811271	LOC100288436	loc	75	116	chain	EntrezGene	100288436	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24811271	LOC145820	loc	75	116	chain	EntrezGene	145820	NCBI gene (formerly Entrezgene)	12341	ENSG00000259134	homo_sapiens	near	sealed
+24811271	LOC400950	loc	75	116	chain	EntrezGene	400950	NCBI gene (formerly Entrezgene)	12341	ENSG00000205086	homo_sapiens	near	sealed
+24821223	LOC100049717	loc	75	116	chain	EntrezGene	100049717	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24821223	LOC646114	loc	75	116	chain	EntrezGene	646114	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24927181	LOC100133985	loc	75	116	chain	EntrezGene	100133985	NCBI gene (formerly Entrezgene)	12341	ENSG00000231327	homo_sapiens	near	sealed
+24927181	LOC157273	loc	75	116	chain	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+24927181	LOC257358	loc	75	116	chain	EntrezGene	257358	NCBI gene (formerly Entrezgene)	12341	ENSG00000235172	homo_sapiens	near	sealed
+24927181	LOC257396	loc	75	116	chain	EntrezGene	257396	NCBI gene (formerly Entrezgene)	12341	ENSG00000247796	homo_sapiens	near	sealed
+24927181	LOC391322	loc	75	116	chain	EntrezGene	391322	NCBI gene (formerly Entrezgene)	12341	ENSG00000277507	homo_sapiens	no_place	sealed
+24927181	LOC643723	loc	75	116	chain	EntrezGene	643723	NCBI gene (formerly Entrezgene)	12341	ENSG00000228063	homo_sapiens	near	sealed
+24927181	LOC728463	loc	75	116	chain	EntrezGene	728463	NCBI gene (formerly Entrezgene)	12341	ENSG00000232480	homo_sapiens	near	sealed
+24927181	LOC728739	loc	75	116	chain	EntrezGene	728739	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+24927181	LOC90834	loc	75	116	chain	EntrezGene	90834	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25014791	LOC100131866	loc	75	116	chain	EntrezGene	100131866	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25055868	LOC100128771	loc	75	116	chain	EntrezGene	100128771	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25055868	LOC400950	loc	75	116	chain	EntrezGene	400950	NCBI gene (formerly Entrezgene)	12341	ENSG00000205086	homo_sapiens	far	sealed
+25158072	LOC100129694	loc	77	116	same	EntrezGene	100129694	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25158072	LOC100499227	loc	77	116	same	EntrezGene	100499227	NCBI gene (formerly Entrezgene)	12341	ENSG00000245248	homo_sapiens	on	sealed
+25187353	LOC100505783	loc	76	116	same	EntrezGene	100505783	NCBI gene (formerly Entrezgene)	12341	ENSG00000223891	homo_sapiens	near	sealed
+25187353	LOC150622	loc	76	116	same	EntrezGene	150622	NCBI gene (formerly Entrezgene)	12341	ENSG00000232044	homo_sapiens	on	sealed
+25187353	LOC255411	loc	76	116	same	EntrezGene	255411	NCBI gene (formerly Entrezgene)	12341	ENSG00000257987	homo_sapiens	near	sealed
+25187353	LOC400940	loc	76	116	same	EntrezGene	400940	NCBI gene (formerly Entrezgene)	12341	ENSG00000232044	homo_sapiens	on	sealed
+25188341	LOC100129500	loc	76	116	same	EntrezGene	100129500	NCBI gene (formerly Entrezgene)	12341	ENSG00000130203	homo_sapiens	on	sealed
+25189868	LOC200810	loc	76	116	same	EntrezGene	200810	NCBI gene (formerly Entrezgene)	12341	ENSG00000189366	homo_sapiens	on	sealed
+25189868	LOC729336	loc	76	116	same	EntrezGene	729336	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25189868	LOC730007	loc	76	116	same	EntrezGene	730007	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25223841	LOC100128600	loc	76	116	same	EntrezGene	100128600	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25310821	LOC100509398	loc	77	116	same	EntrezGene	100509398	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25387704	LOC100506457	loc	77	116	same	EntrezGene	100506457	NCBI gene (formerly Entrezgene)	12341	ENSG00000224184	homo_sapiens	on	sealed
+25469926	LOC101927400	loc	77	116	same	EntrezGene	101927400	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25469926	LOC440093	loc	77	116	same	EntrezGene	440093	NCBI gene (formerly Entrezgene)	12341	ENSG00000188375	homo_sapiens	near	sealed
+25524916	LOC646736	loc	77	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25526632	LOC732275	loc	77	116	same	EntrezGene	732275	NCBI gene (formerly Entrezgene)	12341	ENSG00000168367	homo_sapiens	near	sealed
+25551457	LOC123688	loc	77	116	same	EntrezGene	123688	NCBI gene (formerly Entrezgene)	12341	ENSG00000188266	homo_sapiens	on	sealed
+25608926	LOC401242	loc	77	116	same	EntrezGene	401242	NCBI gene (formerly Entrezgene)	12341	ENSG00000225595	homo_sapiens	far	sealed
+25644384	LOC101927688	loc	77	116	same	EntrezGene	101927688	NCBI gene (formerly Entrezgene)	12341	ENSG00000264672	homo_sapiens	near	sealed
+25644384	LOC101928519	loc	77	116	same	EntrezGene	101928519	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25673413	LOC100130155	loc	77	116	same	EntrezGene	100130155	NCBI gene (formerly Entrezgene)	12341	ENSG00000254377	homo_sapiens	near	sealed
+25673413	LOC100130673	loc	77	116	same	EntrezGene	100130673	NCBI gene (formerly Entrezgene)	12341	ENSG00000226468	homo_sapiens	near	sealed
+25673413	LOC100287559	loc	77	116	same	EntrezGene	100287559	NCBI gene (formerly Entrezgene)	12341	ENSG00000260898	homo_sapiens	nearest	sealed
+25673413	LOC100288911	loc	77	116	same	EntrezGene	100288911	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25673413	LOC100289230	loc	77	116	same	EntrezGene	100289230	NCBI gene (formerly Entrezgene)	12341	ENSG00000248489	homo_sapiens	on	sealed
+25673413	LOC100505894	loc	77	116	same	EntrezGene	100505894	NCBI gene (formerly Entrezgene)	12341	ENSG00000247828	homo_sapiens	on	sealed
+25673413	LOC100507217	loc	77	116	same	EntrezGene	100507217	NCBI gene (formerly Entrezgene)	12341	ENSG00000272888	homo_sapiens	on	sealed
+25673413	LOC157273	loc	77	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+25673413	LOC283547	loc	77	116	same	EntrezGene	283547	NCBI gene (formerly Entrezgene)	12341	ENSG00000259070	homo_sapiens	near	sealed
+25673413	LOC284260	loc	77	116	same	EntrezGene	284260	NCBI gene (formerly Entrezgene)	12341	ENSG00000267586	homo_sapiens	on	sealed
+25673413	LOC285762	loc	77	116	same	EntrezGene	285762	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25673413	LOC338758	loc	77	116	same	EntrezGene	338758	NCBI gene (formerly Entrezgene)	12341	ENSG00000271614	homo_sapiens	near	sealed
+25673413	LOC339298	loc	77	116	same	EntrezGene	339298	NCBI gene (formerly Entrezgene)	12341	ENSG00000263547	homo_sapiens	near	sealed
+25673413	LOC388906	loc	77	116	same	EntrezGene	388906	NCBI gene (formerly Entrezgene)	12341	ENSG00000182057	homo_sapiens	near	sealed
+25673413	LOC400940	loc	77	116	same	EntrezGene	400940	NCBI gene (formerly Entrezgene)	12341	ENSG00000232044	homo_sapiens	on	sealed
+25673413	LOC63930	loc	77	116	same	EntrezGene	63930	NCBI gene (formerly Entrezgene)	12341	ENSG00000272259	homo_sapiens	on	sealed
+25673413	LOC646736	loc	77	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25673413	LOC647946	loc	77	116	same	EntrezGene	647946	NCBI gene (formerly Entrezgene)	12341	ENSG00000267374	homo_sapiens	near	sealed
+25758998	LOC728667	loc	77	116	same	EntrezGene	728667	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25763902	LOC642366	loc	77	116	same	EntrezGene	642366	NCBI gene (formerly Entrezgene)	12341	ENSG00000259663	homo_sapiens	near	sealed
+25884002	LOC100286922	loc	77	116	same	EntrezGene	100286922	NCBI gene (formerly Entrezgene)	12341	ENSG00000293136	homo_sapiens	near	sealed
+25897833	LOC100505817	loc	79	116	same	EntrezGene	100505817	NCBI gene (formerly Entrezgene)	12341	ENSG00000261780	homo_sapiens	near	sealed
+25897833	LOC100506433	loc	79	116	same	EntrezGene	100506433	NCBI gene (formerly Entrezgene)	12341	ENSG00000259129	homo_sapiens	near	sealed
+25897833	LOC100507537	loc	79	116	same	EntrezGene	100507537	NCBI gene (formerly Entrezgene)	12341	ENSG00000240045	homo_sapiens	near	sealed
+25897834	LOC100130766	loc	79	116	same	EntrezGene	100130766	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25897834	LOC116437	loc	79	116	same	EntrezGene	116437	NCBI gene (formerly Entrezgene)	12341	ENSG00000204603	homo_sapiens	nearest	sealed
+25897834	LOC400456	loc	79	116	same	EntrezGene	400456	NCBI gene (formerly Entrezgene)	12341	ENSG00000248441	homo_sapiens	near	sealed
+25897834	LOC644659	loc	79	116	same	EntrezGene	644659	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+25903422	LOC144817	loc	79	116	same	EntrezGene	144817	NCBI gene (formerly Entrezgene)	12341	ENSG00000235097	homo_sapiens	near	sealed
+26014426	LOC643714	loc	80	116	same	EntrezGene	643714	NCBI gene (formerly Entrezgene)	12341	ENSG00000249231	homo_sapiens	near	sealed
+26025128	LOC100130480	loc	80	116	same	EntrezGene	100130480	NCBI gene (formerly Entrezgene)	12341	ENSG00000265944	homo_sapiens	on	sealed
+26030696	LOC100506433	loc	80	116	same	EntrezGene	100506433	NCBI gene (formerly Entrezgene)	12341	ENSG00000259129	homo_sapiens	near	sealed
+26030696	LOC401164	loc	80	116	same	EntrezGene	401164	NCBI gene (formerly Entrezgene)	12341	ENSG00000249378	homo_sapiens	near	sealed
+26030696	LOC647012	loc	80	116	same	EntrezGene	647012	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26081443	LOC100129340	loc	80	116	same	EntrezGene	100129340	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26089329	LOC100507163	loc	80	116	same	EntrezGene	100507163	NCBI gene (formerly Entrezgene)	12341	ENSG00000230014	homo_sapiens	near	sealed
+26112879	LOC728503	loc	80	116	same	EntrezGene	728503	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26154020	LOC730100	loc	80	116	same	EntrezGene	730100	NCBI gene (formerly Entrezgene)	12341	ENSG00000231918	homo_sapiens	on	sealed
+26220383	LOC100505776	loc	80	116	same	EntrezGene	100505776	NCBI gene (formerly Entrezgene)	12341	ENSG00000260676	homo_sapiens	near	sealed
+26220383	LOC100506422	loc	80	116	same	EntrezGene	100506422	NCBI gene (formerly Entrezgene)	12341	ENSG00000276759	homo_sapiens	nearest	sealed
+26220383	LOC101927537	loc	80	116	same	EntrezGene	101927537	NCBI gene (formerly Entrezgene)	12341	ENSG00000260457	homo_sapiens	near	sealed
+26227905	LOC100130911	loc	80	116	same	EntrezGene	100130911	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26227905	LOC285194	loc	80	116	same	EntrezGene	285194	NCBI gene (formerly Entrezgene)	12341	ENSG00000243197	homo_sapiens	far	sealed
+26227905	LOC339902	loc	80	116	same	EntrezGene	339902	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26227905	LOC728728	loc	80	116	same	EntrezGene	728728	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26252872	LOC100505964	loc	81	116	same	EntrezGene	100505964	NCBI gene (formerly Entrezgene)	12341	ENSG00000237401	homo_sapiens	near	sealed
+26252872	LOC145820	loc	81	116	same	EntrezGene	145820	NCBI gene (formerly Entrezgene)	12341	ENSG00000259134	homo_sapiens	near	sealed
+26252872	LOC255130	loc	81	116	same	EntrezGene	255130	NCBI gene (formerly Entrezgene)	12341	ENSG00000245067	homo_sapiens	far	sealed
+26252872	LOC283688	loc	81	116	same	EntrezGene	283688	NCBI gene (formerly Entrezgene)	12341	ENSG00000259361	homo_sapiens	on	sealed
+26252872	LOC339568	loc	81	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+26252872	LOC349196	loc	81	116	same	EntrezGene	349196	NCBI gene (formerly Entrezgene)	12341	ENSG00000270074	homo_sapiens	far	sealed
+26252872	LOC642366	loc	81	116	same	EntrezGene	642366	NCBI gene (formerly Entrezgene)	12341	ENSG00000259663	homo_sapiens	near	sealed
+26252872	LOC646736	loc	81	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26252872	LOC646903	loc	81	116	same	EntrezGene	646903	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26252872	LOC727982	loc	81	116	same	EntrezGene	727982	NCBI gene (formerly Entrezgene)	12341	ENSG00000231532	homo_sapiens	near	sealed
+26252872	LOC91948	loc	81	116	same	EntrezGene	91948	NCBI gene (formerly Entrezgene)	12341	ENSG00000251209	homo_sapiens	near	sealed
+26293465	LOC101928080	loc	81	116	same	EntrezGene	101928080	NCBI gene (formerly Entrezgene)	12341	ENSG00000309490	homo_sapiens	on	sealed
+26297903	LOC100294145	loc	81	116	same	EntrezGene	100294145	NCBI gene (formerly Entrezgene)	12341	ENSG00000289047	homo_sapiens	on	sealed
+26297903	LOC100506274	loc	81	116	same	EntrezGene	100506274	NCBI gene (formerly Entrezgene)	12341	ENSG00000229727	homo_sapiens	near	sealed
+26343869	LOC647323	loc	81	116	same	EntrezGene	647323	NCBI gene (formerly Entrezgene)	12341	ENSG00000214146	homo_sapiens	on	sealed
+26362759	LOC728073	loc	81	116	same	EntrezGene	728073	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26394269	LOC100422339	loc	81	116	same	EntrezGene	100422339	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26394269	LOC100533842	loc	81	116	same	EntrezGene	100533842	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26394269	LOC102723649	loc	81	116	same	EntrezGene	102723649	NCBI gene (formerly Entrezgene)	12341	ENSG00000230533	homo_sapiens	nearest	sealed
+26394269	LOC285626	loc	81	116	same	EntrezGene	285626	NCBI gene (formerly Entrezgene)	12341	ENSG00000249738	homo_sapiens	on	sealed
+26394269	LOC442263	loc	81	116	same	EntrezGene	442263	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26401656	LOC200420	loc	81	116	same	EntrezGene	200420	NCBI gene (formerly Entrezgene)	12341	ENSG00000290727	homo_sapiens	on	sealed
+26401656	LOC642859	loc	81	116	same	EntrezGene	642859	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26420894	LOC154092	loc	81	116	same	EntrezGene	154092	NCBI gene (formerly Entrezgene)	12341	ENSG00000236700	homo_sapiens	on	sealed
+26420894	LOC158434	loc	81	116	same	EntrezGene	158434	NCBI gene (formerly Entrezgene)	12341	ENSG00000275465	homo_sapiens	near	sealed
+26433129	LOC157273	loc	81	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+26434682	LOC100652860	loc	82	116	same	EntrezGene	100652860	NCBI gene (formerly Entrezgene)	12341	ENSG00000139865	homo_sapiens	on	sealed
+26460308	LOC100652953	loc	81	116	same	EntrezGene	100652953	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26546613	LOC100506403	loc	83	116	same	EntrezGene	100506403	NCBI gene (formerly Entrezgene)	12341	ENSG00000159216	homo_sapiens	on	sealed
+26561523	LOC157273	loc	82	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+26604143	LOC375449	loc	82	116	same	EntrezGene	375449	NCBI gene (formerly Entrezgene)	12341	ENSG00000069020	homo_sapiens	on	sealed
+26663301	LOC146513	loc	84	116	same	EntrezGene	146513	NCBI gene (formerly Entrezgene)	12341	ENSG00000268532	homo_sapiens	near	sealed
+26754954	LOC152225	loc	83	116	same	EntrezGene	152225	NCBI gene (formerly Entrezgene)	12341	ENSG00000214407	homo_sapiens	on	sealed
+26780889	LOC100996634	loc	83	116	same	EntrezGene	100996634	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26910538	LOC100132354	loc	83	116	same	EntrezGene	100132354	NCBI gene (formerly Entrezgene)	12341	ENSG00000289313	homo_sapiens	near	sealed
+26911590	LOC101928858	loc	83	116	same	EntrezGene	101928858	NCBI gene (formerly Entrezgene)	12341	ENSG00000249364	homo_sapiens	near	sealed
+26911590	LOC728084	loc	83	116	same	EntrezGene	728084	NCBI gene (formerly Entrezgene)	12341	ENSG00000246363	homo_sapiens	near	sealed
+26926045	LOC100129697	loc	83	116	same	EntrezGene	100129697	NCBI gene (formerly Entrezgene)	12341	ENSG00000205018	homo_sapiens	near	sealed
+26926045	LOC100286922	loc	83	116	same	EntrezGene	100286922	NCBI gene (formerly Entrezgene)	12341	ENSG00000293136	homo_sapiens	near	sealed
+26926045	LOC100289580	loc	83	116	same	EntrezGene	100289580	NCBI gene (formerly Entrezgene)	12341	ENSG00000224888	homo_sapiens	near	sealed
+26926045	LOC100506746	loc	83	116	same	EntrezGene	100506746	NCBI gene (formerly Entrezgene)	12341	ENSG00000163633	homo_sapiens	near	sealed
+26926045	LOC101927722	loc	83	116	same	EntrezGene	101927722	NCBI gene (formerly Entrezgene)	12341	ENSG00000218357	homo_sapiens	near	sealed
+26926045	LOC101927921	loc	83	116	same	EntrezGene	101927921	NCBI gene (formerly Entrezgene)	12341	ENSG00000267337	homo_sapiens	near	sealed
+26926045	LOC145474	loc	83	116	same	EntrezGene	145474	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26926045	LOC339059	loc	83	116	same	EntrezGene	339059	NCBI gene (formerly Entrezgene)	12341	ENSG00000182376	homo_sapiens	near	sealed
+26926045	LOC645752	loc	83	116	same	EntrezGene	645752	NCBI gene (formerly Entrezgene)	12341	ENSG00000260776	homo_sapiens	near	sealed
+26926045	LOC91450	loc	83	116	same	EntrezGene	91450	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+26959369	LOC284889	loc	83	116	same	EntrezGene	284889	NCBI gene (formerly Entrezgene)	12341	ENSG00000218537	homo_sapiens	near	sealed
+26980576	LOC285577	loc	83	116	same	EntrezGene	285577	NCBI gene (formerly Entrezgene)	12341	ENSG00000248118	homo_sapiens	on	sealed
+26980576	LOC286370	loc	83	116	same	EntrezGene	286370	NCBI gene (formerly Entrezgene)	12341	ENSG00000227555	homo_sapiens	near	sealed
+26980576	LOC340515	loc	83	116	same	EntrezGene	340515	NCBI gene (formerly Entrezgene)	12341	ENSG00000229613	homo_sapiens	near	sealed
+26980576	LOC401134	loc	83	116	same	EntrezGene	401134	NCBI gene (formerly Entrezgene)	12341	ENSG00000250125	homo_sapiens	near	sealed
+27005419	LOC105369428	loc	83	116	same	EntrezGene	105369428	NCBI gene (formerly Entrezgene)	12341	ENSG00000255332	homo_sapiens	nearest	sealed
+27005419	LOC105371616	loc	83	116	same	EntrezGene	105371616	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27008869	LOC643623	loc	83	116	same	EntrezGene	643623	NCBI gene (formerly Entrezgene)	12341	ENSG00000224506	homo_sapiens	on	sealed
+27021288	LOC101927464	loc	83	116	same	EntrezGene	101927464	NCBI gene (formerly Entrezgene)	12341	ENSG00000284848	homo_sapiens	on	sealed
+27021288	LOC101929156	loc	83	116	same	EntrezGene	101929156	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27021288	LOC101929236	loc	83	116	same	EntrezGene	101929236	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27021288	LOC105370057	loc	83	116	same	EntrezGene	105370057	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27021288	LOC105373223	loc	83	116	same	EntrezGene	105373223	NCBI gene (formerly Entrezgene)	12341	ENSG00000259776	homo_sapiens	nearest	sealed
+27021288	LOC105376469	loc	83	116	same	EntrezGene	105376469	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27089180	LOC440970	loc	84	116	same	EntrezGene	440970	NCBI gene (formerly Entrezgene)	12341	ENSG00000242641	homo_sapiens	near	sealed
+27195777	LOC100129890	loc	84	116	same	EntrezGene	100129890	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27244217	LOC105374552	loc	84	116	same	EntrezGene	105374552	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27588450	LOC100132354	loc	85	116	same	EntrezGene	100132354	NCBI gene (formerly Entrezgene)	12341	ENSG00000289313	homo_sapiens	near	sealed
+27601451	LOC645157	loc	85	116	same	EntrezGene	645157	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27611488	LOC100287015	loc	85	116	same	EntrezGene	100287015	NCBI gene (formerly Entrezgene)	12341	ENSG00000246089	homo_sapiens	on	sealed
+27611488	LOC399744	loc	85	116	same	EntrezGene	399744	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27629369	LOC100506422	loc	85	116	same	EntrezGene	100506422	NCBI gene (formerly Entrezgene)	12341	ENSG00000276759	homo_sapiens	near	sealed
+27629369	LOC101927196	loc	85	116	same	EntrezGene	101927196	NCBI gene (formerly Entrezgene)	12341	ENSG00000231646	homo_sapiens	near	sealed
+27629369	LOC101927619	loc	85	116	same	EntrezGene	101927619	NCBI gene (formerly Entrezgene)	12341	ENSG00000236653	homo_sapiens	near	sealed
+27629369	LOC101927844	loc	85	116	same	EntrezGene	101927844	NCBI gene (formerly Entrezgene)	12341	ENSG00000284240	homo_sapiens	on	sealed
+27629369	LOC101929199	loc	85	116	same	EntrezGene	101929199	NCBI gene (formerly Entrezgene)	12341	ENSG00000249699	homo_sapiens	nearest	sealed
+27629369	LOC101929528	loc	85	116	same	EntrezGene	101929528	NCBI gene (formerly Entrezgene)	12341	ENSG00000253281	homo_sapiens	near	sealed
+27629369	LOC101929565	loc	85	116	same	EntrezGene	101929565	NCBI gene (formerly Entrezgene)	12341	ENSG00000228067	homo_sapiens	on	sealed
+27723758	LOC100505887	loc	85	116	same	EntrezGene	100505887	NCBI gene (formerly Entrezgene)	12341	ENSG00000228750	homo_sapiens	nearest	sealed
+27749845	LOC100507053	loc	86	116	same	EntrezGene	100507053	NCBI gene (formerly Entrezgene)	12341	ENSG00000246090	homo_sapiens	near	sealed
+27749845	LOC105369574	loc	86	116	same	EntrezGene	105369574	NCBI gene (formerly Entrezgene)	12341	ENSG00000301321	homo_sapiens	on	sealed
+27749845	LOC105370811	loc	86	116	same	EntrezGene	105370811	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27749845	LOC105374446	loc	86	116	same	EntrezGene	105374446	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27749845	LOC105376298	loc	86	116	same	EntrezGene	105376298	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27846281	LOC101929755	loc	86	116	same	EntrezGene	101929755	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27864402	LOC145757	loc	88	116	same	EntrezGene	145757	NCBI gene (formerly Entrezgene)	12341	ENSG00000272808	homo_sapiens	on	sealed
+27958378	LOC105374060	loc	86	116	same	EntrezGene	105374060	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27958378	LOC400655	loc	86	116	same	EntrezGene	400655	NCBI gene (formerly Entrezgene)	12341	ENSG00000263711	homo_sapiens	nearest	sealed
+27992416	LOC100131953	loc	86	116	same	EntrezGene	100131953	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+27992416	LOC647016	loc	86	116	same	EntrezGene	647016	NCBI gene (formerly Entrezgene)	12341	ENSG00000128692	homo_sapiens	far	sealed
+28017375	LOC440836	loc	86	116	same	EntrezGene	440836	NCBI gene (formerly Entrezgene)	12341	ENSG00000177989	homo_sapiens	near	sealed
+28044437	LOC100505806	loc	86	116	same	EntrezGene	100505806	NCBI gene (formerly Entrezgene)	12341	ENSG00000250786	homo_sapiens	on	sealed
+28044437	LOC401093	loc	86	116	same	EntrezGene	401093	NCBI gene (formerly Entrezgene)	12341	ENSG00000229619	homo_sapiens	near	sealed
+28072414	LOC100505933	loc	87	116	same	EntrezGene	100505933	NCBI gene (formerly Entrezgene)	12341	ENSG00000203876	homo_sapiens	near	sealed
+28076899	LOC105370283	loc	87	116	same	EntrezGene	105370283	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28100913	LOC105370891	loc	87	116	same	EntrezGene	105370891	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28107422	LOC157273	loc	87	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+28128768	LOC101926897	loc	87	116	same	EntrezGene	101926897	NCBI gene (formerly Entrezgene)	12341	ENSG00000277448	homo_sapiens	near	sealed
+28128768	LOC105370219	loc	87	116	same	EntrezGene	105370219	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28128768	LOC105370220	loc	87	116	same	EntrezGene	105370220	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC100128403	loc	85	116	same	EntrezGene	100128403	NCBI gene (formerly Entrezgene)	12341	ENSG00000185518	homo_sapiens	near	sealed
+28173075	LOC100128625	loc	85	116	same	EntrezGene	100128625	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC133083	loc	85	116	same	EntrezGene	133083	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC338591	loc	85	116	same	EntrezGene	338591	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC389936	loc	85	116	same	EntrezGene	389936	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC391349	loc	85	116	same	EntrezGene	391349	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC400940	loc	85	116	same	EntrezGene	400940	NCBI gene (formerly Entrezgene)	12341	ENSG00000232044	homo_sapiens	on	sealed
+28173075	LOC441732	loc	85	116	same	EntrezGene	441732	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC72839	loc	85	116	same	EntrezGene	72839	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28173075	LOC7302394	loc	85	116	same	EntrezGene	7302394	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28196072	LOC100131107	loc	87	116	same	EntrezGene	100131107	NCBI gene (formerly Entrezgene)	12341	ENSG00000285818	homo_sapiens	near	sealed
+28196072	LOC100287387	loc	87	116	same	EntrezGene	100287387	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28199695	LOC100506023	loc	87	116	same	EntrezGene	100506023	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28199695	LOC100507584	loc	87	116	same	EntrezGene	100507584	NCBI gene (formerly Entrezgene)	12341	ENSG00000249346	homo_sapiens	on	sealed
+28199695	LOC339568	loc	87	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	on	sealed
+28199695	LOC643339	loc	87	116	same	EntrezGene	643339	NCBI gene (formerly Entrezgene)	12341	ENSG00000257252	homo_sapiens	on	sealed
+28232668	LOC100506207	loc	87	116	same	EntrezGene	100506207	NCBI gene (formerly Entrezgene)	12341	ENSG00000285219	homo_sapiens	near	sealed
+28232668	LOC283553	loc	87	116	same	EntrezGene	283553	NCBI gene (formerly Entrezgene)	12341	ENSG00000258479	homo_sapiens	near	sealed
+28232668	LOC285419	loc	87	116	same	EntrezGene	285419	NCBI gene (formerly Entrezgene)	12341	ENSG00000249464	homo_sapiens	nearest	sealed
+28232668	LOC728724	loc	87	116	same	EntrezGene	728724	NCBI gene (formerly Entrezgene)	12341	ENSG00000229140	homo_sapiens	on	sealed
+28273873	LOC101929750	loc	87	116	same	EntrezGene	101929750	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28334899	LOC100996634	loc	87	116	same	EntrezGene	100996634	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28334899	LOC84931	loc	87	116	same	EntrezGene	84931	NCBI gene (formerly Entrezgene)	12341	ENSG00000280409	homo_sapiens	near	sealed
+28388302	LOC642550	loc	87	116	same	EntrezGene	642550	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28441426	LOC286083	loc	88	116	same	EntrezGene	286083	NCBI gene (formerly Entrezgene)	12341	ENSG00000275427	homo_sapiens	near	sealed
+28470677	LOC101927026	loc	88	116	same	EntrezGene	101927026	NCBI gene (formerly Entrezgene)	12341	ENSG00000261617	homo_sapiens	on	sealed
+28470677	LOC400455	loc	88	116	same	EntrezGene	400455	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28530673	LOC100130673	loc	88	116	same	EntrezGene	100130673	NCBI gene (formerly Entrezgene)	12341	ENSG00000226468	homo_sapiens	near	sealed
+28530673	LOC101928861	loc	88	116	same	EntrezGene	101928861	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28530673	LOC101929829	loc	88	116	same	EntrezGene	101929829	NCBI gene (formerly Entrezgene)	12341	ENSG00000272000	homo_sapiens	no_place	sealed
+28540026	LOC100129636	loc	88	116	same	EntrezGene	100129636	NCBI gene (formerly Entrezgene)	12341	ENSG00000277661	homo_sapiens	near	sealed
+28540026	LOC100131289	loc	88	116	same	EntrezGene	100131289	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28540026	LOC100270746	loc	88	116	same	EntrezGene	100270746	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28540026	LOC100289673	loc	88	116	same	EntrezGene	100289673	NCBI gene (formerly Entrezgene)	12341	ENSG00000254106	homo_sapiens	near	sealed
+28540026	LOC100294145	loc	88	116	same	EntrezGene	100294145	NCBI gene (formerly Entrezgene)	12341	ENSG00000289047	homo_sapiens	near	sealed
+28540026	LOC100507091	loc	88	116	same	EntrezGene	100507091	NCBI gene (formerly Entrezgene)	12341	ENSG00000251497	homo_sapiens	near	sealed
+28540026	LOC100507283	loc	88	116	same	EntrezGene	100507283	NCBI gene (formerly Entrezgene)	12341	ENSG00000245498	homo_sapiens	near	sealed
+28540026	LOC100507431	loc	88	116	same	EntrezGene	100507431	NCBI gene (formerly Entrezgene)	12341	ENSG00000254842	homo_sapiens	on	sealed
+28540026	LOC100507547	loc	88	116	same	EntrezGene	100507547	NCBI gene (formerly Entrezgene)	12341	ENSG00000284954	homo_sapiens	near	sealed
+28540026	LOC101927229	loc	88	116	same	EntrezGene	101927229	NCBI gene (formerly Entrezgene)	12341	ENSG00000267013	homo_sapiens	near	sealed
+28540026	LOC101927257	loc	88	116	same	EntrezGene	101927257	NCBI gene (formerly Entrezgene)	12341	ENSG00000232564	homo_sapiens	near	sealed
+28540026	LOC101927839	loc	88	116	same	EntrezGene	101927839	NCBI gene (formerly Entrezgene)	12341	ENSG00000225084	homo_sapiens	near	sealed
+28540026	LOC101928782	loc	88	116	same	EntrezGene	101928782	NCBI gene (formerly Entrezgene)	12341	ENSG00000224865	homo_sapiens	near	sealed
+28540026	LOC101928943	loc	88	116	same	EntrezGene	101928943	NCBI gene (formerly Entrezgene)	12341	ENSG00000256746	homo_sapiens	near	sealed
+28540026	LOC101929340	loc	88	116	same	EntrezGene	101929340	NCBI gene (formerly Entrezgene)	12341	ENSG00000250073	homo_sapiens	near	sealed
+28540026	LOC101929406	loc	88	116	same	EntrezGene	101929406	NCBI gene (formerly Entrezgene)	12341	ENSG00000233399	homo_sapiens	near	sealed
+28540026	LOC101929592	loc	88	116	same	EntrezGene	101929592	NCBI gene (formerly Entrezgene)	12341	ENSG00000229444	homo_sapiens	near	sealed
+28540026	LOC101929829	loc	88	116	same	EntrezGene	101929829	NCBI gene (formerly Entrezgene)	12341	ENSG00000272000	homo_sapiens	no_place	sealed
+28540026	LOC102724034	loc	88	116	same	EntrezGene	102724034	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28540026	LOC102724552	loc	88	116	same	EntrezGene	102724552	NCBI gene (formerly Entrezgene)	12341	ENSG00000232912	homo_sapiens	on	sealed
+28540026	LOC102724661	loc	88	116	same	EntrezGene	102724661	NCBI gene (formerly Entrezgene)	12341	ENSG00000224968	homo_sapiens	near	sealed
+28540026	LOC103171574	loc	88	116	same	EntrezGene	103171574	NCBI gene (formerly Entrezgene)	12341	ENSG00000259774	homo_sapiens	near	sealed
+28540026	LOC103611081	loc	88	116	same	EntrezGene	103611081	NCBI gene (formerly Entrezgene)	12341	ENSG00000255455	homo_sapiens	near	sealed
+28540026	LOC285819	loc	88	116	same	EntrezGene	285819	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28540026	LOC440300	loc	88	116	same	EntrezGene	440300	NCBI gene (formerly Entrezgene)	12341	ENSG00000291211	homo_sapiens	near	sealed
+28540026	LOC554223	loc	88	116	same	EntrezGene	554223	NCBI gene (formerly Entrezgene)	12341	ENSG00000181126	homo_sapiens	near	sealed
+28540026	LOC642423	loc	88	116	same	EntrezGene	642423	NCBI gene (formerly Entrezgene)	12341	ENSG00000225151	homo_sapiens	near	sealed
+28540026	LOC646938	loc	88	116	same	EntrezGene	646938	NCBI gene (formerly Entrezgene)	12341	ENSG00000238166	homo_sapiens	near	sealed
+28598419	LOC101929470	loc	89	116	same	EntrezGene	101929470	NCBI gene (formerly Entrezgene)	12341	ENSG00000248964	homo_sapiens	nearest	sealed
+28604730	LOC100129636	loc	89	116	same	EntrezGene	100129636	NCBI gene (formerly Entrezgene)	12341	ENSG00000277661	homo_sapiens	near	sealed
+28604730	LOC100130451	loc	89	116	same	EntrezGene	100130451	NCBI gene (formerly Entrezgene)	12341	ENSG00000196096	homo_sapiens	near	sealed
+28604730	LOC100131289	loc	89	116	same	EntrezGene	100131289	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC100131626	loc	89	116	same	EntrezGene	100131626	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC100132174	loc	89	116	same	EntrezGene	100132174	NCBI gene (formerly Entrezgene)	12341	ENSG00000267790	homo_sapiens	near	sealed
+28604730	LOC100294145	loc	89	116	same	EntrezGene	100294145	NCBI gene (formerly Entrezgene)	12341	ENSG00000289047	homo_sapiens	nearest	sealed
+28604730	LOC100505782	loc	89	116	same	EntrezGene	100505782	NCBI gene (formerly Entrezgene)	12341	ENSG00000234859	homo_sapiens	on	sealed
+28604730	LOC100506688	loc	89	116	same	EntrezGene	100506688	NCBI gene (formerly Entrezgene)	12341	ENSG00000215246	homo_sapiens	on	sealed
+28604730	LOC101054525	loc	89	116	same	EntrezGene	101054525	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC101448202	loc	89	116	same	EntrezGene	101448202	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC101927156	loc	89	116	same	EntrezGene	101927156	NCBI gene (formerly Entrezgene)	12341	ENSG00000234663	homo_sapiens	on	sealed
+28604730	LOC101927237	loc	89	116	same	EntrezGene	101927237	NCBI gene (formerly Entrezgene)	12341	ENSG00000250075	homo_sapiens	near	sealed
+28604730	LOC101927286	loc	89	116	same	EntrezGene	101927286	NCBI gene (formerly Entrezgene)	12341	ENSG00000251209	homo_sapiens	on	sealed
+28604730	LOC101927587	loc	89	116	same	EntrezGene	101927587	NCBI gene (formerly Entrezgene)	12341	ENSG00000233008	homo_sapiens	on	sealed
+28604730	LOC101927653	loc	89	116	same	EntrezGene	101927653	NCBI gene (formerly Entrezgene)	12341	ENSG00000257259	homo_sapiens	near	sealed
+28604730	LOC101927701	loc	89	116	same	EntrezGene	101927701	NCBI gene (formerly Entrezgene)	12341	ENSG00000237013	homo_sapiens	nearest	sealed
+28604730	LOC101927709	loc	89	116	same	EntrezGene	101927709	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC101927915	loc	89	116	same	EntrezGene	101927915	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC101928279	loc	89	116	same	EntrezGene	101928279	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC101928565	loc	89	116	same	EntrezGene	101928565	NCBI gene (formerly Entrezgene)	12341	ENSG00000228697	homo_sapiens	near	sealed
+28604730	LOC102467147	loc	89	116	same	EntrezGene	102467147	NCBI gene (formerly Entrezgene)	12341	ENSG00000248727	homo_sapiens	near	sealed
+28604730	LOC102800447	loc	89	116	same	EntrezGene	102800447	NCBI gene (formerly Entrezgene)	12341	ENSG00000235885	homo_sapiens	on	sealed
+28604730	LOC285000	loc	89	116	same	EntrezGene	285000	NCBI gene (formerly Entrezgene)	12341	ENSG00000287036	homo_sapiens	near	sealed
+28604730	LOC401312	loc	89	116	same	EntrezGene	401312	NCBI gene (formerly Entrezgene)	12341	ENSG00000105889	homo_sapiens	on	sealed
+28604730	LOC441025	loc	89	116	same	EntrezGene	441025	NCBI gene (formerly Entrezgene)	12341	ENSG00000251383	homo_sapiens	near	sealed
+28604730	LOC541472	loc	89	116	same	EntrezGene	541472	NCBI gene (formerly Entrezgene)	12341	ENSG00000179428	homo_sapiens	near	sealed
+28604730	LOC554223	loc	89	116	same	EntrezGene	554223	NCBI gene (formerly Entrezgene)	12341	ENSG00000181126	homo_sapiens	near	sealed
+28604730	LOC646736	loc	89	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28604730	LOC646938	loc	89	116	same	EntrezGene	646938	NCBI gene (formerly Entrezgene)	12341	ENSG00000238166	homo_sapiens	near	sealed
+28604730	LOC648987	loc	89	116	same	EntrezGene	648987	NCBI gene (formerly Entrezgene)	12341	ENSG00000177738	homo_sapiens	on	sealed
+28604730	LOC728613	loc	89	116	same	EntrezGene	728613	NCBI gene (formerly Entrezgene)	12341	ENSG00000188002	homo_sapiens	on	sealed
+28642124	LOC339568	loc	89	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+28698626	LOC100506047	loc	89	116	same	EntrezGene	100506047	NCBI gene (formerly Entrezgene)	12341	ENSG00000230587	homo_sapiens	on	sealed
+28698626	LOC105369443	loc	89	116	same	EntrezGene	105369443	NCBI gene (formerly Entrezgene)	12341	ENSG00000256684	homo_sapiens	on	sealed
+28698626	LOC105376440	loc	89	116	same	EntrezGene	105376440	NCBI gene (formerly Entrezgene)	12341	ENSG00000234244	homo_sapiens	on	sealed
+28698626	LOC105377732	loc	89	116	same	EntrezGene	105377732	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28701861	LOC105379330	loc	89	116	same	EntrezGene	105379330	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28714469	LOC100130476	loc	89	116	same	EntrezGene	100130476	NCBI gene (formerly Entrezgene)	12341	ENSG00000237499	homo_sapiens	near	sealed
+28714469	LOC100506023	loc	89	116	same	EntrezGene	100506023	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28714469	LOC285627	loc	89	116	same	EntrezGene	285627	NCBI gene (formerly Entrezgene)	12341	ENSG00000253298	homo_sapiens	on	sealed
+28714469	LOC541472	loc	89	116	same	EntrezGene	541472	NCBI gene (formerly Entrezgene)	12341	ENSG00000179428	homo_sapiens	on	sealed
+28714974	LOC646736	loc	89	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28736931	LOC101927866	loc	89	116	same	EntrezGene	101927866	NCBI gene (formerly Entrezgene)	12341	ENSG00000242671	homo_sapiens	on	sealed
+28736931	LOC102724680	loc	89	116	same	EntrezGene	102724680	NCBI gene (formerly Entrezgene)	12341	ENSG00000289218	homo_sapiens	on	sealed
+28736931	LOC105370782	loc	89	116	same	EntrezGene	105370782	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28736931	LOC105371270	loc	89	116	same	EntrezGene	105371270	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28736931	LOC105372744	loc	89	116	same	EntrezGene	105372744	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28736931	LOC105373670	loc	89	116	same	EntrezGene	105373670	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28736931	LOC105374394	loc	89	116	same	EntrezGene	105374394	NCBI gene (formerly Entrezgene)	12341	ENSG00000248685	homo_sapiens	on	sealed
+28739976	LOC100506393	loc	89	116	same	EntrezGene	100506393	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28739976	LOC283335	loc	89	116	same	EntrezGene	283335	NCBI gene (formerly Entrezgene)	12341	ENSG00000257337	homo_sapiens	on	sealed
+28881265	LOC101929163	loc	90	116	same	EntrezGene	101929163	NCBI gene (formerly Entrezgene)	12341	ENSG00000225914	homo_sapiens	near	sealed
+28886342	LOC100505718	loc	90	116	same	EntrezGene	100505718	NCBI gene (formerly Entrezgene)	12341	ENSG00000253658	homo_sapiens	on	sealed
+28886342	LOC339568	loc	90	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+28957414	LOC100996634	loc	90	116	same	EntrezGene	100996634	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+28957414	LOC643201	loc	90	116	same	EntrezGene	643201	NCBI gene (formerly Entrezgene)	12341	ENSG00000248596	homo_sapiens	near	sealed
+28960316	LOC101930033	loc	90	116	same	EntrezGene	101930033	NCBI gene (formerly Entrezgene)	12341	ENSG00000246228	homo_sapiens	on	sealed
+28991256	LOC100128239	loc	90	116	same	EntrezGene	100128239	NCBI gene (formerly Entrezgene)	12341	ENSG00000204241	homo_sapiens	near	sealed
+28991256	LOC100287010	loc	90	116	same	EntrezGene	100287010	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29059683	LOC101929626	loc	90	116	same	EntrezGene	101929626	NCBI gene (formerly Entrezgene)	12341	ENSG00000227857	homo_sapiens	on	sealed
+29059683	LOC105369192	loc	90	116	same	EntrezGene	105369192	NCBI gene (formerly Entrezgene)	12341	ENSG00000246375	homo_sapiens	on	sealed
+29064472	LOC100506207	loc	90	116	same	EntrezGene	100506207	NCBI gene (formerly Entrezgene)	12341	ENSG00000285219	homo_sapiens	on	sealed
+29064472	LOC100506422	loc	90	116	same	EntrezGene	100506422	NCBI gene (formerly Entrezgene)	12341	ENSG00000276759	homo_sapiens	nearest	sealed
+29064472	LOC101927282	loc	90	116	same	EntrezGene	101927282	NCBI gene (formerly Entrezgene)	12341	ENSG00000246876	homo_sapiens	near	sealed
+29064472	LOC101927915	loc	90	116	same	EntrezGene	101927915	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29064472	LOC101927967	loc	90	116	same	EntrezGene	101927967	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29064472	LOC101928283	loc	90	116	same	EntrezGene	101928283	NCBI gene (formerly Entrezgene)	12341	ENSG00000224897	homo_sapiens	nearest	sealed
+29064472	LOC101928978	loc	90	116	same	EntrezGene	101928978	NCBI gene (formerly Entrezgene)	12341	ENSG00000250546	homo_sapiens	on	sealed
+29064472	LOC101929378	loc	90	116	same	EntrezGene	101929378	NCBI gene (formerly Entrezgene)	12341	ENSG00000226383	homo_sapiens	near	sealed
+29064472	LOC101929645	loc	90	116	same	EntrezGene	101929645	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29064472	LOC102723778	loc	90	116	same	EntrezGene	102723778	NCBI gene (formerly Entrezgene)	12341	ENSG00000251182	homo_sapiens	near	sealed
+29064472	LOC105372897	loc	90	116	same	EntrezGene	105372897	NCBI gene (formerly Entrezgene)	12341	ENSG00000227940	homo_sapiens	near	sealed
+29064472	LOC105377763	loc	90	116	same	EntrezGene	105377763	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29064472	LOC285000	loc	90	116	same	EntrezGene	285000	NCBI gene (formerly Entrezgene)	12341	ENSG00000287036	homo_sapiens	near	sealed
+29064472	LOC285889	loc	90	116	same	EntrezGene	285889	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29064472	LOC340090	loc	90	116	same	EntrezGene	340090	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29064472	LOC388813	loc	90	116	same	EntrezGene	388813	NCBI gene (formerly Entrezgene)	12341	ENSG00000155307	homo_sapiens	near	sealed
+29064472	LOC400655	loc	90	116	same	EntrezGene	400655	NCBI gene (formerly Entrezgene)	12341	ENSG00000263711	homo_sapiens	near	sealed
+29064472	LOC730100	loc	90	116	same	EntrezGene	730100	NCBI gene (formerly Entrezgene)	12341	ENSG00000231918	homo_sapiens	on	sealed
+29083406	LOC339807	loc	90	116	same	EntrezGene	339807	NCBI gene (formerly Entrezgene)	12341	ENSG00000233694	homo_sapiens	on	sealed
+29095316	LOC102724340	loc	90	116	same	EntrezGene	102724340	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29160301	LOC101927100	loc	90	116	same	EntrezGene	101927100	NCBI gene (formerly Entrezgene)	12341	ENSG00000249249	homo_sapiens	near	sealed
+29206233	LOC101927314	loc	90	116	same	EntrezGene	101927314	NCBI gene (formerly Entrezgene)	12341	ENSG00000271860	homo_sapiens	on	sealed
+29206233	LOC101927835	loc	90	116	same	EntrezGene	101927835	NCBI gene (formerly Entrezgene)	12341	ENSG00000253236	homo_sapiens	near	sealed
+29206233	LOC101928858	loc	90	116	same	EntrezGene	101928858	NCBI gene (formerly Entrezgene)	12341	ENSG00000249364	homo_sapiens	near	sealed
+29206233	LOC101929504	loc	90	116	same	EntrezGene	101929504	NCBI gene (formerly Entrezgene)	12341	ENSG00000223485	homo_sapiens	near	sealed
+29206233	LOC102467225	loc	90	116	same	EntrezGene	102467225	NCBI gene (formerly Entrezgene)	12341	ENSG00000249128	homo_sapiens	near	sealed
+29206233	LOC158435	loc	90	116	same	EntrezGene	158435	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29206233	LOC285692	loc	90	116	same	EntrezGene	285692	NCBI gene (formerly Entrezgene)	12341	ENSG00000249781	homo_sapiens	near	sealed
+29206233	LOC440704	loc	90	116	same	EntrezGene	440704	NCBI gene (formerly Entrezgene)	12341	ENSG00000231175	homo_sapiens	near	sealed
+29212778	LOC100506393	loc	90	116	same	EntrezGene	100506393	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29212778	LOC100630918	loc	90	116	same	EntrezGene	100630918	NCBI gene (formerly Entrezgene)	12341	ENSG00000286532	homo_sapiens	on	sealed
+29212778	LOC101927891	loc	90	116	same	EntrezGene	101927891	NCBI gene (formerly Entrezgene)	12341	ENSG00000237505	homo_sapiens	near	sealed
+29212778	LOC101928448	loc	90	116	same	EntrezGene	101928448	NCBI gene (formerly Entrezgene)	12341	ENSG00000225940	homo_sapiens	on	sealed
+29212778	LOC101928455	loc	90	116	same	EntrezGene	101928455	NCBI gene (formerly Entrezgene)	12341	ENSG00000232606	homo_sapiens	on	sealed
+29212778	LOC101928604	loc	90	116	same	EntrezGene	101928604	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29212778	LOC101928794	loc	90	116	same	EntrezGene	101928794	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29212778	LOC101929057	loc	90	116	same	EntrezGene	101929057	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29212778	LOC101929224	loc	90	116	same	EntrezGene	101929224	NCBI gene (formerly Entrezgene)	12341	ENSG00000260088	homo_sapiens	on	sealed
+29212778	LOC102467213	loc	90	116	same	EntrezGene	102467213	NCBI gene (formerly Entrezgene)	12341	ENSG00000251027	homo_sapiens	on	sealed
+29212778	LOC102724596	loc	90	116	same	EntrezGene	102724596	NCBI gene (formerly Entrezgene)	12341	ENSG00000248714	homo_sapiens	on	sealed
+29212778	LOC400043	loc	90	116	same	EntrezGene	400043	NCBI gene (formerly Entrezgene)	12341	ENSG00000250742	homo_sapiens	near	sealed
+29212778	LOC440028	loc	90	116	same	EntrezGene	440028	NCBI gene (formerly Entrezgene)	12341	ENSG00000245522	homo_sapiens	on	sealed
+29212778	LOC553103	loc	90	116	same	EntrezGene	553103	NCBI gene (formerly Entrezgene)	12341	ENSG00000233006	homo_sapiens	on	sealed
+29212897	LOC100996886	loc	90	116	same	EntrezGene	100996886	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29213071	LOC100289178	loc	90	116	same	EntrezGene	100289178	NCBI gene (formerly Entrezgene)	12341	ENSG00000232284	homo_sapiens	on	sealed
+29213071	LOC100506172	loc	90	116	same	EntrezGene	100506172	NCBI gene (formerly Entrezgene)	12341	ENSG00000258779	homo_sapiens	near	sealed
+29213071	LOC729862	loc	90	116	same	EntrezGene	729862	NCBI gene (formerly Entrezgene)	12341	ENSG00000226400	homo_sapiens	near	sealed
+29221444	LOC100288428	loc	90	116	same	EntrezGene	100288428	NCBI gene (formerly Entrezgene)	12341	ENSG00000227110	homo_sapiens	on	sealed
+29221444	LOC100506385	loc	90	116	same	EntrezGene	100506385	NCBI gene (formerly Entrezgene)	12341	ENSG00000234380	homo_sapiens	on	sealed
+29221444	LOC100506866	loc	90	116	same	EntrezGene	100506866	NCBI gene (formerly Entrezgene)	12341	ENSG00000237298	homo_sapiens	on	sealed
+29228018	LOC729159	loc	90	116	same	EntrezGene	729159	NCBI gene (formerly Entrezgene)	12341	ENSG00000278499	homo_sapiens	near	sealed
+29235454	LOC105369739	loc	90	116	same	EntrezGene	105369739	NCBI gene (formerly Entrezgene)	12341	ENSG00000257114	homo_sapiens	near	sealed
+29235454	LOC440700	loc	90	116	same	EntrezGene	440700	NCBI gene (formerly Entrezgene)	12341	ENSG00000293132	homo_sapiens	near	sealed
+29235454	LOC654841	loc	90	116	same	EntrezGene	654841	NCBI gene (formerly Entrezgene)	12341	ENSG00000236432	homo_sapiens	on	sealed
+29317602	LOC102467216	loc	91	116	same	EntrezGene	102467216	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29325848	LOC648987	loc	90	116	same	EntrezGene	648987	NCBI gene (formerly Entrezgene)	12341	ENSG00000177738	homo_sapiens	on	sealed
+29346644	LOC100506474	loc	91	116	same	EntrezGene	100506474	NCBI gene (formerly Entrezgene)	12341	ENSG00000225649	homo_sapiens	on	sealed
+29346644	LOC101060498	loc	91	116	same	EntrezGene	101060498	NCBI gene (formerly Entrezgene)	12341	ENSG00000249241	homo_sapiens	near	sealed
+29346644	LOC101927280	loc	91	116	same	EntrezGene	101927280	NCBI gene (formerly Entrezgene)	12341	ENSG00000250891	homo_sapiens	on	sealed
+29346644	LOC101927653	loc	91	116	same	EntrezGene	101927653	NCBI gene (formerly Entrezgene)	12341	ENSG00000257259	homo_sapiens	near	sealed
+29346644	LOC101927797	loc	91	116	same	EntrezGene	101927797	NCBI gene (formerly Entrezgene)	12341	ENSG00000224141	homo_sapiens	far	sealed
+29346644	LOC101929624	loc	91	116	same	EntrezGene	101929624	NCBI gene (formerly Entrezgene)	12341	ENSG00000237267	homo_sapiens	near	sealed
+29346644	LOC101929681	loc	91	116	same	EntrezGene	101929681	NCBI gene (formerly Entrezgene)	12341	ENSG00000248391	homo_sapiens	near	sealed
+29346644	LOC153910	loc	91	116	same	EntrezGene	153910	NCBI gene (formerly Entrezgene)	12341	ENSG00000236366	homo_sapiens	nearest	sealed
+29346644	LOC284395	loc	91	116	same	EntrezGene	284395	NCBI gene (formerly Entrezgene)	12341	ENSG00000264515	homo_sapiens	near	sealed
+29346644	LOC650226	loc	91	116	same	EntrezGene	650226	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29346644	LOC729987	loc	91	116	same	EntrezGene	729987	NCBI gene (formerly Entrezgene)	12341	ENSG00000226053	homo_sapiens	near	sealed
+29378355	LOC101928135	loc	91	116	same	EntrezGene	101928135	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29378355	LOC101929701	loc	91	116	same	EntrezGene	101929701	NCBI gene (formerly Entrezgene)	12341	ENSG00000260477	homo_sapiens	nearest	sealed
+29391396	LOC101929321	loc	91	116	same	EntrezGene	101929321	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29455858	LOC101928219	loc	91	116	same	EntrezGene	101928219	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29455858	LOC101928944	loc	91	116	same	EntrezGene	101928944	NCBI gene (formerly Entrezgene)	12341	ENSG00000255178	homo_sapiens	near	sealed
+29455858	LOC105369325	loc	91	116	same	EntrezGene	105369325	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29455858	LOC105369408	loc	91	116	same	EntrezGene	105369408	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29455858	LOC105374928	loc	91	116	same	EntrezGene	105374928	NCBI gene (formerly Entrezgene)	12341	ENSG00000233656	homo_sapiens	on	sealed
+29455858	LOC105379336	loc	91	116	same	EntrezGene	105379336	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29455858	LOC339166	loc	91	116	same	EntrezGene	339166	NCBI gene (formerly Entrezgene)	12341	ENSG00000284837	homo_sapiens	on	sealed
+29455858	LOC643339	loc	91	116	same	EntrezGene	643339	NCBI gene (formerly Entrezgene)	12341	ENSG00000257252	homo_sapiens	on	sealed
+29471430	LOC283050	loc	91	116	same	EntrezGene	283050	NCBI gene (formerly Entrezgene)	12341	ENSG00000224596	homo_sapiens	on	sealed
+29471430	LOC338591	loc	91	116	same	EntrezGene	338591	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC100129340	loc	91	116	same	EntrezGene	100129340	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC100129526	loc	91	116	same	EntrezGene	100129526	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC101927481	loc	91	116	same	EntrezGene	101927481	NCBI gene (formerly Entrezgene)	12341	ENSG00000266258	homo_sapiens	on	sealed
+29489655	LOC101927947	loc	91	116	same	EntrezGene	101927947	NCBI gene (formerly Entrezgene)	12341	ENSG00000280241	homo_sapiens	on	sealed
+29489655	LOC101928877	loc	91	116	same	EntrezGene	101928877	NCBI gene (formerly Entrezgene)	12341	ENSG00000250754	homo_sapiens	on	sealed
+29489655	LOC102723935	loc	91	116	same	EntrezGene	102723935	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC105369162	loc	91	116	same	EntrezGene	105369162	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC105369539	loc	91	116	same	EntrezGene	105369539	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC105369541	loc	91	116	same	EntrezGene	105369541	NCBI gene (formerly Entrezgene)	12341	ENSG00000254823	homo_sapiens	near	sealed
+29489655	LOC105373158	loc	91	116	same	EntrezGene	105373158	NCBI gene (formerly Entrezgene)	12341	ENSG00000236975	homo_sapiens	on	sealed
+29489655	LOC105376211	loc	91	116	same	EntrezGene	105376211	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29489655	LOC105378976	loc	91	116	same	EntrezGene	105378976	NCBI gene (formerly Entrezgene)	12341	ENSG00000249236	homo_sapiens	on	sealed
+29495422	LOC100507377	loc	91	116	same	EntrezGene	100507377	NCBI gene (formerly Entrezgene)	12341	ENSG00000251138	homo_sapiens	on	sealed
+29495422	LOC101928782	loc	91	116	same	EntrezGene	101928782	NCBI gene (formerly Entrezgene)	12341	ENSG00000224865	homo_sapiens	near	sealed
+29495422	LOC101929294	loc	91	116	same	EntrezGene	101929294	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29495422	LOC101929717	loc	91	116	same	EntrezGene	101929717	NCBI gene (formerly Entrezgene)	12341	ENSG00000243795	homo_sapiens	near	sealed
+29495422	LOC102546299	loc	91	116	same	EntrezGene	102546299	NCBI gene (formerly Entrezgene)	12341	ENSG00000241956	homo_sapiens	on	sealed
+29495422	LOC103312105	loc	91	116	same	EntrezGene	103312105	NCBI gene (formerly Entrezgene)	12341	ENSG00000255175	homo_sapiens	far	sealed
+29545352	LOC284294	loc	91	116	same	EntrezGene	284294	NCBI gene (formerly Entrezgene)	12341	ENSG00000267134	homo_sapiens	far	sealed
+29551738	LOC100128093	loc	91	116	same	EntrezGene	100128093	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29551738	LOC100130814	loc	91	116	same	EntrezGene	100130814	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29551738	LOC339788	loc	91	116	same	EntrezGene	339788	NCBI gene (formerly Entrezgene)	12341	ENSG00000236790	homo_sapiens	near	sealed
+29551738	LOC340268	loc	91	116	same	EntrezGene	340268	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29551738	LOC729839	loc	91	116	same	EntrezGene	729839	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29566793	LOC101927815	loc	91	116	same	EntrezGene	101927815	NCBI gene (formerly Entrezgene)	12341	ENSG00000277526;ENSG00000282397	homo_sapiens	tie	sealed
+29673008	LOC100506895	loc	92	116	same	EntrezGene	100506895	NCBI gene (formerly Entrezgene)	12341	ENSG00000231638	homo_sapiens	near	sealed
+29678681	LOC102724542	loc	92	116	same	EntrezGene	102724542	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29678681	LOC105377247	loc	92	116	same	EntrezGene	105377247	NCBI gene (formerly Entrezgene)	12341	ENSG00000251266	homo_sapiens	near	sealed
+29682794	LOC101928475	loc	92	116	same	EntrezGene	101928475	NCBI gene (formerly Entrezgene)	12341	ENSG00000232058	homo_sapiens	near	sealed
+29730043	LOC100130396	loc	92	116	same	EntrezGene	100130396	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29730043	LOC100133115	loc	92	116	same	EntrezGene	100133115	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29730043	LOC341604	loc	92	116	same	EntrezGene	341604	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29730043	LOC646112	loc	92	116	same	EntrezGene	646112	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29730043	LOC728192	loc	92	116	same	EntrezGene	728192	NCBI gene (formerly Entrezgene)	12341	ENSG00000233532	homo_sapiens	near	sealed
+29739929	LOC105755953	loc	92	116	same	EntrezGene	105755953	NCBI gene (formerly Entrezgene)	12341	ENSG00000234752	homo_sapiens	on	sealed
+29751835	LOC105378355	loc	92	116	same	EntrezGene	105378355	NCBI gene (formerly Entrezgene)	12341	ENSG00000289362	homo_sapiens	on	sealed
+29771307	LOC256021	loc	92	116	same	EntrezGene	256021	NCBI gene (formerly Entrezgene)	12341	ENSG00000257242	homo_sapiens	on	sealed
+29771307	LOC93432	loc	92	116	same	EntrezGene	93432	NCBI gene (formerly Entrezgene)	12341	ENSG00000257743	homo_sapiens	on	sealed
+29878111	LOC157273	loc	93	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+29921221	LOC100505776	loc	92	116	same	EntrezGene	100505776	NCBI gene (formerly Entrezgene)	12341	ENSG00000260676	homo_sapiens	near	sealed
+29921221	LOC101927120	loc	92	116	same	EntrezGene	101927120	NCBI gene (formerly Entrezgene)	12341	ENSG00000255433	homo_sapiens	near	sealed
+29921221	LOC101928775	loc	92	116	same	EntrezGene	101928775	NCBI gene (formerly Entrezgene)	12341	ENSG00000228714	homo_sapiens	on	sealed
+29921221	LOC101929312	loc	92	116	same	EntrezGene	101929312	NCBI gene (formerly Entrezgene)	12341	ENSG00000224711	homo_sapiens	near	sealed
+29921221	LOC102467213	loc	92	116	same	EntrezGene	102467213	NCBI gene (formerly Entrezgene)	12341	ENSG00000251027	homo_sapiens	near	sealed
+29953918	LOC100132843	loc	92	116	same	EntrezGene	100132843	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29953918	LOC389662	loc	92	116	same	EntrezGene	389662	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29953918	LOC729850	loc	92	116	same	EntrezGene	729850	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+29953918	LOC729950	loc	92	116	same	EntrezGene	729950	NCBI gene (formerly Entrezgene)	12341	ENSG00000265485	homo_sapiens	on	sealed
+30054458	LOC101927450	loc	93	116	same	EntrezGene	101927450	NCBI gene (formerly Entrezgene)	12341	ENSG00000260995	homo_sapiens	near	sealed
+30054458	LOC101927502	loc	93	116	same	EntrezGene	101927502	NCBI gene (formerly Entrezgene)	12341	ENSG00000233926	homo_sapiens	on	sealed
+30054458	LOC101929457	loc	93	116	same	EntrezGene	101929457	NCBI gene (formerly Entrezgene)	12341	ENSG00000259362	homo_sapiens	near	sealed
+30054458	LOC102723886	loc	93	116	same	EntrezGene	102723886	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105369709	loc	93	116	same	EntrezGene	105369709	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105370275	loc	93	116	same	EntrezGene	105370275	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105370965	loc	93	116	same	EntrezGene	105370965	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105372562	loc	93	116	same	EntrezGene	105372562	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105373585	loc	93	116	same	EntrezGene	105373585	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105375508	loc	93	116	same	EntrezGene	105375508	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC105378797	loc	93	116	same	EntrezGene	105378797	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC107986143	loc	93	116	same	EntrezGene	107986143	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC107986166	loc	93	116	same	EntrezGene	107986166	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC107986598	loc	93	116	same	EntrezGene	107986598	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC107987099	loc	93	116	same	EntrezGene	107987099	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054458	LOC157273	loc	93	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+30054594	LOC100147773	loc	93	116	same	EntrezGene	100147773	NCBI gene (formerly Entrezgene)	12341	ENSG00000224358	homo_sapiens	near	sealed
+30054594	LOC101929614	loc	93	116	same	EntrezGene	101929614	NCBI gene (formerly Entrezgene)	12341	ENSG00000289623	homo_sapiens	on	sealed
+30054594	LOC105376196	loc	93	116	same	EntrezGene	105376196	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054594	LOC105378153	loc	93	116	same	EntrezGene	105378153	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054594	LOC107986141	loc	93	116	same	EntrezGene	107986141	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054594	LOC107986142	loc	93	116	same	EntrezGene	107986142	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30054594	LOC154449	loc	93	116	same	EntrezGene	154449	NCBI gene (formerly Entrezgene)	12341	ENSG00000230960	homo_sapiens	near	sealed
+30054594	LOC339593	loc	93	116	same	EntrezGene	339593	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30061609	LOC283867	loc	93	116	same	EntrezGene	283867	NCBI gene (formerly Entrezgene)	12341	ENSG00000261742	homo_sapiens	near	sealed
+30061609	LOC644172	loc	93	116	same	EntrezGene	644172	NCBI gene (formerly Entrezgene)	12341	ENSG00000263503	homo_sapiens	near	sealed
+30061609	LOC728989	loc	93	116	same	EntrezGene	728989	NCBI gene (formerly Entrezgene)	12341	ENSG00000227242	homo_sapiens	on	sealed
+30061737	LOC101926943	loc	93	116	same	EntrezGene	101926943	NCBI gene (formerly Entrezgene)	12341	ENSG00000232729	homo_sapiens	on	sealed
+30061737	LOC102467213	loc	93	116	same	EntrezGene	102467213	NCBI gene (formerly Entrezgene)	12341	ENSG00000251027	homo_sapiens	near	sealed
+30071075	LOC107984317	loc	93	116	same	EntrezGene	107984317	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30087447	LOC441376	loc	93	116	same	EntrezGene	441376	NCBI gene (formerly Entrezgene)	12341	ENSG00000205002	homo_sapiens	near	sealed
+30087447	LOC728241	loc	93	116	same	EntrezGene	728241	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30092369	LOC102724566	loc	93	116	same	EntrezGene	102724566	NCBI gene (formerly Entrezgene)	12341	ENSG00000260123	homo_sapiens	on	sealed
+30108155	LOC107983965	loc	93	116	same	EntrezGene	107983965	NCBI gene (formerly Entrezgene)	12341	ENSG00000181355	homo_sapiens	near	sealed
+30113228	LOC150568	loc	93	116	same	EntrezGene	150568	NCBI gene (formerly Entrezgene)	12341	ENSG00000235597	homo_sapiens	on	sealed
+30153862	LOC100129104	loc	93	116	same	EntrezGene	100129104	NCBI gene (formerly Entrezgene)	12341	ENSG00000261220	homo_sapiens	far	sealed
+30153862	LOC105371348	loc	93	116	same	EntrezGene	105371348	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30153862	LOC105371349	loc	93	116	same	EntrezGene	105371349	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30153862	LOC107985242	loc	93	116	same	EntrezGene	107985242	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30153862	LOC286094	loc	93	116	same	EntrezGene	286094	NCBI gene (formerly Entrezgene)	12341	ENSG00000254083	homo_sapiens	near	sealed
+30160337	LOC100420392	loc	93	116	same	EntrezGene	100420392	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30166351	LOC105370627	loc	93	116	same	EntrezGene	105370627	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30166351	LOC105373766	loc	93	116	same	EntrezGene	105373766	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30166351	LOC105375983	loc	93	116	same	EntrezGene	105375983	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30166351	LOC107984363	loc	93	116	same	EntrezGene	107984363	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30177863	LOC100996246	loc	93	116	same	EntrezGene	100996246	NCBI gene (formerly Entrezgene)	12341	ENSG00000256576	homo_sapiens	near	sealed
+30185882	LOC101929497	loc	93	116	same	EntrezGene	101929497	NCBI gene (formerly Entrezgene)	12341	ENSG00000273409	homo_sapiens	near	sealed
+30218097	LOC107984137	loc	93	116	same	EntrezGene	107984137	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10012910	loc	93	116	same	EntrezGene	10012910	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013031	loc	93	116	same	EntrezGene	10013031	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013070	loc	93	116	same	EntrezGene	10013070	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013084	loc	93	116	same	EntrezGene	10013084	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013195	loc	93	116	same	EntrezGene	10013195	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013228	loc	93	116	same	EntrezGene	10013228	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013250	loc	93	116	same	EntrezGene	10013250	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10013269	loc	93	116	same	EntrezGene	10013269	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10028701	loc	93	116	same	EntrezGene	10028701	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10028759	loc	93	116	same	EntrezGene	10028759	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10041951	loc	93	116	same	EntrezGene	10041951	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10041978	loc	93	116	same	EntrezGene	10041978	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10042043	loc	93	116	same	EntrezGene	10042043	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10042066	loc	93	116	same	EntrezGene	10042066	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10042107	loc	93	116	same	EntrezGene	10042107	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10042161	loc	93	116	same	EntrezGene	10042161	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10050547	loc	93	116	same	EntrezGene	10050547	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10050583	loc	93	116	same	EntrezGene	10050583	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10050600	loc	93	116	same	EntrezGene	10050600	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10050653	loc	93	116	same	EntrezGene	10050653	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC10050716	loc	93	116	same	EntrezGene	10050716	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC100507362	loc	93	116	same	EntrezGene	100507362	NCBI gene (formerly Entrezgene)	12341	ENSG00000224582	homo_sapiens	near	sealed
+30285260	LOC10050743	loc	93	116	same	EntrezGene	10050743	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC285819	loc	93	116	same	EntrezGene	285819	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC401134	loc	93	116	same	EntrezGene	401134	NCBI gene (formerly Entrezgene)	12341	ENSG00000250125	homo_sapiens	on	sealed
+30285260	LOC440704	loc	93	116	same	EntrezGene	440704	NCBI gene (formerly Entrezgene)	12341	ENSG00000231175	homo_sapiens	near	sealed
+30285260	LOC643232	loc	93	116	same	EntrezGene	643232	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC645314	loc	93	116	same	EntrezGene	645314	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC645324	loc	93	116	same	EntrezGene	645324	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC646794	loc	93	116	same	EntrezGene	646794	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC646927	loc	93	116	same	EntrezGene	646927	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC647275	loc	93	116	same	EntrezGene	647275	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC727713	loc	93	116	same	EntrezGene	727713	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30285260	LOC728586	loc	93	116	same	EntrezGene	728586	NCBI gene (formerly Entrezgene)	12341	ENSG00000230561	homo_sapiens	on	sealed
+30285260	LOC729217	loc	93	116	same	EntrezGene	729217	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30306274	LOC100505524	loc	94	116	same	EntrezGene	100505524	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30306274	LOC101927200	loc	94	116	same	EntrezGene	101927200	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30306274	LOC101927394	loc	94	116	same	EntrezGene	101927394	NCBI gene (formerly Entrezgene)	12341	ENSG00000227110	homo_sapiens	near	sealed
+30306274	LOC101928135	loc	94	116	same	EntrezGene	101928135	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30306274	LOC101929541	loc	94	116	same	EntrezGene	101929541	NCBI gene (formerly Entrezgene)	12341	ENSG00000226251	homo_sapiens	far	sealed
+30306274	LOC101929598	loc	94	116	same	EntrezGene	101929598	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30306274	LOC286184	loc	94	116	same	EntrezGene	286184	NCBI gene (formerly Entrezgene)	12341	ENSG00000253734	homo_sapiens	near	sealed
+30327367	LOC729506	loc	94	116	same	EntrezGene	729506	NCBI gene (formerly Entrezgene)	12341	ENSG00000245729	homo_sapiens	near	sealed
+30361487	LOC101928992	loc	94	116	same	EntrezGene	101928992	NCBI gene (formerly Entrezgene)	12341	ENSG00000229433	homo_sapiens	on	sealed
+30367059	LOC100132354	loc	94	116	same	EntrezGene	100132354	NCBI gene (formerly Entrezgene)	12341	ENSG00000289313	homo_sapiens	near	sealed
+30367059	LOC728012	loc	94	116	same	EntrezGene	728012	NCBI gene (formerly Entrezgene)	12341	ENSG00000229315	homo_sapiens	near	sealed
+30388399	LOC100506178	loc	94	116	same	EntrezGene	100506178	NCBI gene (formerly Entrezgene)	12341	ENSG00000232759	homo_sapiens	near	sealed
+30498476	LOC100129138	loc	94	116	same	EntrezGene	100129138	NCBI gene (formerly Entrezgene)	12341	ENSG00000293061	homo_sapiens	on	sealed
+30498476	LOC100506664	loc	94	116	same	EntrezGene	100506664	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC101929154	loc	94	116	same	EntrezGene	101929154	NCBI gene (formerly Entrezgene)	12341	ENSG00000287162	homo_sapiens	near	sealed
+30498476	LOC105371261	loc	94	116	same	EntrezGene	105371261	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC105372932	loc	94	116	same	EntrezGene	105372932	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC105373061	loc	94	116	same	EntrezGene	105373061	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC105374404	loc	94	116	same	EntrezGene	105374404	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC105374591	loc	94	116	same	EntrezGene	105374591	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC105374687	loc	94	116	same	EntrezGene	105374687	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30498476	LOC105377441	loc	94	116	same	EntrezGene	105377441	NCBI gene (formerly Entrezgene)	12341	ENSG00000248869	homo_sapiens	near	sealed
+30510241	LOC146513	loc	94	116	same	EntrezGene	146513	NCBI gene (formerly Entrezgene)	12341	ENSG00000268532	homo_sapiens	near	sealed
+30531825	LOC100507477	loc	94	116	same	EntrezGene	100507477	NCBI gene (formerly Entrezgene)	12341	ENSG00000236013	homo_sapiens	on	sealed
+30531825	LOC105370627	loc	94	116	same	EntrezGene	105370627	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30531825	LOC105378966	loc	94	116	same	EntrezGene	105378966	NCBI gene (formerly Entrezgene)	12341	ENSG00000250447	homo_sapiens	nearest	sealed
+30552067	LOC101928272	loc	94	116	same	EntrezGene	101928272	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30566433	LOC107986400	loc	94	116	same	EntrezGene	107986400	NCBI gene (formerly Entrezgene)	12341	ENSG00000248973	homo_sapiens	on	sealed
+30584014	LOC105369166	loc	94	116	same	EntrezGene	105369166	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30591961	LOC100506474	loc	94	116	same	EntrezGene	100506474	NCBI gene (formerly Entrezgene)	12341	ENSG00000225649	homo_sapiens	near	sealed
+30591961	LOC101928841	loc	94	116	same	EntrezGene	101928841	NCBI gene (formerly Entrezgene)	12341	ENSG00000153531	homo_sapiens	nearest	sealed
+30591961	LOC101929019	loc	94	116	same	EntrezGene	101929019	NCBI gene (formerly Entrezgene)	12341	ENSG00000251210	homo_sapiens	near	sealed
+30591961	LOC102723883	loc	94	116	same	EntrezGene	102723883	NCBI gene (formerly Entrezgene)	12341	ENSG00000285838	homo_sapiens	near	sealed
+30591961	LOC284825	loc	94	116	same	EntrezGene	284825	NCBI gene (formerly Entrezgene)	12341	ENSG00000232079	homo_sapiens	on	sealed
+30591961	LOC441242	loc	94	116	same	EntrezGene	441242	NCBI gene (formerly Entrezgene)	12341	ENSG00000290926	homo_sapiens	near	sealed
+30610198	LOC648987	loc	95	116	same	EntrezGene	648987	NCBI gene (formerly Entrezgene)	12341	ENSG00000177738	homo_sapiens	on	sealed
+30617275	LOC105376939	loc	95	116	same	EntrezGene	105376939	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30617275	LOC107984214	loc	95	116	same	EntrezGene	107984214	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30621171	LOC101928710	loc	95	116	same	EntrezGene	101928710	NCBI gene (formerly Entrezgene)	12341	ENSG00000267123	homo_sapiens	on	sealed
+30621171	LOC105374525	loc	95	116	same	EntrezGene	105374525	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30621171	LOC105375238	loc	95	116	same	EntrezGene	105375238	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30621171	LOC105376096	loc	95	116	same	EntrezGene	105376096	NCBI gene (formerly Entrezgene)	12341	ENSG00000297474	homo_sapiens	on	sealed
+30621171	LOC105376605	loc	95	116	same	EntrezGene	105376605	NCBI gene (formerly Entrezgene)	12341	ENSG00000254530	homo_sapiens	on	sealed
+30621171	LOC105376917	loc	95	116	same	EntrezGene	105376917	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30621171	LOC107985179	loc	95	116	same	EntrezGene	107985179	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30636644	LOC101928519	loc	95	116	same	EntrezGene	101928519	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30643258	LOC100134391	loc	95	116	same	EntrezGene	100134391	NCBI gene (formerly Entrezgene)	12341	ENSG00000234721	homo_sapiens	near	sealed
+30643258	LOC101927262	loc	95	116	same	EntrezGene	101927262	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30643258	LOC101927998	loc	95	116	same	EntrezGene	101927998	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30643258	LOC101929087	loc	95	116	same	EntrezGene	101929087	NCBI gene (formerly Entrezgene)	12341	ENSG00000188612	homo_sapiens	far	sealed
+30643258	LOC285500	loc	95	116	same	EntrezGene	285500	NCBI gene (formerly Entrezgene)	12341	ENSG00000250131	homo_sapiens	far	sealed
+30643258	LOC441155	loc	95	116	same	EntrezGene	441155	NCBI gene (formerly Entrezgene)	12341	ENSG00000214558	homo_sapiens	far	sealed
+30664634	LOC391356	loc	95	116	same	EntrezGene	391356	NCBI gene (formerly Entrezgene)	12341	ENSG00000184924	homo_sapiens	near	sealed
+30679032	LOC149950	loc	94	116	same	EntrezGene	149950	NCBI gene (formerly Entrezgene)	12341	ENSG00000204393	homo_sapiens	near	sealed
+30679032	LOC254559	loc	94	116	same	EntrezGene	254559	NCBI gene (formerly Entrezgene)	12341	ENSG00000255571	homo_sapiens	on	sealed
+30679032	LOC256880	loc	94	116	same	EntrezGene	256880	NCBI gene (formerly Entrezgene)	12341	ENSG00000245322	homo_sapiens	on	sealed
+30679032	LOC283143	loc	94	116	same	EntrezGene	283143	NCBI gene (formerly Entrezgene)	12341	ENSG00000246100	homo_sapiens	near	sealed
+30679032	LOC284661	loc	94	116	same	EntrezGene	284661	NCBI gene (formerly Entrezgene)	12341	ENSG00000235054	homo_sapiens	near	sealed
+30679032	LOC338739	loc	94	116	same	EntrezGene	338739	NCBI gene (formerly Entrezgene)	12341	ENSG00000247151	homo_sapiens	on	sealed
+30679032	LOC400931	loc	94	116	same	EntrezGene	400931	NCBI gene (formerly Entrezgene)	12341	ENSG00000197182	homo_sapiens	on	sealed
+30679032	LOC645323	loc	94	116	same	EntrezGene	645323	NCBI gene (formerly Entrezgene)	12341	ENSG00000245526	homo_sapiens	on	sealed
+30696823	LOC151174	loc	95	116	same	EntrezGene	151174	NCBI gene (formerly Entrezgene)	12341	ENSG00000186235	homo_sapiens	on	sealed
+30696823	LOC151760	loc	95	116	same	EntrezGene	151760	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30696823	LOC339862	loc	95	116	same	EntrezGene	339862	NCBI gene (formerly Entrezgene)	12341	ENSG00000274840	homo_sapiens	near	sealed
+30698716	LOC100132735	loc	95	116	same	EntrezGene	100132735	NCBI gene (formerly Entrezgene)	12341	ENSG00000231426	homo_sapiens	near	sealed
+30698716	LOC100506393	loc	95	116	same	EntrezGene	100506393	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30698716	LOC101927697	loc	95	116	same	EntrezGene	101927697	NCBI gene (formerly Entrezgene)	12341	ENSG00000276778	homo_sapiens	near	sealed
+30698716	LOC101927787	loc	95	116	same	EntrezGene	101927787	NCBI gene (formerly Entrezgene)	12341	ENSG00000228044	homo_sapiens	near	sealed
+30698716	LOC157273	loc	95	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+30698716	LOC283214	loc	95	116	same	EntrezGene	283214	NCBI gene (formerly Entrezgene)	12341	ENSG00000247867	homo_sapiens	on	sealed
+30698716	LOC440040	loc	95	116	same	EntrezGene	440040	NCBI gene (formerly Entrezgene)	12341	ENSG00000290401	homo_sapiens	near	sealed
+30698716	LOC646736	loc	95	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30698716	LOC646813	loc	95	116	same	EntrezGene	646813	NCBI gene (formerly Entrezgene)	12341	ENSG00000214883	homo_sapiens	far	sealed
+30704525	LOC339568	loc	95	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+30787307	LOC101927815	loc	95	116	same	EntrezGene	101927815	NCBI gene (formerly Entrezgene)	12341	ENSG00000277526;ENSG00000282397	homo_sapiens	tie	sealed
+30804560	LOC100505739	loc	95	116	same	EntrezGene	100505739	NCBI gene (formerly Entrezgene)	12341	ENSG00000253479	homo_sapiens	on	sealed
+30804560	LOC100507477	loc	95	116	same	EntrezGene	100507477	NCBI gene (formerly Entrezgene)	12341	ENSG00000236013	homo_sapiens	near	sealed
+30804560	LOC100507661	loc	95	116	same	EntrezGene	100507661	NCBI gene (formerly Entrezgene)	12341	ENSG00000242268	homo_sapiens	near	sealed
+30804560	LOC100996325	loc	95	116	same	EntrezGene	100996325	NCBI gene (formerly Entrezgene)	12341	ENSG00000249650	homo_sapiens	on	sealed
+30804560	LOC101926964	loc	95	116	same	EntrezGene	101926964	NCBI gene (formerly Entrezgene)	12341	ENSG00000231252	homo_sapiens	near	sealed
+30804560	LOC101926966	loc	95	116	same	EntrezGene	101926966	NCBI gene (formerly Entrezgene)	12341	ENSG00000231031	homo_sapiens	on	sealed
+30804560	LOC101927166	loc	95	116	same	EntrezGene	101927166	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30804560	LOC101927273	loc	95	116	same	EntrezGene	101927273	NCBI gene (formerly Entrezgene)	12341	ENSG00000260930	homo_sapiens	on	sealed
+30804560	LOC101929378	loc	95	116	same	EntrezGene	101929378	NCBI gene (formerly Entrezgene)	12341	ENSG00000226383	homo_sapiens	on	sealed
+30804560	LOC101929395	loc	95	116	same	EntrezGene	101929395	NCBI gene (formerly Entrezgene)	12341	ENSG00000224961	homo_sapiens	on	sealed
+30804560	LOC101929516	loc	95	116	same	EntrezGene	101929516	NCBI gene (formerly Entrezgene)	12341	ENSG00000228060	homo_sapiens	near	sealed
+30804560	LOC158434	loc	95	116	same	EntrezGene	158434	NCBI gene (formerly Entrezgene)	12341	ENSG00000275465	homo_sapiens	on	sealed
+30804560	LOC285889	loc	95	116	same	EntrezGene	285889	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30804560	LOC729950	loc	95	116	same	EntrezGene	729950	NCBI gene (formerly Entrezgene)	12341	ENSG00000265485	homo_sapiens	nearest	sealed
+30804566	LOC643714	loc	95	116	same	EntrezGene	643714	NCBI gene (formerly Entrezgene)	12341	ENSG00000249231	homo_sapiens	on	sealed
+30804566	LOC729704	loc	95	116	same	EntrezGene	729704	NCBI gene (formerly Entrezgene)	12341	ENSG00000214514	homo_sapiens	far	sealed
+30820047	LOC257396	loc	95	116	same	EntrezGene	257396	NCBI gene (formerly Entrezgene)	12341	ENSG00000247796	homo_sapiens	near	sealed
+30837465	LOC100288798	loc	95	116	same	EntrezGene	100288798	NCBI gene (formerly Entrezgene)	12341	ENSG00000257261	homo_sapiens	on	sealed
+30837465	LOC157273	loc	95	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+30846698	LOC100130063	loc	95	116	same	EntrezGene	100130063	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30846698	LOC100130100	loc	95	116	same	EntrezGene	100130100	NCBI gene (formerly Entrezgene)	12341	ENSG00000239855;ENSG00000239862;ENSG00000239975;ENSG00000240382;ENSG00000240671;ENSG00000240864;ENSG00000241244;ENSG00000242076;ENSG00000242371;ENSG00000243290;ENSG00000244575	homo_sapiens	tie	sealed
+30846698	LOC100131953	loc	95	116	same	EntrezGene	100131953	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30846698	LOC644246	loc	95	116	same	EntrezGene	644246	NCBI gene (formerly Entrezgene)	12341	ENSG00000214401	homo_sapiens	near	sealed
+30846698	LOC647016	loc	95	116	same	EntrezGene	647016	NCBI gene (formerly Entrezgene)	12341	ENSG00000128692	homo_sapiens	far	sealed
+30846698	LOC728739	loc	95	116	same	EntrezGene	728739	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30891314	LOC286114	loc	95	116	same	EntrezGene	286114	NCBI gene (formerly Entrezgene)	12341	ENSG00000253199	homo_sapiens	near	sealed
+30946739	LOC285692	loc	95	116	same	EntrezGene	285692	NCBI gene (formerly Entrezgene)	12341	ENSG00000249781	homo_sapiens	on	sealed
+30954325	LOC100288911	loc	95	116	same	EntrezGene	100288911	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30954325	LOC100506858	loc	95	116	same	EntrezGene	100506858	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30954325	LOC101927123	loc	95	116	same	EntrezGene	101927123	NCBI gene (formerly Entrezgene)	12341	ENSG00000244215	homo_sapiens	near	sealed
+30954325	LOC101927285	loc	95	116	same	EntrezGene	101927285	NCBI gene (formerly Entrezgene)	12341	ENSG00000233723	homo_sapiens	near	sealed
+30954325	LOC101927347	loc	95	116	same	EntrezGene	101927347	NCBI gene (formerly Entrezgene)	12341	ENSG00000226258	homo_sapiens	near	sealed
+30954325	LOC101927364	loc	95	116	same	EntrezGene	101927364	NCBI gene (formerly Entrezgene)	12341	ENSG00000260057	homo_sapiens	near	sealed
+30954325	LOC101927829	loc	95	116	same	EntrezGene	101927829	NCBI gene (formerly Entrezgene)	12341	ENSG00000231304	homo_sapiens	on	sealed
+30954325	LOC101927964	loc	95	116	same	EntrezGene	101927964	NCBI gene (formerly Entrezgene)	12341	ENSG00000236990	homo_sapiens	near	sealed
+30954325	LOC101928136	loc	95	116	same	EntrezGene	101928136	NCBI gene (formerly Entrezgene)	12341	ENSG00000253686	homo_sapiens	near	sealed
+30954325	LOC101928154	loc	95	116	same	EntrezGene	101928154	NCBI gene (formerly Entrezgene)	12341	ENSG00000254211	homo_sapiens	near	sealed
+30954325	LOC101928460	loc	95	116	same	EntrezGene	101928460	NCBI gene (formerly Entrezgene)	12341	ENSG00000230523	homo_sapiens	nearest	sealed
+30954325	LOC101928519	loc	95	116	same	EntrezGene	101928519	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30954325	LOC101928767	loc	95	116	same	EntrezGene	101928767	NCBI gene (formerly Entrezgene)	12341	ENSG00000258733	homo_sapiens	near	sealed
+30954325	LOC101929406	loc	95	116	same	EntrezGene	101929406	NCBI gene (formerly Entrezgene)	12341	ENSG00000233399	homo_sapiens	near	sealed
+30954325	LOC102467217	loc	95	116	same	EntrezGene	102467217	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+30954325	LOC283585	loc	95	116	same	EntrezGene	283585	NCBI gene (formerly Entrezgene)	12341	ENSG00000258804	homo_sapiens	near	sealed
+30993211	LOC101927932	loc	95	116	same	EntrezGene	101927932	NCBI gene (formerly Entrezgene)	12341	ENSG00000225806	homo_sapiens	on	sealed
+30993211	LOC105369971	loc	95	116	same	EntrezGene	105369971	NCBI gene (formerly Entrezgene)	12341	ENSG00000259887	homo_sapiens	near	sealed
+30993211	LOC105373352	loc	95	116	same	EntrezGene	105373352	NCBI gene (formerly Entrezgene)	12341	ENSG00000233633	homo_sapiens	near	sealed
+30993211	LOC105379030	loc	95	116	same	EntrezGene	105379030	NCBI gene (formerly Entrezgene)	12341	ENSG00000251599	homo_sapiens	on	sealed
+31006500	LOC728585	loc	95	116	same	EntrezGene	728585	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31043758	LOC100271722	loc	96	116	same	EntrezGene	100271722	NCBI gene (formerly Entrezgene)	12341	ENSG00000231711	homo_sapiens	on	sealed
+31043758	LOC339593	loc	96	116	same	EntrezGene	339593	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31043758	LOC339894	loc	96	116	same	EntrezGene	339894	NCBI gene (formerly Entrezgene)	12341	ENSG00000243629	homo_sapiens	on	sealed
+31043758	LOC646576	loc	96	116	same	EntrezGene	646576	NCBI gene (formerly Entrezgene)	12341	ENSG00000248890	homo_sapiens	on	sealed
+31043758	LOC646736	loc	96	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31043758	LOC84931	loc	96	116	same	EntrezGene	84931	NCBI gene (formerly Entrezgene)	12341	ENSG00000280409	homo_sapiens	near	sealed
+31046077	LOC100507205	loc	96	116	same	EntrezGene	100507205	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31046077	LOC100507468	loc	96	116	same	EntrezGene	100507468	NCBI gene (formerly Entrezgene)	12341	ENSG00000234215	homo_sapiens	near	sealed
+31046077	LOC100996635	loc	96	116	same	EntrezGene	100996635	NCBI gene (formerly Entrezgene)	12341	ENSG00000228971	homo_sapiens	on	sealed
+31046077	LOC101927587	loc	96	116	same	EntrezGene	101927587	NCBI gene (formerly Entrezgene)	12341	ENSG00000233008	homo_sapiens	on	sealed
+31046077	LOC101927630	loc	96	116	same	EntrezGene	101927630	NCBI gene (formerly Entrezgene)	12341	ENSG00000236039	homo_sapiens	on	sealed
+31046077	LOC101928035	loc	96	116	same	EntrezGene	101928035	NCBI gene (formerly Entrezgene)	12341	ENSG00000261404	homo_sapiens	near	sealed
+31046077	LOC102723661	loc	96	116	same	EntrezGene	102723661	NCBI gene (formerly Entrezgene)	12341	ENSG00000237435	homo_sapiens	near	sealed
+31046077	LOC102723883	loc	96	116	same	EntrezGene	102723883	NCBI gene (formerly Entrezgene)	12341	ENSG00000285838	homo_sapiens	on	sealed
+31046077	LOC102724623	loc	96	116	same	EntrezGene	102724623	NCBI gene (formerly Entrezgene)	12341	ENSG00000253554	homo_sapiens	on	sealed
+31046077	LOC102724661	loc	96	116	same	EntrezGene	102724661	NCBI gene (formerly Entrezgene)	12341	ENSG00000224968	homo_sapiens	on	sealed
+31046077	LOC284661	loc	96	116	same	EntrezGene	284661	NCBI gene (formerly Entrezgene)	12341	ENSG00000235054	homo_sapiens	near	sealed
+31046077	LOC344967	loc	96	116	same	EntrezGene	344967	NCBI gene (formerly Entrezgene)	12341	ENSG00000293349	homo_sapiens	near	sealed
+31049640	LOC101927394	loc	96	116	same	EntrezGene	101927394	NCBI gene (formerly Entrezgene)	12341	ENSG00000227110	homo_sapiens	on	sealed
+31049640	LOC102724511	loc	96	116	same	EntrezGene	102724511	NCBI gene (formerly Entrezgene)	12341	ENSG00000232197	homo_sapiens	near	sealed
+31049640	LOC103344931	loc	96	116	same	EntrezGene	103344931	NCBI gene (formerly Entrezgene)	12341	ENSG00000260917	homo_sapiens	near	sealed
+31049640	LOC401177	loc	96	116	same	EntrezGene	401177	NCBI gene (formerly Entrezgene)	12341	ENSG00000250822	homo_sapiens	far	sealed
+31049640	LOC440982	loc	96	116	same	EntrezGene	440982	NCBI gene (formerly Entrezgene)	12341	ENSG00000152977	homo_sapiens	near	sealed
+31070104	LOC157273	loc	96	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+31081985	LOC101928362	loc	96	116	same	EntrezGene	101928362	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31081985	LOC107987051	loc	96	116	same	EntrezGene	107987051	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31087446	LOC101929011	loc	96	116	same	EntrezGene	101929011	NCBI gene (formerly Entrezgene)	12341	ENSG00000237937	homo_sapiens	near	sealed
+31123309	LOC100129620	loc	96	116	same	EntrezGene	100129620	NCBI gene (formerly Entrezgene)	12341	ENSG00000232825	homo_sapiens	near	sealed
+31123309	LOC101927604	loc	96	116	same	EntrezGene	101927604	NCBI gene (formerly Entrezgene)	12341	ENSG00000223393	homo_sapiens	near	sealed
+31123309	LOC101927637	loc	96	116	same	EntrezGene	101927637	NCBI gene (formerly Entrezgene)	12341	ENSG00000256022	homo_sapiens	near	sealed
+31123309	LOC101928731	loc	96	116	same	EntrezGene	101928731	NCBI gene (formerly Entrezgene)	12341	ENSG00000258274	homo_sapiens	near	sealed
+31123309	LOC101929680	loc	96	116	same	EntrezGene	101929680	NCBI gene (formerly Entrezgene)	12341	ENSG00000236107	homo_sapiens	near	sealed
+31123309	LOC286083	loc	96	116	same	EntrezGene	286083	NCBI gene (formerly Entrezgene)	12341	ENSG00000275427	homo_sapiens	near	sealed
+31151762	LOC105376602	loc	95	116	same	EntrezGene	105376602	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31152163	LOC100422212	loc	96	116	same	EntrezGene	100422212	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31152163	LOC100422737	loc	96	116	same	EntrezGene	100422737	NCBI gene (formerly Entrezgene)	12341	ENSG00000235142	homo_sapiens	on	sealed
+31152163	LOC101928126	loc	96	116	same	EntrezGene	101928126	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31152163	LOC102723704	loc	96	116	same	EntrezGene	102723704	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31152163	LOC105371433	loc	96	116	same	EntrezGene	105371433	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31152163	LOC105377143	loc	96	116	same	EntrezGene	105377143	NCBI gene (formerly Entrezgene)	12341	ENSG00000296009	homo_sapiens	near	sealed
+31152163	LOC105379030	loc	96	116	same	EntrezGene	105379030	NCBI gene (formerly Entrezgene)	12341	ENSG00000251599	homo_sapiens	on	sealed
+31152163	LOC157273	loc	96	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+31152163	LOC338694	loc	96	116	same	EntrezGene	338694	NCBI gene (formerly Entrezgene)	12341	ENSG00000261070	homo_sapiens	near	sealed
+31152163	LOC646813	loc	96	116	same	EntrezGene	646813	NCBI gene (formerly Entrezgene)	12341	ENSG00000214883	homo_sapiens	nearest	sealed
+31152163	LOC730338	loc	96	116	same	EntrezGene	730338	NCBI gene (formerly Entrezgene)	12341	ENSG00000233539	homo_sapiens	on	sealed
+31194736	LOC101926964	loc	96	116	same	EntrezGene	101926964	NCBI gene (formerly Entrezgene)	12341	ENSG00000231252	homo_sapiens	on	sealed
+31194736	LOC101928052	loc	96	116	same	EntrezGene	101928052	NCBI gene (formerly Entrezgene)	12341	ENSG00000249419	homo_sapiens	near	sealed
+31194736	LOC101928583	loc	96	116	same	EntrezGene	101928583	NCBI gene (formerly Entrezgene)	12341	ENSG00000285051	homo_sapiens	on	sealed
+31194736	LOC101928842	loc	96	116	same	EntrezGene	101928842	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC102467222	loc	96	116	same	EntrezGene	102467222	NCBI gene (formerly Entrezgene)	12341	ENSG00000253147	homo_sapiens	near	sealed
+31194736	LOC105370150	loc	96	116	same	EntrezGene	105370150	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105372151	loc	96	116	same	EntrezGene	105372151	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105373507	loc	96	116	same	EntrezGene	105373507	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105373730	loc	96	116	same	EntrezGene	105373730	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105375974	loc	96	116	same	EntrezGene	105375974	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105376108	loc	96	116	same	EntrezGene	105376108	NCBI gene (formerly Entrezgene)	12341	ENSG00000267559	homo_sapiens	near	sealed
+31194736	LOC105377114	loc	96	116	same	EntrezGene	105377114	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105377173	loc	96	116	same	EntrezGene	105377173	NCBI gene (formerly Entrezgene)	12341	ENSG00000304080	homo_sapiens	near	sealed
+31194736	LOC105377505	loc	96	116	same	EntrezGene	105377505	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105377677	loc	96	116	same	EntrezGene	105377677	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105377949	loc	96	116	same	EntrezGene	105377949	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC105378769	loc	96	116	same	EntrezGene	105378769	NCBI gene (formerly Entrezgene)	12341	ENSG00000229537	homo_sapiens	on	sealed
+31194736	LOC107986466	loc	96	116	same	EntrezGene	107986466	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC107986540	loc	96	116	same	EntrezGene	107986540	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC107986634	loc	96	116	same	EntrezGene	107986634	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC107987084	loc	96	116	same	EntrezGene	107987084	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31194736	LOC286114	loc	96	116	same	EntrezGene	286114	NCBI gene (formerly Entrezgene)	12341	ENSG00000253199	homo_sapiens	on	sealed
+31194736	LOC728755	loc	96	116	same	EntrezGene	728755	NCBI gene (formerly Entrezgene)	12341	ENSG00000292998	homo_sapiens	near	sealed
+31209788	LOC105374287	loc	96	116	same	EntrezGene	105374287	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31209788	LOC105374510	loc	96	116	same	EntrezGene	105374510	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31217584	LOC101927285	loc	96	116	same	EntrezGene	101927285	NCBI gene (formerly Entrezgene)	12341	ENSG00000233723	homo_sapiens	near	sealed
+31217584	LOC255480	loc	96	116	same	EntrezGene	255480	NCBI gene (formerly Entrezgene)	12341	ENSG00000255399	homo_sapiens	near	sealed
+31250797	LOC101927293	loc	96	116	same	EntrezGene	101927293	NCBI gene (formerly Entrezgene)	12341	ENSG00000225096	homo_sapiens	on	sealed
+31250797	LOC105379028	loc	96	116	same	EntrezGene	105379028	NCBI gene (formerly Entrezgene)	12341	ENSG00000285804	homo_sapiens	nearest	sealed
+31251335	LOC101927298	loc	98	116	same	EntrezGene	101927298	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31251335	LOC101929011	loc	98	116	same	EntrezGene	101929011	NCBI gene (formerly Entrezgene)	12341	ENSG00000237937	homo_sapiens	nearest	sealed
+31251335	LOC105376402	loc	98	116	same	EntrezGene	105376402	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31315583	LOC102724084	loc	97	116	same	EntrezGene	102724084	NCBI gene (formerly Entrezgene)	12341	ENSG00000259867	homo_sapiens	on	sealed
+31383772	LOC285419	loc	97	116	same	EntrezGene	285419	NCBI gene (formerly Entrezgene)	12341	ENSG00000249464	homo_sapiens	near	sealed
+31407831	LOC440836	loc	97	116	same	EntrezGene	440836	NCBI gene (formerly Entrezgene)	12341	ENSG00000177989	homo_sapiens	near	sealed
+31451708	LOC157273	loc	97	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+31469255	LOC1001297261	loc	97	116	same	EntrezGene	1001297261	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31488892	LOC107985484	loc	97	116	same	EntrezGene	107985484	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31488892	LOC730100	loc	97	116	same	EntrezGene	730100	NCBI gene (formerly Entrezgene)	12341	ENSG00000231918	homo_sapiens	on	sealed
+31513605	LOC100131027	loc	97	116	same	EntrezGene	100131027	NCBI gene (formerly Entrezgene)	12341	ENSG00000234421	homo_sapiens	nearest	sealed
+31596875	LOC105371069	loc	98	116	same	EntrezGene	105371069	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31596875	LOC105375711	loc	98	116	same	EntrezGene	105375711	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31620175	LOC105370344	loc	97	116	same	EntrezGene	105370344	NCBI gene (formerly Entrezgene)	12341	ENSG00000286929	homo_sapiens	near	sealed
+31624269	LOC102724152	loc	98	116	same	EntrezGene	102724152	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31624269	LOC105376398	loc	98	116	same	EntrezGene	105376398	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31628463	LOC644534	loc	98	116	same	EntrezGene	644534	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31636271	LOC105369192	loc	98	116	same	EntrezGene	105369192	NCBI gene (formerly Entrezgene)	12341	ENSG00000246375	homo_sapiens	on	sealed
+31636271	LOC157273	loc	98	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+31636271	LOC283665	loc	98	116	same	EntrezGene	283665	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31672989	LOC100506023	loc	98	116	same	EntrezGene	100506023	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31701892	LOC100131289	loc	98	116	same	EntrezGene	100131289	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31757997	LOC100505768	loc	98	116	same	EntrezGene	100505768	NCBI gene (formerly Entrezgene)	12341	ENSG00000227290	homo_sapiens	nearest	sealed
+31757997	LOC102723839	loc	98	116	same	EntrezGene	102723839	NCBI gene (formerly Entrezgene)	12341	ENSG00000251141	homo_sapiens	on	sealed
+31757997	LOC107985515	loc	98	116	same	EntrezGene	107985515	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31779001	LOC101929563	loc	98	116	same	EntrezGene	101929563	NCBI gene (formerly Entrezgene)	12341	ENSG00000283982	homo_sapiens	near	sealed
+31801372	LOC100129697	loc	98	116	same	EntrezGene	100129697	NCBI gene (formerly Entrezgene)	12341	ENSG00000205018	homo_sapiens	near	sealed
+31801372	LOC401324	loc	98	116	same	EntrezGene	401324	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31806883	LOC101926951	loc	98	116	same	EntrezGene	101926951	NCBI gene (formerly Entrezgene)	12341	ENSG00000279797	homo_sapiens	far	sealed
+31806883	LOC101927770	loc	98	116	same	EntrezGene	101927770	NCBI gene (formerly Entrezgene)	12341	ENSG00000197670	homo_sapiens	near	sealed
+31806883	LOC102723604	loc	98	116	same	EntrezGene	102723604	NCBI gene (formerly Entrezgene)	12341	ENSG00000258928	homo_sapiens	near	sealed
+31806883	LOC102724153	loc	98	116	same	EntrezGene	102724153	NCBI gene (formerly Entrezgene)	12341	ENSG00000224721	homo_sapiens	nearest	sealed
+31806883	LOC105372672	loc	98	116	same	EntrezGene	105372672	NCBI gene (formerly Entrezgene)	12341	ENSG00000235415	homo_sapiens	near	sealed
+31806883	LOC105377417	loc	98	116	same	EntrezGene	105377417	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31806883	LOC105378305	loc	98	116	same	EntrezGene	105378305	NCBI gene (formerly Entrezgene)	12341	ENSG00000231131	homo_sapiens	on	sealed
+31806883	LOC613266	loc	98	116	same	EntrezGene	613266	NCBI gene (formerly Entrezgene)	12341	ENSG00000286546	homo_sapiens	on	sealed
+31879980	LOC101926933	loc	99	116	same	EntrezGene	101926933	NCBI gene (formerly Entrezgene)	12341	ENSG00000257285	homo_sapiens	on	sealed
+31879980	LOC105371345	loc	99	116	same	EntrezGene	105371345	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31932636	LOC105377703	loc	99	116	same	EntrezGene	105377703	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31932740	LOC105378515	loc	99	116	same	EntrezGene	105378515	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+31958309	LOC101928667	loc	99	116	same	EntrezGene	101928667	NCBI gene (formerly Entrezgene)	12341	ENSG00000047365	homo_sapiens	on	sealed
+31959922	LOC101927630	loc	99	116	same	EntrezGene	101927630	NCBI gene (formerly Entrezgene)	12341	ENSG00000236039	homo_sapiens	on	sealed
+31959922	LOC102659288	loc	99	116	same	EntrezGene	102659288	NCBI gene (formerly Entrezgene)	12341	ENSG00000236318	homo_sapiens	on	sealed
+31993563	LOC101928277	loc	98	116	same	EntrezGene	101928277	NCBI gene (formerly Entrezgene)	12341	ENSG00000236389	homo_sapiens	near	sealed
+31993563	LOC101929251	loc	98	116	same	EntrezGene	101929251	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32077919	LOC100422580	loc	99	116	same	EntrezGene	100422580	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32077919	LOC105370826	loc	99	116	same	EntrezGene	105370826	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32077919	LOC107986519	loc	99	116	same	EntrezGene	107986519	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32077919	LOC643855	loc	99	116	same	EntrezGene	643855	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32154731	LOC100128675	loc	99	116	same	EntrezGene	100128675	NCBI gene (formerly Entrezgene)	12341	ENSG00000227392	homo_sapiens	on	sealed
+32238385	LOC100128993	loc	99	116	same	EntrezGene	100128993	NCBI gene (formerly Entrezgene)	12341	ENSG00000253557	homo_sapiens	on	sealed
+32238385	LOC100287896	loc	99	116	same	EntrezGene	100287896	NCBI gene (formerly Entrezgene)	12341	ENSG00000254837	homo_sapiens	near	sealed
+32239398	LOC440704	loc	99	116	same	EntrezGene	440704	NCBI gene (formerly Entrezgene)	12341	ENSG00000231175	homo_sapiens	on	sealed
+32296059	LOC100996583	loc	100	116	same	EntrezGene	100996583	NCBI gene (formerly Entrezgene)	12341	ENSG00000228037	homo_sapiens	on	sealed
+32296059	LOC101927745	loc	100	116	same	EntrezGene	101927745	NCBI gene (formerly Entrezgene)	12341	ENSG00000229425	homo_sapiens	on	sealed
+32296059	LOC101927770	loc	100	116	same	EntrezGene	101927770	NCBI gene (formerly Entrezgene)	12341	ENSG00000197670	homo_sapiens	on	sealed
+32296059	LOC101929285	loc	100	116	same	EntrezGene	101929285	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC101929563	loc	100	116	same	EntrezGene	101929563	NCBI gene (formerly Entrezgene)	12341	ENSG00000283982	homo_sapiens	on	sealed
+32296059	LOC102723798	loc	100	116	same	EntrezGene	102723798	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC102724596	loc	100	116	same	EntrezGene	102724596	NCBI gene (formerly Entrezgene)	12341	ENSG00000248714	homo_sapiens	on	sealed
+32296059	LOC105369197	loc	100	116	same	EntrezGene	105369197	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC105373557	loc	100	116	same	EntrezGene	105373557	NCBI gene (formerly Entrezgene)	12341	ENSG00000240350	homo_sapiens	on	sealed
+32296059	LOC105374724	loc	100	116	same	EntrezGene	105374724	NCBI gene (formerly Entrezgene)	12341	ENSG00000248969	homo_sapiens	on	sealed
+32296059	LOC105375130	loc	100	116	same	EntrezGene	105375130	NCBI gene (formerly Entrezgene)	12341	ENSG00000217455	homo_sapiens	on	sealed
+32296059	LOC105377462	loc	100	116	same	EntrezGene	105377462	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC105379185	loc	100	116	same	EntrezGene	105379185	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC107984576	loc	100	116	same	EntrezGene	107984576	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC107986455	loc	100	116	same	EntrezGene	107986455	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32296059	LOC541472	loc	100	116	same	EntrezGene	541472	NCBI gene (formerly Entrezgene)	12341	ENSG00000179428	homo_sapiens	on	sealed
+32339537	LOC100270679	loc	100	116	same	EntrezGene	100270679	NCBI gene (formerly Entrezgene)	12341	ENSG00000234435	homo_sapiens	nearest	sealed
+32355309	LOC102724353	loc	100	116	same	EntrezGene	102724353	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32372009	LOC100289473	loc	100	116	same	EntrezGene	100289473	NCBI gene (formerly Entrezgene)	12341	ENSG00000286288	homo_sapiens	on	sealed
+32439900	LOC101927421	loc	100	116	same	EntrezGene	101927421	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32439900	LOC101927480	loc	100	116	same	EntrezGene	101927480	NCBI gene (formerly Entrezgene)	12341	ENSG00000245694	homo_sapiens	near	sealed
+32439900	LOC101927686	loc	100	116	same	EntrezGene	101927686	NCBI gene (formerly Entrezgene)	12341	ENSG00000230943	homo_sapiens	on	sealed
+32439900	LOC285000	loc	100	116	same	EntrezGene	285000	NCBI gene (formerly Entrezgene)	12341	ENSG00000287036	homo_sapiens	near	sealed
+32514006	LOC100996455	loc	100	116	same	EntrezGene	100996455	NCBI gene (formerly Entrezgene)	12341	ENSG00000181908	homo_sapiens	near	sealed
+32528159	LOC100507501	loc	100	116	same	EntrezGene	100507501	NCBI gene (formerly Entrezgene)	12341	ENSG00000262468	homo_sapiens	on	sealed
+32528159	LOC101929130	loc	100	116	same	EntrezGene	101929130	NCBI gene (formerly Entrezgene)	12341	ENSG00000283175	homo_sapiens	nearest	sealed
+32528159	LOC441242	loc	100	116	same	EntrezGene	441242	NCBI gene (formerly Entrezgene)	12341	ENSG00000290926	homo_sapiens	on	sealed
+32562552	LOC100129716	loc	100	116	same	EntrezGene	100129716	NCBI gene (formerly Entrezgene)	12341	ENSG00000281357	homo_sapiens	near	sealed
+32572145	LOC105372120	loc	100	116	same	EntrezGene	105372120	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32572145	LOC105372121	loc	100	116	same	EntrezGene	105372121	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32572145	LOC105374702	loc	100	116	same	EntrezGene	105374702	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32572145	LOC105374703	loc	100	116	same	EntrezGene	105374703	NCBI gene (formerly Entrezgene)	12341	ENSG00000296733	homo_sapiens	near	sealed
+32572145	LOC105375657	loc	100	116	same	EntrezGene	105375657	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32579418	LOC105375949	loc	100	116	same	EntrezGene	105375949	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32602732	LOC145474	loc	100	116	same	EntrezGene	145474	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32682390	LOC101929974	loc	100	116	same	EntrezGene	101929974	NCBI gene (formerly Entrezgene)	12341	ENSG00000204603	homo_sapiens	near	sealed
+32682390	LOC105372228	loc	100	116	same	EntrezGene	105372228	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32682390	LOC107986901	loc	100	116	same	EntrezGene	107986901	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32709000	LOC100294362	loc	100	116	same	EntrezGene	100294362	NCBI gene (formerly Entrezgene)	12341	ENSG00000263069	homo_sapiens	on	sealed
+32723796	LOC101927488	loc	100	116	same	EntrezGene	101927488	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32723796	LOC257396	loc	100	116	same	EntrezGene	257396	NCBI gene (formerly Entrezgene)	12341	ENSG00000247796	homo_sapiens	near	sealed
+32723796	LOC441204	loc	100	116	same	EntrezGene	441204	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32769997	LOC105376398	loc	100	116	same	EntrezGene	105376398	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32769997	LOC105377480	loc	100	116	same	EntrezGene	105377480	NCBI gene (formerly Entrezgene)	12341	ENSG00000249317	homo_sapiens	near	sealed
+32769997	LOC105378614	loc	100	116	same	EntrezGene	105378614	NCBI gene (formerly Entrezgene)	12341	ENSG00000235185	homo_sapiens	near	sealed
+32769997	LOC105755953	loc	100	116	same	EntrezGene	105755953	NCBI gene (formerly Entrezgene)	12341	ENSG00000234752	homo_sapiens	near	sealed
+32769997	LOC730338	loc	100	116	same	EntrezGene	730338	NCBI gene (formerly Entrezgene)	12341	ENSG00000233539	homo_sapiens	on	sealed
+32902719	LOC100287183	loc	101	116	same	EntrezGene	100287183	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC100288683	loc	101	116	same	EntrezGene	100288683	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC100420668	loc	101	116	same	EntrezGene	100420668	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC105372798	loc	101	116	same	EntrezGene	105372798	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC105377177	loc	101	116	same	EntrezGene	105377177	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC105379010	loc	101	116	same	EntrezGene	105379010	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC105379014	loc	101	116	same	EntrezGene	105379014	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC105379385	loc	101	116	same	EntrezGene	105379385	NCBI gene (formerly Entrezgene)	12341	ENSG00000253665	homo_sapiens	near	sealed
+32902719	LOC105379387	loc	101	116	same	EntrezGene	105379387	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32902719	LOC285442	loc	101	116	same	EntrezGene	285442	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+32963231	LOC100506136	loc	101	116	same	EntrezGene	100506136	NCBI gene (formerly Entrezgene)	12341	ENSG00000127922	homo_sapiens	on	sealed
+32963231	LOC101928708	loc	101	116	same	EntrezGene	101928708	NCBI gene (formerly Entrezgene)	12341	ENSG00000261095	homo_sapiens	near	sealed
+32963334	LOC145820	loc	101	116	same	EntrezGene	145820	NCBI gene (formerly Entrezgene)	12341	ENSG00000259134	homo_sapiens	near	sealed
+32963334	LOC439949	loc	101	116	same	EntrezGene	439949	NCBI gene (formerly Entrezgene)	12341	ENSG00000237943	homo_sapiens	near	sealed
+33002292	LOC102723323	loc	101	116	same	EntrezGene	102723323	NCBI gene (formerly Entrezgene)	12341	ENSG00000260850	homo_sapiens	far	sealed
+33002292	LOC105370657	loc	101	116	same	EntrezGene	105370657	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33031748	LOC100506713	loc	101	116	same	EntrezGene	100506713	NCBI gene (formerly Entrezgene)	12341	ENSG00000267532	homo_sapiens	on	sealed
+33031748	LOC100507389	loc	101	116	same	EntrezGene	100507389	NCBI gene (formerly Entrezgene)	12341	ENSG00000243818	homo_sapiens	on	sealed
+33031748	LOC100996455	loc	101	116	same	EntrezGene	100996455	NCBI gene (formerly Entrezgene)	12341	ENSG00000181908	homo_sapiens	nearest	sealed
+33031748	LOC157273	loc	101	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+33031748	LOC440040	loc	101	116	same	EntrezGene	440040	NCBI gene (formerly Entrezgene)	12341	ENSG00000290401	homo_sapiens	near	sealed
+33031748	LOC553103	loc	101	116	same	EntrezGene	553103	NCBI gene (formerly Entrezgene)	12341	ENSG00000233006	homo_sapiens	on	sealed
+33031748	LOC645949	loc	101	116	same	EntrezGene	645949	NCBI gene (formerly Entrezgene)	12341	ENSG00000229621	homo_sapiens	near	sealed
+33031748	LOC646626	loc	101	116	same	EntrezGene	646626	NCBI gene (formerly Entrezgene)	12341	ENSG00000142867	homo_sapiens	near	sealed
+33031748	LOC729041	loc	101	116	same	EntrezGene	729041	NCBI gene (formerly Entrezgene)	12341	ENSG00000232022	homo_sapiens	nearest	sealed
+33031748	LOC731779	loc	101	116	same	EntrezGene	731779	NCBI gene (formerly Entrezgene)	12341	ENSG00000253595	homo_sapiens	near	sealed
+33075057	LOC101928944	loc	101	116	same	EntrezGene	101928944	NCBI gene (formerly Entrezgene)	12341	ENSG00000255178	homo_sapiens	near	sealed
+33075057	LOC400682	loc	101	116	same	EntrezGene	400682	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33082346	LOC100287010	loc	101	116	same	EntrezGene	100287010	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33082346	LOC100422212	loc	101	116	same	EntrezGene	100422212	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33082346	LOC100996635	loc	101	116	same	EntrezGene	100996635	NCBI gene (formerly Entrezgene)	12341	ENSG00000228971	homo_sapiens	near	sealed
+33082346	LOC101927237	loc	101	116	same	EntrezGene	101927237	NCBI gene (formerly Entrezgene)	12341	ENSG00000250075	homo_sapiens	near	sealed
+33082346	LOC101927285	loc	101	116	same	EntrezGene	101927285	NCBI gene (formerly Entrezgene)	12341	ENSG00000233723	homo_sapiens	near	sealed
+33082346	LOC101927437	loc	101	116	same	EntrezGene	101927437	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33082346	LOC101927575	loc	101	116	same	EntrezGene	101927575	NCBI gene (formerly Entrezgene)	12341	ENSG00000227463	homo_sapiens	on	sealed
+33082346	LOC101928622	loc	101	116	same	EntrezGene	101928622	NCBI gene (formerly Entrezgene)	12341	ENSG00000250954	homo_sapiens	far	sealed
+33082346	LOC101929378	loc	101	116	same	EntrezGene	101929378	NCBI gene (formerly Entrezgene)	12341	ENSG00000226383	homo_sapiens	far	sealed
+33082346	LOC102546226	loc	101	116	same	EntrezGene	102546226	NCBI gene (formerly Entrezgene)	12341	ENSG00000245526	homo_sapiens	on	sealed
+33082346	LOC102723661	loc	101	116	same	EntrezGene	102723661	NCBI gene (formerly Entrezgene)	12341	ENSG00000237435	homo_sapiens	on	sealed
+33082346	LOC102723883	loc	101	116	same	EntrezGene	102723883	NCBI gene (formerly Entrezgene)	12341	ENSG00000285838	homo_sapiens	far	sealed
+33082346	LOC102724623	loc	101	116	same	EntrezGene	102724623	NCBI gene (formerly Entrezgene)	12341	ENSG00000253554	homo_sapiens	on	sealed
+33082346	LOC102724710	loc	101	116	same	EntrezGene	102724710	NCBI gene (formerly Entrezgene)	12341	ENSG00000253634	homo_sapiens	near	sealed
+33106546	LOC101929163	loc	101	116	same	EntrezGene	101929163	NCBI gene (formerly Entrezgene)	12341	ENSG00000225914	homo_sapiens	on	sealed
+33106546	LOC105375012	loc	101	116	same	EntrezGene	105375012	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33109212	LOC101927987	loc	101	116	same	EntrezGene	101927987	NCBI gene (formerly Entrezgene)	12341	ENSG00000229385	homo_sapiens	near	sealed
+33109212	LOC102723883	loc	101	116	same	EntrezGene	102723883	NCBI gene (formerly Entrezgene)	12341	ENSG00000285838	homo_sapiens	near	sealed
+33109212	LOC105616981	loc	101	116	same	EntrezGene	105616981	NCBI gene (formerly Entrezgene)	12341	ENSG00000235335	homo_sapiens	near	sealed
+33109212	LOC157273	loc	101	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+33109212	LOC653786	loc	101	116	same	EntrezGene	653786	NCBI gene (formerly Entrezgene)	12341	ENSG00000290866	homo_sapiens	near	sealed
+33111402	LOC100505841	loc	101	116	same	EntrezGene	100505841	NCBI gene (formerly Entrezgene)	12341	ENSG00000250803	homo_sapiens	nearest	sealed
+33235445	LOC100287290	loc	101	116	same	EntrezGene	100287290	NCBI gene (formerly Entrezgene)	12341	ENSG00000240207	homo_sapiens	on	sealed
+33269293	LOC101927450	loc	101	116	same	EntrezGene	101927450	NCBI gene (formerly Entrezgene)	12341	ENSG00000260995	homo_sapiens	near	sealed
+33272962	LOC100506023	loc	102	116	same	EntrezGene	100506023	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33272962	LOC100506274	loc	102	116	same	EntrezGene	100506274	NCBI gene (formerly Entrezgene)	12341	ENSG00000229727	homo_sapiens	on	sealed
+33272962	LOC101926943	loc	102	116	same	EntrezGene	101926943	NCBI gene (formerly Entrezgene)	12341	ENSG00000232729	homo_sapiens	on	sealed
+33272962	LOC102724596	loc	102	116	same	EntrezGene	102724596	NCBI gene (formerly Entrezgene)	12341	ENSG00000248714	homo_sapiens	on	sealed
+33272962	LOC105369945	loc	102	116	same	EntrezGene	105369945	NCBI gene (formerly Entrezgene)	12341	ENSG00000296019	homo_sapiens	near	sealed
+33272962	LOC284241	loc	102	116	same	EntrezGene	284241	NCBI gene (formerly Entrezgene)	12341	ENSG00000178412	homo_sapiens	near	sealed
+33272962	LOC285766	loc	102	116	same	EntrezGene	285766	NCBI gene (formerly Entrezgene)	12341	ENSG00000263667	homo_sapiens	near	sealed
+33293549	LOC100131289	loc	102	116	same	EntrezGene	100131289	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33293549	LOC100505841	loc	102	116	same	EntrezGene	100505841	NCBI gene (formerly Entrezgene)	12341	ENSG00000250803	homo_sapiens	on	sealed
+33293549	LOC643623	loc	102	116	same	EntrezGene	643623	NCBI gene (formerly Entrezgene)	12341	ENSG00000224506	homo_sapiens	near	sealed
+33296963	LOC101927829	loc	101	116	same	EntrezGene	101927829	NCBI gene (formerly Entrezgene)	12341	ENSG00000231304	homo_sapiens	on	sealed
+33339817	LOC101927421	loc	102	116	same	EntrezGene	101927421	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33339817	LOC101927787	loc	102	116	same	EntrezGene	101927787	NCBI gene (formerly Entrezgene)	12341	ENSG00000228044	homo_sapiens	near	sealed
+33339817	LOC101929073	loc	102	116	same	EntrezGene	101929073	NCBI gene (formerly Entrezgene)	12341	ENSG00000226304	homo_sapiens	near	sealed
+33339817	LOC101929163	loc	102	116	same	EntrezGene	101929163	NCBI gene (formerly Entrezgene)	12341	ENSG00000225914	homo_sapiens	on	sealed
+33339817	LOC101929516	loc	102	116	same	EntrezGene	101929516	NCBI gene (formerly Entrezgene)	12341	ENSG00000228060	homo_sapiens	on	sealed
+33339817	LOC102724084	loc	102	116	same	EntrezGene	102724084	NCBI gene (formerly Entrezgene)	12341	ENSG00000259867	homo_sapiens	on	sealed
+33339817	LOC102724784	loc	102	116	same	EntrezGene	102724784	NCBI gene (formerly Entrezgene)	12341	ENSG00000255159	homo_sapiens	on	sealed
+33339817	LOC105373031	loc	102	116	same	EntrezGene	105373031	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33339817	LOC105374704	loc	102	116	same	EntrezGene	105374704	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33339817	LOC107984640	loc	102	116	same	EntrezGene	107984640	NCBI gene (formerly Entrezgene)	12341	ENSG00000283071	homo_sapiens	near	sealed
+33339817	LOC157273	loc	102	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+33339817	LOC283214	loc	102	116	same	EntrezGene	283214	NCBI gene (formerly Entrezgene)	12341	ENSG00000247867	homo_sapiens	near	sealed
+33339817	LOC401312	loc	102	116	same	EntrezGene	401312	NCBI gene (formerly Entrezgene)	12341	ENSG00000105889	homo_sapiens	on	sealed
+33339817	LOC541472	loc	102	116	same	EntrezGene	541472	NCBI gene (formerly Entrezgene)	12341	ENSG00000179428	homo_sapiens	near	sealed
+33339817	LOC646736	loc	102	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33339817	LOC729159	loc	102	116	same	EntrezGene	729159	NCBI gene (formerly Entrezgene)	12341	ENSG00000278499	homo_sapiens	near	sealed
+33381925	LOC101927665	loc	102	116	same	EntrezGene	101927665	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33382417	LOC101927630	loc	102	116	same	EntrezGene	101927630	NCBI gene (formerly Entrezgene)	12341	ENSG00000236039	homo_sapiens	on	sealed
+33393196	LOC01928279	loc	102	116	same	EntrezGene	01928279	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33393196	LOC100506585	loc	102	116	same	EntrezGene	100506585	NCBI gene (formerly Entrezgene)	12341	ENSG00000233038	homo_sapiens	near	sealed
+33409738	LOC105377125	loc	102	116	same	EntrezGene	105377125	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33426524	LOC105370105	loc	101	116	same	EntrezGene	105370105	NCBI gene (formerly Entrezgene)	12341	ENSG00000293265	homo_sapiens	nearest	sealed
+33430853	LOC105371557	loc	102	116	same	EntrezGene	105371557	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33479212	LOC150381	loc	102	116	same	EntrezGene	150381	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33479212	LOC440704	loc	102	116	same	EntrezGene	440704	NCBI gene (formerly Entrezgene)	12341	ENSG00000231175	homo_sapiens	near	sealed
+33482370	LOC100506207	loc	102	116	same	EntrezGene	100506207	NCBI gene (formerly Entrezgene)	12341	ENSG00000285219	homo_sapiens	on	sealed
+33482370	LOC100506457	loc	102	116	same	EntrezGene	100506457	NCBI gene (formerly Entrezgene)	12341	ENSG00000224184	homo_sapiens	on	sealed
+33483693	LOC100420587	loc	102	116	same	EntrezGene	100420587	NCBI gene (formerly Entrezgene)	12341	ENSG00000290606	homo_sapiens	on	sealed
+33491795	LOC100505817	loc	102	116	same	EntrezGene	100505817	NCBI gene (formerly Entrezgene)	12341	ENSG00000261780	homo_sapiens	near	sealed
+33491795	LOC100506474	loc	102	116	same	EntrezGene	100506474	NCBI gene (formerly Entrezgene)	12341	ENSG00000225649	homo_sapiens	near	sealed
+33491795	LOC100507468	loc	102	116	same	EntrezGene	100507468	NCBI gene (formerly Entrezgene)	12341	ENSG00000234215	homo_sapiens	near	sealed
+33491795	LOC101928417	loc	102	116	same	EntrezGene	101928417	NCBI gene (formerly Entrezgene)	12341	ENSG00000260832	homo_sapiens	on	sealed
+33491795	LOC101929073	loc	102	116	same	EntrezGene	101929073	NCBI gene (formerly Entrezgene)	12341	ENSG00000226304	homo_sapiens	near	sealed
+33491795	LOC284395	loc	102	116	same	EntrezGene	284395	NCBI gene (formerly Entrezgene)	12341	ENSG00000264515	homo_sapiens	on	sealed
+33491795	LOC339568	loc	102	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+33531474	LOC101928096	loc	103	116	same	EntrezGene	101928096	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33532862	LOC101928236	loc	103	116	same	EntrezGene	101928236	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33532862	LOC105373786	loc	103	116	same	EntrezGene	105373786	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33532862	LOC105378651	loc	103	116	same	EntrezGene	105378651	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33539483	LOC105370878	loc	103	116	same	EntrezGene	105370878	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33539483	LOC105377549	loc	103	116	same	EntrezGene	105377549	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33539483	LOC107986482	loc	103	116	same	EntrezGene	107986482	NCBI gene (formerly Entrezgene)	12341	ENSG00000287003	homo_sapiens	on	sealed
+33549134	LOC100506274	loc	103	116	same	EntrezGene	100506274	NCBI gene (formerly Entrezgene)	12341	ENSG00000229727	homo_sapiens	near	sealed
+33549134	LOC101927630	loc	103	116	same	EntrezGene	101927630	NCBI gene (formerly Entrezgene)	12341	ENSG00000236039	homo_sapiens	nearest	sealed
+33549134	LOC101928272	loc	103	116	same	EntrezGene	101928272	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33549134	LOC105755953	loc	103	116	same	EntrezGene	105755953	NCBI gene (formerly Entrezgene)	12341	ENSG00000234752	homo_sapiens	on	sealed
+33562295	LOC101927334	loc	103	116	same	EntrezGene	101927334	NCBI gene (formerly Entrezgene)	12341	ENSG00000261637	homo_sapiens	on	sealed
+33562295	LOC101928269	loc	103	116	same	EntrezGene	101928269	NCBI gene (formerly Entrezgene)	12341	ENSG00000159216	homo_sapiens	on	sealed
+33562295	LOC105374524	loc	103	116	same	EntrezGene	105374524	NCBI gene (formerly Entrezgene)	12341	ENSG00000248837	homo_sapiens	near	sealed
+33562295	LOC107984245	loc	103	116	same	EntrezGene	107984245	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33562295	LOC107986324	loc	103	116	same	EntrezGene	107986324	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33574088	LOC105371082	loc	103	116	same	EntrezGene	105371082	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33585033	LOC100128588	loc	103	116	same	EntrezGene	100128588	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33585033	LOC105374287	loc	103	116	same	EntrezGene	105374287	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33585033	LOC105378657	loc	103	116	same	EntrezGene	105378657	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33602968	LOC101928565	loc	103	116	same	EntrezGene	101928565	NCBI gene (formerly Entrezgene)	12341	ENSG00000228697	homo_sapiens	on	sealed
+33602968	LOC102724168	loc	103	116	same	EntrezGene	102724168	NCBI gene (formerly Entrezgene)	12341	ENSG00000226453	homo_sapiens	on	sealed
+33602968	LOC105369405	loc	103	116	same	EntrezGene	105369405	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33602968	LOC105369878	loc	103	116	same	EntrezGene	105369878	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33602968	LOC105374497	loc	103	116	same	EntrezGene	105374497	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33602968	LOC105377209	loc	103	116	same	EntrezGene	105377209	NCBI gene (formerly Entrezgene)	12341	ENSG00000287215	homo_sapiens	on	sealed
+33602968	LOC105378031	loc	103	116	same	EntrezGene	105378031	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33603002	LOC105373703	loc	103	116	same	EntrezGene	105373703	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33607172	LOC101927691	loc	103	116	same	EntrezGene	101927691	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33607172	LOC105378068	loc	103	116	same	EntrezGene	105378068	NCBI gene (formerly Entrezgene)	12341	ENSG00000296645	homo_sapiens	near	sealed
+33625064	LOC105371716	loc	103	116	same	EntrezGene	105371716	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33625064	LOC105379130	loc	103	116	same	EntrezGene	105379130	NCBI gene (formerly Entrezgene)	12341	ENSG00000289497	homo_sapiens	on	sealed
+33627673	LOC100147773	loc	103	116	same	EntrezGene	100147773	NCBI gene (formerly Entrezgene)	12341	ENSG00000224358	homo_sapiens	near	sealed
+33627673	LOC101928435	loc	103	116	same	EntrezGene	101928435	NCBI gene (formerly Entrezgene)	12341	ENSG00000232837	homo_sapiens	near	sealed
+33627673	LOC101928618	loc	103	116	same	EntrezGene	101928618	NCBI gene (formerly Entrezgene)	12341	ENSG00000261184	homo_sapiens	near	sealed
+33627673	LOC102723886	loc	103	116	same	EntrezGene	102723886	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33627673	LOC102724511	loc	103	116	same	EntrezGene	102724511	NCBI gene (formerly Entrezgene)	12341	ENSG00000232197	homo_sapiens	near	sealed
+33627673	LOC105369146	loc	103	116	same	EntrezGene	105369146	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33627673	LOC105377364	loc	103	116	same	EntrezGene	105377364	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33627673	LOC107984782	loc	103	116	same	EntrezGene	107984782	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33627673	LOC253573	loc	103	116	same	EntrezGene	253573	NCBI gene (formerly Entrezgene)	12341	ENSG00000224406	homo_sapiens	near	sealed
+33627673	LOC339568	loc	103	116	same	EntrezGene	339568	NCBI gene (formerly Entrezgene)	12341	ENSG00000230324	homo_sapiens	near	sealed
+33654129	LOC100288428	loc	103	116	same	EntrezGene	100288428	NCBI gene (formerly Entrezgene)	12341	ENSG00000227110	homo_sapiens	on	sealed
+33692975	LOC105373791	loc	103	116	same	EntrezGene	105373791	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33760818	LOC107985305	loc	103	116	same	EntrezGene	107985305	NCBI gene (formerly Entrezgene)	12341	ENSG00000266903	homo_sapiens	on	sealed
+33760818	LOC107986921	loc	103	116	same	EntrezGene	107986921	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33783297	LOC107984782	loc	103	116	same	EntrezGene	107984782	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33816493	LOC339874	loc	103	116	same	EntrezGene	339874	NCBI gene (formerly Entrezgene)	12341	ENSG00000250608	homo_sapiens	on	sealed
+33832965	LOC105377323	loc	103	116	same	EntrezGene	105377323	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33832965	LOC105379030	loc	103	116	same	EntrezGene	105379030	NCBI gene (formerly Entrezgene)	12341	ENSG00000251599	homo_sapiens	on	sealed
+33842983	LOC101929710	loc	103	116	same	EntrezGene	101929710	NCBI gene (formerly Entrezgene)	12341	ENSG00000153113	homo_sapiens	on	sealed
+33972514	LOC100505736	loc	104	116	same	EntrezGene	100505736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33972514	LOC100506403	loc	104	116	same	EntrezGene	100506403	NCBI gene (formerly Entrezgene)	12341	ENSG00000159216	homo_sapiens	on	sealed
+33972514	LOC100506691	loc	104	116	same	EntrezGene	100506691	NCBI gene (formerly Entrezgene)	12341	ENSG00000256546	homo_sapiens	on	sealed
+33972514	LOC100507389	loc	104	116	same	EntrezGene	100507389	NCBI gene (formerly Entrezgene)	12341	ENSG00000243818	homo_sapiens	on	sealed
+33972514	LOC101928123	loc	104	116	same	EntrezGene	101928123	NCBI gene (formerly Entrezgene)	12341	ENSG00000258376	homo_sapiens	near	sealed
+33972514	LOC101928370	loc	104	116	same	EntrezGene	101928370	NCBI gene (formerly Entrezgene)	12341	ENSG00000225938	homo_sapiens	near	sealed
+33972514	LOC101928618	loc	104	116	same	EntrezGene	101928618	NCBI gene (formerly Entrezgene)	12341	ENSG00000261184	homo_sapiens	near	sealed
+33972514	LOC101929243	loc	104	116	same	EntrezGene	101929243	NCBI gene (formerly Entrezgene)	12341	ENSG00000272288	homo_sapiens	near	sealed
+33972514	LOC101929592	loc	104	116	same	EntrezGene	101929592	NCBI gene (formerly Entrezgene)	12341	ENSG00000229444	homo_sapiens	near	sealed
+33972514	LOC102723313	loc	104	116	same	EntrezGene	102723313	NCBI gene (formerly Entrezgene)	12341	ENSG00000248896	homo_sapiens	near	sealed
+33972514	LOC105369212	loc	104	116	same	EntrezGene	105369212	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33972514	LOC105447645	loc	104	116	same	EntrezGene	105447645	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+33972514	LOC157273	loc	104	116	same	EntrezGene	157273	NCBI gene (formerly Entrezgene)	12341	ENSG00000248538	homo_sapiens	on	sealed
+33972514	LOC646736	loc	104	116	same	EntrezGene	646736	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34011352	LOC101929497	loc	104	116	same	EntrezGene	101929497	NCBI gene (formerly Entrezgene)	12341	ENSG00000273409	homo_sapiens	on	sealed
+34011352	LOC101929660	loc	104	116	same	EntrezGene	101929660	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34011352	LOC101929681	loc	104	116	same	EntrezGene	101929681	NCBI gene (formerly Entrezgene)	12341	ENSG00000248391	homo_sapiens	on	sealed
+34020725	LOC100144595	loc	104	116	same	EntrezGene	100144595	NCBI gene (formerly Entrezgene)	12341	ENSG00000224675	homo_sapiens	near	sealed
+34020725	LOC101929353	loc	104	116	same	EntrezGene	101929353	NCBI gene (formerly Entrezgene)	12341	ENSG00000249710	homo_sapiens	near	sealed
+34020725	LOC102546299	loc	104	116	same	EntrezGene	102546299	NCBI gene (formerly Entrezgene)	12341	ENSG00000241956	homo_sapiens	on	sealed
+34062886	LOC102723824	loc	104	116	same	EntrezGene	102723824	NCBI gene (formerly Entrezgene)	12341	ENSG00000224875	homo_sapiens	near	sealed
+34074324	LOC100128554	loc	104	116	same	EntrezGene	100128554	NCBI gene (formerly Entrezgene)	12341	ENSG00000214043	homo_sapiens	near	sealed
+34074324	LOC100287225	loc	104	116	same	EntrezGene	100287225	NCBI gene (formerly Entrezgene)	12341	ENSG00000227115	homo_sapiens	near	sealed
+34074324	LOC283585	loc	104	116	same	EntrezGene	283585	NCBI gene (formerly Entrezgene)	12341	ENSG00000258804	homo_sapiens	near	sealed
+34074324	LOC643711	loc	104	116	same	EntrezGene	643711	NCBI gene (formerly Entrezgene)	12341	ENSG00000293309	homo_sapiens	nearest	sealed
+34074324	LOC728342	loc	104	116	same	EntrezGene	728342	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34099189	LOC100287015	loc	103	116	same	EntrezGene	100287015	NCBI gene (formerly Entrezgene)	12341	ENSG00000246089	homo_sapiens	far	sealed
+34099189	LOC101927434	loc	103	116	same	EntrezGene	101927434	NCBI gene (formerly Entrezgene)	12341	ENSG00000234953	homo_sapiens	near	sealed
+34099189	LOC101927829	loc	103	116	same	EntrezGene	101927829	NCBI gene (formerly Entrezgene)	12341	ENSG00000231304	homo_sapiens	on	sealed
+34099189	LOC101928111	loc	103	116	same	EntrezGene	101928111	NCBI gene (formerly Entrezgene)	12341	ENSG00000222020	homo_sapiens	near	sealed
+34099189	LOC101928132	loc	103	116	same	EntrezGene	101928132	NCBI gene (formerly Entrezgene)	12341	ENSG00000254438	homo_sapiens	near	sealed
+34099189	LOC101929710	loc	103	116	same	EntrezGene	101929710	NCBI gene (formerly Entrezgene)	12341	ENSG00000153113	homo_sapiens	on	sealed
+34099189	LOC105369443	loc	103	116	same	EntrezGene	105369443	NCBI gene (formerly Entrezgene)	12341	ENSG00000256684	homo_sapiens	near	sealed
+34099189	LOC105374820	loc	103	116	same	EntrezGene	105374820	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34099189	LOC150935	loc	103	116	same	EntrezGene	150935	NCBI gene (formerly Entrezgene)	12341	ENSG00000220256	homo_sapiens	near	sealed
+34099189	LOC285889	loc	103	116	same	EntrezGene	285889	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34099189	LOC389602	loc	103	116	same	EntrezGene	389602	NCBI gene (formerly Entrezgene)	12341	ENSG00000204876	homo_sapiens	near	sealed
+34099189	LOC389705	loc	103	116	same	EntrezGene	389705	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34106200	LOC101927141	loc	104	116	same	EntrezGene	101927141	NCBI gene (formerly Entrezgene)	12341	ENSG00000254394	homo_sapiens	on	sealed
+34106200	LOC102723427	loc	104	116	same	EntrezGene	102723427	NCBI gene (formerly Entrezgene)	12341	ENSG00000225209	homo_sapiens	near	sealed
+34106200	LOC105375931	loc	104	116	same	EntrezGene	105375931	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34106200	LOC730100	loc	104	116	same	EntrezGene	730100	NCBI gene (formerly Entrezgene)	12341	ENSG00000231918	homo_sapiens	nearest	sealed
+34124712	LOC102724527	loc	103	116	same	EntrezGene	102724527	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34124712	LOC105375392	loc	103	116	same	EntrezGene	105375392	NCBI gene (formerly Entrezgene)	12341	ENSG00000243144	homo_sapiens	on	sealed
+34124712	LOC105376236	loc	103	116	same	EntrezGene	105376236	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34124712	LOC105377721	loc	103	116	same	EntrezGene	105377721	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34127677	LOC338694	loc	104	116	same	EntrezGene	338694	NCBI gene (formerly Entrezgene)	12341	ENSG00000261070	homo_sapiens	near	sealed
+34211149	LOC100996635	loc	104	116	same	EntrezGene	100996635	NCBI gene (formerly Entrezgene)	12341	ENSG00000228971	homo_sapiens	on	sealed
+34211149	LOC101926913	loc	104	116	same	EntrezGene	101926913	NCBI gene (formerly Entrezgene)	12341	ENSG00000234350	homo_sapiens	on	sealed
+34211149	LOC101927450	loc	104	116	same	EntrezGene	101927450	NCBI gene (formerly Entrezgene)	12341	ENSG00000260995	homo_sapiens	near	sealed
+34211149	LOC101927967	loc	104	116	same	EntrezGene	101927967	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34211149	LOC101928298	loc	104	116	same	EntrezGene	101928298	NCBI gene (formerly Entrezgene)	12341	ENSG00000224788	homo_sapiens	near	sealed
+34211149	LOC101929229	loc	104	116	same	EntrezGene	101929229	NCBI gene (formerly Entrezgene)	12341	ENSG00000253695	homo_sapiens	nearest	sealed
+34211149	LOC101929497	loc	104	116	same	EntrezGene	101929497	NCBI gene (formerly Entrezgene)	12341	ENSG00000273409	homo_sapiens	near	sealed
+34211149	LOC101929512	loc	104	116	same	EntrezGene	101929512	NCBI gene (formerly Entrezgene)	12341	ENSG00000235724	homo_sapiens	on	sealed
+34211149	LOC101929563	loc	104	116	same	EntrezGene	101929563	NCBI gene (formerly Entrezgene)	12341	ENSG00000283982	homo_sapiens	near	sealed
+34211149	LOC101929698	loc	104	116	same	EntrezGene	101929698	NCBI gene (formerly Entrezgene)	12341	ENSG00000277301	homo_sapiens	on	sealed
+34211149	LOC102724301	loc	104	116	same	EntrezGene	102724301	NCBI gene (formerly Entrezgene)	12341	ENSG00000254854	homo_sapiens	near	sealed
+34211149	LOC102724596	loc	104	116	same	EntrezGene	102724596	NCBI gene (formerly Entrezgene)	12341	ENSG00000248714	homo_sapiens	on	sealed
+34211149	LOC102724710	loc	104	116	same	EntrezGene	102724710	NCBI gene (formerly Entrezgene)	12341	ENSG00000253634	homo_sapiens	near	sealed
+34211149	LOC105370369	loc	104	116	same	EntrezGene	105370369	NCBI gene (formerly Entrezgene)	12341	ENSG00000215881	homo_sapiens	nearest	sealed
+34211149	LOC105370605	loc	104	116	same	EntrezGene	105370605	NCBI gene (formerly Entrezgene)	12341	ENSG00000258814	homo_sapiens	near	sealed
+34211149	LOC105374060	loc	104	116	same	EntrezGene	105374060	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34211149	LOC105374704	loc	104	116	same	EntrezGene	105374704	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34211149	LOC105755953	loc	104	116	same	EntrezGene	105755953	NCBI gene (formerly Entrezgene)	12341	ENSG00000234752	homo_sapiens	near	sealed
+34211149	LOC340107	loc	104	116	same	EntrezGene	340107	NCBI gene (formerly Entrezgene)	12341	ENSG00000248908	homo_sapiens	near	sealed
+34211149	LOC400940	loc	104	116	same	EntrezGene	400940	NCBI gene (formerly Entrezgene)	12341	ENSG00000232044	homo_sapiens	on	sealed
+34211149	LOC440040	loc	104	116	same	EntrezGene	440040	NCBI gene (formerly Entrezgene)	12341	ENSG00000290401	homo_sapiens	on	sealed
+34211149	LOC730100	loc	104	116	same	EntrezGene	730100	NCBI gene (formerly Entrezgene)	12341	ENSG00000231918	homo_sapiens	on	sealed
+34748635	LOC105369715	loc	104	116	same	EntrezGene	105369715	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34748635	LOC105375707	loc	104	116	same	EntrezGene	105375707	NCBI gene (formerly Entrezgene)	12341	ENSG00000253434	homo_sapiens	on	sealed
+34748635	LOC105375716	loc	104	116	same	EntrezGene	105375716	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34748635	LOC107986478	loc	104	116	same	EntrezGene	107986478	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed
+34748635	LOC107987100	loc	104	116	same	EntrezGene	107987100	NCBI gene (formerly Entrezgene)	12341		homo_sapiens	none	sealed

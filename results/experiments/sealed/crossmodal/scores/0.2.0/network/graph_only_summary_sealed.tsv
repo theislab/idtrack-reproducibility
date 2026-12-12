@@ -1,0 +1,85 @@
+task	table	half	which	rows	judged	right	tie	another	indeterminate	undecided	right_share	right_low	right_high	judged_units	left_out_seen
+network	all	sealed	only_idtrack	8150	5217	4460	396	361	0	2933	0.8548974506421315	0.8422952688580657	0.8691049085659288	3933	0
+network	all	both	only_idtrack	16288	10293	8751	804	738	0	5995	0.8501894491401923	0.8406535319557905	0.8594578952445259	7741	0
+network	v11.0:homo_sapiens	sealed	only_idtrack	13	0	0	0	0	0	13				0	0
+network	v11.0:homo_sapiens	both	only_idtrack	25	3	3	0	0	0	22	1.0	1.0	1.0	3	0
+network	v11.0:macaca_fascicularis	sealed	only_idtrack	3937	3133	3093	10	30	0	804	0.9872326843281201	0.983402489626556	0.991062879029684	3133	0
+network	v11.0:macaca_fascicularis	both	only_idtrack	7806	6135	6052	24	59	0	1671	0.9864710676446617	0.9835370823145885	0.9892420537897311	6135	0
+network	v11.0:macaca_mulatta	sealed	only_idtrack	442	160	123	18	19	0	282	0.76875	0.7	0.825	160	0
+network	v11.0:macaca_mulatta	both	only_idtrack	906	333	251	44	38	0	573	0.7537537537537538	0.7057057057057057	0.8018018018018018	333	0
+network	v11.0:mus_musculus	sealed	only_idtrack	19	8	8	0	0	0	11	1.0	1.0	1.0	8	0
+network	v11.0:mus_musculus	both	only_idtrack	47	19	17	0	2	0	28	0.8947368421052632	0.7368421052631579	1.0	19	0
+network	v11.0:sus_scrofa	sealed	only_idtrack	883	429	206	132	91	0	454	0.4801864801864802	0.43123543123543123	0.5268065268065268	429	0
+network	v11.0:sus_scrofa	both	only_idtrack	1784	853	397	271	185	0	931	0.4654161781946073	0.43259085580304807	0.4958968347010551	853	0
+network	v11.5:homo_sapiens	sealed	only_idtrack	12	0	0	0	0	0	12				0	0
+network	v11.5:homo_sapiens	both	only_idtrack	24	3	3	0	0	0	21	1.0	1.0	1.0	3	0
+network	v11.5:macaca_fascicularis	sealed	only_idtrack	909	535	506	9	20	0	374	0.9457943925233645	0.9252336448598131	0.9663551401869159	535	0
+network	v11.5:macaca_fascicularis	both	only_idtrack	1825	1041	977	20	44	0	784	0.9385206532180596	0.9231508165225745	0.9529298751200769	1041	0
+network	v11.5:macaca_mulatta	sealed	only_idtrack	431	156	121	18	17	0	275	0.7756410256410257	0.7115384615384616	0.8333333333333334	156	0
+network	v11.5:macaca_mulatta	both	only_idtrack	887	327	247	44	36	0	560	0.7553516819571865	0.709480122324159	0.7981651376146789	327	0
+network	v11.5:mus_musculus	sealed	only_idtrack	19	8	8	0	0	0	11	1.0	1.0	1.0	8	0
+network	v11.5:mus_musculus	both	only_idtrack	47	19	17	0	2	0	28	0.8947368421052632	0.7368421052631579	1.0	19	0
+network	v11.5:sus_scrofa	sealed	only_idtrack	855	416	199	129	88	0	439	0.47836538461538464	0.4375	0.5264423076923077	416	0
+network	v11.5:sus_scrofa	both	only_idtrack	1733	828	383	265	180	0	905	0.46256038647342995	0.428743961352657	0.4963768115942029	828	0
+network	v12.0:homo_sapiens	sealed	only_idtrack	5	2	2	0	0	0	3	1.0	1.0	1.0	2	0
+network	v12.0:homo_sapiens	both	only_idtrack	12	5	5	0	0	0	7	1.0	1.0	1.0	5	0
+network	v12.0:macaca_fascicularis	sealed	only_idtrack	147	72	41	23	8	0	75	0.5694444444444444	0.4583333333333333	0.6805555555555556	72	0
+network	v12.0:macaca_fascicularis	both	only_idtrack	283	146	90	35	21	0	137	0.6164383561643836	0.5342465753424658	0.6917808219178082	146	0
+network	v12.0:macaca_mulatta	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+network	v12.0:macaca_mulatta	both	only_idtrack	0	0	0	0	0	0	0				0	0
+network	v12.0:mus_musculus	sealed	only_idtrack	5	2	2	0	0	0	3	1.0	1.0	1.0	2	0
+network	v12.0:mus_musculus	both	only_idtrack	16	6	6	0	0	0	10	1.0	1.0	1.0	6	0
+network	v12.0:sus_scrofa	sealed	only_idtrack	158	110	53	17	40	0	48	0.4818181818181818	0.38181818181818183	0.5818181818181818	110	0
+network	v12.0:sus_scrofa	both	only_idtrack	291	209	101	33	75	0	82	0.48325358851674644	0.41626794258373206	0.5502392344497608	209	0
+network	v12.5:homo_sapiens	sealed	only_idtrack	5	2	2	0	0	0	3	1.0	1.0	1.0	2	0
+network	v12.5:homo_sapiens	both	only_idtrack	12	5	5	0	0	0	7	1.0	1.0	1.0	5	0
+network	v12.5:macaca_fascicularis	sealed	only_idtrack	147	72	41	23	8	0	75	0.5694444444444444	0.4583333333333333	0.6805555555555556	72	0
+network	v12.5:macaca_fascicularis	both	only_idtrack	283	146	90	35	21	0	137	0.6164383561643836	0.5342465753424658	0.6917808219178082	146	0
+network	v12.5:macaca_mulatta	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+network	v12.5:macaca_mulatta	both	only_idtrack	0	0	0	0	0	0	0				0	0
+network	v12.5:mus_musculus	sealed	only_idtrack	5	2	2	0	0	0	3	1.0	1.0	1.0	2	0
+network	v12.5:mus_musculus	both	only_idtrack	16	6	6	0	0	0	10	1.0	1.0	1.0	6	0
+network	v12.5:sus_scrofa	sealed	only_idtrack	158	110	53	17	40	0	48	0.4818181818181818	0.38181818181818183	0.5818181818181818	110	0
+network	v12.5:sus_scrofa	both	only_idtrack	291	209	101	33	75	0	82	0.48325358851674644	0.41626794258373206	0.5502392344497608	209	0
+network	all	sealed	only_coalesced	4091	2349	2324	2	23	0	1742	0.9893571732652192	0.9827222924568058	0.9949130987706656	1627	0
+network	all	both	only_coalesced	8114	4640	4581	5	54	0	3474	0.9872844827586207	0.9824902723735408	0.9912948857453754	3226	0
+network	v11.0:homo_sapiens	sealed	only_coalesced	3	2	2	0	0	0	1	1.0	1.0	1.0	2	0
+network	v11.0:homo_sapiens	both	only_coalesced	5	4	4	0	0	0	1	1.0	1.0	1.0	4	0
+network	v11.0:macaca_fascicularis	sealed	only_coalesced	1021	605	604	0	1	0	416	0.9983471074380166	0.9950413223140496	1.0	605	0
+network	v11.0:macaca_fascicularis	both	only_coalesced	2012	1194	1188	0	6	0	818	0.9949748743718593	0.990787269681742	0.998324958123953	1194	0
+network	v11.0:macaca_mulatta	sealed	only_coalesced	133	46	41	1	4	0	87	0.8913043478260869	0.782608695652174	0.9782608695652174	46	0
+network	v11.0:macaca_mulatta	both	only_coalesced	251	78	73	1	4	0	173	0.9358974358974359	0.8717948717948718	0.9871794871794872	78	0
+network	v11.0:mus_musculus	sealed	only_coalesced	14	7	4	0	3	0	7	0.5714285714285714	0.2857142857142857	0.8571428571428571	7	0
+network	v11.0:mus_musculus	both	only_coalesced	25	14	8	0	6	0	11	0.5714285714285714	0.2857142857142857	0.7857142857142857	14	0
+network	v11.0:sus_scrofa	sealed	only_coalesced	162	42	40	0	2	0	120	0.9523809523809523	0.8809523809523809	1.0	42	0
+network	v11.0:sus_scrofa	both	only_coalesced	349	93	89	0	4	0	256	0.956989247311828	0.9139784946236559	0.989247311827957	93	0
+network	v11.5:homo_sapiens	sealed	only_coalesced	3	2	2	0	0	0	1	1.0	1.0	1.0	2	0
+network	v11.5:homo_sapiens	both	only_coalesced	5	4	4	0	0	0	1	1.0	1.0	1.0	4	0
+network	v11.5:macaca_fascicularis	sealed	only_coalesced	2340	1501	1500	0	1	0	839	0.9993337774816788	0.9980013324450366	1.0	1501	0
+network	v11.5:macaca_fascicularis	both	only_coalesced	4634	2989	2976	1	12	0	1645	0.9956507193041151	0.9929742388758782	0.9976580796252927	2989	0
+network	v11.5:macaca_mulatta	sealed	only_coalesced	137	47	42	1	4	0	90	0.8936170212765957	0.8085106382978723	0.9787234042553191	47	0
+network	v11.5:macaca_mulatta	both	only_coalesced	264	81	75	1	5	0	183	0.9259259259259259	0.8641975308641975	0.9753086419753086	81	0
+network	v11.5:mus_musculus	sealed	only_coalesced	14	7	4	0	3	0	7	0.5714285714285714	0.2857142857142857	0.8571428571428571	7	0
+network	v11.5:mus_musculus	both	only_coalesced	25	14	8	0	6	0	11	0.5714285714285714	0.2857142857142857	0.7857142857142857	14	0
+network	v11.5:sus_scrofa	sealed	only_coalesced	178	46	43	0	3	0	132	0.9347826086956522	0.8478260869565217	1.0	46	0
+network	v11.5:sus_scrofa	both	only_coalesced	380	101	96	0	5	0	279	0.9504950495049505	0.900990099009901	0.9900990099009901	101	0
+network	v12.0:homo_sapiens	sealed	only_coalesced	2	0	0	0	0	0	2				0	0
+network	v12.0:homo_sapiens	both	only_coalesced	3	0	0	0	0	0	3				0	0
+network	v12.0:macaca_fascicularis	sealed	only_coalesced	24	13	13	0	0	0	11	1.0	1.0	1.0	13	0
+network	v12.0:macaca_fascicularis	both	only_coalesced	50	20	19	1	0	0	30	0.95	0.85	1.0	20	0
+network	v12.0:macaca_mulatta	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+network	v12.0:macaca_mulatta	both	only_coalesced	0	0	0	0	0	0	0				0	0
+network	v12.0:mus_musculus	sealed	only_coalesced	12	8	7	0	1	0	4	0.875	0.625	1.0	8	0
+network	v12.0:mus_musculus	both	only_coalesced	16	12	10	0	2	0	4	0.8333333333333334	0.5833333333333334	1.0	12	0
+network	v12.0:sus_scrofa	sealed	only_coalesced	5	1	1	0	0	0	4	1.0	1.0	1.0	1	0
+network	v12.0:sus_scrofa	both	only_coalesced	13	2	1	0	1	0	11	0.5	0.0	1.0	2	0
+network	v12.5:homo_sapiens	sealed	only_coalesced	2	0	0	0	0	0	2				0	0
+network	v12.5:homo_sapiens	both	only_coalesced	3	0	0	0	0	0	3				0	0
+network	v12.5:macaca_fascicularis	sealed	only_coalesced	24	13	13	0	0	0	11	1.0	1.0	1.0	13	0
+network	v12.5:macaca_fascicularis	both	only_coalesced	50	20	19	1	0	0	30	0.95	0.85	1.0	20	0
+network	v12.5:macaca_mulatta	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+network	v12.5:macaca_mulatta	both	only_coalesced	0	0	0	0	0	0	0				0	0
+network	v12.5:mus_musculus	sealed	only_coalesced	12	8	7	0	1	0	4	0.875	0.625	1.0	8	0
+network	v12.5:mus_musculus	both	only_coalesced	16	12	10	0	2	0	4	0.8333333333333334	0.5833333333333334	1.0	12	0
+network	v12.5:sus_scrofa	sealed	only_coalesced	5	1	1	0	0	0	4	1.0	1.0	1.0	1	0
+network	v12.5:sus_scrofa	both	only_coalesced	13	2	1	0	1	0	11	0.5	0.0	1.0	2	0

@@ -1,0 +1,19 @@
+organism	relation	half	judged_units	left_out_seen	judged	keys_right	keys_another_gene	keys_none	shared_right	shared_another_gene	shared_none	verdict	outcome	command	commit	label
+homo_sapiens	chain	sealed	5822	16	5933	2612.88	1421.12	1899.0	878.15	63.85	4991.0	shared_identifiers_stay				
+homo_sapiens	chain	both	11720	16	11857	5330.32	2663.68	3863.0	1707.68	137.32	10012.0	shared_identifiers_stay				
+homo_sapiens	same	sealed	445	0	447	81.47	116.53	249.0	74.0	5.0	368.0	shared_identifiers_stay				
+homo_sapiens	same	both	934	0	938	163.94	273.06	501.0	150.0	10.0	778.0	shared_identifiers_stay				
+macaca_fascicularis	none	sealed	727	0	727	239.26	100.74	387.0	200.5	4.5	522.0	shared_identifiers_stay				
+macaca_fascicularis	none	both	1493	0	1493	483.51	207.49	802.0	414.0	6.0	1073.0	shared_identifiers_stay				
+macaca_mulatta	none	sealed	3133	0	3242	1153.44	381.56	1707.0	1161.62	36.38	2044.0	shared_identifiers_stay				
+macaca_mulatta	none	both	6162	0	6352	2250.91	739.09	3362.0	2289.86	77.14	3985.0	shared_identifiers_stay				
+mus_musculus	chain	sealed	2467	7	2546	794.65	168.35	1583.0	755.53	39.47	1751.0	shared_identifiers_stay				
+mus_musculus	chain	both	4912	7	5118	1540.96	351.04	3226.0	1482.87	73.13	3562.0	shared_identifiers_stay				
+mus_musculus	same	sealed	57	0	57	11.0	1.0	45.0	17.0	0.0	40.0	shared_identifiers_stay				
+mus_musculus	same	both	110	0	110	20.0	1.0	89.0	28.0	0.0	82.0	shared_identifiers_stay				
+sus_scrofa	none	sealed	3777	0	3937	1710.33	148.67	2078.0	1742.31	104.69	2090.0	shared_identifiers_stay				
+sus_scrofa	none	both	7660	0	7979	3459.82	282.18	4237.0	3547.61	224.39	4207.0	shared_identifiers_stay				
+sus_scrofa	same	sealed	562	0	570	208.0	13.0	349.0	155.0	9.0	406.0	shared_identifiers_stay				
+sus_scrofa	same	both	1130	0	1149	429.5	24.5	695.0	322.08	14.92	812.0	shared_identifiers_stay				
+all		sealed											keep_shared_identifiers_one_release	python -m idtrack_reproducibility.experiments.contests.contest --label 0.2.0 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store> --released 0.2.0	8688294	0.2.0
+all		both											keep_shared_identifiers_one_release	python -m idtrack_reproducibility.experiments.contests.contest --label 0.2.0 --organism homo_sapiens --organism mus_musculus --organism macaca_fascicularis --organism macaca_mulatta --organism sus_scrofa --sequence <sequence products> --committees <committees tables> --molecules <recount truth> --expression <expression truth> --truth <truth store> --released 0.2.0	8688294	0.2.0

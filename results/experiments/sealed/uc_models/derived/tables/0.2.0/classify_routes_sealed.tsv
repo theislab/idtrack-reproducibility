@@ -1,0 +1,449 @@
+unit	model	reading	level	route	fed	cells	scored	changed_vs_exact	changed_vs_reference	reference	fold	seen	right	share_right	ci	gained	harmed
+GSE124731	Immune_All_Low	cell	lineage	exact	0	2115	79	0	2115	release_dated	sealed	0	0	0.0	(0.0, 0.04637)	0	0
+GSE124731	Immune_All_Low	cell	lineage	release_dated	6160	2115	79	2115	0	release_dated	sealed	0	44	0.55696	(0.44732, 0.66132)	44	0
+GSE124731	Immune_All_Low	cell	lineage	release_union	6160	2115	79	2115	0	release_dated	sealed	0	44	0.55696	(0.44732, 0.66132)	44	0
+GSE124731	Immune_All_Low	cell	lineage	release_latest	6159	2115	79	2115	18	release_dated	sealed	0	44	0.55696	(0.44732, 0.66132)	44	0
+GSE124731	Immune_All_Low	cell	lineage	release_off	6160	2115	79	2115	0	release_dated	sealed	0	44	0.55696	(0.44732, 0.66132)	44	0
+GSE124731	Immune_All_Low	cell	lineage	two_line	6160	2115	79	2115	0	release_dated	sealed	0	44	0.55696	(0.44732, 0.66132)	44	0
+GSE124731	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	6164	2115	79	2115	10	release_dated	sealed	0	46	0.58228	(0.47219, 0.68473)	46	0
+GSE124731	Immune_All_Low	mv	lineage	exact	0	2115	79	0	2115	release_dated	sealed	0	0	0.0	(0.0, 0.04637)	0	0
+GSE124731	Immune_All_Low	mv	lineage	release_dated	6160	2115	79	2115	0	release_dated	sealed	0	52	0.65823	(0.54849, 0.75329)	52	0
+GSE124731	Immune_All_Low	mv	lineage	release_union	6160	2115	79	2115	0	release_dated	sealed	0	52	0.65823	(0.54849, 0.75329)	52	0
+GSE124731	Immune_All_Low	mv	lineage	release_latest	6159	2115	79	2115	27	release_dated	sealed	0	52	0.65823	(0.54849, 0.75329)	52	0
+GSE124731	Immune_All_Low	mv	lineage	release_off	6160	2115	79	2115	0	release_dated	sealed	0	52	0.65823	(0.54849, 0.75329)	52	0
+GSE124731	Immune_All_Low	mv	lineage	two_line	6160	2115	79	2115	0	release_dated	sealed	0	52	0.65823	(0.54849, 0.75329)	52	0
+GSE124731	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	6164	2115	79	2115	27	release_dated	sealed	0	52	0.65823	(0.54849, 0.75329)	52	0
+GSE182434	Immune_All_Low	cell	lineage	exact	6237	28416	28296	0	1312	release_dated	sealed	1	26315	0.92999	(0.92696, 0.93291)	0	0
+GSE182434	Immune_All_Low	cell	lineage	updater	6239	28416	28296	1707	1812	release_dated	sealed	1	26406	0.93321	(0.93024, 0.93606)	183	92
+GSE182434	Immune_All_Low	cell	lineage	release_dated	6159	28416	28296	1312	0	release_dated	sealed	1	26399	0.93296	(0.92999, 0.93581)	152	68
+GSE182434	Immune_All_Low	cell	lineage	release_union	6162	28416	28296	1964	1110	release_dated	sealed	1	26441	0.93444	(0.9315, 0.93727)	208	82
+GSE182434	Immune_All_Low	cell	lineage	release_latest	6157	28416	28296	2450	1851	release_dated	sealed	1	26452	0.93483	(0.9319, 0.93765)	269	132
+GSE182434	Immune_All_Low	cell	lineage	release_off	6097	28416	28296	1864	900	release_dated	sealed	1	26400	0.93299	(0.93002, 0.93585)	218	133
+GSE182434	Immune_All_Low	cell	lineage	two_line	6238	28416	28296	1694	1810	release_dated	sealed	1	26409	0.93331	(0.93035, 0.93616)	182	88
+GSE182434	Immune_All_Low	cell	lineage	idtrack_recorded:given	6168	28416	28296	2395	1703	release_dated	sealed	1	26440	0.93441	(0.93146, 0.93723)	246	121
+GSE182434	Immune_All_Low	cell	lineage	idtrack_inferred:given	6168	28416	28296	2395	1703	release_dated	sealed	1	26440	0.93441	(0.93146, 0.93723)	246	121
+GSE182434	Immune_All_Low	cell	lineage	idtrack_inferred:undated	6168	28416	28296	2395	1703	release_dated	sealed	1	26440	0.93441	(0.93146, 0.93723)	246	121
+GSE182434	Immune_All_Low	cell	lineage	idtrack_inferred:self	6161	28416	28296	2489	1821	release_dated	sealed	1	26448	0.93469	(0.93175, 0.93751)	269	136
+GSE182434	Immune_All_Low	mv	lineage	exact	6237	28416	28296	0	924	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	updater	6239	28416	28296	888	1572	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	release_dated	6159	28416	28296	924	0	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	release_union	6162	28416	28296	1082	656	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	release_latest	6157	28416	28296	896	1202	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	release_off	6097	28416	28296	1114	190	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	two_line	6238	28416	28296	814	1498	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	idtrack_recorded:given	6168	28416	28296	1092	1006	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	idtrack_inferred:given	6168	28416	28296	1092	1006	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	idtrack_inferred:undated	6168	28416	28296	1092	1006	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	mv	lineage	idtrack_inferred:self	6161	28416	28296	1092	1006	release_dated	sealed	1	26840	0.94854	(0.94591, 0.95106)	0	0
+GSE182434	Immune_All_Low	cell	lineage	control (mean)	6159	28416	28296		0.0	release_dated	sealed	1		0.93296	0.0		
+GSE182434	Immune_All_Low	mv	lineage	control (mean)	6159	28416	28296		0.0	release_dated	sealed	1		0.94854	0.0		
+GSE185427	Immune_All_Low	cell	none	exact	4818	5010	0	0	45	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	updater	4844	5010	0	23	28	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	release_dated	4863	5010	0	45	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	release_union	4863	5010	0	45	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	release_latest	4843	5010	0	36	38	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	release_off	4842	5010	0	45	15	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	two_line	4843	5010	0	23	28	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	idtrack_recorded:given	4865	5010	0	43	4	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	idtrack_inferred:given	4865	5010	0	43	4	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	idtrack_inferred:undated	4858	5010	0	33	34	release_dated	sealed	1					
+GSE185427	Immune_All_Low	cell	none	idtrack_inferred:self	4865	5010	0	43	4	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	exact	4818	5010	0	0	110	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	updater	4844	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	release_dated	4863	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	release_union	4863	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	release_latest	4843	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	release_off	4842	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	two_line	4843	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	idtrack_recorded:given	4865	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	idtrack_inferred:given	4865	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	idtrack_inferred:undated	4858	5010	0	110	0	release_dated	sealed	1					
+GSE185427	Immune_All_Low	mv	none	idtrack_inferred:self	4865	5010	0	110	0	release_dated	sealed	1					
+b_cells	Immune_All_Low	cell	population	exact	5278	10085	10085	0	961	release_stated	sealed	1	10069	0.99841	(0.99742, 0.99902)	0	0
+b_cells	Immune_All_Low	cell	population	updater	5568	10085	10085	494	565	release_stated	sealed	1	10051	0.99663	(0.99529, 0.99759)	3	21
+b_cells	Immune_All_Low	cell	population	release_stated	5670	10085	10085	961	0	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	population	release_dated	5670	10085	10085	961	0	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	population	release_union	5670	10085	10085	961	0	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	population	release_latest	5668	10085	10085	964	66	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	population	release_off	5719	10085	10085	985	72	release_stated	sealed	1	10038	0.99534	(0.99381, 0.99649)	6	37
+b_cells	Immune_All_Low	cell	population	two_line	5779	10085	10085	709	355	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	population	idtrack_recorded:given	5688	10085	10085	1009	146	release_stated	sealed	1	10036	0.99514	(0.99358, 0.99632)	6	39
+b_cells	Immune_All_Low	cell	population	idtrack_inferred:given	5709	10085	10085	1074	197	release_stated	sealed	1	10032	0.99474	(0.99313, 0.99598)	6	43
+b_cells	Immune_All_Low	cell	population	idtrack_inferred:undated	5721	10085	10085	851	305	release_stated	sealed	1	10040	0.99554	(0.99404, 0.99666)	5	34
+b_cells	Immune_All_Low	cell	population	idtrack_inferred:self	5709	10085	10085	1074	197	release_stated	sealed	1	10032	0.99474	(0.99313, 0.99598)	6	43
+b_cells	Immune_All_Low	cell	population	idtrack_inferred:given_id	5712	10085	10085	1006	125	release_stated	sealed	1	10035	0.99504	(0.99347, 0.99624)	6	40
+b_cells	Immune_All_Low	cell	lineage	exact	5278	10085	10085	0	961	release_stated	sealed	1	10069	0.99841	(0.99742, 0.99902)	0	0
+b_cells	Immune_All_Low	cell	lineage	updater	5568	10085	10085	494	565	release_stated	sealed	1	10051	0.99663	(0.99529, 0.99759)	3	21
+b_cells	Immune_All_Low	cell	lineage	release_stated	5670	10085	10085	961	0	release_stated	sealed	1	10040	0.99554	(0.99404, 0.99666)	6	35
+b_cells	Immune_All_Low	cell	lineage	release_dated	5670	10085	10085	961	0	release_stated	sealed	1	10040	0.99554	(0.99404, 0.99666)	6	35
+b_cells	Immune_All_Low	cell	lineage	release_union	5670	10085	10085	961	0	release_stated	sealed	1	10040	0.99554	(0.99404, 0.99666)	6	35
+b_cells	Immune_All_Low	cell	lineage	release_latest	5668	10085	10085	964	66	release_stated	sealed	1	10040	0.99554	(0.99404, 0.99666)	6	35
+b_cells	Immune_All_Low	cell	lineage	release_off	5719	10085	10085	985	72	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	lineage	two_line	5779	10085	10085	709	355	release_stated	sealed	1	10039	0.99544	(0.99392, 0.99658)	6	36
+b_cells	Immune_All_Low	cell	lineage	idtrack_recorded:given	5688	10085	10085	1009	146	release_stated	sealed	1	10037	0.99524	(0.9937, 0.99641)	6	38
+b_cells	Immune_All_Low	cell	lineage	idtrack_inferred:given	5709	10085	10085	1074	197	release_stated	sealed	1	10033	0.99484	(0.99325, 0.99607)	6	42
+b_cells	Immune_All_Low	cell	lineage	idtrack_inferred:undated	5721	10085	10085	851	305	release_stated	sealed	1	10040	0.99554	(0.99404, 0.99666)	5	34
+b_cells	Immune_All_Low	cell	lineage	idtrack_inferred:self	5709	10085	10085	1074	197	release_stated	sealed	1	10033	0.99484	(0.99325, 0.99607)	6	42
+b_cells	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	5712	10085	10085	1006	125	release_stated	sealed	1	10036	0.99514	(0.99358, 0.99632)	6	39
+b_cells	Immune_All_Low	mv	population	exact	5278	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	updater	5568	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	release_stated	5670	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	release_dated	5670	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	release_union	5670	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	release_latest	5668	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	release_off	5719	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	two_line	5779	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	idtrack_recorded:given	5688	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	idtrack_inferred:given	5709	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	idtrack_inferred:undated	5721	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	idtrack_inferred:self	5709	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	population	idtrack_inferred:given_id	5712	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	exact	5278	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	updater	5568	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	release_stated	5670	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	release_dated	5670	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	release_union	5670	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	release_latest	5668	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	release_off	5719	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	two_line	5779	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	idtrack_recorded:given	5688	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	idtrack_inferred:given	5709	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	idtrack_inferred:undated	5721	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	idtrack_inferred:self	5709	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	5712	10085	10085	0	0	release_stated	sealed	1	10085	1.0	(0.99962, 1.0)	0	0
+b_cells	Immune_All_Low	cell	population	control (mean)	5278	10085	10085		708.2	release_stated	sealed	1		0.99239	0.00406		
+b_cells	Immune_All_Low	cell	lineage	control (mean)	5278	10085	10085		708.2	release_stated	sealed	1		0.99245	0.00404		
+b_cells	Immune_All_Low	mv	population	control (mean)	5278	10085	10085		69.9	release_stated	sealed	1		1.0	0.0		
+b_cells	Immune_All_Low	mv	lineage	control (mean)	5278	10085	10085		69.9	release_stated	sealed	1		1.0	0.0		
+cd14_monocytes	Immune_All_Low	cell	population	exact	5278	2612	2612	0	131	release_stated	sealed	1	2264	0.86677	(0.8532, 0.87926)	0	0
+cd14_monocytes	Immune_All_Low	cell	population	updater	5568	2612	2612	101	84	release_stated	sealed	1	2282	0.87366	(0.86037, 0.88585)	44	26
+cd14_monocytes	Immune_All_Low	cell	population	release_stated	5670	2612	2612	131	0	release_stated	sealed	1	2315	0.88629	(0.87355, 0.89791)	74	23
+cd14_monocytes	Immune_All_Low	cell	population	release_dated	5670	2612	2612	131	0	release_stated	sealed	1	2315	0.88629	(0.87355, 0.89791)	74	23
+cd14_monocytes	Immune_All_Low	cell	population	release_union	5670	2612	2612	131	0	release_stated	sealed	1	2315	0.88629	(0.87355, 0.89791)	74	23
+cd14_monocytes	Immune_All_Low	cell	population	release_latest	5668	2612	2612	127	21	release_stated	sealed	1	2300	0.88055	(0.86755, 0.89243)	64	28
+cd14_monocytes	Immune_All_Low	cell	population	release_off	5719	2612	2612	129	13	release_stated	sealed	1	2320	0.88821	(0.87555, 0.89973)	77	21
+cd14_monocytes	Immune_All_Low	cell	population	two_line	5779	2612	2612	118	61	release_stated	sealed	1	2293	0.87787	(0.86476, 0.88988)	57	28
+cd14_monocytes	Immune_All_Low	cell	population	idtrack_recorded:given	5688	2612	2612	125	19	release_stated	sealed	1	2306	0.88285	(0.86995, 0.89462)	67	25
+cd14_monocytes	Immune_All_Low	cell	population	idtrack_inferred:given	5709	2612	2612	131	23	release_stated	sealed	1	2310	0.88438	(0.87155, 0.89608)	71	25
+cd14_monocytes	Immune_All_Low	cell	population	idtrack_inferred:undated	5721	2612	2612	116	62	release_stated	sealed	1	2291	0.87711	(0.86396, 0.88915)	56	29
+cd14_monocytes	Immune_All_Low	cell	population	idtrack_inferred:self	5709	2612	2612	131	23	release_stated	sealed	1	2310	0.88438	(0.87155, 0.89608)	71	25
+cd14_monocytes	Immune_All_Low	cell	population	idtrack_inferred:given_id	5712	2612	2612	127	15	release_stated	sealed	1	2316	0.88668	(0.87395, 0.89827)	73	21
+cd14_monocytes	Immune_All_Low	cell	lineage	exact	5278	2612	2612	0	131	release_stated	sealed	1	2305	0.88247	(0.86955, 0.89426)	0	0
+cd14_monocytes	Immune_All_Low	cell	lineage	updater	5568	2612	2612	101	84	release_stated	sealed	1	2314	0.88591	(0.87315, 0.89754)	35	26
+cd14_monocytes	Immune_All_Low	cell	lineage	release_stated	5670	2612	2612	131	0	release_stated	sealed	1	2342	0.89663	(0.88437, 0.90773)	58	21
+cd14_monocytes	Immune_All_Low	cell	lineage	release_dated	5670	2612	2612	131	0	release_stated	sealed	1	2342	0.89663	(0.88437, 0.90773)	58	21
+cd14_monocytes	Immune_All_Low	cell	lineage	release_union	5670	2612	2612	131	0	release_stated	sealed	1	2342	0.89663	(0.88437, 0.90773)	58	21
+cd14_monocytes	Immune_All_Low	cell	lineage	release_latest	5668	2612	2612	127	21	release_stated	sealed	1	2328	0.89127	(0.87875, 0.90264)	50	27
+cd14_monocytes	Immune_All_Low	cell	lineage	release_off	5719	2612	2612	129	13	release_stated	sealed	1	2346	0.89816	(0.88597, 0.90918)	61	20
+cd14_monocytes	Immune_All_Low	cell	lineage	two_line	5779	2612	2612	118	61	release_stated	sealed	1	2330	0.89204	(0.87955, 0.90337)	47	22
+cd14_monocytes	Immune_All_Low	cell	lineage	idtrack_recorded:given	5688	2612	2612	125	19	release_stated	sealed	1	2333	0.89319	(0.88076, 0.90446)	52	24
+cd14_monocytes	Immune_All_Low	cell	lineage	idtrack_inferred:given	5709	2612	2612	131	23	release_stated	sealed	1	2336	0.89433	(0.88196, 0.90555)	56	25
+cd14_monocytes	Immune_All_Low	cell	lineage	idtrack_inferred:undated	5721	2612	2612	116	62	release_stated	sealed	1	2332	0.8928	(0.88036, 0.90409)	47	20
+cd14_monocytes	Immune_All_Low	cell	lineage	idtrack_inferred:self	5709	2612	2612	131	23	release_stated	sealed	1	2336	0.89433	(0.88196, 0.90555)	56	25
+cd14_monocytes	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	5712	2612	2612	127	15	release_stated	sealed	1	2341	0.89625	(0.88397, 0.90737)	57	21
+cd14_monocytes	Immune_All_Low	mv	population	exact	5278	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	updater	5568	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	release_stated	5670	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	release_dated	5670	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	release_union	5670	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	release_latest	5668	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	release_off	5719	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	two_line	5779	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	idtrack_recorded:given	5688	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	idtrack_inferred:given	5709	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	idtrack_inferred:undated	5721	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	idtrack_inferred:self	5709	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	population	idtrack_inferred:given_id	5712	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	exact	5278	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	updater	5568	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	release_stated	5670	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	release_dated	5670	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	release_union	5670	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	release_latest	5668	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	release_off	5719	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	two_line	5779	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	idtrack_recorded:given	5688	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	idtrack_inferred:given	5709	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	idtrack_inferred:undated	5721	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	idtrack_inferred:self	5709	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	5712	2612	2612	0	0	release_stated	sealed	1	2415	0.92458	(0.91382, 0.93409)	0	0
+cd14_monocytes	Immune_All_Low	cell	population	control (mean)	5278	2612	2612		85.5	release_stated	sealed	1		0.88262	0.01565		
+cd14_monocytes	Immune_All_Low	cell	lineage	control (mean)	5278	2612	2612		85.5	release_stated	sealed	1		0.89462	0.01385		
+cd14_monocytes	Immune_All_Low	mv	population	control (mean)	5278	2612	2612		16.2	release_stated	sealed	1		0.92615	0.00518		
+cd14_monocytes	Immune_All_Low	mv	lineage	control (mean)	5278	2612	2612		16.2	release_stated	sealed	1		0.92615	0.00518		
+cd34	Immune_All_Low	cell	population	exact	5278	9232	9232	0	2747	release_stated	sealed	0	3181	0.34456	(0.33493, 0.35432)	0	0
+cd34	Immune_All_Low	cell	population	updater	5568	9232	9232	2450	924	release_stated	sealed	0	4436	0.4805	(0.47032, 0.4907)	1447	192
+cd34	Immune_All_Low	cell	population	release_stated	5670	9232	9232	2747	0	release_stated	sealed	0	4440	0.48094	(0.47075, 0.49113)	1515	256
+cd34	Immune_All_Low	cell	population	release_dated	5670	9232	9232	2747	0	release_stated	sealed	0	4440	0.48094	(0.47075, 0.49113)	1515	256
+cd34	Immune_All_Low	cell	population	release_union	5670	9232	9232	2747	0	release_stated	sealed	0	4440	0.48094	(0.47075, 0.49113)	1515	256
+cd34	Immune_All_Low	cell	population	release_latest	5668	9232	9232	2752	102	release_stated	sealed	0	4440	0.48094	(0.47075, 0.49113)	1515	256
+cd34	Immune_All_Low	cell	population	release_off	5719	9232	9232	2769	262	release_stated	sealed	0	4455	0.48256	(0.47238, 0.49276)	1515	241
+cd34	Immune_All_Low	cell	population	two_line	5779	9232	9232	2739	447	release_stated	sealed	0	4452	0.48224	(0.47205, 0.49243)	1513	242
+cd34	Immune_All_Low	cell	population	idtrack_recorded:given	5688	9232	9232	2758	213	release_stated	sealed	0	4405	0.47714	(0.46697, 0.48734)	1488	264
+cd34	Immune_All_Low	cell	population	idtrack_inferred:given	5709	9232	9232	2760	292	release_stated	sealed	0	4380	0.47444	(0.46426, 0.48463)	1476	277
+cd34	Immune_All_Low	cell	population	idtrack_inferred:undated	5721	9232	9232	2745	444	release_stated	sealed	0	4396	0.47617	(0.46599, 0.48637)	1473	258
+cd34	Immune_All_Low	cell	population	idtrack_inferred:self	5709	9232	9232	2760	292	release_stated	sealed	0	4380	0.47444	(0.46426, 0.48463)	1476	277
+cd34	Immune_All_Low	cell	population	idtrack_inferred:given_id	5712	9232	9232	2751	289	release_stated	sealed	0	4372	0.47357	(0.4634, 0.48376)	1468	277
+cd34	Immune_All_Low	cell	lineage	exact	5278	9232	9232	0	2747	release_stated	sealed	0	4849	0.52524	(0.51504, 0.53541)	0	0
+cd34	Immune_All_Low	cell	lineage	updater	5568	9232	9232	2450	924	release_stated	sealed	0	5034	0.54528	(0.5351, 0.55541)	687	502
+cd34	Immune_All_Low	cell	lineage	release_stated	5670	9232	9232	2747	0	release_stated	sealed	0	4954	0.53661	(0.52643, 0.54677)	725	620
+cd34	Immune_All_Low	cell	lineage	release_dated	5670	9232	9232	2747	0	release_stated	sealed	0	4954	0.53661	(0.52643, 0.54677)	725	620
+cd34	Immune_All_Low	cell	lineage	release_union	5670	9232	9232	2747	0	release_stated	sealed	0	4954	0.53661	(0.52643, 0.54677)	725	620
+cd34	Immune_All_Low	cell	lineage	release_latest	5668	9232	9232	2752	102	release_stated	sealed	0	4960	0.53726	(0.52708, 0.54742)	730	619
+cd34	Immune_All_Low	cell	lineage	release_off	5719	9232	9232	2769	262	release_stated	sealed	0	4951	0.53629	(0.5261, 0.54644)	729	627
+cd34	Immune_All_Low	cell	lineage	two_line	5779	9232	9232	2739	447	release_stated	sealed	0	4940	0.5351	(0.52491, 0.54525)	708	617
+cd34	Immune_All_Low	cell	lineage	idtrack_recorded:given	5688	9232	9232	2758	213	release_stated	sealed	0	4907	0.53152	(0.52133, 0.54168)	701	643
+cd34	Immune_All_Low	cell	lineage	idtrack_inferred:given	5709	9232	9232	2760	292	release_stated	sealed	0	4876	0.52816	(0.51797, 0.53833)	693	666
+cd34	Immune_All_Low	cell	lineage	idtrack_inferred:undated	5721	9232	9232	2745	444	release_stated	sealed	0	4889	0.52957	(0.51938, 0.53974)	697	657
+cd34	Immune_All_Low	cell	lineage	idtrack_inferred:self	5709	9232	9232	2760	292	release_stated	sealed	0	4876	0.52816	(0.51797, 0.53833)	693	666
+cd34	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	5712	9232	9232	2751	289	release_stated	sealed	0	4876	0.52816	(0.51797, 0.53833)	693	666
+cd34	Immune_All_Low	mv	population	exact	5278	9232	9232	0	2008	release_stated	sealed	0	3251	0.35214	(0.34246, 0.36195)	0	0
+cd34	Immune_All_Low	mv	population	updater	5568	9232	9232	1795	577	release_stated	sealed	0	4474	0.48462	(0.47443, 0.49482)	1389	166
+cd34	Immune_All_Low	mv	population	release_stated	5670	9232	9232	2008	0	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	population	release_dated	5670	9232	9232	2008	0	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	population	release_union	5670	9232	9232	2008	0	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	population	release_latest	5668	9232	9232	2008	0	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	population	release_off	5719	9232	9232	2008	0	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	population	two_line	5779	9232	9232	1971	116	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	population	idtrack_recorded:given	5688	9232	9232	2108	222	release_stated	sealed	0	4621	0.50054	(0.49034, 0.51074)	1584	214
+cd34	Immune_All_Low	mv	population	idtrack_inferred:given	5709	9232	9232	2169	161	release_stated	sealed	0	4682	0.50715	(0.49695, 0.51734)	1645	214
+cd34	Immune_All_Low	mv	population	idtrack_inferred:undated	5721	9232	9232	1947	193	release_stated	sealed	0	4460	0.4831	(0.47292, 0.4933)	1423	214
+cd34	Immune_All_Low	mv	population	idtrack_inferred:self	5709	9232	9232	2169	161	release_stated	sealed	0	4682	0.50715	(0.49695, 0.51734)	1645	214
+cd34	Immune_All_Low	mv	population	idtrack_inferred:given_id	5712	9232	9232	2008	0	release_stated	sealed	0	4521	0.48971	(0.47952, 0.49991)	1484	214
+cd34	Immune_All_Low	mv	lineage	exact	5278	9232	9232	0	2008	release_stated	sealed	0	5540	0.60009	(0.59005, 0.61004)	0	0
+cd34	Immune_All_Low	mv	lineage	updater	5568	9232	9232	1795	577	release_stated	sealed	0	5608	0.60745	(0.59745, 0.61737)	350	282
+cd34	Immune_All_Low	mv	lineage	release_stated	5670	9232	9232	2008	0	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	release_dated	5670	9232	9232	2008	0	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	release_union	5670	9232	9232	2008	0	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	release_latest	5668	9232	9232	2008	0	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	release_off	5719	9232	9232	2008	0	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	two_line	5779	9232	9232	1971	116	release_stated	sealed	0	5403	0.58525	(0.57516, 0.59526)	350	487
+cd34	Immune_All_Low	mv	lineage	idtrack_recorded:given	5688	9232	9232	2108	222	release_stated	sealed	0	5305	0.57463	(0.56452, 0.58468)	289	524
+cd34	Immune_All_Low	mv	lineage	idtrack_inferred:given	5709	9232	9232	2169	161	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	idtrack_inferred:undated	5721	9232	9232	1947	193	release_stated	sealed	0	5305	0.57463	(0.56452, 0.58468)	289	524
+cd34	Immune_All_Low	mv	lineage	idtrack_inferred:self	5709	9232	9232	2169	161	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	5712	9232	9232	2008	0	release_stated	sealed	0	5366	0.58124	(0.57114, 0.59127)	350	524
+cd34	Immune_All_Low	cell	population	control (mean)	5278	9232	9232		1108.4	release_stated	sealed	0		0.48472	0.03532		
+cd34	Immune_All_Low	cell	lineage	control (mean)	5278	9232	9232		1108.4	release_stated	sealed	0		0.54007	0.03163		
+cd34	Immune_All_Low	mv	population	control (mean)	5278	9232	9232		711.3	release_stated	sealed	0		0.50146	0.04527		
+cd34	Immune_All_Low	mv	lineage	control (mean)	5278	9232	9232		711.3	release_stated	sealed	0		0.58401	0.04637		
+cd4_t_helper	Immune_All_Low	cell	population	exact	5278	11213	11213	0	1453	release_stated	sealed	0	9769	0.87122	(0.86489, 0.87729)	0	0
+cd4_t_helper	Immune_All_Low	cell	population	updater	5568	11213	11213	1099	792	release_stated	sealed	0	10131	0.9035	(0.8979, 0.90883)	477	115
+cd4_t_helper	Immune_All_Low	cell	population	release_stated	5670	11213	11213	1453	0	release_stated	sealed	0	10367	0.92455	(0.91952, 0.9293)	686	88
+cd4_t_helper	Immune_All_Low	cell	population	release_dated	5670	11213	11213	1453	0	release_stated	sealed	0	10367	0.92455	(0.91952, 0.9293)	686	88
+cd4_t_helper	Immune_All_Low	cell	population	release_union	5670	11213	11213	1453	0	release_stated	sealed	0	10367	0.92455	(0.91952, 0.9293)	686	88
+cd4_t_helper	Immune_All_Low	cell	population	release_latest	5668	11213	11213	1425	147	release_stated	sealed	0	10333	0.92152	(0.9164, 0.92635)	662	98
+cd4_t_helper	Immune_All_Low	cell	population	release_off	5719	11213	11213	1472	168	release_stated	sealed	0	10386	0.92625	(0.92126, 0.93094)	705	88
+cd4_t_helper	Immune_All_Low	cell	population	two_line	5779	11213	11213	1353	420	release_stated	sealed	0	10356	0.92357	(0.91851, 0.92834)	668	81
+cd4_t_helper	Immune_All_Low	cell	population	idtrack_recorded:given	5688	11213	11213	1486	127	release_stated	sealed	0	10389	0.92651	(0.92154, 0.9312)	704	84
+cd4_t_helper	Immune_All_Low	cell	population	idtrack_inferred:given	5709	11213	11213	1493	175	release_stated	sealed	0	10398	0.92732	(0.92236, 0.93198)	716	87
+cd4_t_helper	Immune_All_Low	cell	population	idtrack_inferred:undated	5721	11213	11213	1367	381	release_stated	sealed	0	10326	0.9209	(0.91575, 0.92575)	636	79
+cd4_t_helper	Immune_All_Low	cell	population	idtrack_inferred:self	5709	11213	11213	1493	175	release_stated	sealed	0	10398	0.92732	(0.92236, 0.93198)	716	87
+cd4_t_helper	Immune_All_Low	cell	population	idtrack_inferred:given_id	5712	11213	11213	1480	176	release_stated	sealed	0	10388	0.92642	(0.92144, 0.93111)	708	89
+cd4_t_helper	Immune_All_Low	cell	lineage	exact	5278	11213	11213	0	1453	release_stated	sealed	0	9769	0.87122	(0.86489, 0.87729)	0	0
+cd4_t_helper	Immune_All_Low	cell	lineage	updater	5568	11213	11213	1099	792	release_stated	sealed	0	10131	0.9035	(0.8979, 0.90883)	477	115
+cd4_t_helper	Immune_All_Low	cell	lineage	release_stated	5670	11213	11213	1453	0	release_stated	sealed	0	10367	0.92455	(0.91952, 0.9293)	686	88
+cd4_t_helper	Immune_All_Low	cell	lineage	release_dated	5670	11213	11213	1453	0	release_stated	sealed	0	10367	0.92455	(0.91952, 0.9293)	686	88
+cd4_t_helper	Immune_All_Low	cell	lineage	release_union	5670	11213	11213	1453	0	release_stated	sealed	0	10367	0.92455	(0.91952, 0.9293)	686	88
+cd4_t_helper	Immune_All_Low	cell	lineage	release_latest	5668	11213	11213	1425	147	release_stated	sealed	0	10333	0.92152	(0.9164, 0.92635)	662	98
+cd4_t_helper	Immune_All_Low	cell	lineage	release_off	5719	11213	11213	1472	168	release_stated	sealed	0	10386	0.92625	(0.92126, 0.93094)	705	88
+cd4_t_helper	Immune_All_Low	cell	lineage	two_line	5779	11213	11213	1353	420	release_stated	sealed	0	10356	0.92357	(0.91851, 0.92834)	668	81
+cd4_t_helper	Immune_All_Low	cell	lineage	idtrack_recorded:given	5688	11213	11213	1486	127	release_stated	sealed	0	10389	0.92651	(0.92154, 0.9312)	704	84
+cd4_t_helper	Immune_All_Low	cell	lineage	idtrack_inferred:given	5709	11213	11213	1493	175	release_stated	sealed	0	10398	0.92732	(0.92236, 0.93198)	716	87
+cd4_t_helper	Immune_All_Low	cell	lineage	idtrack_inferred:undated	5721	11213	11213	1367	381	release_stated	sealed	0	10326	0.9209	(0.91575, 0.92575)	636	79
+cd4_t_helper	Immune_All_Low	cell	lineage	idtrack_inferred:self	5709	11213	11213	1493	175	release_stated	sealed	0	10398	0.92732	(0.92236, 0.93198)	716	87
+cd4_t_helper	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	5712	11213	11213	1480	176	release_stated	sealed	0	10388	0.92642	(0.92144, 0.93111)	708	89
+cd4_t_helper	Immune_All_Low	mv	population	exact	5278	11213	11213	0	240	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	updater	5568	11213	11213	250	70	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	release_stated	5670	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	release_dated	5670	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	release_union	5670	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	release_latest	5668	11213	11213	269	29	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	release_off	5719	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	two_line	5779	11213	11213	280	40	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	idtrack_recorded:given	5688	11213	11213	201	39	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	idtrack_inferred:given	5709	11213	11213	241	79	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	idtrack_inferred:undated	5721	11213	11213	167	73	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	idtrack_inferred:self	5709	11213	11213	241	79	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	population	idtrack_inferred:given_id	5712	11213	11213	241	79	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	exact	5278	11213	11213	0	240	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	updater	5568	11213	11213	250	70	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	release_stated	5670	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	release_dated	5670	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	release_union	5670	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	release_latest	5668	11213	11213	269	29	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	release_off	5719	11213	11213	240	0	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	two_line	5779	11213	11213	280	40	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	idtrack_recorded:given	5688	11213	11213	201	39	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	idtrack_inferred:given	5709	11213	11213	241	79	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	idtrack_inferred:undated	5721	11213	11213	167	73	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	idtrack_inferred:self	5709	11213	11213	241	79	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	5712	11213	11213	241	79	release_stated	sealed	0	11051	0.98555	(0.98317, 0.9876)	0	0
+cd4_t_helper	Immune_All_Low	cell	population	control (mean)	5278	11213	11213		839.9	release_stated	sealed	0		0.91902	0.01646		
+cd4_t_helper	Immune_All_Low	cell	lineage	control (mean)	5278	11213	11213		839.9	release_stated	sealed	0		0.91902	0.01646		
+cd4_t_helper	Immune_All_Low	mv	population	control (mean)	5278	11213	11213		179.3	release_stated	sealed	0		0.98691	0.0042		
+cd4_t_helper	Immune_All_Low	mv	lineage	control (mean)	5278	11213	11213		179.3	release_stated	sealed	0		0.98691	0.0042		
+cd56_nk	Immune_All_Low	cell	population	exact	5278	8385	8385	0	228	release_stated	sealed	1	8291	0.98879	(0.9863, 0.99083)	0	0
+cd56_nk	Immune_All_Low	cell	population	updater	5568	8385	8385	159	156	release_stated	sealed	1	8273	0.98664	(0.98395, 0.98889)	7	25
+cd56_nk	Immune_All_Low	cell	population	release_stated	5670	8385	8385	228	0	release_stated	sealed	1	8270	0.98629	(0.98356, 0.98856)	5	26
+cd56_nk	Immune_All_Low	cell	population	release_dated	5670	8385	8385	228	0	release_stated	sealed	1	8270	0.98629	(0.98356, 0.98856)	5	26
+cd56_nk	Immune_All_Low	cell	population	release_union	5670	8385	8385	228	0	release_stated	sealed	1	8270	0.98629	(0.98356, 0.98856)	5	26
+cd56_nk	Immune_All_Low	cell	population	release_latest	5668	8385	8385	231	14	release_stated	sealed	1	8269	0.98617	(0.98343, 0.98845)	5	27
+cd56_nk	Immune_All_Low	cell	population	release_off	5719	8385	8385	225	48	release_stated	sealed	1	8271	0.9864	(0.98369, 0.98867)	7	27
+cd56_nk	Immune_All_Low	cell	population	two_line	5779	8385	8385	210	76	release_stated	sealed	1	8269	0.98617	(0.98343, 0.98845)	6	28
+cd56_nk	Immune_All_Low	cell	population	idtrack_recorded:given	5688	8385	8385	225	17	release_stated	sealed	1	8275	0.98688	(0.98421, 0.9891)	8	24
+cd56_nk	Immune_All_Low	cell	population	idtrack_inferred:given	5709	8385	8385	223	47	release_stated	sealed	1	8272	0.98652	(0.98382, 0.98878)	7	26
+cd56_nk	Immune_All_Low	cell	population	idtrack_inferred:undated	5721	8385	8385	213	87	release_stated	sealed	1	8270	0.98629	(0.98356, 0.98856)	6	27
+cd56_nk	Immune_All_Low	cell	population	idtrack_inferred:self	5709	8385	8385	223	47	release_stated	sealed	1	8272	0.98652	(0.98382, 0.98878)	7	26
+cd56_nk	Immune_All_Low	cell	population	idtrack_inferred:given_id	5712	8385	8385	225	43	release_stated	sealed	1	8274	0.98676	(0.98408, 0.989)	7	24
+cd56_nk	Immune_All_Low	cell	lineage	exact	5278	8385	8385	0	228	release_stated	sealed	1	8293	0.98903	(0.98656, 0.99104)	0	0
+cd56_nk	Immune_All_Low	cell	lineage	updater	5568	8385	8385	159	156	release_stated	sealed	1	8279	0.98736	(0.98473, 0.98954)	8	22
+cd56_nk	Immune_All_Low	cell	lineage	release_stated	5670	8385	8385	228	0	release_stated	sealed	1	8276	0.987	(0.98434, 0.98921)	6	23
+cd56_nk	Immune_All_Low	cell	lineage	release_dated	5670	8385	8385	228	0	release_stated	sealed	1	8276	0.987	(0.98434, 0.98921)	6	23
+cd56_nk	Immune_All_Low	cell	lineage	release_union	5670	8385	8385	228	0	release_stated	sealed	1	8276	0.987	(0.98434, 0.98921)	6	23
+cd56_nk	Immune_All_Low	cell	lineage	release_latest	5668	8385	8385	231	14	release_stated	sealed	1	8275	0.98688	(0.98421, 0.9891)	6	24
+cd56_nk	Immune_All_Low	cell	lineage	release_off	5719	8385	8385	225	48	release_stated	sealed	1	8274	0.98676	(0.98408, 0.989)	7	26
+cd56_nk	Immune_All_Low	cell	lineage	two_line	5779	8385	8385	210	76	release_stated	sealed	1	8275	0.98688	(0.98421, 0.9891)	7	25
+cd56_nk	Immune_All_Low	cell	lineage	idtrack_recorded:given	5688	8385	8385	225	17	release_stated	sealed	1	8281	0.9876	(0.98499, 0.98975)	9	21
+cd56_nk	Immune_All_Low	cell	lineage	idtrack_inferred:given	5709	8385	8385	223	47	release_stated	sealed	1	8278	0.98724	(0.9846, 0.98943)	8	23
+cd56_nk	Immune_All_Low	cell	lineage	idtrack_inferred:undated	5721	8385	8385	213	87	release_stated	sealed	1	8274	0.98676	(0.98408, 0.989)	7	26
+cd56_nk	Immune_All_Low	cell	lineage	idtrack_inferred:self	5709	8385	8385	223	47	release_stated	sealed	1	8278	0.98724	(0.9846, 0.98943)	8	23
+cd56_nk	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	5712	8385	8385	225	43	release_stated	sealed	1	8280	0.98748	(0.98486, 0.98964)	8	21
+cd56_nk	Immune_All_Low	mv	population	exact	5278	8385	8385	0	270	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	updater	5568	8385	8385	139	153	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	release_stated	5670	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	release_dated	5670	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	release_union	5670	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	release_latest	5668	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	release_off	5719	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	two_line	5779	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	idtrack_recorded:given	5688	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	idtrack_inferred:given	5709	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	idtrack_inferred:undated	5721	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	idtrack_inferred:self	5709	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	population	idtrack_inferred:given_id	5712	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	exact	5278	8385	8385	0	270	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	updater	5568	8385	8385	139	153	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	release_stated	5670	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	release_dated	5670	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	release_union	5670	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	release_latest	5668	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	release_off	5719	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	two_line	5779	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	idtrack_recorded:given	5688	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	idtrack_inferred:given	5709	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	idtrack_inferred:undated	5721	8385	8385	270	0	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	idtrack_inferred:self	5709	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	5712	8385	8385	294	24	release_stated	sealed	1	8308	0.99082	(0.98854, 0.99265)	0	0
+cd56_nk	Immune_All_Low	cell	population	control (mean)	5278	8385	8385		218.7	release_stated	sealed	1		0.98574	0.00264		
+cd56_nk	Immune_All_Low	cell	lineage	control (mean)	5278	8385	8385		218.7	release_stated	sealed	1		0.9864	0.00256		
+cd56_nk	Immune_All_Low	mv	population	control (mean)	5278	8385	8385		122.9	release_stated	sealed	1		0.99095	0.00059		
+cd56_nk	Immune_All_Low	mv	lineage	control (mean)	5278	8385	8385		122.9	release_stated	sealed	1		0.99095	0.00059		
+cytotoxic_t	Immune_All_Low	cell	population	exact	5278	10209	10209	0	1296	release_stated	sealed	0	7634	0.74777	(0.73926, 0.7561)	0	0
+cytotoxic_t	Immune_All_Low	cell	population	updater	5568	10209	10209	826	946	release_stated	sealed	0	7414	0.72622	(0.71749, 0.73479)	175	395
+cytotoxic_t	Immune_All_Low	cell	population	release_stated	5670	10209	10209	1296	0	release_stated	sealed	0	7581	0.74258	(0.73401, 0.75097)	435	488
+cytotoxic_t	Immune_All_Low	cell	population	release_dated	5670	10209	10209	1296	0	release_stated	sealed	0	7581	0.74258	(0.73401, 0.75097)	435	488
+cytotoxic_t	Immune_All_Low	cell	population	release_union	5670	10209	10209	1296	0	release_stated	sealed	0	7581	0.74258	(0.73401, 0.75097)	435	488
+cytotoxic_t	Immune_All_Low	cell	population	release_latest	5668	10209	10209	1263	100	release_stated	sealed	0	7624	0.74679	(0.73827, 0.75513)	440	450
+cytotoxic_t	Immune_All_Low	cell	population	release_off	5719	10209	10209	1294	144	release_stated	sealed	0	7544	0.73896	(0.73035, 0.74738)	419	509
+cytotoxic_t	Immune_All_Low	cell	population	two_line	5779	10209	10209	1181	329	release_stated	sealed	0	7582	0.74268	(0.73411, 0.75107)	401	453
+cytotoxic_t	Immune_All_Low	cell	population	idtrack_recorded:given	5688	10209	10209	1316	100	release_stated	sealed	0	7555	0.74003	(0.73144, 0.74845)	430	509
+cytotoxic_t	Immune_All_Low	cell	population	idtrack_inferred:given	5709	10209	10209	1307	142	release_stated	sealed	0	7539	0.73847	(0.72985, 0.7469)	424	519
+cytotoxic_t	Immune_All_Low	cell	population	idtrack_inferred:undated	5721	10209	10209	1169	375	release_stated	sealed	0	7618	0.7462	(0.73767, 0.75455)	409	425
+cytotoxic_t	Immune_All_Low	cell	population	idtrack_inferred:self	5709	10209	10209	1307	142	release_stated	sealed	0	7539	0.73847	(0.72985, 0.7469)	424	519
+cytotoxic_t	Immune_All_Low	cell	population	idtrack_inferred:given_id	5712	10209	10209	1308	137	release_stated	sealed	0	7556	0.74013	(0.73153, 0.74855)	430	508
+cytotoxic_t	Immune_All_Low	cell	lineage	exact	5278	10209	10209	0	1296	release_stated	sealed	0	7634	0.74777	(0.73926, 0.7561)	0	0
+cytotoxic_t	Immune_All_Low	cell	lineage	updater	5568	10209	10209	826	946	release_stated	sealed	0	7414	0.72622	(0.71749, 0.73479)	175	395
+cytotoxic_t	Immune_All_Low	cell	lineage	release_stated	5670	10209	10209	1296	0	release_stated	sealed	0	7581	0.74258	(0.73401, 0.75097)	435	488
+cytotoxic_t	Immune_All_Low	cell	lineage	release_dated	5670	10209	10209	1296	0	release_stated	sealed	0	7581	0.74258	(0.73401, 0.75097)	435	488
+cytotoxic_t	Immune_All_Low	cell	lineage	release_union	5670	10209	10209	1296	0	release_stated	sealed	0	7581	0.74258	(0.73401, 0.75097)	435	488
+cytotoxic_t	Immune_All_Low	cell	lineage	release_latest	5668	10209	10209	1263	100	release_stated	sealed	0	7624	0.74679	(0.73827, 0.75513)	440	450
+cytotoxic_t	Immune_All_Low	cell	lineage	release_off	5719	10209	10209	1294	144	release_stated	sealed	0	7544	0.73896	(0.73035, 0.74738)	419	509
+cytotoxic_t	Immune_All_Low	cell	lineage	two_line	5779	10209	10209	1181	329	release_stated	sealed	0	7582	0.74268	(0.73411, 0.75107)	401	453
+cytotoxic_t	Immune_All_Low	cell	lineage	idtrack_recorded:given	5688	10209	10209	1316	100	release_stated	sealed	0	7555	0.74003	(0.73144, 0.74845)	430	509
+cytotoxic_t	Immune_All_Low	cell	lineage	idtrack_inferred:given	5709	10209	10209	1307	142	release_stated	sealed	0	7539	0.73847	(0.72985, 0.7469)	424	519
+cytotoxic_t	Immune_All_Low	cell	lineage	idtrack_inferred:undated	5721	10209	10209	1169	375	release_stated	sealed	0	7618	0.7462	(0.73767, 0.75455)	409	425
+cytotoxic_t	Immune_All_Low	cell	lineage	idtrack_inferred:self	5709	10209	10209	1307	142	release_stated	sealed	0	7539	0.73847	(0.72985, 0.7469)	424	519
+cytotoxic_t	Immune_All_Low	cell	lineage	idtrack_inferred:given_id	5712	10209	10209	1308	137	release_stated	sealed	0	7556	0.74013	(0.73153, 0.74855)	430	508
+cytotoxic_t	Immune_All_Low	mv	population	exact	5278	10209	10209	0	281	release_stated	sealed	0	8413	0.82408	(0.81657, 0.83134)	0	0
+cytotoxic_t	Immune_All_Low	mv	population	updater	5568	10209	10209	408	317	release_stated	sealed	0	8304	0.8134	(0.80573, 0.82084)	30	139
+cytotoxic_t	Immune_All_Low	mv	population	release_stated	5670	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	release_dated	5670	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	release_union	5670	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	release_latest	5668	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	release_off	5719	10209	10209	218	63	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	two_line	5779	10209	10209	196	85	release_stated	sealed	0	8491	0.83172	(0.82434, 0.83885)	78	0
+cytotoxic_t	Immune_All_Low	mv	population	idtrack_recorded:given	5688	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	idtrack_inferred:given	5709	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	idtrack_inferred:undated	5721	10209	10209	180	101	release_stated	sealed	0	8491	0.83172	(0.82434, 0.83885)	78	0
+cytotoxic_t	Immune_All_Low	mv	population	idtrack_inferred:self	5709	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	population	idtrack_inferred:given_id	5712	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	exact	5278	10209	10209	0	281	release_stated	sealed	0	8413	0.82408	(0.81657, 0.83134)	0	0
+cytotoxic_t	Immune_All_Low	mv	lineage	updater	5568	10209	10209	408	317	release_stated	sealed	0	8304	0.8134	(0.80573, 0.82084)	30	139
+cytotoxic_t	Immune_All_Low	mv	lineage	release_stated	5670	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	release_dated	5670	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	release_union	5670	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	release_latest	5668	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	release_off	5719	10209	10209	218	63	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	two_line	5779	10209	10209	196	85	release_stated	sealed	0	8491	0.83172	(0.82434, 0.83885)	78	0
+cytotoxic_t	Immune_All_Low	mv	lineage	idtrack_recorded:given	5688	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	idtrack_inferred:given	5709	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	idtrack_inferred:undated	5721	10209	10209	180	101	release_stated	sealed	0	8491	0.83172	(0.82434, 0.83885)	78	0
+cytotoxic_t	Immune_All_Low	mv	lineage	idtrack_inferred:self	5709	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	mv	lineage	idtrack_inferred:given_id	5712	10209	10209	281	0	release_stated	sealed	0	8470	0.82966	(0.82224, 0.83683)	78	21
+cytotoxic_t	Immune_All_Low	cell	population	control (mean)	5278	10209	10209		992.4	release_stated	sealed	0		0.72561	0.04903		
+cytotoxic_t	Immune_All_Low	cell	lineage	control (mean)	5278	10209	10209		992.4	release_stated	sealed	0		0.72561	0.04903		
+cytotoxic_t	Immune_All_Low	mv	population	control (mean)	5278	10209	10209		433.1	release_stated	sealed	0		0.82282	0.03446		
+cytotoxic_t	Immune_All_Low	mv	lineage	control (mean)	5278	10209	10209		433.1	release_stated	sealed	0		0.82282	0.03446		
+pbmc3k	Immune_All_Low	cell	none	exact	5278	2700	0	0	344	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	updater	5568	2700	0	224	225	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	release_stated	5670	2700	0	344	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	release_dated	5670	2700	0	344	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	release_union	5670	2700	0	344	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	release_latest	5668	2700	0	347	30	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	release_off	5719	2700	0	354	48	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	two_line	5779	2700	0	307	119	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	idtrack_recorded:given	5688	2700	0	350	25	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	idtrack_inferred:given	5709	2700	0	355	54	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	idtrack_inferred:undated	5721	2700	0	318	122	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	idtrack_inferred:self	5709	2700	0	355	54	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	cell	none	idtrack_inferred:given_id	5712	2700	0	355	50	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	exact	5278	2700	0	0	116	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	updater	5568	2700	0	34	82	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	release_stated	5670	2700	0	116	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	release_dated	5670	2700	0	116	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	release_union	5670	2700	0	116	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	release_latest	5668	2700	0	116	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	release_off	5719	2700	0	116	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	two_line	5779	2700	0	74	42	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	idtrack_recorded:given	5688	2700	0	116	0	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	idtrack_inferred:given	5709	2700	0	74	42	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	idtrack_inferred:undated	5721	2700	0	74	42	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	idtrack_inferred:self	5709	2700	0	74	42	release_stated	sealed	1					
+pbmc3k	Immune_All_Low	mv	none	idtrack_inferred:given_id	5712	2700	0	74	42	release_stated	sealed	1					
+pbmc8k	Immune_All_Low	cell	none	exact	5655	8381	0	0	846	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	updater	5879	8381	0	401	665	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	release_stated	6015	8381	0	846	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	release_dated	6015	8381	0	846	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	release_union	6015	8381	0	846	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	release_latest	6014	8381	0	857	79	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	release_off	6015	8381	0	846	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	two_line	6078	8381	0	705	226	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	idtrack_recorded:given	6017	8381	0	849	27	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	idtrack_inferred:given	6017	8381	0	849	27	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	idtrack_inferred:undated	6004	8381	0	804	135	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	idtrack_inferred:self	6017	8381	0	849	27	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	cell	none	idtrack_inferred:given_id	6020	8381	0	846	19	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	exact	5655	8381	0	0	402	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	updater	5879	8381	0	117	285	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	release_stated	6015	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	release_dated	6015	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	release_union	6015	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	release_latest	6014	8381	0	496	94	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	release_off	6015	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	two_line	6078	8381	0	457	171	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	idtrack_recorded:given	6017	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	idtrack_inferred:given	6017	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	idtrack_inferred:undated	6004	8381	0	329	73	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	idtrack_inferred:self	6017	8381	0	402	0	release_stated	sealed	0					
+pbmc8k	Immune_All_Low	mv	none	idtrack_inferred:given_id	6020	8381	0	402	0	release_stated	sealed	0					

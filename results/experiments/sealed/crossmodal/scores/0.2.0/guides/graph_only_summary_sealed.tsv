@@ -1,0 +1,25 @@
+task	table	half	which	rows	judged	right	tie	another	indeterminate	undecided	right_share	right_low	right_high	judged_units	left_out_seen
+guides	all	sealed	only_idtrack	205	108	96	9	3	0	97	0.8888888888888888	0.8240740740740741	0.9444444444444444	108	2
+guides	all	both	only_idtrack	374	201	176	15	10	0	173	0.8756218905472637	0.8258706467661692	0.9154228855721394	201	2
+guides	avana	sealed	only_idtrack	1	0	0	0	0	0	1				0	0
+guides	avana	both	only_idtrack	1	0	0	0	0	0	1				0	0
+guides	brie	sealed	only_idtrack	0	0	0	0	0	0	0				0	0
+guides	brie	both	only_idtrack	2	0	0	0	0	0	2				0	0
+guides	brunello	sealed	only_idtrack	9	5	5	0	0	0	4	1.0	1.0	1.0	5	0
+guides	brunello	both	only_idtrack	18	11	11	0	0	0	7	1.0	1.0	1.0	11	0
+guides	geckov2_human	sealed	only_idtrack	110	49	43	3	3	0	61	0.8775510204081632	0.7755102040816326	0.9591836734693877	49	2
+guides	geckov2_human	both	only_idtrack	221	108	93	7	8	0	113	0.8611111111111112	0.7870370370370371	0.9166666666666666	108	2
+guides	geckov2_mouse	sealed	only_idtrack	85	54	48	6	0	0	31	0.8888888888888888	0.7962962962962963	0.9629629629629629	54	0
+guides	geckov2_mouse	both	only_idtrack	132	82	72	8	2	0	50	0.8780487804878049	0.8048780487804879	0.9390243902439024	82	0
+guides	all	sealed	only_coalesced	5	1	1	0	0	0	4	1.0	1.0	1.0	1	0
+guides	all	both	only_coalesced	10	4	4	0	0	0	6	1.0	1.0	1.0	4	0
+guides	avana	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+guides	avana	both	only_coalesced	0	0	0	0	0	0	0				0	0
+guides	brie	sealed	only_coalesced	1	1	1	0	0	0	0	1.0	1.0	1.0	1	0
+guides	brie	both	only_coalesced	3	3	3	0	0	0	0	1.0	1.0	1.0	3	0
+guides	brunello	sealed	only_coalesced	4	0	0	0	0	0	4				0	0
+guides	brunello	both	only_coalesced	7	1	1	0	0	0	6	1.0	1.0	1.0	1	0
+guides	geckov2_human	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+guides	geckov2_human	both	only_coalesced	0	0	0	0	0	0	0				0	0
+guides	geckov2_mouse	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+guides	geckov2_mouse	both	only_coalesced	0	0	0	0	0	0	0				0	0

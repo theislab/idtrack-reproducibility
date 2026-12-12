@@ -1,0 +1,5 @@
+task	table	half	usual	units	not_attached	not_attached_share	judged	usual_not_right	usual_another	read_back	read_back_share	idtrack_another	target_release	judged_units	left_out_seen
+antibodies	all	sealed	name_exact	223	172	0.7713004484304933	99	73	0	63	0.6363636363636364	2	116	95	1
+antibodies	all	both	name_exact	223	172	0.7713004484304933	215	165	0	138	0.641860465116279	3	116	205	1
+antibodies	hao2021_3p	sealed	name_exact	223	172	0.7713004484304933	99	73	0	63	0.6363636363636364	2	116	95	1
+antibodies	hao2021_3p	both	name_exact	223	172	0.7713004484304933	215	165	0	138	0.641860465116279	3	116	205	1

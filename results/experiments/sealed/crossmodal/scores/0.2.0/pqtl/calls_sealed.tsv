@@ -1,0 +1,13 @@
+route	role	half	rows	same	other	no_call	cis_by_truth	cis_not_called	judged_units	left_out_seen
+coalesced	coalesced	sealed	916	916	0	0	281	0	686	1
+coalesced_ensembl_first	coalesced_other	sealed	916	916	0	0	281	0	686	1
+idtrack	idtrack	sealed	916	916	0	0	281	0	686	1
+idtrack_dated	idtrack_dated	sealed	916	916	0	0	281	0	686	1
+idtrack_name	idtrack_extra	sealed	916	916	0	0	281	0	686	1
+idtrack_recorded	idtrack_recorded	sealed	916	916	0	0	281	0	686	1
+coalesced	coalesced	both	1906	1906	0	0	556	0	1415	1
+coalesced_ensembl_first	coalesced_other	both	1906	1906	0	0	556	0	1415	1
+idtrack	idtrack	both	1906	1906	0	0	556	0	1415	1
+idtrack_dated	idtrack_dated	both	1906	1906	0	0	556	0	1415	1
+idtrack_name	idtrack_extra	both	1906	1906	0	0	556	0	1415	1
+idtrack_recorded	idtrack_recorded	both	1906	1906	0	0	556	0	1415	1

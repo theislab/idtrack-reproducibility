@@ -1,0 +1,5 @@
+task	table	half	column	kind	read	strings	share	total	judged_units	left_out_seen
+legacy	all	sealed	id_answered	ncbi_gene	1	10129	0.9893533893338543	10238	10238	6
+legacy	all	both	id_answered	ncbi_gene	1	20306	0.9893300852618757	20525	20525	6
+legacy	TCGA legacy RSEM (2016-01-28 run)	sealed	id_answered	ncbi_gene	1	10129	0.9893533893338543	10238	10238	6
+legacy	TCGA legacy RSEM (2016-01-28 run)	both	id_answered	ncbi_gene	1	20306	0.9893300852618757	20525	20525	6

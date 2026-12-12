@@ -1,0 +1,9 @@
+task	table	half	which	rows	judged	right	tie	another	indeterminate	undecided	right_share	right_low	right_high	judged_units	left_out_seen
+antibodies	all	sealed	only_idtrack	2	2	0	0	2	0	0	0.0	0.0	0.0	2	0
+antibodies	all	both	only_idtrack	6	6	1	3	2	0	0	0.16666666666666666	0.0	0.5	6	0
+antibodies	hao2021_3p	sealed	only_idtrack	2	2	0	0	2	0	0	0.0	0.0	0.0	2	0
+antibodies	hao2021_3p	both	only_idtrack	6	6	1	3	2	0	0	0.16666666666666666	0.0	0.5	6	0
+antibodies	all	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+antibodies	all	both	only_coalesced	0	0	0	0	0	0	0				0	0
+antibodies	hao2021_3p	sealed	only_coalesced	0	0	0	0	0	0	0				0	0
+antibodies	hao2021_3p	both	only_coalesced	0	0	0	0	0	0	0				0	0

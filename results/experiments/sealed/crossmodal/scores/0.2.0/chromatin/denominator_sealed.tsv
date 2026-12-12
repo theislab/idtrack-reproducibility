@@ -1,0 +1,7 @@
+task	table	half	column	kind	read	strings	share	total	judged_units	left_out_seen
+chromatin	all	sealed	id_answered	ncbi_gene	1	22335	0.906857769296358	24629	24629	3
+chromatin	all	both	id_answered	ncbi_gene	1	44901	0.9092584342472966	49382	49382	3
+chromatin	geneAnnoHg38	sealed	id_answered	ncbi_gene	1	11211	0.8983173076923077	12480	12480	3
+chromatin	geneAnnoHg38	both	id_answered	ncbi_gene	1	22535	0.9008954985208283	25014	25014	3
+chromatin	geneAnnoMm10	sealed	id_answered	ncbi_gene	1	11124	0.915630916124784	12149	12149	0
+chromatin	geneAnnoMm10	both	id_answered	ncbi_gene	1	22366	0.9178430728824688	24368	24368	0

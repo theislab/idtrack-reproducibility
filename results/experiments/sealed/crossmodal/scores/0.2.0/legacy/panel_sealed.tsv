@@ -1,0 +1,5 @@
+task	table	half	usual	units	not_attached	not_attached_share	judged	usual_not_right	usual_another	read_back	read_back_share	idtrack_another	target_release	judged_units	left_out_seen
+legacy	all	sealed	symbol_exact	20531	910	0.04432321854756222	9918	1936	62	1321	0.1331921758419036	95	102	9918	6
+legacy	all	both	symbol_exact	20531	910	0.04432321854756222	19870	3832	142	2602	0.13095118268746855	214	102	19870	6
+legacy	TCGA legacy RSEM (2016-01-28 run)	sealed	symbol_exact	20531	910	0.04432321854756222	9918	1936	62	1321	0.1331921758419036	95	102	9918	6
+legacy	TCGA legacy RSEM (2016-01-28 run)	both	symbol_exact	20531	910	0.04432321854756222	19870	3832	142	2602	0.13095118268746855	214	102	19870	6

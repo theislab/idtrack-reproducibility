@@ -1,0 +1,41 @@
+second_truth	family	organism	route	fold	units	judged_units	seen_left_out	truth_genes	truth_none	right	tie_with_right	other_gene	wrongly_unanswered	answered_truth_none	right_share	right_wilson	other_gene_share	answered_truth_none_share
+sequence_of_declared_none	refseq_protein	homo_sapiens	idtrack_recorded	sealed	463	463	0	319	144	279	3	26	11	126	0.8746081504702194	0.8338-0.9065	0.08150470219435736	0.875
+sequence_of_declared_none	refseq_protein	homo_sapiens	idtrack_inferred	sealed	463	463	0	319	144	286	4	27	2	138	0.896551724137931	0.8583-0.9254	0.08463949843260188	0.9583333333333334
+sequence_of_declared_none	refseq_protein	homo_sapiens	today_table	sealed	463	463	0	319	144	0	0	0	319	0	0.0	0.0000-0.0119	0.0	0.0
+sequence_of_declared_none	refseq_protein	homo_sapiens	release_walk	sealed	463	463	0	319	144	276	12	23	8	129	0.8652037617554859	0.8234-0.8984	0.07210031347962383	0.8958333333333334
+sequence_of_declared_none	refseq_protein	homo_sapiens	idtrack_recorded	both	934	934	0	625	309	548	7	51	19	269	0.8768	0.8487-0.9003	0.0816	0.8705501618122977
+sequence_of_declared_none	refseq_protein	homo_sapiens	idtrack_inferred	both	934	934	0	625	309	559	9	55	2	299	0.8944	0.8679-0.9161	0.088	0.9676375404530745
+sequence_of_declared_none	refseq_protein	homo_sapiens	today_table	both	934	934	0	625	309	0	0	0	625	0	0.0	0.0000-0.0061	0.0	0.0
+sequence_of_declared_none	refseq_protein	homo_sapiens	release_walk	both	934	934	0	625	309	538	26	44	17	272	0.8608	0.8315-0.8857	0.0704	0.8802588996763754
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	idtrack_recorded	sealed	514	514	0	421	93	409	2	10	0	83	0.9714964370546318	0.9508-0.9836	0.023752969121140142	0.8924731182795699
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	idtrack_inferred	sealed	514	514	0	421	93	409	2	10	0	89	0.9714964370546318	0.9508-0.9836	0.023752969121140142	0.956989247311828
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	today_table	sealed	514	514	0	421	93	0	0	0	421	0	0.0	-0.0000-0.0090	0.0	0.0
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	release_walk	sealed	514	514	0	421	93	408	3	10	0	82	0.9691211401425178	0.9479-0.9819	0.023752969121140142	0.8817204301075269
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	idtrack_recorded	both	1030	1030	0	829	201	801	2	23	3	178	0.9662243667068757	0.9516-0.9765	0.027744270205066344	0.8855721393034826
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	idtrack_inferred	both	1030	1030	0	829	201	803	3	23	0	187	0.9686369119420989	0.9544-0.9785	0.027744270205066344	0.9303482587064676
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	today_table	both	1030	1030	0	829	201	0	0	0	829	0	0.0	0.0000-0.0046	0.0	0.0
+sequence_of_declared_none	refseq_protein_predicted	homo_sapiens	release_walk	both	1030	1030	0	829	201	796	8	22	3	176	0.9601930036188179	0.9446-0.9715	0.026537997587454766	0.8756218905472637
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	idtrack_recorded	sealed	210	210	0	32	178	15	0	9	8	108	0.46875	0.3087-0.6355	0.28125	0.6067415730337079
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	idtrack_inferred	sealed	210	210	0	32	178	17	0	10	5	132	0.53125	0.3645-0.6913	0.3125	0.7415730337078652
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	today_table	sealed	210	210	0	32	178	0	0	0	32	0	0.0	0.0000-0.1072	0.0	0.0
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	release_walk	sealed	210	210	0	32	178	14	1	9	8	112	0.4375	0.2817-0.6067	0.28125	0.6292134831460674
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	idtrack_recorded	both	449	449	0	73	376	35	1	22	15	226	0.4794520547945205	0.3688-0.5922	0.3013698630136986	0.601063829787234
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	idtrack_inferred	both	449	449	0	73	376	38	1	26	8	277	0.5205479452054794	0.4078-0.6312	0.3561643835616438	0.7367021276595744
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	today_table	both	449	449	0	73	376	0	0	0	73	0	0.0	-0.0000-0.0500	0.0	0.0
+sequence_of_declared_none	uniprot_reviewed	homo_sapiens	release_walk	both	449	449	0	73	376	33	4	22	14	232	0.4520547945205479	0.3431-0.5658	0.3013698630136986	0.6170212765957447
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	idtrack_recorded	sealed	631	631	0	402	229	360	3	27	12	170	0.8955223880597015	0.8618-0.9218	0.06716417910447761	0.74235807860262
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	idtrack_inferred	sealed	631	631	0	402	229	363	4	30	5	187	0.9029850746268657	0.8701-0.9282	0.07462686567164178	0.8165938864628821
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	today_table	sealed	631	631	0	402	229	0	0	0	402	0	0.0	0.0000-0.0095	0.0	0.0
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	release_walk	sealed	631	631	0	402	229	355	16	19	12	167	0.8830845771144279	0.8480-0.9109	0.0472636815920398	0.7292576419213974
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	idtrack_recorded	both	1234	1234	0	783	451	707	5	46	25	344	0.9029374201787995	0.8802-0.9217	0.05874840357598978	0.7627494456762749
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	idtrack_inferred	both	1234	1234	0	783	451	714	7	55	7	376	0.9118773946360154	0.8900-0.9298	0.070242656449553	0.8337028824833703
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	today_table	both	1234	1234	0	783	451	0	0	0	783	0	0.0	0.0000-0.0049	0.0	0.0
+sequence_of_declared_none	uniprot_unreviewed	homo_sapiens	release_walk	both	1234	1234	0	783	451	697	27	35	24	340	0.8901660280970626	0.8663-0.9102	0.04469987228607918	0.753880266075388
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	idtrack_recorded	sealed	808	808	0	808	0	510	32	176	90	0	0.6311881188118812	0.5974-0.6638	0.21782178217821782	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	idtrack_inferred	sealed	808	808	0	808	0	532	38	187	51	0	0.6584158415841584	0.6250-0.6903	0.23143564356435645	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	today_table	sealed	808	808	0	808	0	0	0	0	808	0	0.0	0.0000-0.0047	0.0	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	release_walk	sealed	808	808	0	808	0	469	58	171	110	0	0.5804455445544554	0.5461-0.6140	0.21163366336633663	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	idtrack_recorded	both	1681	1681	0	1681	0	1083	66	361	171	0	0.6442593694229625	0.6211-0.6668	0.21475312314098752	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	idtrack_inferred	both	1681	1681	0	1681	0	1130	76	381	94	0	0.6722189173111244	0.6494-0.6942	0.22665080309339677	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	today_table	both	1681	1681	0	1681	0	0	0	0	1681	0	0.0	0.0000-0.0023	0.0	
+place_of_ncbi_gene	ncbi_gene	homo_sapiens	release_walk	both	1681	1681	0	1681	0	1004	111	350	216	0	0.5972635336109459	0.5736-0.6205	0.2082093991671624	
