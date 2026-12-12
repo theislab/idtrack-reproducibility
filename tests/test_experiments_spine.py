@@ -25,11 +25,10 @@ from idtrack_reproducibility.experiments import spine as S
 MAIN = re.compile(r"^if __name__ == .__main__.:", re.M)
 
 
-@pytest.fixture(autouse=True)
-def _list_in_shape(monkeypatch):
-    """The opening refuses while a stated number is not in shape in its open twin (`spine.list_problems`, read from the
-    paper's declarations, tested in tests/test_paper.py): the experiments of these tests are no part of the paper."""
-    monkeypatch.setattr(S, "list_problems", lambda: [])
+def _in_shape(repository, data):
+    """The paper's check of the list of stated numbers (`paper.numbers.twin_problems`, tested in tests/test_paper.py),
+    handed to the opening: the experiments of these tests are no part of the paper, so it names no problem."""
+    return []
 
 
 @pytest.fixture
@@ -1110,12 +1109,14 @@ def test_publish_compare_says_per_file_same_differs_or_missing_and_writes_nothin
                      "# 1 same, 0 measured, 1 differs, 1 missing; 0 problems",
                      "# to the repository: 3 files, 14 bytes; kept in the data root: 0 records, 0 bytes"]
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1  # not opened: nothing committed
+    # not opened: nothing committed
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True, list_check=_in_shape) == 1
     assert [x.split("\t")[0] for x in lines[:-2]] == ["missing", "missing"] and _tree(root / "repo") == before
     _of_record(root, monkeypatch)
-    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape) == 0
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0  # after the opening
+    # after the opening
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True, list_check=_in_shape) == 0
     assert lines[-2] == "# 2 same, 0 measured, 0 differs, 0 missing; 0 problems"
 
 
@@ -1183,7 +1184,7 @@ def test_publish_sealed_with_a_writer_not_current_changes_nothing(root, monkeypa
     (root / "data" / "experiments" / "demo" / "out" / "a_cow.tsv").write_text("edited after it was made\n")
     before = _tree(pub)
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, list_check=_in_shape) == 1
     assert _tree(pub) == before and not (pub / "sealed").exists()
     assert any("demo:a:cow" in x and "not current" in x for x in lines)
     assert S.opened_before("9.9.9") == set()  # nothing was opened: the opening can be made once the step is current
@@ -1196,10 +1197,10 @@ def test_publish_sealed_runs_only_under_a_run_of_record_with_no_problem(root, mo
     S.cmd_run([])
     pub = root / "repo" / "results" / "experiments"
     with pytest.raises(SystemExit, match="run of record"):
-        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
+        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape)
     _of_record(root, monkeypatch, installed="10.0.0")  # the configured label is not the installed IDTrack's version
     with pytest.raises(SystemExit, match="label"):
-        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
+        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape)
     assert not (pub / "sealed").exists() and not (pub / S.FOLD_LOG).exists()
 
 
@@ -1209,7 +1210,7 @@ def test_check_reports_a_sealed_file_whose_opening_the_log_does_not_hold(root, m
     monkeypatch.setattr(S, "ROOT", str(root / "repo"))
     _of_record(root, monkeypatch)
     S.cmd_run([])
-    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape) == 0
     pub = root / "repo" / "results" / "experiments"
     problems = []
     S.check_published(problems)
@@ -1231,14 +1232,14 @@ def test_publish_sealed_opens_the_sealed_half_once_and_writes_the_fold_log(root,
     pub = root / "repo" / "results" / "experiments"
     assert not (pub / "sealed").exists() and not (pub / S.FOLD_LOG).exists()
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 0
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, list_check=_in_shape) == 0
     assert sorted(os.listdir(pub / "sealed" / "demo" / "out")) == ["a_cow.tsv", "a_pig.tsv"]
     log = (pub / S.FOLD_LOG).read_text().splitlines()
     assert log[0].split("\t") == S.FOLD_LOG_COLS
     assert log[1].split("\t")[1:] == ["opened", "the sealed half opened: 2 tables published into the repository, 0 "
                                       "records kept in the data root", "9.9.9", "demo", "2"]
     with pytest.raises(SystemExit, match="opened for IDTrack 9.9.9 already"):
-        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True)
+        S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape)
     # publishing the headline tables again keeps the opened files and their provenance
     assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
     assert (pub / "sealed" / "demo" / "out" / "a_pig.tsv").exists() and (pub / "demo" / "out" / "b.tsv").exists()
@@ -1265,7 +1266,7 @@ def test_the_opening_publishes_the_tables_and_keeps_the_records_in_the_data_root
     _of_record(root, monkeypatch)
     S.cmd_run([])
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 0
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, list_check=_in_shape) == 0
     pub = root / "repo" / "results" / "experiments"
     assert sorted(os.listdir(pub / "sealed" / "demo" / "out")) == ["b.tsv"]
     assert any(x.startswith("1 files published into the repository (6 bytes), 2 records kept in the data root (8 "
@@ -1285,7 +1286,7 @@ def test_the_opening_publishes_the_tables_and_keeps_the_records_in_the_data_root
     S.check_published(problems, skipped)
     assert problems == [] and skipped == []
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 0
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True, list_check=_in_shape) == 0
     assert "same\tresults/experiments/sealed/demo/out/a_cow.tsv\t(kept in the data root)" in lines
     assert lines[-1] == "# to the repository: 1 files, 6 bytes; kept in the data root: 2 records, 8 bytes"
     # publishing the headline tables again keeps the records' rows
@@ -1325,16 +1326,16 @@ def test_a_sealed_table_over_the_ceiling_stops_the_opening(root, monkeypatch):
     pub = root / "repo" / "results" / "experiments"
     before = _tree(pub)
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, list_check=_in_shape) == 1
     assert _tree(pub) == before and S.opened_before("9.9.9") == set()
     assert [x for x in lines if x.startswith("problem:")] == [
         "problem: demo: out/b.tsv is to be copied into the repository and holds 6 bytes, over the ceiling of 5: a "
         "record is declared in SEALED_RECORDS and kept in the data root"]
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True, list_check=_in_shape) == 1
     assert any("over the ceiling" in x for x in lines)
     decl.SEALED_RECORDS = ("out/b.tsv",)
-    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape) == 0
     problems = []
     S.check_published(problems, [])
     assert problems == []
@@ -1359,7 +1360,7 @@ def test_publish_refuses_a_source_that_holds_an_absolute_path(root, monkeypatch)
     pub = root / "repo" / "results" / "experiments"
     for kw in (dict(), dict(sealed=True), dict(compare=True), dict(sealed=True, compare=True)):
         lines = []
-        assert S.cmd_publish(["demo"], out=lines.append, **kw) == 1, kw
+        assert S.cmd_publish(["demo"], out=lines.append, list_check=_in_shape, **kw) == 1, kw
         found = [x for x in lines if x.startswith("problem:")]
         assert found == ["problem: demo: out/b.tsv:1 holds an absolute path (a file of the machine that made it)"], kw
         assert not any(str(root) in x for x in lines)
@@ -1460,7 +1461,7 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tdeclared\ta rule\t9.9.9\tdemo\t\n")
     assert S.opened_before("9.9.9") == set()
     S.cmd_run([])
-    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True) == 0
+    assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape) == 0
     log = (pub / S.FOLD_LOG).read_text().splitlines()
     assert len(log) == 3 and log[1].startswith("2026-12-05\tdeclared") and log[2].split("\t")[1] == "opened"
     assert S.opened_before("9.9.9") == {"demo"} and S.opened_before("9.9.8") == set()
@@ -2275,12 +2276,45 @@ def test_the_opening_refuses_while_a_stated_number_is_not_in_shape_in_its_open_t
     assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
     pub = root / "repo" / "results" / "experiments"
     before = _tree(pub)
-    monkeypatch.setattr(S, "list_problems", lambda: ["the list of stated numbers: a.key: no row of its open twin"])
+    def not_in_shape(repository, data):
+        assert repository == root / "repo"
+        return ["a.key: no row of its open twin"]
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, list_check=not_in_shape) == 1
     assert _tree(pub) == before and not (pub / "sealed").exists() and S.opened_before("9.9.9") == set()
     assert "problem: the list of stated numbers: a.key: no row of its open twin" in lines
     assert lines[-1].startswith("nothing published, nothing opened")
     lines = []
-    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True, list_check=not_in_shape) == 1
     assert any("a.key: no row of its open twin" in x for x in lines)
+
+
+def test_the_opening_with_no_check_of_the_list_handed_in_is_refused(root, monkeypatch):
+    """The check of the list is the paper's and no experiment's code imports it: the opening takes it from the command
+    that wires both (`cli.main`), and with none handed in it refuses with nothing changed; `--compare` names the same
+    problem. The command `idtrack-repro experiments` hands `paper.numbers.twin_problems` in."""
+    decl = _fixture(root, monkeypatch, _sealed_steps())
+    decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
+    decl.SEALED_RECORDS = ()
+    monkeypatch.setattr(S, "ROOT", str(root / "repo"))
+    _of_record(root, monkeypatch)
+    S.cmd_run([])
+    assert S.cmd_publish(["demo"], out=lambda *a: None) == 0
+    pub = root / "repo" / "results" / "experiments"
+    before = _tree(pub)
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True) == 1
+    assert _tree(pub) == before and not (pub / "sealed").exists() and S.opened_before("9.9.9") == set()
+    assert any(x.startswith("problem: the list of stated numbers is not checked") for x in lines)
+    assert lines[-1].startswith("nothing published, nothing opened")
+    lines = []
+    assert S.cmd_publish(["demo"], out=lines.append, sealed=True, compare=True) == 1
+    assert any("the list of stated numbers is not checked" in x for x in lines)
+    from idtrack_reproducibility import cli
+    from idtrack_reproducibility.paper import numbers as PN
+    handed = []
+    monkeypatch.setattr(S, "main", lambda argv, list_check=None: handed.append((argv, list_check)) or 0)
+    assert cli.main(["experiments", "publish", "--sealed"]) == 0
+    assert handed == [(["publish", "--sealed"], cli.list_check)]
+    monkeypatch.setattr(PN, "twin_problems", lambda repository, data: [f"{repository} {data}"])
+    assert cli.list_check("r", "d") == ["r d"]

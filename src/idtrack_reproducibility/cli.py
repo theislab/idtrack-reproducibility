@@ -3,7 +3,9 @@
     idtrack-repro <command> [arguments of the step]      e.g. idtrack-repro score --family a --organism sus_scrofa ...
     idtrack-repro <command> --help                       the step's own arguments
 
-Every command is a module of the package (`python -m <module>` runs the same); the table below is the map.
+Every command is a module of the package (`python -m <module>` runs the same, but for the opening of the sealed
+half: `experiments` hands it the paper's check of the list of stated numbers, which no experiment's code imports, and
+the opening refuses without it); the table below is the map.
 """
 import runpy
 import sys
@@ -81,6 +83,13 @@ def usage():
     return "\n".join(lines)
 
 
+def list_check(repository, data):
+    """The paper's check of the list of stated numbers that the opening of the sealed half needs
+    (`paper.numbers.twin_problems`), handed to `idtrack-repro experiments`; the paper is imported when it is called."""
+    from .paper import numbers
+    return numbers.twin_problems(repository, data)
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help", "help"):
@@ -103,6 +112,10 @@ def main(argv=None):
         raise SystemExit(f"unknown command {cmd!r}\n\n{usage()}")
     sys.argv = [f"idtrack-repro {cmd}"] + rest
     try:
+        if cmd == "experiments":  # the opening of the sealed half checks the list of stated numbers (spine.cmd_publish)
+            from .experiments import spine
+            code = spine.main(rest, list_check=list_check)
+            return code if isinstance(code, int) else 0
         runpy.run_module(mod, run_name="__main__", alter_sys=True)
     except SystemExit as e:
         if e.code is not None and not isinstance(e.code, int):  # a message: say it, as Python does

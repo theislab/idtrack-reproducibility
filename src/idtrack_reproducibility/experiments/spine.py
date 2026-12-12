@@ -1385,7 +1385,7 @@ def opened_before(label):
                 if r["event"] == "opened" and r["idtrack"] == label}
 
 
-def cmd_publish(names, out=print, sealed=False, compare=False):
+def cmd_publish(names, out=print, sealed=False, compare=False, list_check=None):
     """Each experiment's headline tables (`PUBLISH`) and the files of the costs it measures (`COSTS`) copied into
     `results/experiments/<name>/`, a row each in `results/experiments/provenance.tsv`: the unit that wrote it, its
     source in the data root, the stamp. A source file that holds an absolute path stops it before anything is removed,
@@ -1403,8 +1403,11 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
     true`, with none of `fold.record_problems`), and it is whole or nothing: every file is decided before any is
     removed, copied or recorded, and a problem (a pattern no step writes, a writer that is not current, a table to be
     copied that is larger than `SEALED_TABLE_CEILING`, a number of the list of stated numbers whose open twin does not
-    give it in shape, `list_problems`) stops it with nothing changed. Nothing is published from a data
-    root made for an exercise of the fold (`fold.exercise`).
+    give it in shape, `list_problems`) stops it with nothing changed. The check of the list is the paper's
+    (`paper.numbers.twin_problems`), which no experiment's code imports: `list_check` is that check, called with the
+    repository and the data root, handed in by the command `idtrack-repro experiments` (`cli.main`); an opening with
+    none handed in is refused. Nothing is published from a data root made for an exercise of the fold
+    (`fold.exercise`).
 
     With `compare` (a reader's road, with or without `sealed`) nothing is written: each file the present run would
     publish is said `same`, `differs` or `missing` against the file committed in `results/experiments/` (a compressed
@@ -1436,7 +1439,7 @@ def cmd_publish(names, out=print, sealed=False, compare=False):
                              f"{label()} already ({os.path.join('results', 'experiments', FOLD_LOG)})")
     todo, problems, refused = _to_publish(names, us, sealed)
     if sealed:
-        refused += list_problems()
+        refused += list_problems(list_check)
     if compare:
         return _compare(todo, problems + refused, sealed, out)
     for p in problems + refused:
@@ -1549,15 +1552,18 @@ def _sources(writer, pat):
     return sorted(glob.glob(src)) if "*" in src else [src]
 
 
-def list_problems():
+def list_problems(check):
     """The problems of the list of stated numbers that the opening cannot leave behind, since no list is logged after
-    it (docs/fold.md): every sealed number read in shape from its open twin (`paper.numbers.twin_problems`). No cell
-    of a sealed file is read."""
+    it (docs/fold.md): `check(repository, data root or None)` reads every sealed number in shape from its open twin
+    (`paper.numbers.twin_problems`, handed in from outside the experiments' code). No cell of a sealed file is read.
+    With no check handed in, that is itself the problem: the list is not left unchecked."""
     from pathlib import Path
 
-    from idtrack_reproducibility.paper import numbers as PN
+    if check is None:
+        return ["the list of stated numbers is not checked: no check of it was handed to the opening (the command "
+                "`idtrack-repro experiments publish --sealed` hands it in)"]
     data = Path(CFG.get().root)
-    return [f"the list of stated numbers: {p}" for p in PN.twin_problems(Path(ROOT), data if data.is_dir() else None)]
+    return [f"the list of stated numbers: {p}" for p in check(Path(ROOT), data if data.is_dir() else None)]
 
 
 def sealed_records(n):
@@ -1874,7 +1880,9 @@ def cmd_peek(paths, out=print):
     return 0
 
 
-def main(argv=None):
+def main(argv=None, list_check=None):
+    """The experiments' commands; `list_check` is the paper's check of the list of stated numbers that the opening
+    of the sealed half needs (`cmd_publish`), handed in by `idtrack-repro experiments` (`cli.main`)."""
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["exercise"]:  # its own commands (experiments/exercise.py)
         from idtrack_reproducibility.experiments import exercise as EX
@@ -1953,7 +1961,7 @@ def main(argv=None):
     if a.cmd == "stale":
         return cmd_stale(a.targets)
     if a.cmd == "publish":
-        return cmd_publish(a.experiments, sealed=a.sealed, compare=a.compare)
+        return cmd_publish(a.experiments, sealed=a.sealed, compare=a.compare, list_check=list_check)
     if a.cmd == "sealed-peek":
         return cmd_peek(a.files)
     if a.cmd == "lineages":
