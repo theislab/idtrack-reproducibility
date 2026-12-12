@@ -58,8 +58,8 @@ from pathlib import Path
 from typing import Any
 
 __all__ = ["BAR_WORDS", "GROUP_FROM", "SMALL", "THOUSANDS", "Format", "NoRow", "Registry", "Source", "TooFew", "Value",
-           "bar", "bar_verdict", "count", "held", "interval", "is_share", "label", "no_spread", "number", "percent",
-           "points", "ratio", "read_source", "reads_held", "rounded", "sha256", "span", "wilson", "word"]
+           "bar", "bar_verdict", "count", "estimate", "held", "interval", "is_share", "label", "no_spread", "number",
+           "percent", "points", "ratio", "read_source", "reads_held", "rounded", "sha256", "span", "wilson", "word"]
 
 THOUSANDS = ","
 """The separator of thousands, as the journal prints them (`1,173`). One setting: a thin space is `"\\,"`."""
@@ -535,6 +535,12 @@ def no_spread(raw: Any) -> Any:
         low, high = wilson(round(est * units), int(units))
         return [est, round(low, 6), round(high, 6), *raw[3:]]
     return raw
+
+
+def estimate(raw: Any) -> Any:
+    """The point estimate of a registered number's raw value: the number itself, or the first of a held number's
+    [estimate, low, high, judged units, ...] (None where a cell with no judged unit has none)."""
+    return raw[0] if isinstance(raw, (list, tuple)) else raw
 
 
 def reads_held(fmt: Format) -> bool:

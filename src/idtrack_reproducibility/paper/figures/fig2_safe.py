@@ -17,6 +17,7 @@ from pathlib import Path
 
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import sources
+from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures.panels import Route, Sources, framed, routes_panel
@@ -61,12 +62,14 @@ def within(fig, src: Sources, top: float, bottom: float, right: float) -> None:
                   "{fig2.within.molecules} molecules of one library (the pilot); awaiting: six libraries",
                   bare=f"truth: by recounting, the same reads counted at releases 93 and {TARGET};\none library (the "
                        "pilot); awaiting: six libraries"))
+    # the ceiling's share right, a held number of the sealed half: its estimate, where it is registered
     best = src.values.values.get("fig2.within.best")
+    best_share = V.estimate(best.raw) if best else None
     routes_panel(fig, src, (LEFT, bottom + 0.27, right - LEFT, y - bottom - 0.42), RECOUNT, routes(src),
                  awaited="the recount of the pilot’s library", base=OPEN, value="right_share",
                  harm="another_gene_share", complement=True, label_width=1.42, columns_width=0.82,
                  decimals=2, limits=(0, 0.04), ticks=(0, 0.02, 0.04), xlabel="molecules not on the right gene",
-                 ceiling=(1 - best.raw, "the least possible") if best else None,
+                 ceiling=(1 - best_share, "the least possible") if best_share is not None else None,
                  columns={"value": (30, "not on the\nright gene"), "harm": (58, "on another\ngene")})
 
 

@@ -778,9 +778,11 @@ def test_every_figure_draws_from_a_data_root_that_lacks_its_tables(tmp_path):
 
 def test_a_field_a_stored_file_does_not_hold_yet_is_awaited(tmp_path):
     """A stored summary written before a field was (the age from a band's newest release) registers nothing for it,
-    so the figure prints the sentence without the number; once the field is there, it is read."""
+    so the figure prints the sentence without the number; once the field is there, it is read. The repository is one
+    of its own, which has not published the summary: it is read from the data root."""
     from idtrack_reproducibility.paper import numbers
-    from idtrack_reproducibility.paper.cli import ROOT
+    ROOT = tmp_path / "repository"
+    ROOT.mkdir()
     records = tmp_path / "experiments" / "survey" / "records"
     records.mkdir(parents=True)
     age = ["dating", "age_months", "from_newest", "ids_one_per_series", "p50"]
@@ -1273,7 +1275,8 @@ def test_an_estimate_left_empty_in_a_cell_with_no_judged_unit_is_no_number(tmp_p
                  "sealed\t\t\t\t0\t0\t0\nboth\t\t\t\t0\t0\t0\nopen\t\t\t\t40\t0\t40\n")
     reg = V.Registry(tmp_path)
     cols = ["share", "low", "high", "judged_units", "right", "judged"]
-    held = {"where": {"half": "sealed"}, "column": cols, "beside": {"where": {"half": "both"}, "column": ["right", "judged"]}}
+    held = {"where": {"half": "sealed"}, "column": cols,
+            "beside": {"where": {"half": "both"}, "column": ["right", "judged"]}}
     v = reg.add("a.held", V.Source("t.tsv", held), V.held(V.percent(1)))
     assert v.raw[:4] == [None, None, None, 0] and v.plain == "0 of 0 (both halves: 0 of 0)"
     verdict = {"where": {"half": "sealed"}, "column": cols[:4]}
@@ -1380,3 +1383,24 @@ def test_before_the_opening_the_open_numbers_are_read_and_the_sealed_ones_in_sha
     assert N.unregistered(tmp_path, waiting=False) == ["o.count: its file exists and it does not register: an empty "
                                                        "cell"]
     assert N.unregistered(tmp_path)[-1] == "o.waits: it still waits on a table to be written"
+
+
+def test_the_organisms_whose_agreement_is_not_stated_are_those_the_calibration_lacks(tmp_path, monkeypatch):
+    """`record.NO_CALIBRATION` cannot go stale silently: an organism of it whose row the calibration holds, and a
+    held-out organism outside it whose row the calibration lacks, are problems; while the table is awaited, none."""
+    from idtrack_reproducibility.paper import sources
+    from idtrack_reproducibility.paper.keys import record as R
+
+    monkeypatch.setattr(sources, "LABEL", "9.9.9")
+    monkeypatch.setattr(R, "HELD_OUT", ("rat", "lemur", "fish"))
+    monkeypatch.setattr(R, "NO_CALIBRATION", ("lemur",))
+    assert R.calibration_problems(tmp_path) == []
+    table = tmp_path / "results/experiments/sequence/products/full/summary_9.9.9/item4_a_calibration.tsv"
+    table.parent.mkdir(parents=True)
+    table.write_text("organism\tscope\tdecile\tinclude_exact\nrat\tall\tall\t0.9\nfish\tall\tall\t0.8\n"
+                     "lemur\tall\t0.9\t0.5\n")
+    assert R.calibration_problems(tmp_path) == []
+    table.write_text("organism\tscope\tdecile\tinclude_exact\nlemur\tall\tall\t0.9\nfish\tall\tall\t0.8\n")
+    assert R.calibration_problems(tmp_path) == [
+        "lemur: in record.NO_CALIBRATION, and the calibration of the record has its row",
+        "rat: not in record.NO_CALIBRATION, and the calibration of the record has no row of it"]
