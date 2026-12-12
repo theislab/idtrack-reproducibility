@@ -1447,8 +1447,13 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     assert listed and all(re.search(r"\b[0-9a-f]{64}\b", r["what"]) and r["files"] == "results/paper/stated.tsv"
                           for r in listed)
     breach = [r for r in rows if r["event"] == "breach"]  # a read outside the rule, as it was; it opens nothing
-    assert breach and all(r["experiment"] and "No row of the list and no decision rests on it" in r["what"]
-                          for r in breach)
+    # each says what rests on it: nothing, or what it names
+    assert breach and all(r["experiment"] and ("No row of the list and no decision rests on it" in r["what"]
+                                               or "What rests on it: " in r["what"]) for r in breach)
+    # a row written after the opening is a breach or a correction, and its last sentence says when it was written
+    late = [r for r in rows[first:] if r["event"] != "opened"]
+    assert all(r["event"] in ("breach", "corrected") and r["what"].rsplit(". ", 1)[-1].startswith(
+        "Written after the opening") for r in late)
     opened = {r["experiment"] for r in rows if r["event"] == "opened" and r["idtrack"] == "0.2.0"}
     assert S.opened_before("0.2.0") == opened  # only `opened` rows open: no `breach`, `declared` or other row
     assert not [r for r in rows[first:] if r["event"] == "listed"]  # the list is fixed once a half is opened
