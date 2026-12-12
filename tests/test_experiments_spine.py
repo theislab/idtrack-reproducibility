@@ -1428,7 +1428,8 @@ def test_every_sealed_file_is_a_table_or_a_record_and_no_reader_of_the_paper_rea
 
 def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, monkeypatch):
     """The committed log: its columns, its rows written before any result (`declared`), none of which opens an
-    experiment; an opening appends `opened` rows after them; the check reads its form."""
+    experiment; only `opened` rows open one, so a `breach` or `declared` row of an experiment opened later opens
+    nothing; an opening appends `opened` rows after them; the check reads its form."""
     import csv
     with open(os.path.join(S.ROOT, "results", "experiments", S.FOLD_LOG), newline="") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
@@ -1448,8 +1449,8 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     breach = [r for r in rows if r["event"] == "breach"]  # a read outside the rule, as it was; it opens nothing
     assert breach and all(r["experiment"] and "No row of the list and no decision rests on it" in r["what"]
                           for r in breach)
-    assert not S.opened_before("0.2.0") or all(r["event"] == "opened" for r in rows if r["experiment"] in
-                                               S.opened_before("0.2.0"))
+    opened = {r["experiment"] for r in rows if r["event"] == "opened" and r["idtrack"] == "0.2.0"}
+    assert S.opened_before("0.2.0") == opened  # only `opened` rows open: no `breach`, `declared` or other row
     assert not [r for r in rows[first:] if r["event"] == "listed"]  # the list is fixed once a half is opened
     decl = _fixture(root, monkeypatch, _sealed_steps())
     decl.SEALED = {"out/a_{organism}.tsv": "the sealed half's outcomes"}
@@ -1458,12 +1459,14 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     pub = root / "repo" / "results" / "experiments"
     pub.mkdir(parents=True)
     head = "\t".join(S.FOLD_LOG_COLS)
-    (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tdeclared\ta rule\t9.9.9\tdemo\t\n")
-    assert S.opened_before("9.9.9") == set()
+    (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tdeclared\ta rule\t9.9.9\tdemo\t\n"
+                                  f"2026-12-05\tbreach\ta read outside the rule, as it was\t9.9.9\tdemo\t\n")
+    assert S.opened_before("9.9.9") == set()  # neither a declared nor a breach row opens the experiment it names
     S.cmd_run([])
     assert S.cmd_publish(["demo"], out=lambda *a: None, sealed=True, list_check=_in_shape) == 0
     log = (pub / S.FOLD_LOG).read_text().splitlines()
-    assert len(log) == 3 and log[1].startswith("2026-12-05\tdeclared") and log[2].split("\t")[1] == "opened"
+    assert len(log) == 4 and log[1].startswith("2026-12-05\tdeclared") and log[2].startswith("2026-12-05\tbreach")
+    assert log[3].split("\t")[1] == "opened"
     assert S.opened_before("9.9.9") == {"demo"} and S.opened_before("9.9.8") == set()
     problems = []
     S.check_published(problems)
@@ -1472,11 +1475,11 @@ def test_the_fold_log_holds_its_declarations_and_only_opened_rows_open(root, mon
     (pub / S.FOLD_LOG).write_text("\n".join(relisted) + "\n")
     late = []
     S.check_published(late)
-    assert [p[1] for p in late] == [f"results/experiments/{S.FOLD_LOG}:4"] and "after the opening" in late[0][2]
+    assert [p[1] for p in late] == [f"results/experiments/{S.FOLD_LOG}:5"] and "after the opening" in late[0][2]
     (pub / S.FOLD_LOG).write_text("\n".join(log + ["2026-12-06\tdeclared\ta rule after\t0.2.0\t\t"]) + "\n")
     late = []
     S.check_published(late)
-    assert [p[1] for p in late] == [f"results/experiments/{S.FOLD_LOG}:4"]
+    assert [p[1] for p in late] == [f"results/experiments/{S.FOLD_LOG}:5"]
     assert "row `declared` after the opening" in late[0][2]
     (pub / S.FOLD_LOG).write_text(f"{head}\n2026-12-05\tread\ta rule\t\t\t\n")
     S.check_published(problems)
