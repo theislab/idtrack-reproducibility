@@ -33,6 +33,7 @@ retired ids without a recorded successor; 1: the instrument's sensitivity and sp
 status names the gate that failed."""
 
 SUMMARY = "products/full/summary_{label}/"
+"""The sequence experiment's summary folder."""
 
 
 def calibration_problems(repository, data=None) -> list[str]:
@@ -50,7 +51,6 @@ def calibration_problems(repository, data=None) -> list[str]:
             if org in NO_CALIBRATION and org in held] + \
         [f"{org}: not in record.NO_CALIBRATION, and the calibration of the record has no row of it" for org in HELD_OUT
          if org not in NO_CALIBRATION and org not in held]
-"""The sequence experiment's summary folder."""
 
 
 def _sequence(d: Declare) -> None:
