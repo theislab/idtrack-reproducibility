@@ -17,6 +17,10 @@ HELD_OUT = tuple(o for o in SEQUENCE_ORGANISMS if o not in CFG.ORGANISMS)
 PRIMARY_HELD_OUT = tuple(o for o in HELD_OUT if o != "danio_rerio")
 """The held-out organisms that count toward the statement across organisms; zebrafish, judged before the freeze, is a
 row of its own and never counted among them."""
+NO_CALIBRATION = ("microcebus_murinus",)
+"""The held-out organisms whose record holds, on the primary assembly, no identifier whose sequence names one gene and
+no judged link: the calibration of the record (`item4_a_calibration.tsv`) has no row of theirs, so their agreement is
+not defined and not stated."""
 ORGANISM_BAR = 0.85
 """The bar by which an organism on which nothing was developed holds (the lower bound of its primary share at least
 this) or fails (the upper bound below it), declared before any table of theirs was fetched."""
@@ -179,9 +183,10 @@ def _organisms(d: Declare) -> None:
                k="idtrack_reaches_k", n="idtrack_reaches_of",
                note=f"{org}: where the record ends and the sequence names one gene, the share IDTrack answers with "
                     "exactly it")
-        d.table(f"organisms.{org}.recorded_agreement", calibration, V.percent(1), "both", "no_idtrack",
-                column="include_exact", where={"organism": org, "scope": "all", "decile": "all"},
-                note=f"{org}: recorded links whose successors include the gene of the old sequence (agreement)")
+        if org not in NO_CALIBRATION:
+            d.table(f"organisms.{org}.recorded_agreement", calibration, V.percent(1), "both", "no_idtrack",
+                    column="include_exact", where={"organism": org, "scope": "all", "decile": "all"},
+                    note=f"{org}: recorded links whose successors include the gene of the old sequence (agreement)")
         d.table(f"organisms.{org}.gate0", gate0, V.count(), "both", "no_idtrack", column="retired_no_successor",
                 where={"organism": org}, note=f"{org}: retired ids on the primary assembly with no recorded successor "
                                               "(gate 0: at least 540)")
@@ -358,12 +363,14 @@ def _portal(d: Declare) -> None:
     d.table("portal.judged", policies, V.count(), "sealed", "comparator", column="ids",
             where=held | {"policy": "sum_recorded_tiers"}, judged="judged_units", paired=ours,
             note="the removed ids judged by place (the same for every policy)")
+    # the paired table holds the primary assembly alone (`portal.score.paired`): it has no column of the region
     paired_s = sealed("portal", "scored_{label}/paired_sealed.tsv")
+    on_primary = {k: v for k, v in held.items() if k != "region"}
     for key, other, comparator, words in (("idtrack_minus_rule", "portal", "portal.rule_restored", "the portal's rule"),
                                           ("idtrack_minus_walk", "sum_recorded_tiers", "portal.walk_restored",
                                            "the record walked")):
         d.held(f"portal.{key}", paired_s, "sealed", "accuracy",
-               where=held | {"a": "idtrack_inferred", "b": other, "judge": "right_by_place"},
+               where=on_primary | {"a": "idtrack_inferred", "b": other, "judge": "right_by_place"},
                estimate="difference", low="lo", high="hi", judged="judged_units", inner=V.points(1),
                paired=("portal.idtrack_restored", comparator),
                note=f"the share of removed ids restored to the right gene: IDTrack less {words}, paired by id, in "

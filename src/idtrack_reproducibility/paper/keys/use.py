@@ -267,12 +267,11 @@ def _crossmodal(d: Declare) -> None:
                        note=f"held-out rows {words}: the call ({idt}) less the route {other} on the same rows "
                             f"({task}, table {table}), in points")
 
-    # the named case of the legacy matrix (open by its rule)
+    # the named case of the legacy matrix (open by its rule); the join by name lands the case on no gene, so the case
+    # has no correlation by name
     case = {"task": "legacy", "rule": "idtrack_right_coalesced_another", "half": "open"}
-    d.table("crossmodal.case_rho_name", CASES, V.number(2), "open", "case", column="rho_usual", where=case,
-            note="the case's correlation across the same tumours with the gene a join by name lands on")
     d.table("crossmodal.case_rho_dated", CASES, V.number(2), "open", "case", column="rho_idtrack", where=case,
-            note="the same with the gene the call reads the row to")
+            note="the case's correlation across the same tumours with the gene the call reads the row to")
 
     # independent of IDTrack, both halves
     d.table("crossmodal.derived_results", published(CM, "tables/mutations/studies.tsv"), V.count(), "both",

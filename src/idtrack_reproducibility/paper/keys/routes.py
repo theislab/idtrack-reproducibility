@@ -320,13 +320,14 @@ def _engine(d: Declare) -> None:
 
 
 def _contests(d: Declare) -> None:
-    # the contest that kept the links through a shared identifier: its published table, the open half (a key's answers
-    # are scores of 1/k where it names k genes)
+    # the contest that kept the links through a shared identifier: its published table, the open half (an answer of
+    # either side that names k genes, one of them right, scores 1/k)
     for column, fmt, note in (
             ("keys_right", V.number(1), "keys right (a key naming k genes, one of them right, counts 1/k)"),
             ("keys_another_gene", V.number(1), "keys on another gene, counted as the keys right are"),
-            ("shared_right", V.count(), "links through a shared identifier right"),
-            ("shared_another_gene", V.count(), "links through a shared identifier on another gene"),
+            ("shared_right", V.number(1), "links through a shared identifier right, counted as the keys right are"),
+            ("shared_another_gene", V.number(1), "links through a shared identifier on another gene, counted as the "
+                                                 "keys right are"),
             ("judged", V.count(), "the judged units")):
         d.table(f"contests.keys_against_shared_identifiers.{column}", published("contests", KEYS_SHARED), fmt,
                 "open", "no_sealed", column=column, where={"organism": HUMAN, "relation": "chain", "half": "open"},
