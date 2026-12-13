@@ -112,7 +112,7 @@ TASK_ROUTES = (
      "call": {"words": "one call, given no release", "key": "uc_lncrna.primers_idtrack_right"},
      "label": "read a gene in an older paper", "noun": "names"},
     {"task": "take the reported genes of association papers",
-     "unit": "names within a megabase of the lead variant", "n": "{uc_gwas.names}",
+     "unit": "names within a megabase of the paper’s lead variant", "n": "{uc_gwas.names}",
      "usual": {"words": "the committee’s checker", "key": "uc_gwas.committee_share"},
      "careful": {"words": "a recipe of five sources tried in turn", "key": "uc_gwas.recipe_share"},
      "call": {"words": "one call, given the paper’s date", "key": "uc_gwas.idtrack_share"},
