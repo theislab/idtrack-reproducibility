@@ -176,10 +176,11 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 # ---- b: two lists some years apart ------------------------------------------------------------------------------
 
-SERIES = (("symbol", "usual", False, "by symbol"), ("id", "careful", None, "by gene id"),
+SERIES = (("symbol", "usual", False, "by symbol"), ("id", "other", False, "by gene id"),
           ("idtrack", "idtrack", True, "one call"))
-"""The joins of panel b: the route as the record's tables name it, its kind (the plan's marks: a diamond for the
-join by symbol, a square for the join by gene id, a circle for one call), its fill and its words."""
+"""The joins of panel b: the route as the record's tables name it, its kind, its fill and its words. Both joins are
+the usual route, open; the join by symbol takes its diamond and the join by gene id, which shares the unlabelled
+plot with it, the open inverted triangle (as in Figure 7c); one call a filled circle."""
 
 
 def apart(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -250,7 +251,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     wrong_across = float(table["symbol"]["wrong_by_record_share"])
     x = -0.33
     D.mark(across, x, symbol_lost, "usual", False, 3.6)
-    D.mark(across, x, id_lost, "careful", None, 3.3)
+    D.mark(across, x, id_lost, "other", False, 3.3)
     across.plot([x - 0.1, x + 0.1], [wrong_across] * 2, color=style.HARM, linewidth=0.9, solid_capstyle="round",
                 zorder=4)
     for value, words in ((symbol_lost, "{valc:joins.across_symbol_kept_share}%\nkept"),

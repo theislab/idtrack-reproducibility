@@ -10,7 +10,8 @@ record and an inferred link, are judged by the sequence of the old gene.
 - e, the organisms on which nothing was developed, judged by rules fixed beforehand (`organisms`);
 - f, retired gene ids beside Ensembl's own service, split by whether the gene record names a successor (`service`);
 - g, the evidence kind by kind, each with its truth (`kinds`);
-- h, a class that no identifier sees: genes that kept their id while their molecules moved (`unseen`).
+- h, a class that no identifier sees: the genes that matching by gene id puts on another gene than their molecules
+  (`unseen`).
 
 Sources: the experiments `record`, `sequence`, `tools`, `contests`, `reliability` and `recount` (docs/experiments),
 the stored cases of Figures 2 and 4 (`paper.cases`), and the table of analyses made after the held-out half was
@@ -786,16 +787,17 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 
 
 def unseen(fig, src: Sources, top: float, bottom: float) -> None:
-    """Genes whose id was kept while their molecules moved to another gene. Left, the locus of one such gene of one
-    library at two releases (`cases_fig2.json`): its models, its molecules and each route's verdict on them. Middle,
+    """The genes that matching by gene id puts on another gene than their molecules. Left, the locus of one such
+    gene of one library at two releases (`cases_fig2.json`): its models, its molecules and each route's verdict on
+    them. Middle,
     the held-out detected genes that exact matching by gene id puts on another gene, as units, by what Ensembl's
     record walked and the call return for them. Right, over nine human libraries, the share of such genes' molecules
     each puts on another gene (analyses after the held-out half was opened)."""
     left, right = style.MARGIN, W
     y = _head(fig, "h", src.words(
         "over nine human libraries, one call marks {aftk:after.recount.libraries_kept_id.idtrack.tie_with_gene} of "
-        "{aftn:after.recount.libraries_kept_id.idtrack.tie_with_gene} genes that kept their id while their molecules "
-        "moved"), left, right, top, src.words(
+        "{aftn:after.recount.libraries_kept_id.idtrack.tie_with_gene} genes that matching by gene id puts on another "
+        "gene than their molecules"), left, right, top, src.words(
         "held-out detected genes of one library; a tie counts as not right, so neither route places any of the "
         "{recount.kept_id_genes} right ({recount.kept_id_idtrack_right}, {recount.kept_id_record_right}); analysis "
         "after the held-out half was opened (Supplementary Table 3)",

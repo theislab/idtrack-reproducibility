@@ -658,8 +658,8 @@ CASE_ROWS = (
     ("one gene under two names", "join by gene id, where both lists carry ids"),
     ("a symbol of a table without ids", "the archived table of the list’s own release"),
     ("a clone-based name in papers", "every archived table, searched by hand"),
-    ("an NCBI id of a tumour matrix", "NCBI’s record, Ensembl’s table of its release, "
-                                           "HGNC’s file"),
+    ("an NCBI id of a tumor matrix", "NCBI’s record, Ensembl’s table of its release, "
+                                          "the committee’s file"),
     ("a probe set of an expression array", "the same three sources"),
     ("a UniProt id today’s tables lack", None),
     ("a gene id that ends", None))

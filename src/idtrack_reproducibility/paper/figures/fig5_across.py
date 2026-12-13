@@ -254,7 +254,7 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
     route (an open diamond), the sources tried in turn (an open square), one call (an ink dot), the first and the last
     joined; under a mark, in orange, its answers on another gene where a stated key counts them. Where the sources
     in turn have no stated count (the network, the platform), their square is drawn and no count printed. The title's
-    words "most of the rows a join by name loses" stand only where, in every table, one call leaves fewer than half
+    words "most of the rows the usual join loses" stand only where, in every table, one call leaves fewer than half
     as many rows without their gene as the usual route (then it gives a gene to more than half of the rows that
     route loses, whichever rows the call itself loses)."""
     edges = {r["route"]: r for r in src.table(EDGES, table="v11.0:homo_sapiens", half="sealed")}
@@ -282,7 +282,7 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
          int(calls["coalesced"]["no_call"]), raw("pqtl_idtrack_lost"), False, ()),
     )
     if all(usual is not None and call is not None and 2 * call < usual for _, _, usual, _, call, _, _ in items):
-        title = "in every table one call gives a gene to most of the rows a join by name loses"
+        title = "in every table one call gives a gene to most of the rows the usual join loses"
     else:
         title = "six tables, three routes: the rows each leaves without their gene"
     y = D.heading(fig, "b", title, LEFT, top,

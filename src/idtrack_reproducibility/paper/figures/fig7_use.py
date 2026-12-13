@@ -142,7 +142,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     ky -= 0.1
     D.ribbon(ax, [kx, kx + 0.16], [ky, ky], "record", "path", z=4)
     D.knot(ax, "answer", kx + 0.16, ky, size=5.6, z=7)
-    _text(ax, kx + 0.24, ky, "one call of IDTrack", "small", style.SECONDARY)
+    _text(ax, kx + 0.24, ky, "one call", "small", style.SECONDARY)
     ky -= 0.1
     D.knot(ax, "merge", kx + 0.08, ky, size=6.0)
     _text(ax, kx + 0.24, ky, "a merge in the record", "small", style.SECONDARY)
@@ -288,7 +288,7 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         D.Row("Ensembl’s record", "careful", count("sum_recorded_tiers"), rests="record", dated=True,
               sub="walked, both tiers, from the pin", text=src.words("{portal.walk_restored}"),
               **ends("sum_recorded_tiers")),
-        D.Row("one call of IDTrack", "idtrack", count("idtrack_inferred"), bold=True, dated=True,
+        D.Row("one call", "idtrack", count("idtrack_inferred"), bold=True, dated=True,
               parts=((recorded, "record"), (count("idtrack_inferred") - recorded, "inferred")),
               harm=count("idtrack_inferred", "other_gene_at_place") + count("idtrack_inferred", "elsewhere"),
               text=src.words("{portal.idtrack_restored}"), harm_text=src.words("{portal.idtrack_another_gene}"),
@@ -306,9 +306,9 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 
 
 ROUTES_C = (("name", "usual", False, "by name"), ("id", "other", False, "by gene id"),
-            ("release_aware", "careful", True, "record walked"), ("idtrack", "idtrack", True, "IDTrack"))
+            ("release_aware", "careful", True, "record walked"), ("idtrack", "idtrack", True, "one call"))
 """The routes of panel c: the join by name (the usual route), by gene id, Ensembl's record walked from each
-dataset's dated release (the careful route), and IDTrack's harmonizer."""
+dataset's dated release (the careful route), and one call (IDTrack's harmonizer)."""
 
 
 def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
