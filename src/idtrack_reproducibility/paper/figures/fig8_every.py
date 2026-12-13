@@ -187,12 +187,16 @@ def _raw(src: Sources, key: str):
 
 
 def _count(src: Sources, ref: str) -> float | None:
-    """A count named by `ref`: a stated key's number, or `aftn:<row>`, the n of a row of the table of analyses made
-    after the opening."""
+    """A count named by `ref`: a stated key's number (a held share's n), or `aftn:<row>`, the n of a row of the
+    table of analyses made after the opening."""
     if ref.startswith("aftn:"):
         return src.after(ref[5:]).n
     value = _raw(src, ref)
-    return None if value is None else float(value.raw)
+    if value is None:
+        return None
+    if isinstance(value.raw, (list, tuple)):
+        return float(value.raw[5]) if len(value.raw) == 8 and value.raw[5] else None
+    return float(value.raw)
 
 
 def _reached(src: Sources, key: str) -> tuple[float, float] | None:
