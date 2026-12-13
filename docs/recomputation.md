@@ -52,7 +52,7 @@ Of the 731 numbers, **710 were recomputed: 706 agree and 4 differ; 21 were not r
 | `organisms.danio_rerio.gate1_specificity` | 0.987 (stored 0.9866) | 0.9865 (prints 0.987) | 1 in the fourth decimal, by the same cause; the gate holds either way |
 | `vocabularies.mixed_union_share` | 99.98% (25,401 of 25,405 ids, releases 74 and 99) | 100.00% (25,405 of 25,405, releases 74 and 103) | the key is the share of Geneformer's first vocabulary (its gene ids, every sequence) that the best union of two releases holds; the stored table's pair is not the best: four ids first present at releases 101 to 103 lie at neither 74 nor 99, and 74 with 103 holds every id |
 
-The first three change no sentence of the paper; the fourth changes the printed share of the best union from 99.98% to 100.00%, and the class of the vocabulary (no single release holds it, two do) stays.
+None changes a sentence of the paper. The list of stated numbers was closed before the recomputation, so the fourth is printed as stated, as the share of the vocabulary's ids that one union of two releases holds, and the paper says that another pair holds every id; the class of the vocabulary (no single release holds it, two do) stays.
 
 ### The twenty-one not recomputed
 

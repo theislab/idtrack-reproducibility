@@ -527,7 +527,7 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         bare="references, gene sets and model\nvocabularies in use were written\nyears ago"), left, top)
     y = D.note(fig, src.words("{vocabularies.lists} lists in use, {vocabularies.lists_dated} dated. Bracketed: "
                               "{vocabularies.mixed_ids}\nids of one vocabulary at no single release:\n"
-                              "{vocabularies.mixed_best_share} at the best, {vocabularies.mixed_union_share} in the "
+                              "{vocabularies.mixed_best_share} at the best, {vocabularies.mixed_union_share} in a "
                               "union of two"), left + 0.16, y - 0.012)
     table = [r for r in src.table(K.TABLE, reads=("years_from_target", "cls", "dated_range"), status="read")
              if r["dated_range"]]
