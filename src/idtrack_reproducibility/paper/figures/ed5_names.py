@@ -33,7 +33,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "halves", "primers", "recipe", "signatures", "years"]
 
-HEIGHT = 6.45
+HEIGHT = 6.52
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
@@ -93,15 +93,16 @@ def _bar(ax, yc: float, share: float, low: float, high: float, harm: float, kind
 
 
 def _label(ax, x: float, yc: float, words: str, sub: str | None, kind: str, dated: bool, bold: bool = False,
-           dx: float = -3.0) -> None:
-    """A route's label left of (x, yc) of `ax`: its mark, its words and, under them, its second line in grey."""
+           dx: float = -3.0, room: float = 0.0) -> None:
+    """A route's label left of (x, yc) of `ax`: its mark `dx` points left of the point, its words left of the mark
+    (`room` points further, for a numeral between them) and, under them, its second line in grey."""
     shift = ax.transData + ScaledTranslation((dx - 1.5) / 72, 0, ax.figure.dpi_scale_trans)
     D.mark(ax, x, yc, kind, dated, 3.2, transform=shift)
-    ax.annotate(words, (x, yc + (0.17 if sub else 0.0)), xytext=(dx - 6.0, 0), textcoords="offset points",
+    ax.annotate(words, (x, yc + (0.17 if sub else 0.0)), xytext=(dx - 6.0 - room, 0), textcoords="offset points",
                 ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
                 fontweight="bold" if bold else "normal", annotation_clip=False)
     if sub:
-        ax.annotate(sub, (x, yc - 0.2), xytext=(dx - 6.0, 0), textcoords="offset points", ha="right", va="center",
+        ax.annotate(sub, (x, yc - 0.2), xytext=(dx - 6.0 - room, 0), textcoords="offset points", ha="right", va="center",
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
@@ -132,10 +133,12 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                   "by a second truth", left, top, src.words(
                       "held-out names of {uc_lncrna.primers_papers} papers; truth: the gene the printed primers "
                       "amplify; in the last column the gene id the paper prints beside the name;\nwhiskers: 95% "
-                      "intervals over papers; orange: read as another gene; outlined: a tie that holds the right gene",
+                      "intervals over papers; orange: read as another gene; outlined: a tie that holds the right gene;\nthe row by hand "
+                      "and the ties: analyses after the held-out half was opened (Supplementary Table 3)",
                       bare="held-out names; truth: the gene the printed primers amplify; in the last column the gene "
                            "id the paper prints beside the name;\nwhiskers: 95% intervals over papers; orange: read "
-                           "as another gene; outlined: a tie that holds the right gene"))
+                           "as another gene; outlined: a tie that holds the right gene;\nthe row by hand and the ties: "
+                           "analyses after the held-out half was opened (Supplementary Table 3)"))
     label_w, gap = 1.62, 0.12
     width = (right - left - label_w - gap * (len(PRIMER_MULTIPLES) - 1)) / len(PRIMER_MULTIPLES)
     plot_top, base = y - 0.27, bottom + 0.1
@@ -283,9 +286,9 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             _bar(ax, yc, _number(row["right_1mb_share"]), _number(row["right_1mb_lo"]), _number(row["right_1mb_hi"]),
                  _number(row["far_share"]), kind, rests)
             bold = kind == "idtrack"
-            _label(ax, 0, yc, words, None, kind, dated, bold=bold, dx=-13.0)
+            _label(ax, 0, yc, words, None, kind, dated, bold=bold, room=12.0 if step else 0.0)
             if step:
-                D.numeral(ax, 0, yc, step, dx=-14.5)
+                D.numeral(ax, 0, yc, step, dx=-15.0)
             if key:
                 ax.annotate(src.words(f"{{valc:{key}}}%", bare=""), (1, yc), xytext=(value_w * 72, 0),
                             textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
@@ -392,15 +395,16 @@ def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
 def signatures(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """A matrix of the held-out published signatures (columns, the two groups apart) by every route (rows): in each
     cell the signature's glyph, computed whole (outlined) or with its published association found again (filled),
-    in the hue of what the route's answers rest on; the signature that only a reading at the paper's release finds
-    again is banded and named under the matrix."""
+    in the hue of what the route's answers rest on; the signature that one call computes whole with no release given
+    and finds again only when the paper's own names date it is banded and named under the matrix."""
     y = D.heading(fig, "d", "each held-out signature by every route", left, top, src.words(
         "{uc_lncrna.signatures} held-out published signatures with a clone-based name and "
-        "{uc_lncrna.signatures_sealed_n} without one,\neach a column; found again: the high-risk half has worse "
-        "overall survival,\nlog-rank p below 0.05; truth: the hazard the paper published",
+        "{uc_lncrna.signatures_sealed_n} without one,\neach a column; found again: as published, the high-risk half "
+        "has worse overall\nsurvival in the paper’s cohort today (log-rank p below 0.05); the row by hand:\nan "
+        "analysis after the held-out half was opened (Supplementary Table 3)",
         bare="held-out published signatures with a clone-based name and without one,\neach a column; found again: "
-             "the high-risk half has worse overall survival,\nlog-rank p below 0.05; truth: the hazard the paper "
-             "published"))
+             "as published, the high-risk half has worse overall\nsurvival in the paper’s cohort today (log-rank p "
+             "below 0.05); the row by hand:\nan analysis after the held-out half was opened (Supplementary Table 3)"))
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     try:
@@ -446,24 +450,28 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
             _signature(ax, cx, yc, states[(u, route)], color, size=3.6)
     yy = top_y - len(SIGNATURE_ROUTES) * row_h - 0.06
     unscored = [u for u in xs if chosen[u].get("unscored")]
-    for u in unscored:  # a signature whose paper prints no coefficients is computed whole and not scored
-        ax.plot([xs[u]], [yy + 0.02], marker="o", markersize=2.2, markerfacecolor=style.PAPER,
-                markeredgecolor=style.SECONDARY, markeredgewidth=0.5, linestyle="none")
+    for u in unscored:  # a signature whose paper prints no coefficients is computed whole, not scored
+        _ring(ax, xs[u], yy + 0.02)
+    # the key of the glyphs, in the room over the routes' labels
     key = [("whole", "computed whole"), ("again", "association found again"), ("short", "not computed whole")]
-    kx = 0.0
-    for state, words in key:
-        _signature(ax, kx + 0.03, yy - 0.06, state, style.INK, size=3.6)
-        text = ax.text(kx + 0.08, yy - 0.06, words, fontsize=style.SIZE["small"], ha="left", va="center",
-                       color=style.SECONDARY)
-        kx += 0.14 + text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+    ky, step = top_y + 0.33, 0.07
+    for k, (state, words) in enumerate(key):
+        _signature(ax, 0.03, ky - k * step, state, style.INK, size=3.6)
+        ax.text(0.08, ky - k * step, words, fontsize=style.SIZE["small"], ha="left", va="center",
+                color=style.SECONDARY)
     if unscored:
-        ax.plot([kx + 0.03], [yy - 0.06], marker="o", markersize=2.2, markerfacecolor=style.PAPER,
-                markeredgecolor=style.SECONDARY, markeredgewidth=0.5, linestyle="none")
-        ax.text(kx + 0.08, yy - 0.06, "no coefficients\nprinted: not scored", fontsize=style.SIZE["small"],
-                ha="left", va="center", color=style.SECONDARY, linespacing=1.05)
+        _ring(ax, 0.03, ky - len(key) * step)
+        ax.text(0.08, ky - len(key) * step, "under a column: no coefficients printed", fontsize=style.SIZE["small"],
+                ha="left", va="center", color=style.SECONDARY)
     if case:
-        ax.text(0.0, yy - 0.17, case[1], fontsize=style.SIZE["small"], ha="left", va="top",
-                color=style.INK, linespacing=1.15)
+        ax.text(0.0, yy - 0.08, case[1], fontsize=style.SIZE["small"], ha="left", va="top", color=style.INK,
+                linespacing=1.15)
+
+
+def _ring(ax, x: float, y: float) -> None:
+    """The mark under a signature's column whose paper prints no coefficients: a small open ring."""
+    ax.plot([x], [y], marker="o", markersize=2.2, markerfacecolor=style.PAPER, markeredgecolor=style.SECONDARY,
+            markeredgewidth=0.5, linestyle="none")
 
 
 HALVES_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest on, the row of the table after the
@@ -495,7 +503,7 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     for words, rows in (("open half", open_), ("held-out half", sealed)):
         units = sorted({u for (u, route), r in rows.items() if route == "idtrack_undated" and r["stratum"] != WITHOUT})
         halves_.append((words, units, rows))
-    label_w, pitch, row_h, gap = 0.58, 0.051, 0.19, 0.06
+    label_w, pitch, row_h, gap = 0.58, 0.051, 0.26, 0.06
     col_whole, col_again = right - left - 0.2, right - left - 0.01
     xs, x, spans = [], label_w + 0.05, []
     for words, units, rows in halves_:
@@ -547,9 +555,9 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    primers(fig, src, top=HEIGHT - 0.03, bottom=4.78, left=LEFT, right=RIGHT)
-    years(fig, src, top=4.65, bottom=2.68, left=LEFT, right=3.08)
-    recipe(fig, src, top=4.65, bottom=2.68, left=3.16, right=RIGHT)
-    signatures(fig, src, top=2.55, bottom=0.03, left=LEFT, right=3.25)
-    halves(fig, src, top=2.55, bottom=0.03, left=3.33, right=RIGHT)
+    primers(fig, src, top=HEIGHT - 0.03, bottom=4.75, left=LEFT, right=RIGHT)
+    years(fig, src, top=4.62, bottom=2.65, left=LEFT, right=3.08)
+    recipe(fig, src, top=4.62, bottom=2.65, left=3.16, right=RIGHT)
+    signatures(fig, src, top=2.52, bottom=0.03, left=LEFT, right=3.25)
+    halves(fig, src, top=2.52, bottom=0.03, left=3.33, right=RIGHT)
     return fig
