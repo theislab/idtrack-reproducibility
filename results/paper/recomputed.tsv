@@ -466,7 +466,7 @@ sequence.only_across_human_share	record	23.4%	0.234 (282 ids, 148 lineages)	agre
 sequence.only_across_mouse_share	record	4.5%	0.0452 (1547 ids, 399 lineages)	agrees			recomputation/record/calib.py
 sequence.only_across_pig_share	record	32.2%	0.3218 (2887 ids, 751 lineages)	agrees			recomputation/record/calib.py
 sequence.only_across_rhesus_share	record	6.3%	0.0627 (1627 ids, 300 lineages)	agrees			recomputation/record/calib.py
-sequence.organisms_word	record	twelve	12	agrees			inline count of the stored per-line tables (no script kept)
+sequence.organisms_word	record	twelve	12	agrees			recomputation/record/seqlines.py
 sequence.place_idtrack_human_share	record	49.7% (95% CI 48.2–50.9%)	[0.4965, 0.4836, 0.5102, 6108.0, 3088.0, 6220.0, 6228.0, 12392.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
 sequence.place_idtrack_mouse_share	record	76.1% (95% CI 74.5–77.8%)	[0.7612, 0.7446, 0.778, 2585.0, 2034.0, 2672.0, 4018.0, 5358.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
 sequence.place_right_human_share	record	94.7% (95% CI 94.0–95.5%)	[0.9474, 0.9397, 0.9546, 6108.0, 5893.0, 6220.0, 11740.0, 12392.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
@@ -480,7 +480,7 @@ sequence.stricter_row	record	97.8% (95% CI 97.0–98.4%)	0.9775 (2,428 of 2,484;
 sequence.tier2_names_human_across_share	record	5%	0.0477 (1,271 of 26,671)	agrees			recomputation/record/seqlines.py
 sequence.tier2_names_human_within_share	record	13%	0.1253 (629 of 5,019)	agrees			recomputation/record/seqlines.py
 sequence.tier2_names_range_share	record	4–14%	[0.0477 human, 0.1369 pig]	agrees			recomputation/record/seqlines.py
-sequence.tier2_right_range_share	record	39–82%	[0.3945 human 475/1204, 0.8103 pig 1333/1645]	agrees			inline reconstruction from the stored per-line tables (no script kept)
+sequence.tier2_right_range_share	record	39–82%	[0.3945 human 475/1204, 0.8103 pig 1333/1645]	not recomputed		the second tier's successors of the retired ids across a change of assembly, and the instrument's judged ids that are its denominator, are not a column of the per-line tables the recomputation's scripts write; the original value's denominator was reconstructed by hand, and no stored script gives it	no script kept
 survey.age_early_years_word	survey	three	three (2021: 32 months)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.age_first_year_months	survey	35 (34–36)	35 (34-36) (year of first public date 2019)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.age_growth_months	survey	7.0 (6.8–7.2)	7.03 (6.86-7.17)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
@@ -527,7 +527,7 @@ survey.mixed_series_share	survey	4.8% (4.4–5.3%)	4.83% (4.42-5.28%)	agrees			r
 survey.named_reference_share	survey	8.2% (7.9–8.5%)	8.18% (7.90-8.47%)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.no_means_in_word	survey	four	four (82.3%)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.no_means_share	survey	82.3% (81.8–82.7%)	82.28% (81.88-82.67%)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py; recomputation/survey/recall.py
-survey.not_dated_lists	survey	4,261	4,261 lists without a band (4,326 with the 65 bandless rows); 8,671 outside the age (with 3,638 partial and 707 GRCh37)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
+survey.not_dated_lists	survey	4,261	4,261 lists the dating by overlap wrote no row for (organism_without_tables 2,541, another_catalog:other:ncbi_gene 828, no_organism 617, another_catalog:other:flybase 218, unreadable 26, another_catalog:other:wormbase 24, another_catalog:other:refseq 7); besides them 65 lists have a row in which no id and no symbol is found at any release (no band), 4,326 lists in all without a band	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.not_dated_of_lists	survey	40,612	40,612	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.packaged_references	survey	209	209	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.packaged_share	survey	94.4% (94.0–94.9%)	11,932/12,637 = 94.42% (94.01%-94.81%)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
@@ -717,16 +717,16 @@ uc_models.tutorial_restored_updater	crossmodal	85	85	agrees			recomputation/cros
 uc_models.tutorial_targets	crossmodal	86	86	agrees			recomputation/crossmodal/uc_perturb.py
 vocabularies.counts_back_later	survey	0.6–1.6%	-	not recomputed		the share of counts a reading gives back needs the walk's answers on the datasets' rows, which were not rebuilt; the value was read from the stored table only	-
 vocabularies.counts_back_old	survey	3.0–3.5%	-	not recomputed		the share of counts a reading gives back needs the walk's answers on the datasets' rows, which were not rebuilt; the value was read from the stored table only	-
-vocabularies.counts_missed_later	survey	1.5–14.2%	1.5-14.2%	agrees			recomputation/survey/vocab_inputs.py
-vocabularies.counts_missed_old	survey	3.5–8.0%	3.5-8.0% (exact symbol match; uce matches only ignoring case)	agrees			recomputation/survey/vocab_inputs.py
+vocabularies.counts_missed_later	survey	1.5–14.2%	0.015119-0.141459 (as above; the stated range prints its ends rounded outwards)	agrees			recomputation/survey/vocab_inputs.py
+vocabularies.counts_missed_old	survey	3.5–8.0%	0.035299-0.079784 (each model's own rule: an exact symbol, UCE's ignoring letter case)	agrees			recomputation/survey/vocab_inputs.py
 vocabularies.dating_checked	survey	36	36	agrees			recomputation/survey/vocab_keys.py
 vocabularies.dating_narrow	survey	16	16	agrees			recomputation/survey/vocab_keys.py
 vocabularies.lists	survey	56	56	agrees			recomputation/survey/vocab.py; recomputation/survey/vocab_keys.py
 vocabularies.lists_aged	survey	52	52	agrees			recomputation/survey/vocab.py; recomputation/survey/vocab_keys.py
 vocabularies.lists_dated	survey	52	52	agrees			recomputation/survey/vocab.py; recomputation/survey/vocab_keys.py
-vocabularies.mixed_best_share	survey	94.9%	94.88% (basis all: 24,105/25,405; on primary genes only 90.3%)	agrees			recomputation/survey/vocab.py
+vocabularies.mixed_best_share	survey	94.9%	0.948829 (basis all: 24,105 of 25,405 at release 74 75; on the primary assembly only 0.902893)	agrees			recomputation/survey/vocab.py
 vocabularies.mixed_ids	survey	25,405	25,405	agrees			recomputation/survey/vocab.py
-vocabularies.mixed_union_share	survey	99.98%	99.98% (25,401/25,405, releases 74 and 99; on primary genes 95.9%)	agrees			recomputation/survey/vocab.py
+vocabularies.mixed_union_share	survey	99.98%	1.000000 (basis all: 25,405 of 25,405, releases 74 103; on the primary assembly only 0.958788)	differs	25,405 of 25,405 ids (1.000000; releases 74 and 103) against the stored 25,401 (0.999843; releases 74 and 99): the stored pair is not the best union of two releases the key defines; four ids first present at releases 101 to 103 lie at neither 74 nor 99, and 74 with 103 holds every id; the printed 99.98% would read 100.00%		recomputation/survey/vocab.py
 vocabularies.oldest_years	survey	12.3	12.3 (gf_v1, tenx_hg19_110, gnomad_v2: release 75)	agrees			recomputation/survey/vocab_keys.py
 vocabularies.six_years_or_more	survey	18	18	agrees			recomputation/survey/vocab_keys.py
 vocabularies.span_years_word	survey	twelve	twelve	agrees			recomputation/survey/vocab_keys.py

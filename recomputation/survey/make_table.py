@@ -63,7 +63,7 @@ add("survey.series_dated", "12,637", Y, cen, cs); add("fig1.census.dated", "12,6
 add("survey.mixed_series_count", "463", Y, cen, cs); add("survey.mixed_series_of", "9,586", Y, cen, cs)
 add("fig1.a.series.several", "9,586", Y, cen, cs); add("fig1.a.series.same", "9,123", Y, cen, cs)
 add("survey.mixed_series_share", "4.83% (4.42-5.28%)", Y, cen, cs); add("survey.mixed_series_in_word", "21 (20.7)", Y, cen, cs)
-add("survey.age_median_months", "52 (52-52)", Y, cen + "; bootstrap over series, 1,000 draws", cs)
+add("survey.age_median_months", "52 (52-52)", Y, cen + "; bootstrap over series, 2,000 draws", cs)
 add("fig1.census.age.median", "52", Y, cen, cs); add("fig1.census.age.p90", "79", Y, cen, cs)
 add("survey.age_years_word", "four (52 months)", Y, cen, cs)
 add("survey.age_public_months", "61", Y, cen, cs)
