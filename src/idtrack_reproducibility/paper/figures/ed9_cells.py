@@ -6,13 +6,13 @@ beside the call on the same retired ids; and the record rebuilt from the gene mo
 - a, the situations the call answers, group by group: the holder of the gene's transcripts where the record is
   silent and the identical place where the record ends, by relation of the assemblies, organism, class of the
   holder's place and truth; a point with its Wilson interval and the verdict at the bar for every group of thirty
-  judged answers, its count for a smaller one, every class of place pooled on a band (`groups`);
+  judged answers, its count for a smaller one, every class of place pooled on a band (`_groups`);
 - b, the human retired ids that only the record of transcripts carries on across a change of assembly: what the
-  plain walk of that record names, whether the call answers or stays silent, and what its answers are (`walked`);
-- c, on the same ids, the share right where the sequence names one gene: the plain walk beside the call (`judged`);
+  plain walk of that record names, whether the call answers or stays silent, and what its answers are (`_walked`);
+- c, on the same ids, the share right where the sequence names one gene: the plain walk beside the call (`_judged`);
 - d, every human release step rebuilt from the gene models of its two releases, against the successions the gene's
-  own record names (`rebuilt`);
-- e, the record of transcripts scored as a rule of the rebuild, by organism (`second_tier`).
+  own record names (`_rebuilt`);
+- e, the record of transcripts scored as a rule of the rebuild, by organism (`_second_tier`).
 
 Sources: the experiments `contests`, `rebuild` (docs/experiments) and the table of analyses made after the held-out
 half was opened (`results/paper/after_opening.tsv`, rows 5.6 and 5.8), whose rows of 5.8 the sequence experiment's
@@ -33,7 +33,7 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "groups", "judged", "rebuilt", "second_tier", "walked"]
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
 HEIGHT = 6.62
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -41,18 +41,18 @@ PANELS = 5
 """The number of lettered panels (a to e)."""
 HEADLINE = ("The evidence group by group: the situations the call answers with their counts and verdicts, the record "
             "of transcripts walked plainly beside the call, the record rebuilt from two gene sets.")
-W = style.WIDTH
-NOTE = "small"
+_W = style.WIDTH
+_NOTE = "small"
 """The size of the panels' notes."""
 
-CONTEST = "results/experiments/sealed/contests/{label}/outcomes/{contest}_{relation}_sealed.tsv"
-STEPS = "results/experiments/rebuild/products/{organism}/scores/by_step.tsv"
-OUTCOMES = "results/experiments/rebuild/products/{organism}/scores/outcomes.tsv"
-REBUILT = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_scrofa"))
+_CONTEST = "results/experiments/sealed/contests/{label}/outcomes/{contest}_{relation}_sealed.tsv"
+_STEPS = "results/experiments/rebuild/products/{organism}/scores/by_step.tsv"
+_OUTCOMES = "results/experiments/rebuild/products/{organism}/scores/outcomes.tsv"
+_REBUILT = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_scrofa"))
 """The organisms whose release steps the rebuild reads, in the paper's order."""
-T2 = "after.sequence.tier2_"
+_T2 = "after.sequence.tier2_"
 """The prefix of the rows of the table of analyses made after the opening on the record of transcripts (row 5.8)."""
-H = ".homo_sapiens"
+_H = ".homo_sapiens"
 
 
 # ---- private helpers: text measured and broken, a canvas in inches, bars, marks --------------------------------------
@@ -90,7 +90,7 @@ def _head(fig, letter: str, title: str, left: float, right: float, top: float, n
     room = right - left - 0.16 - 0.01
     y = D.heading(fig, letter, _wrap(fig, title, room, "title", True), left, top)
     if note:
-        y = D.note(fig, _wrap(fig, note, room, NOTE), left + 0.16, y - 0.012, size=NOTE)
+        y = D.note(fig, _wrap(fig, note, room, _NOTE), left + 0.16, y - 0.012, size=_NOTE)
     return y
 
 
@@ -188,7 +188,7 @@ def _row(src: Sources, name: str):
 # ---- a: the situations the call answers, group by group --------------------------------------------------------
 
 
-GROUPS = (
+_GROUPS = (
     ("content", "the holder of the gene’s transcripts, where the record is silent", (
         ("within one assembly, human", "content_where_record_silent", "same", "homo_sapiens", (
             ("every class of place", "committees", "pooled", "after.contests.holder.homo_sapiens.within"),
@@ -223,11 +223,11 @@ of the table of analyses made after the opening that pools the classes, or "few"
 counts a group under thirty judged answers. The class where the holder lies apart from the old gene's place, which
 the call does not answer by the holder, is left out; so are the groups judged by the molecules under thirty judged
 answers, which neither list counts."""
-SITUATION = {"content_where_record_silent": "content", "identical_place": "ends"}
+_SITUATION = {"content_where_record_silent": "content", "identical_place": "ends"}
 """The word of each contest in the names of the rows of the table of analyses made after the opening (row 5.6)."""
 
 
-def groups(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Every group of the held-out answers the call gives in the two situations it answers where the record is
     silent (the holder of the gene's transcripts; the identical place), by relation, organism, class of place and
     truth: a point with its Wilson interval on an axis from 50 % with the bar fixed beforehand, the answers right of
@@ -264,12 +264,12 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     yy = head - 0.02
     first_row = None
     try:
-        for kind, words, blocks in GROUPS:
+        for kind, words, blocks in _GROUPS:
             yy -= 0.09
             D.statement(ax, kind, 0.09, yy, size=0.42)
             _t(ax, 0.2, yy, words, "label", va="center_baseline")
             for b, (block, contest, relation, organism, rows) in enumerate(blocks):
-                table = src.table(CONTEST.format(label=sources.LABEL, contest=contest, relation=relation),
+                table = src.table(_CONTEST.format(label=sources.LABEL, contest=contest, relation=relation),
                                   organism=organism, half="sealed")
                 for k, (place, truth, cls, name) in enumerate(rows):
                     yy -= pitch + (0.006 if b == 0 and k == 0 else 0.0)
@@ -277,7 +277,7 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
                     if k == 0:
                         _t(ax, c1, yy, block, color=style.SECONDARY, ha="right", va="center_baseline")
                     _t(ax, c2, yy, place, ha="right", va="center_baseline", bold=cls == "pooled")
-                    _t(ax, c3, yy, TRUTH[truth], color=style.SECONDARY, va="center_baseline")
+                    _t(ax, c3, yy, _TRUTH[truth], color=style.SECONDARY, va="center_baseline")
                     _groups_row(ax, src, x, yy, pitch, (c2 - 0.78, c_kn + 0.03), (a0, a1), (c_kn, c_mark),
                                 table, contest, relation, organism, truth, cls, name)
                 yy -= gap if b < len(blocks) - 1 else 0.0
@@ -300,7 +300,7 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         _t(ax, 0.11, ky - i * style.LEAD["small"], words, color=style.SECONDARY, va="center_baseline")
 
 
-TRUTH = {"committees": "the committee’s record", "molecules": "recounting"}
+_TRUTH = {"committees": "the committee’s record", "molecules": "recounting"}
 """The words of each truth (docs/experiments/contests.md): the nomenclature committee's record, or the molecules of
 one library counted again at both releases."""
 
@@ -319,7 +319,8 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
         if name.startswith("after."):
             text = src.words("{aftk:" + name + "} of {aftn:" + name + "}, too few for a verdict")
         else:
-            text = src.words("{valk:" + name + "} of {valn:" + name + "}, too few for a verdict", bare="too few for a verdict")
+            text = src.words("{valk:" + name + "} of {valn:" + name + "}, too few for a verdict",
+                             bare="too few for a verdict")
         few = _t(ax, a0 + 0.04, yy, text, color=style.SECONDARY, va="center_baseline", z=4.5)
         few.set_bbox({"facecolor": style.LANE, "edgecolor": "none", "pad": 0.2})
         return
@@ -327,7 +328,7 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
         row = src.after(name)
         share, lo, hi = row.value, row.low, row.high
     else:
-        name = f"after.contests.situations.{SITUATION[contest]}.{relation}.{cls}.{organism}.{truth}"
+        name = f"after.contests.situations.{_SITUATION[contest]}.{relation}.{cls}.{organism}.{truth}"
         row = src.after(name)
         mine = [r for r in table if r["cls"] == cls and r["truth"] == truth]
         if len(mine) != 1:
@@ -347,20 +348,20 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
 # ---- b: the record of transcripts walked plainly, and what the call does on the same ids ------------------------
 
 
-def walked(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The human retired ids, across a change of assembly, that the gene's own record leaves without a successor and
     for which a walk of the record of transcripts names one: what the walk names (left column), whether the call
     answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks."""
     y = _head(fig, "b", src.words(
         "walked plainly, Ensembl’s record of transcripts names the gene of the old sequence for "
-        f"{{aftk:{T2}walk_right{H}}} of {{aftn:{T2}walk_right{H}}} human ids; one call answers "
-        f"{{aftk:{T2}walk_idtrack_answers{H}}} of them"), left, right, top,
+        f"{{aftk:{_T2}walk_right{_H}}} of {{aftn:{_T2}walk_right{_H}}} human ids; one call answers "
+        f"{{aftk:{_T2}walk_idtrack_answers{_H}}} of them"), left, right, top,
         "retired human gene ids across a change of assembly that the gene’s own record leaves without a successor "
         "and that its record of transcripts carries on; both halves; truth: the old gene’s transcripts aligned to "
         "today’s genome; analysis after the held-out half was opened (Supplementary Table 3)")
     width, height = right - left, y - bottom - 0.02
     ax = _canvas(fig, left, bottom, width, height)
-    n = {k: _row(src, f"{T2}{k}{H}") for k in (
+    n = {k: _row(src, f"{_T2}{k}{_H}") for k in (
         "walk_right", "walk_part", "walk_touch", "walk_elsewhere", "walk_no_gene", "walk_idtrack_answers",
         "walk_on_answered_right", "walk_on_answered_part", "walk_on_answered_touch", "walk_on_answered_elsewhere",
         "walk_on_answered_no_gene", "idtrack_silent_walk_right", "idtrack_silent_walk_part",
@@ -429,10 +430,10 @@ def walked(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         _box(ax, xr, *right_spans[key], bw, how)
     # the words of each part, with its count from the table of analyses made after the opening
     lead = style.LEAD["small"]
-    rows = {"right": f"the gene  {{aftk:{T2}walk_right{H}}}",
-            "part": f"part of it {{aftk:{T2}walk_part{H}}}, touching {{aftk:{T2}walk_touch{H}}}",
-            "elsewhere": f"another gene  {{aftk:{T2}walk_elsewhere{H}}}",
-            "no_gene": f"a gene where the old\nsequence lies in none  {{aftk:{T2}walk_no_gene{H}}}"}
+    rows = {"right": f"the gene  {{aftk:{_T2}walk_right{_H}}}",
+            "part": f"part of it {{aftk:{_T2}walk_part{_H}}}, touching {{aftk:{_T2}walk_touch{_H}}}",
+            "elsewhere": f"another gene  {{aftk:{_T2}walk_elsewhere{_H}}}",
+            "no_gene": f"a gene where the old\nsequence lies in none  {{aftk:{_T2}walk_no_gene{_H}}}"}
     for key, words in rows.items():
         a, b = left_spans[key]
         lines = src.words(words).split("\n")
@@ -440,28 +441,28 @@ def walked(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         for i, line in enumerate(lines):
             _t(ax, xl - 0.03, mid - i * lead, line, ha="right")
     a, b = mid_spans["answered"]
-    _t(ax, xm + bw / 2, b + 0.012, src.words(f"answers {{aftk:{T2}walk_idtrack_answers{H}}}"), ha="center",
+    _t(ax, xm + bw / 2, b + 0.012, src.words(f"answers {{aftk:{_T2}walk_idtrack_answers{_H}}}"), ha="center",
        va="bottom", bold=True)
     a, b = mid_spans["silent"]
     _t(ax, xm + bw + 0.04, (a + b) / 2 + style.LEAD["small"] / 2,
-       src.words(f"silent {{aftn:{T2}idtrack_silent_walk_right{H}}}"), bold=True)
+       src.words(f"silent {{aftn:{_T2}idtrack_silent_walk_right{_H}}}"), bold=True)
     _t(ax, xm + bw + 0.04, (a + b) / 2 - style.LEAD["small"] / 2, "no answer", color=style.SECONDARY)
     # what the silence leaves: the ids the walk reads right, and those whose sequence lies in no gene
     s0, s1 = mid_spans["silent"]
     unit_s = (s1 - s0) / max(1, dict(middle)["silent"])
     r = k["idtrack_silent_walk_right"] * unit_s
-    _t(ax, xm - 0.03, s1 - r / 2, src.words(f"the gene {{aftk:{T2}idtrack_silent_walk_right{H}}}"),
+    _t(ax, xm - 0.03, s1 - r / 2, src.words(f"the gene {{aftk:{_T2}idtrack_silent_walk_right{_H}}}"),
        color=style.SECONDARY, ha="right")
     ng = k["idtrack_silent_walk_no_gene"] * unit_s
-    _t(ax, xm - 0.03, s0 + ng / 2, src.words(f"no gene {{aftk:{T2}idtrack_silent_walk_no_gene{H}}}"),
+    _t(ax, xm - 0.03, s0 + ng / 2, src.words(f"no gene {{aftk:{_T2}idtrack_silent_walk_no_gene{_H}}}"),
        color=style.SECONDARY, ha="right")
-    labels = (("exact", f"exactly the gene  {{aftk:{T2}idtrack_answered_exact{H}}}"),
-              ("tie", f"a tie holding it  {{aftk:{T2}idtrack_answered_tie{H}}}"),
-              ("copy", f"one of equal copies  {{aftk:{T2}idtrack_answered_copy{H}}}"),
-              ("part", f"part of it {{aftk:{T2}idtrack_answered_part{H}}}, touching "
-                       f"{{aftk:{T2}idtrack_answered_touch{H}}}"),
-              ("elsewhere", f"another gene  {{aftk:{T2}idtrack_answered_elsewhere{H}}}"),
-              ("no_gene", f"a gene where none lies  {{aftk:{T2}idtrack_answered_no_gene{H}}}"))
+    labels = (("exact", f"exactly the gene  {{aftk:{_T2}idtrack_answered_exact{_H}}}"),
+              ("tie", f"a tie holding it  {{aftk:{_T2}idtrack_answered_tie{_H}}}"),
+              ("copy", f"one of equal copies  {{aftk:{_T2}idtrack_answered_copy{_H}}}"),
+              ("part", f"part of it {{aftk:{_T2}idtrack_answered_part{_H}}}, touching "
+                       f"{{aftk:{_T2}idtrack_answered_touch{_H}}}"),
+              ("elsewhere", f"another gene  {{aftk:{_T2}idtrack_answered_elsewhere{_H}}}"),
+              ("no_gene", f"a gene where none lies  {{aftk:{_T2}idtrack_answered_no_gene{_H}}}"))
     centres = [(sum(right_spans[key]) / 2) for key, _ in labels]
     placed = D.apart(centres, lead)
     for (key, words), want, at in zip(labels, centres, placed):
@@ -473,14 +474,14 @@ def walked(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 # ---- c: on the same ids, the share right where the sequence names one gene ---------------------------------------
 
 
-def judged(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """On the ids of panel b judged where the sequence names one gene (a tie of k genes that holds it counting
     1/k): the plain walk of the record of transcripts and the call, on every id, on those the call answers, on its
     answers decided by the holder of the transcripts and on its answers equal to the walk's."""
     rule = "after.sequence.tier2_rule.both."
     y = _head(fig, "c", src.words(
-        f"where the call answers, it is right for {{aft:{rule}answered_idtrack_right{H}}}, the plain walk for "
-        f"{{aft:{rule}answered_walk_right{H}}}"), left, right, top,
+        f"where the call answers, it is right for {{aft:{rule}answered_idtrack_right{_H}}}, the plain walk for "
+        f"{{aft:{rule}answered_walk_right{_H}}}"), left, right, top,
         "the ids of b, judged where the sequence names one gene; a tie of k genes that holds it counts 1/k; Wilson "
         "95% intervals; analysis after the held-out half was opened (Supplementary Table 3)")
     width, height = right - left, y - bottom
@@ -490,7 +491,7 @@ def judged(fig, src: Sources, left: float, right: float, top: float, bottom: flo
             ("where its answer is the walk’s", "equal", "equal"))
     nums = {}
     for _, key, _ in rows:
-        nums[key] = (_row(src, f"{rule}{key}_walk_right{H}"), _row(src, f"{rule}{key}_idtrack_right{H}")
+        nums[key] = (_row(src, f"{rule}{key}_walk_right{_H}"), _row(src, f"{rule}{key}_idtrack_right{_H}")
                      if key != "lines" else None)
     if nums["lines"][0] is None:
         D.awaiting(ax, "the table of analyses made after the opening, row 5.8", frame=False)
@@ -508,7 +509,7 @@ def judged(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     yy = head
     for words, key, _ in rows:
         walk, call = nums[key]
-        _t(ax, a0, yy - 0.01, src.words(f"{words}, {{aftn:{rule}{key}_walk_right{H}}} judged"), va="top",
+        _t(ax, a0, yy - 0.01, src.words(f"{words}, {{aftn:{rule}{key}_walk_right{_H}}} judged"), va="top",
            bold=key == "answered")
         lane = yy - 0.01 - lead - 0.07
         ax.add_patch(Rectangle((a0, lane - 0.07), a1 - a0, 0.14, facecolor=style.LANE, edgecolor="none", zorder=1))
@@ -518,7 +519,7 @@ def judged(fig, src: Sources, left: float, right: float, top: float, bottom: flo
                 continue
             _interval(ax, [x(max(r.low, 0.5)), x(r.high)], lane + dy, style.ROUTE_GREY[kind])
             D.mark(ax, x(r.value), lane + dy, kind, True, 3.0)
-            name = f"{rule}{key}_{'walk' if kind == 'careful' else 'idtrack'}_right{H}"
+            name = f"{rule}{key}_{'walk' if kind == 'careful' else 'idtrack'}_right{_H}"
             _t(ax, c_val, lane + dy, src.words("{aft:" + name + "}"), ha="right", va="center_baseline",
                bold=kind == "idtrack", color=style.INK if kind == "idtrack" else style.SECONDARY)
         yy -= pitch
@@ -529,7 +530,7 @@ def judged(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 # ---- d: the release steps rebuilt from two gene sets -----------------------------------------------------------------
 
 
-def rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Every human release step: the retired gene ids of the primary assembly that the gene's own record carries on
     (a blue outline, on a logarithmic axis), and those of them that the rules of place and transcripts find again
     from the two releases' gene models alone (grey inside it); the last ten steps, which the title counts, on a
@@ -546,7 +547,7 @@ def rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     width, height = right - left, y - bottom
     ax = blank(fig, left + 0.34, bottom + 0.27, width - 0.38, height - 0.27 - 0.17)
     try:
-        steps = src.table(STEPS.format(organism="homo_sapiens"), fold="both")
+        steps = src.table(_STEPS.format(organism="homo_sapiens"), fold="both")
     except sources.Awaited as e:
         D.awaiting(ax, e.what, frame=False)
         return
@@ -583,7 +584,7 @@ def rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 # ---- e: the record of transcripts as a rule of the rebuild, by organism ---------------------------------------------
 
 
-def second_tier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+def _second_tier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The record of transcripts scored as a rule of the rebuild, within one assembly, by organism: the share of
     retired ids without a successor in the gene's own record that it gives one (a blue bar), and the share of ids
     with one for which it names a successor of the gene's own record (a point)."""
@@ -597,8 +598,8 @@ def second_tier(fig, src: Sources, left: float, right: float, top: float, bottom
     ax = _canvas(fig, left, bottom, width, height)
     rows = []
     try:
-        for words, organism in REBUILT:
-            r = src.table(OUTCOMES.format(organism=organism), stratum="primary_within", rule="record_tier2",
+        for words, organism in _REBUILT:
+            r = src.table(_OUTCOMES.format(organism=organism), stratum="primary_within", rule="record_tier2",
                           fold="both")[0]
             rows.append((words, organism, float(r["proposes"]), float(r["recorded_found"])))
     except (sources.Awaited, IndexError) as e:
@@ -641,9 +642,9 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     m = style.MARGIN
-    groups(fig, src, left=m, right=W - m, top=HEIGHT - 0.03, bottom=3.79)
-    walked(fig, src, left=m, right=3.12, top=3.72, bottom=1.94)
-    judged(fig, src, left=3.20, right=W - m, top=3.72, bottom=1.94)
-    rebuilt(fig, src, left=m, right=3.12, top=1.86, bottom=0.02)
-    second_tier(fig, src, left=3.20, right=W - m, top=1.86, bottom=0.02)
+    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.03, bottom=3.79)
+    _walked(fig, src, left=m, right=3.12, top=3.72, bottom=1.94)
+    _judged(fig, src, left=3.20, right=_W - m, top=3.72, bottom=1.94)
+    _rebuilt(fig, src, left=m, right=3.12, top=1.86, bottom=0.02)
+    _second_tier(fig, src, left=3.20, right=_W - m, top=1.86, bottom=0.02)
     return fig
