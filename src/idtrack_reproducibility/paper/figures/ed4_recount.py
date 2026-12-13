@@ -54,9 +54,14 @@ SHOWN = {"pbmc_1k_v3": "blood 1k, 2018", "500_PBMC_3p_LT_Chromium_X": "blood 500
          "neuron_1k_v3": "brain neurons 1k, 2018", "heart_1k_v3": "heart 1k, 2018"}
 """Each library as a reader tells it: tissue, cells (thousands), the year the vendor published it, and whether
 antibodies were counted beside the genes."""
-WITHIN = {"homo_sapiens": 93, "mus_musculus": 93}
+WITHIN = {"homo_sapiens": 93, "mus_musculus": 104}
 ACROSS = {"homo_sapiens": 75, "mus_musculus": 102}
-"""The older release of the pair within one assembly and across its change (each joined to the target)."""
+"""The older release of the pair within one assembly and across its change, each joined to the target: human 93
+(GRCh38), the scorecard's pair, and 75 (GRCh37); mouse 104, the first release on GRCm39, and 102, the last on
+GRCm38."""
+KEPT = 93
+"""The older release of the pair of the kept ids (Fig. 6h): 93 for both organisms, across the change of assembly for
+mouse."""
 
 ROUTES = (("exact_id", "by gene id", "usual", False), ("release_aware_tiers", "Ensembl’s record", "careful", True),
           ("idtrack", "one call", "idtrack", True))
@@ -64,8 +69,14 @@ ROUTES = (("exact_id", "by gene id", "usual", False), ("release_aware_tiers", "E
 diamond for the usual route, a square for the careful one, a circle for one call) and its fill (filled where the
 route reads the list at its release)."""
 BEST = "best relabeling"
-GAP = 0.12
+GAP = 0.1
 """The room (inches) between a panel's note and what it draws."""
+HEADS = 0.24
+"""The room (inches) of the columns' heads over the rows."""
+AXIS = 0.3
+"""The room (inches) of a value axis with its label under the rows."""
+LABEL_W = 1.0
+"""The room (inches) of the libraries' words left of panel c."""
 
 
 def _idtrack() -> str:
@@ -115,22 +126,31 @@ def _assembly(ax, x: float, y: float) -> None:
     D.knot(ax, "assembly", x, y, size=4.0)
 
 
-def _rows(top: float, bottom: float, groups) -> tuple[list, float]:
-    """Heights (inches) of the rows of groups of things, each group under its head, the first at the top: returns
-    [(head, y, [(thing, y), ...]), ...] and the pitch."""
-    n = sum(len(items) + 1 for _, items in groups)
-    pitch = (top - bottom) / n
-    y = top - pitch / 2
-    out = []
-    for head, items in groups:
-        head_y = y
-        y -= pitch
-        placed = []
-        for item in items:
-            placed.append((item, y))
-            y -= pitch
-        out.append((head, head_y, placed))
-    return out, pitch
+def _key(fig, left: float, y: float, entries, ax=None) -> None:
+    """The routes' marks in one line from (`left`, `y`) inches (of the sheet, or of `ax` where its data units are
+    inches): each (kind, dated, words) its mark and its words, a kind of None a dashed line (the best
+    relabeling)."""
+    if ax is None:
+        ax = blank(fig, left, y - 0.05, style.WIDTH - left - 0.02, 0.1, xlim=(0, style.WIDTH - left - 0.02),
+                   ylim=(-0.05, 0.05))
+        left, y = 0.0, 0.0
+    x = left + 0.03
+    for kind, dated, words in entries:
+        if kind:
+            D.mark(ax, x, y, kind, dated, 3.0 if kind == "careful" else 2.7)
+        else:
+            ax.plot([x - 0.04, x + 0.04], [y, y], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6))
+        t = _text(ax, x + 0.06, y, words, color=style.SECONDARY)
+        x += 0.06 + t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi + 0.12
+
+
+def _head(ax, x: float, top: float, words: str, across: bool) -> None:
+    """A column's head in grey, its top at `top`; a column across the change of assembly carries that change's
+    glyph before its words."""
+    if across:
+        _assembly(ax, x + 0.03, top - 0.035)
+        x += 0.08
+    _text(ax, x, top, words, color=style.SECONDARY, va="top")
 
 
 # ---- a, b: every counted release ----------------------------------------------------------------------------------
@@ -150,9 +170,17 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
                  "join\nby gene id loses across the change of assembly")
     pool = "nine human libraries" if human else "two mouse libraries"
     y = D.heading(fig, letter, title, left, top,
-                  f"truth: by recounting; held-out molecules of the\n{pool}, pooled; each release joined to {TARGET}")
+                  f"truth: by recounting; held-out molecules of the {pool},\npooled; each release joined to "
+                  f"{TARGET}" if human else
+                  "truth: by recounting; held-out molecules of the two mouse\nlibraries, pooled; each release joined "
+                  f"to {TARGET}; marks as in a")
+    y -= 0.03
+    if key:
+        _key(fig, left + 0.16, y - 0.05, [(kind, dated, words) for _, words, kind, dated in ROUTES]
+             + [(None, None, BEST)])
+    y -= 0.12
     first = ACROSS[organism] if human else 84
-    ax = blank(fig, left + 0.36, bottom + 0.22, right - left - 0.38, y - GAP - 0.1 - bottom - 0.22, ylim=(0, 1))
+    ax = blank(fig, left + 0.36, bottom + 0.24, right - left - 0.38, y - 0.1 - bottom - 0.24, ylim=(0, 1))
     try:
         rows = _shares(src, f"all_{organism}")
         paired = {int(r["a"]): r for r in src.table(PAIRED_HELD, library=f"all_{organism}", route=_idtrack(),
@@ -167,110 +195,127 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
     x0, x1 = scale.span
     xs = [scale.x(a) for a in releases]
 
-    def strip(words, base, height, ticks, colour=None):
-        lo, hi = ticks[0], ticks[-1]
+    def strip(words, base, height, ticks, colour=None, hi=None, shown=None):
+        lo, hi = ticks[0], hi if hi is not None else ticks[-1]
 
         def at(v):
             return base + height * (v - lo) / (hi - lo)
         for t in ticks:
             ax.plot([x0, x1], [at(t)] * 2, color=style.SECONDARY if t == 0 and lo < 0 else style.HAIRLINE,
                     linewidth=style.LINE, zorder=0)
+            if shown is not None and t not in shown:
+                continue
             ax.annotate(_pct(t) if lo >= 0 else ("0" if t == 0 else f"{100 * t:+.1f}".replace("-", "−")),
                         (x0, at(t)), xytext=(-2, 0), textcoords="offset points", ha="right", va="center",
                         fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-        ax.annotate(words, (x0, at(hi)), xytext=(2, 1.2), textcoords="offset points", ha="left", va="bottom",
-                    fontsize=style.SIZE["small"], color=colour or style.SECONDARY, annotation_clip=False)
+        ax.annotate(words, (x1, at(ticks[-1])), xytext=(0, 1.2), textcoords="offset points", ha="right",
+                    va="bottom", fontsize=style.SIZE["small"], color=colour or style.SECONDARY, annotation_clip=False)
         return at
 
     # not on the right gene, the routes and the best relabeling
-    at = strip("not on the right gene", 0.53, 0.40, (0, 0.01, 0.02))
+    at = strip("not on the right gene", 0.57, 0.33, (0, 0.01, 0.02), hi=0.024)
     ax.plot(xs, [at(_wrong(rows[("oracle", a)])) for a in releases], color=style.SECONDARY, linewidth=style.LINE,
             dashes=(2.0, 1.6), zorder=3)
     for route, _, kind, dated in ROUTES:
         D.series(ax, xs, [at(_wrong(rows[(route, a)])) for a in releases], kind, dated,
                  size=2.9 if kind == "careful" else 2.6, weight="focus" if kind == "idtrack" else "context")
     # on another gene
-    at = strip("on another gene", 0.29, 0.13, (0, 0.002), style.HARM)
+    at = strip("on another gene", 0.32, 0.11, (0, 0.002), style.HARM)
     for route, _, kind, dated in ROUTES:
         D.series(ax, xs, [at(float(rows[(route, a)]["another_gene_share"])) for a in releases], kind, dated,
                  color=style.HARM, size=2.9 if kind == "careful" else 2.4, weight="context")
     # one call less the record, on the right gene, with its interval
-    at = strip("one call less Ensembl’s record, points on the right gene", 0.06, 0.13, (-0.001, 0, 0.002))
+    at = strip("one call less Ensembl’s record, points on the right gene", 0.05, 0.15, (-0.001, 0, 0.002),
+               hi=0.0024, shown=(0, 0.002))
     for a in releases:
         r = paired[a]
         x = scale.x(a)
         ax.plot([x, x], [at(float(r["low"])), at(float(r["high"]))], color=style.INK, linewidth=0.8, zorder=4,
                 solid_capstyle="butt")
         D.mark(ax, x, at(float(r["difference"])), "idtrack", True, 2.4)
-    if key:
-        kx, ky = scale.x(TARGET - 12), at(0) + 0.82
-        t = D._points(ax, kx, ky)
-        entries = [(kind, dated, words) for _, words, kind, dated in ROUTES] + [(None, None, BEST)]
-        for k, (kind, dated, words) in enumerate(entries):
-            yk = -k * 6.4
-            if kind:
-                ax.plot([0], [yk], marker=style.MARKS[kind], markersize=2.9 if kind == "careful" else 2.6,
-                        linestyle="none", transform=t, clip_on=False, zorder=6,
-                        markerfacecolor=style.PAPER if dated is False else style.ROUTE_GREY[kind],
-                        markeredgecolor=style.ROUTE_GREY[kind], markeredgewidth=0.7 if dated is False else 0.0)
-            else:
-                ax.plot([-3.5, 3.5], [yk, yk], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
-                        transform=t, clip_on=False)
-            ax.annotate(words, (kx, ky), xytext=(6.0, yk), textcoords="offset points", ha="left", va="center",
-                        fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
 
 
-# ---- c: every library -----------------------------------------------------------------------------------------
+# ---- c, d: every library ----------------------------------------------------------------------------------------
+
+LIBRARY_ROWS = (("all_homo_sapiens", "the nine human libraries"), *((lib, None) for lib in HUMAN),
+                ("all_mus_musculus", "the two mouse libraries"), *((lib, None) for lib in MOUSE))
+"""The rows that panels c and d share: each organism's libraries pooled (in bold), then each library."""
+
+
+def _library_ys(top: float, bottom: float) -> tuple[list[tuple[str, str, bool, float]], float]:
+    """The shared rows' heights (inches of an axis whose data units are inches): (library, words, pooled, y)."""
+    pitch = (top - bottom) / (len(LIBRARY_ROWS) + 0.4)
+    out, y = [], top - pitch / 2
+    for k, (lib, words) in enumerate(LIBRARY_ROWS):
+        if lib == "all_mus_musculus":
+            y -= 0.4 * pitch
+        out.append((lib, words or SHOWN[lib], words is not None, y))
+        y -= pitch
+    return out, pitch
+
 
 def libraries(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    y = D.heading(fig, "c", src.words(
-        "in each of the {recount.libraries_within_word} libraries, one call and\nEnsembl’s record keep more "
-        "molecules on\ntheir gene than a join by gene id",
-        bare="in every library, one call and Ensembl’s\nrecord keep more molecules on their\ngene than a join by "
-             "gene id"), left, top,
-        f"truth: by recounting; held-out molecules of each\nlibrary, each release joined to {TARGET}")
-    w, h = right - left, y - GAP - bottom
+    w, h = right - left, top - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:
-        shares = {lib: _shares(src, lib) for lib in HUMAN + MOUSE}
+        shares = {lib: _shares(src, lib) for lib, _ in LIBRARY_ROWS}
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    label_w, gap = 1.02, 0.12
-    col_w = (w - label_w - gap - 0.04) / 2
-    cols = ((label_w, "within one assembly,\nfrom 93", WITHIN, (0, 0.01, 0.02), False),
-            (label_w + col_w + gap, "across the change of\nassembly, from 75 (mouse 102)", ACROSS,
-             (0, 0.02, 0.04), True))
-    rows_top, rows_bottom = h - 0.24, 0.3
-    groups, pitch = _rows(rows_top, rows_bottom, (("human", HUMAN), ("mouse", MOUSE)))
-    for head, yh, items in groups:
-        _text(ax, 0, yh, head, color=style.SECONDARY)
-        for lib, yl in items:
-            _text(ax, 0.06, yl, SHOWN[lib])
+    label_w, gap = LABEL_W, 0.1
+    col_w = (w - label_w - gap - 0.02) / 2
+    cols = ((label_w, "within one assembly,\nfrom 93 (mouse: 104)", WITHIN, (0, 0.01, 0.02), False),
+            (label_w + col_w + gap, "across the change,\nfrom 75 (mouse: 102)", ACROSS, (0, 0.02, 0.04), True))
+    rows, pitch = _library_ys(h - HEADS, AXIS)
+    for lib, words, pooled, yl in rows:
+        _text(ax, 0 if pooled else 0.06, yl, words, fontweight="bold" if pooled else "normal")
     for x0, head, pairs, ticks, across in cols:
         def at(v, x0=x0, hi=ticks[-1]):
             return x0 + col_w * v / hi
-        t = _text(ax, x0, h, head, color=style.SECONDARY, va="top")
-        if across:
-            _assembly(ax, x0 + col_w - 0.04, h - 0.05)
+        _head(ax, x0, h, head, across)
         for t_ in ticks[1:]:
-            ax.plot([at(t_)] * 2, [rows_bottom - 0.04, rows_top], color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
-        _axis(ax, x0, x0 + col_w, rows_bottom - 0.04, ticks, at, [_pct(t_) for t_ in ticks],
-              "not on the right gene")
-        for _, _, items in groups:
-            for lib, yl in items:
-                got = shares[lib]
-                a = pairs["homo_sapiens" if lib in HUMAN else "mus_musculus"]
-                best = at(_wrong(got[("oracle", a)]))
-                ax.plot([best, best], [yl - 0.32 * pitch, yl + 0.32 * pitch], color=style.SECONDARY, linewidth=0.8,
-                        zorder=7)
-                for route, _, kind, dated in ROUTES:
-                    D.mark(ax, at(_wrong(got[(route, a)])), yl, kind, dated, 3.3 if kind == "careful" else 2.7,
-                           z=6 if kind == "idtrack" else 5)
-    _text(ax, label_w + col_w + gap, 0.0, "tick: the best relabeling", color=style.SECONDARY, va="bottom")
+            ax.plot([at(t_)] * 2, [AXIS - 0.04, h - HEADS], color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
+        _axis(ax, x0, x0 + col_w, AXIS - 0.04, ticks, at, [_pct(t_) for t_ in ticks], "not on the right gene")
+        for lib, _, pooled, yl in rows:
+            got = shares[lib]
+            a = pairs["mus_musculus" if lib in MOUSE or lib == "all_mus_musculus" else "homo_sapiens"]
+            best = at(_wrong(got[("oracle", a)]))
+            ax.plot([best, best], [yl - 0.32 * pitch, yl + 0.32 * pitch], color=style.SECONDARY, linewidth=0.8,
+                    zorder=7)
+            for route, _, kind, dated in ROUTES:
+                D.mark(ax, at(_wrong(got[(route, a)])), yl, kind, dated, 3.3 if kind == "careful" else 2.7,
+                       z=6 if kind == "idtrack" else 5)
 
 
-# ---- d: the second rule of assignment ---------------------------------------------------------------------------
+def kept_id(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    w, h = right - left, top - bottom
+    ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
+    try:
+        shares = {lib: _shares(src, lib, part="kept_id_moved") for lib, _ in LIBRARY_ROWS}
+    except sources.Awaited as e:
+        D.awaiting(ax, e.what)
+        return
+    x0, x1 = 0.04, w - 0.1
+
+    def at(v):
+        return x0 + (x1 - x0) * v
+    rows, pitch = _library_ys(h - HEADS, AXIS)
+    _head(ax, x0, h, f"the genes whose id {TARGET} keeps while their molecules moved, {KEPT} to {TARGET}:", False)
+    _key(fig, x0 - 0.03, h - 0.125, [(kind, dated, words) for _, words, kind, dated in ROUTES[1:]], ax=ax)
+    for t in (0.5, 1.0):
+        ax.plot([at(t)] * 2, [AXIS - 0.04, h - HEADS], color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
+    for lib, _, pooled, yl in rows:
+        for (route, _, kind, dated), dy in ((ROUTES[1], 0.19), (ROUTES[2], -0.19)):
+            v = float(shares[lib][(route, KEPT)]["another_gene_share"])
+            yb = yl + dy * pitch
+            ax.add_patch(Rectangle((x0, yb - 0.008), at(v) - x0, 0.016, facecolor=style.HARM, edgecolor="none",
+                                   zorder=3))
+            D.mark(ax, at(v), yb, kind, dated, 2.9 if kind == "careful" else 2.6)
+    _axis(ax, x0, x1, AXIS - 0.04, (0, 0.5, 1.0), at, ["0", "50%", "100%"], "molecules on another gene",
+          colour=style.HARM)
+
+
+# ---- e: the second rule of assignment ---------------------------------------------------------------------------
 
 SECOND = (("exact_symbol", "by symbol", "usual", False), ("hgnchelper", "a symbol updater", "usual", False),
           ("exact_id", "by gene id", "usual", False), ("overlap", "by gene models", "careful", True),
@@ -280,10 +325,15 @@ SECOND = (("exact_symbol", "by symbol", "usual", False), ("hgnchelper", "a symbo
 draws it)."""
 
 
+PALE = style.HAIRLINE
+"""The second rule's marks: each route's mark in the palest grey."""
+
+
 def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    y = D.heading(fig, "d", "with half the read in the gene’s span, more\nmolecules leave their gene, and the "
-                  "routes\nkeep their order", left, top,
-                  "truth: by recounting under each rule; held-out\nmolecules of the nine human libraries, pooled")
+    y = D.heading(fig, "e", "with half the read in the gene’s span, more\nmolecules leave their gene; the routes "
+                  "keep\ntheir order", left, top,
+                  "truth: by recounting under each rule; held-out molecules of\nthe nine human libraries, pooled; "
+                  "dark: half the read in\nthe gene’s exons (the first rule), pale: in the gene’s span")
     w, h = right - left, y - GAP - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:
@@ -291,9 +341,9 @@ def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    label_w, gap = 0.78, 0.12
+    label_w, gap = 0.74, 0.12
     col_w = (w - label_w - gap - 0.04) / 2
-    rows_top, rows_bottom = h - 0.24, 0.3
+    rows_top, rows_bottom = h - HEADS, AXIS
     pitch = (rows_top - rows_bottom) / len(SECOND)
     ys = [rows_top - pitch * (k + 0.5) for k in range(len(SECOND))]
     for (_, words, kind, _), yl in zip(SECOND, ys):
@@ -304,9 +354,7 @@ def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right
     for x0, head, a, across in cols:
         def at(v, x0=x0):
             return x0 + col_w * v / hi
-        _text(ax, x0, h, head, color=style.SECONDARY, va="top")
-        if across:
-            _assembly(ax, x0 + col_w - 0.04, h - 0.05)
+        _head(ax, x0, h, head, across)
         for t in (0.02, 0.04, 0.06, 0.08):
             ax.plot([at(t)] * 2, [rows_bottom - 0.04, rows_top], color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
         _axis(ax, x0, x0 + col_w, rows_bottom - 0.04, (0, 0.04, 0.08), at, ["0", "4%", "8%"],
@@ -314,62 +362,13 @@ def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right
         for (route, _, kind, dated), yl in zip(SECOND, ys):
             first = at(_wrong(rules["exon50"][(route, a)]))
             second = at(_wrong(rules["genebody50"][(route, a)]))
-            ax.plot([first, second], [yl, yl], color=style.MUTED, linewidth=0.6, zorder=2, solid_capstyle="butt")
+            ax.plot([first, second], [yl, yl], color=style.HAIRLINE, linewidth=0.8, zorder=2, solid_capstyle="butt")
             if kind:
-                D.mark(ax, second, yl, kind, dated, 2.9 if kind == "careful" else 2.6, color=style.MUTED, z=4)
+                D.mark(ax, second, yl, kind, dated, 2.9 if kind == "careful" else 2.6, color=PALE, z=4)
                 D.mark(ax, first, yl, kind, dated, 2.9 if kind == "careful" else 2.6)
             else:
-                for x, colour in ((second, style.MUTED), (first, style.SECONDARY)):
+                for x, colour in ((second, PALE), (first, style.SECONDARY)):
                     ax.plot([x, x], [yl - 0.3 * pitch, yl + 0.3 * pitch], color=colour, linewidth=0.8, zorder=4)
-    _text(ax, 0, 0.0, "dark: half the read in exons;\npale: half in the gene’s span", color=style.SECONDARY,
-          va="bottom")
-
-
-# ---- e: a kept id whose molecules moved -------------------------------------------------------------------------
-
-def kept_id(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    after = "after.recount.libraries_kept_id_every_gene"
-    y = D.heading(fig, "e", src.words(
-        "where the id is kept but its molecules moved,\nEnsembl’s record puts {aft:" + after +
-        ".record_molecules_another_gene} of them on another\ngene, one call {aft:" + after +
-        ".idtrack_molecules_another_gene}",
-        bare="where the id is kept but its molecules moved,\nEnsembl’s record puts more of them on another\ngene "
-             "than one call"),
-        left, top, f"truth: by recounting; held-out molecules of each library,\n93 to {TARGET}; analysis after "
-                   "the held-out half was\nopened (Supplementary Table 3)")
-    w, h = right - left, y - GAP - bottom
-    ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
-    try:
-        shares = {lib: _shares(src, lib, part="kept_id_moved") for lib in ("all_homo_sapiens",) + HUMAN + MOUSE}
-    except sources.Awaited as e:
-        D.awaiting(ax, e.what)
-        return
-    label_w = 1.06
-    x0, x1 = label_w, w - 0.08
-
-    def at(v):
-        return x0 + (x1 - x0) * v
-    rows_top, rows_bottom = h - 0.04, 0.3
-    groups, pitch = _rows(rows_top, rows_bottom, (("pooled", ("all_homo_sapiens",)), ("human", HUMAN),
-                                                  ("mouse", MOUSE)))
-    for t in (0.5, 1.0):
-        ax.plot([at(t)] * 2, [rows_bottom - 0.04, rows_top], color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
-    for head, yh, items in groups:
-        if head != "pooled":
-            _text(ax, 0, yh, head, color=style.SECONDARY)
-        for lib, yl in items:
-            pooled = lib == "all_homo_sapiens"
-            _text(ax, 0 if pooled else 0.06, yl, "the nine human libraries" if pooled else SHOWN[lib],
-                  fontweight="bold" if pooled else "normal")
-            for (route, _, kind, dated), dy in ((ROUTES[1], 0.2), (ROUTES[2], -0.2)):
-                v = float(shares[lib][(route, WITHIN["homo_sapiens"])]["another_gene_share"])
-                yb = yl + dy * pitch
-                ax.add_patch(Rectangle((x0, yb - 0.009), at(v) - x0, 0.018, facecolor=style.HARM,
-                                       edgecolor="none", zorder=3))
-                D.mark(ax, at(v), yb, kind, dated, 2.9 if kind == "careful" else 2.6)
-    _axis(ax, x0, x1, rows_bottom - 0.04, (0, 0.5, 1.0), at, ["0", "50%", "100%"], "molecules on another gene",
-          colour=style.HARM)
-    _text(ax, 0, 0.0, "square: Ensembl’s record;\ncircle: one call", color=style.SECONDARY, va="bottom")
 
 
 # ---- f: retired ids by the class of their place -----------------------------------------------------------------
@@ -384,10 +383,10 @@ NAMERS = (("place", "its place", "careful"), ("sequence", "its sequence", "caref
 
 
 def retired(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    y = D.heading(fig, "f", "retired ids where the record ends: where\none gene lies at the old place, place and\n"
-                  "sequence name it, one call less often", left, top,
-                  f"truth: the gene that receives most of the molecules;\nhuman, 75 to {TARGET}; held-out ids of the "
-                  "nine libraries\n(an id counted once in each library that holds it)")
+    y = D.heading(fig, "f", "retired ids where the record ends: where one\ngene lies at the old place, place and "
+                  "sequence\nname it, one call less often", left, top,
+                  f"truth: the gene that receives most of the molecules; human,\n75 to {TARGET}; held-out ids, "
+                  "each once in each of nine libraries;\nbar: names that gene, orange: names another")
     w, h = right - left, y - GAP - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:
@@ -399,17 +398,17 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     for r in found:
         for column in ("units_judged", *(f"{n}_{part}" for n, _, _ in NAMERS for part in ("names", "top"))):
             total[r["place_class"]][column] += int(r[column])
-    label_w, count_w, gap = 0.74, 0.3, 0.07
-    col_w = (w - label_w - count_w - 3 * gap - 0.02) / 3
-    rows_top, rows_bottom = h - 0.2, 0.3
+    label_w, count_w, gap = 0.78, 0.3, 0.1
+    col_w = (w - label_w - count_w - 3 * gap - 0.14) / 3
+    rows_top, rows_bottom = h - HEADS, AXIS
     pitch = (rows_top - rows_bottom) / (len(CLASSES) + 1)
     most = max(total[c]["units_judged"] for c, _ in CLASSES)
     count_max = 200 * -(-most // 200)
-    _text(ax, label_w, h, "ids", color=style.SECONDARY, va="top")
     xs = [label_w + count_w + gap * (k + 1) + col_w * k for k in range(3)]
+    _head(ax, 0, h, "at the old place", False)
+    _head(ax, label_w, h, "ids", False)
     for (_, words, _), x0 in zip(NAMERS, xs):
-        _text(ax, x0, h, words, color=style.SECONDARY, va="top")
-    _text(ax, 0, h, "at the old place", color=style.SECONDARY, va="top")
+        _head(ax, x0, h, f"named by\n{words}", False)
     bar = 0.05
     for k, (cls, words) in enumerate(CLASSES):
         yl = rows_top - pitch * (k + 0.5 + (k >= 2))
@@ -434,9 +433,9 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     _axis(ax, label_w, label_w + count_w, rows_bottom - 0.04, (0, count_max),
           lambda t: label_w + count_w * t / count_max, ["0", f"{count_max:,}"])
     for x0 in xs:
-        _axis(ax, x0, x0 + col_w, rows_bottom - 0.04, (0, 1), lambda t, x0=x0: x0 + col_w * t, ["0", "100%"])
-    _text(ax, label_w + count_w + gap, 0.0, "grey: names the gene that receives most\nmolecules; orange: "
-          "names another gene", color=style.SECONDARY, va="bottom")
+        _axis(ax, x0, x0 + col_w, rows_bottom - 0.04, (0, 1), lambda t, x0=x0: x0 + col_w * t, ["", "100%"])
+    _text(ax, xs[1] + col_w / 2, rows_bottom - 0.17, "of the class’s ids", color=style.SECONDARY, ha="center",
+          va="top")
 
 
 def draw(repository: Path, data: Path | None = None):
@@ -445,10 +444,28 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     right = style.WIDTH - 0.02
     left = style.MARGIN
-    by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.03, bottom=4.35, left=left, right=2.62, key=True)
-    by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.03, bottom=4.35, left=2.7, right=right, key=False)
-    libraries(fig, src, top=4.2, bottom=2.22, left=left, right=2.62)
-    second_rule(fig, src, top=4.2, bottom=2.22, left=2.7, right=right)
-    kept_id(fig, src, top=2.1, bottom=0.0, left=left, right=2.48)
-    retired(fig, src, top=2.1, bottom=0.0, left=2.56, right=right)
+    by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.03, bottom=4.62, left=left, right=2.62, key=True)
+    by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.03, bottom=4.62, left=2.7, right=right, key=False)
+    # c and d share the libraries' rows: c's words, then its two columns, then d's
+    split = 2.64
+    after = "after.recount.libraries_kept_id_every_gene"
+    y_c = D.heading(fig, "c", src.words(
+        "in each of the {recount.libraries_within_word} libraries, one call and the\nrecord keep more molecules "
+        "on their gene\nthan a join by gene id",
+        bare="in every library, one call and the record\nkeep more molecules on their gene than\na join by gene id"),
+        left, 4.5, f"truth: by recounting; held-out molecules of each library,\neach release joined to {TARGET}; "
+                   "tick: the best relabeling")
+    y_d = D.heading(fig, "d", src.words(
+        "where the id is kept but its molecules moved,\nthe record puts {aft:" + after +
+        ".record_molecules_another_gene} of them on another\ngene, one call {aft:" + after +
+        ".idtrack_molecules_another_gene}",
+        bare="where the id is kept but its molecules moved,\nthe record puts more of them on another\ngene than "
+             "one call"),
+        split + 0.08, 4.5, "truth: by recounting; held-out molecules; analysis after\nthe "
+                           "held-out half was opened (Supplementary Table 3)")
+    plot_top = min(y_c, y_d) - GAP
+    libraries(fig, src, top=plot_top, bottom=2.24, left=left, right=split)
+    kept_id(fig, src, top=plot_top, bottom=2.24, left=split + 0.08, right=right)
+    second_rule(fig, src, top=2.12, bottom=0.0, left=left, right=2.5)
+    retired(fig, src, top=2.12, bottom=0.0, left=2.58, right=right)
     return fig
