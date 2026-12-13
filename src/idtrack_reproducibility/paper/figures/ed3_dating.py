@@ -23,9 +23,9 @@ Six panels on one sheet:
   answered: the share whose answer holds the stated release, and how many releases the answer spans.
 
 The dating checked is the census's dating by overlap and, in panel e, IDTrack's own dating on the held-out lists (the
-sealed twin of the census's analysis, in the data root: without it the panel draws its frame and says what it awaits).
-What is shown is agreement with statements, never an accuracy: one stated release in five is contradicted by the
-series' own list. Every other table read is in the repository.
+sealed twin of the census's analysis, published since the held-out half was opened). What is shown is agreement with
+statements, never an accuracy: one stated release in five is contradicted by the series' own list. Every table read
+is in the repository.
 """
 from __future__ import annotations
 
@@ -38,18 +38,19 @@ from matplotlib.transforms import ScaledTranslation
 
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper import sources
-from idtrack_reproducibility.paper.figures.panels import Sources, framed
+from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "contradictions", "draw", "guessers", "once", "own_dating",
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "PUBLISHED", "contradictions", "draw", "guessers", "once", "own_dating",
            "published", "widths"]
 
 HEIGHT = 6.68
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 6
 """The number of lettered panels (a to f)."""
+PUBLISHED = True
+"""Every table the figure reads is in the repository: it draws whole without the data root, awaiting nothing."""
 HEADLINE = ("Dating checked: the lists whose makers publish a release, the stated lists by width of range and "
             "length of list, the published guessers, the series contradicted.")
 LEFT = style.MARGIN
@@ -452,17 +453,10 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
     """On the held-out lists of series that state a release, the share of stated releases that IDTrack's own dating
     holds (circle) beside the share the range by overlap holds (inverted triangle), each with its interval (a
     bootstrap over series), over every list, by length of list and by what the deposit names, on an axis from `FROM`
-    (every value and interval lies above it, checked). Without the data root the panel is its frame, awaiting IDTrack's
-    dating. The title adds "as the range by overlap does" where the
+    (every value and interval lies above it, checked). The title adds "as the range by overlap does" where the
     overlap's share over every list lies inside IDTrack's interval."""
+    own = src.json(K.CENSUS_SEALED, "validation_idtrack_sealed")
     over = src.json(K.CENSUS, "validation_overlap_sealed")
-    try:
-        own = src.json(K.CENSUS_SEALED, "validation_idtrack_sealed")
-    except sources.Awaited as awaited:
-        y = D.heading(fig, "e", "IDTrack's own dating on held-out stated releases", left, top)
-        framed(fig, left + INDENT + 1.0, bottom + 0.26, right - left - INDENT - 1.06, y - 0.3 - bottom, awaited.what,
-               xlabel="stated releases held")
-        return
     groups = [(None, [("every held-out list", own["lists_held"], over["lists_held"])]),
               ("by length of list (identifiers)",
                [(words, own["by_length"][b], over["by_length"][b]) for b, words in LENGTHS]),
