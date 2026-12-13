@@ -1,28 +1,558 @@
-"""Extended Data Figure 7 of the paper (registered, not drawn yet): The record judged by sequence in twelve organisms:
-by the score of the recorded link, the two tiers of the record, the instrument's controls, the chain through
-assemblies.
+"""Extended Data Figure 7 of the paper: Ensembl's record judged by sequence in twelve organisms, and the controls of
+the instrument that judges it. It carries what Figure 6c to e summarize.
 
-An empty sheet of the planned height (`figures.stub`) until the figure is drawn here; then `STUB` goes and `PANELS`
-is the number of its lettered panels.
+- a, recorded successors that include the gene of the old sequence, by Ensembl's score of the link, through a change
+  of assembly and within one, in every organism (`score`);
+- b, the record's two tiers: what each names, and how often what it names is the gene of the old sequence (`tiers`);
+- c, the two gates of the instrument: the retired ids with no recorded successor, and the controls' sensitivity and
+  specificity for every pair of releases, with the bars fixed beforehand (`controls`);
+- d, the control that decided each organism whose controls did not pass (`missed`);
+- e, where the record ends through a change of assembly that Ensembl's chain files join: the gene at the old gene's
+  place beside one call, on held-out lineages (`chain`).
+
+Sources: the experiment `sequence` (docs/experiments/sequence.md: `item4_a_calibration.tsv`, `item4_b_tiers.tsv`,
+`item4_controls.tsv`, `item4_gate0.tsv`, and the held-out `item4_c_chain_sealed.tsv`), and the table of analyses made
+after the held-out half was opened (`results/paper/after_opening.tsv`, part 5.5).
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
-from idtrack_reproducibility.paper.figures import stub
+from matplotlib.patches import Rectangle
+from matplotlib.textpath import TextToPath
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "STUB", "draw"]
+from idtrack_reproducibility.experiments.sequence.summary import GATES
+from idtrack_reproducibility.paper import sources
+from idtrack_reproducibility.paper import values as V
+from idtrack_reproducibility.paper.figures import blank, style
+from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.panels import Sources
 
-HEIGHT = 6.00
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "chain", "controls", "draw", "missed", "score", "tiers"]
+
+HEIGHT = 6.42
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 0
-"""The number of lettered panels (a, b, ... in order; 0 for a figure of one panel, which carries no letter)."""
-HEADLINE = ("The record judged by sequence in twelve organisms: by the score of the recorded link, the two tiers "
+UNDER = HEIGHT - 0.80
+"""Where the rows of panels a and b begin, under the taller of their headings."""
+ROW1 = UNDER - 1.50
+ROW2 = ROW1 - 0.10 - 1.92
+"""The heights (inches from the sheet's bottom) at which the first band of panels (a, b) and the second (c) end."""
+PANELS = 5
+"""The number of lettered panels (a to e)."""
+HEADLINE = ("Ensembl's record judged by sequence in twelve organisms: by the score of the recorded link, the two tiers "
             "of the record, the instrument's controls, the chain through assemblies.")
-STUB = True
-"""The figure is registered and not drawn yet."""
+W = style.WIDTH
+NOTE = "small"
+"""The size of the panels' notes."""
+
+SUMMARY = "results/experiments/sequence/products/full/summary_{label}/"
+SEALED_SUMMARY = "results/experiments/sealed/sequence/products/full/summary_{label}/"
+CALIBRATION = SUMMARY + "item4_a_calibration.tsv"
+TIERS = SUMMARY + "item4_b_tiers.tsv"
+CONTROLS = SUMMARY + "item4_controls.tsv"
+GATE0 = SUMMARY + "item4_gate0.tsv"
+CHAIN = SEALED_SUMMARY + "item4_c_chain_sealed.tsv"
+
+DEVELOPED = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_scrofa"),
+             ("rhesus", "macaca_mulatta"), ("cynomolgus", "macaca_fascicularis"))
+"""The five organisms development read, in the paper's order, by the words their keys use."""
+FURTHER = (("chimpanzee", "pan_troglodytes"), ("mouse lemur", "microcebus_murinus"), ("gorilla", "gorilla_gorilla"),
+           ("rat", "rattus_norvegicus"), ("marmoset", "callithrix_jacchus"), ("rabbit", "oryctolagus_cuniculus"))
+"""The six organisms on which nothing was developed, in Figure 6e's order."""
+APART = ("zebrafish", "danio_rerio")
+"""Zebrafish, judged apart: a row of its own under a rule."""
+GROUPS = (DEVELOPED, FURTHER, (APART,))
+HIGH, LOW = "0.9", "below_0.9"
+"""The calibration's tenth of the highest scores and its pooled row of the tenths below it."""
+GROUP_WORDS = {"lncrna": "long non-coding RNA genes", "pseudogene": "pseudogenes", "small_rna": "small RNA genes",
+               "protein_coding": "protein-coding genes", "ig_tr": "immunoglobulin and T-cell receptor segments",
+               "other": "genes of other biotypes"}
+"""The words of the experiment's biotype groups (docs/experiments/sequence.md, "The units")."""
+
+
+# ---- private helpers: text measured and broken, a canvas in inches, bars, axes ----------------------------------------
+
+
+def _width(fig, text: str, size: str, bold: bool = False) -> float:
+    """The width in inches of one line of `text` as the sheet sets it: the larger of the vector and raster widths."""
+    t = fig.text(0, 0, text, fontsize=style.SIZE[size], fontweight="bold" if bold else "normal")
+    raster = t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+    font = t.get_fontproperties()
+    t.remove()
+    return max(raster, TextToPath().get_text_width_height_descent(text, font, ismath=False)[0] / 72)
+
+
+def _wrap(fig, text: str, width: float, size: str, bold: bool = False) -> str:
+    """`text` broken into lines no wider than `width` inches (greedy, at spaces)."""
+    out = []
+    for para in text.split("\n"):
+        line = ""
+        for word in para.split(" "):
+            trial = f"{line} {word}" if line else word
+            if line and _width(fig, trial, size, bold) > width:
+                out.append(line)
+                line = word
+            else:
+                line = trial
+        out.append(line)
+    return "\n".join(out)
+
+
+def _head(fig, letter: str, title: str, left: float, right: float, top: float, note: str | None = None) -> float:
+    """A panel's heading with its title and note broken to the panel's width; returns the height under it."""
+    room = min(right, W - style.MARGIN) - left - 0.16 - 0.03
+    y = D.heading(fig, letter, _wrap(fig, title, room, "title", True), left, top)
+    if note:
+        y = D.note(fig, _wrap(fig, note, room, NOTE), left + 0.16, y - 0.012, size=NOTE)
+    return y
+
+
+def _canvas(fig, left: float, bottom: float, width: float, height: float):
+    """A blank axis whose data units are inches from its own lower left corner."""
+    return blank(fig, left, bottom, width, height, xlim=(0, width), ylim=(0, height))
+
+
+def _t(ax, x: float, y: float, text: str, size: str = "small", color: str = style.INK, ha: str = "left",
+       va: str = "center", bold: bool = False, z: float = 6):
+    return ax.text(x, y, text, fontsize=style.SIZE[size], color=color, ha=ha, va=va,
+                   fontweight="bold" if bold else "normal", zorder=z, linespacing=1.12)
+
+
+def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: float = 3, says: str = "") -> None:
+    """A bar from (x, y - height / 2) to the right: "record" (solid blue), "second" (the tint of the record with a
+    blue edge: Ensembl's record of transcripts and translations; `says` names it), "inferred" (hatched green on its
+    tint), "grey" (a route that reads no history), "harm" (orange), "track" (an axis's pale track) or "ink"."""
+    if length <= 0:
+        return
+    kw = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
+          "second": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.45},
+          "inferred": {"facecolor": style.ground("inferred"), "edgecolor": style.EXTERNAL, "hatch": "//////",
+                       "linewidth": 0.5},
+          "grey": {"facecolor": style.MUTED, "edgecolor": "none"},
+          "harm": {"facecolor": style.HARM, "edgecolor": "none"},
+          "track": {"facecolor": style.LANE, "edgecolor": "none"},
+          "ink": {"facecolor": style.INK, "edgecolor": "none"}}[fill]
+    patch = Rectangle((x, y - height / 2), length, height, zorder=z, **kw)
+    if fill == "second":
+        patch.set_gid(f"ground:record:{says or 'the record of transcripts'}")
+    ax.add_patch(patch)
+
+
+def _scale(x0: float, x1: float, lo: float = 0.0, hi: float = 1.0):
+    return lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
+
+
+def _log(x0: float, x1: float, lo: float, hi: float):
+    return lambda v: x0 + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * (x1 - x0)
+
+
+def _axis(ax, x0: float, x1: float, y: float, ticks, labels, at=None) -> None:
+    """A horizontal axis on a canvas: its rule from x0 to x1 at height y, ticks at `at(tick)` with their labels."""
+    ax.plot([x0, x1], [y, y], color=style.SECONDARY, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
+    for v, text in zip(ticks, labels):
+        x = at(v)
+        ax.plot([x, x], [y, y - 0.022], color=style.SECONDARY, linewidth=style.LINE, zorder=4)
+        _t(ax, x, y - 0.03, text, "small", style.SECONDARY, ha="center", va="top")
+
+
+def _break(ax, x: float, y: float) -> None:
+    """Two slanted strokes on an axis at x: the axis does not run on from there."""
+    for dx in (-0.009, 0.009):
+        ax.plot([x + dx - 0.008, x + dx + 0.008], [y - 0.017, y + 0.017], color=style.SECONDARY,
+                linewidth=style.LINE, zorder=5)
+
+
+def _whisker(ax, x0: float, x1: float, y: float, color: str = style.INK) -> None:
+    ax.plot([x0, x1], [y, y], color=color, linewidth=style.LINE, zorder=5, solid_capstyle="butt")
+    for x in (x0, x1):
+        ax.plot([x, x], [y - 0.01, y + 0.01], color=color, linewidth=style.LINE, zorder=5)
+
+
+def _dotted(ax, x0: float, x1: float, y: float) -> None:
+    """A dotted track: a cell with too few lineages to draw a share."""
+    ax.plot([x0, x1], [y, y], color=style.MUTED, linewidth=0.6, dashes=(0.6, 1.4), zorder=2)
+
+
+def _bar_line(ax, x: float, y0: float, y1: float) -> None:
+    """A bar fixed beforehand, as a dashed line."""
+    ax.plot([x, x], [y0, y1], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6), zorder=2)
+
+
+def _tick(ax, x: float, y: float, height: float, color: str, width: float = 0.6, z: float = 5) -> None:
+    ax.plot([x, x], [y - height / 2, y + height / 2], color=color, linewidth=width, zorder=z,
+            solid_capstyle="butt")
+
+
+def _check(ax, x: float, y: float) -> None:
+    """The tick of a gate passed."""
+    ax.plot([x, x + 0.02, x + 0.06], [y, y - 0.017, y + 0.02], color=style.INK, linewidth=0.7, zorder=5,
+            solid_capstyle="round", solid_joinstyle="round")
+
+
+def _listed(items) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _pct(src: Sources, key: str) -> str:
+    return src.words("{valc:" + key + "}%", bare="")
+
+
+def _organism_rows(top: float, pitch: float, gap: float) -> list[tuple[str, str, float]]:
+    """(word, organism, y) of the twelve organisms in their three groups, from `top` down, a gap between groups."""
+    out, y = [], top
+    for g, group in enumerate(GROUPS):
+        if g:
+            y -= gap
+        for word, org in group:
+            out.append((word, org, y - pitch / 2))
+            y -= pitch
+    return out
+
+
+def _groups_ruled(ax, rows, pitch: float, gap: float, x0: float, x1: float) -> None:
+    """A hairline between the three groups of organisms."""
+    for k in (len(DEVELOPED), len(DEVELOPED) + len(FURTHER)):
+        y = rows[k][2] + pitch / 2 + gap / 2
+        ax.plot([x0, x1], [y, y], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+
+
+def _labels(ax, rows, x: float, bold=()) -> None:
+    for word, org, y in rows:
+        _t(ax, x, y, word, "tick", ha="right", bold=org in bold)
+
+
+# ---- a: by the score of the recorded link ------------------------------------------------------------------------------
+
+
+def score(fig, src: Sources, left: float, right: float, top: float, bottom: float, under: float) -> None:
+    """Retired ids with recorded links, by the highest score Ensembl gives one of their successors: the share whose
+    successors include the gene of the old sequence, scored 0.9 or more (a thick blue bar) and below 0.9 (a thin blue
+    bar under it), each with its interval over lineages, through a change of assembly and within one; a cell of fewer
+    than thirty lineages is a dotted track, and an organism with no such ids has no track."""
+    try:
+        rows = {(r["organism"], r["scope"], r["decile"]): r for r in src.table(CALIBRATION, scope=("across", "within"),
+                                                                                decile=(HIGH, LOW))}
+    except sources.Awaited as e:
+        D.heading(fig, "a", "recorded successors by Ensembl's score", left, top, f"awaiting: {e.what}")
+        return
+    high = {w: src.values.values[f"sequence.high_right_{w}"].raw for w, _ in DEVELOPED
+            if f"sequence.high_right_{w}" in src.values.values}
+    if len(high) == len(DEVELOPED):
+        lo, hi = min(high, key=high.get), max(high, key=high.get)
+        title = src.words(f"scored 0.9 or more, Ensembl’s recorded successors include the gene of the old sequence for "
+                          f"{{sequence.high_right_{lo}}} ({lo}) to {{sequence.high_right_{hi}}} ({hi}) of retired ids "
+                          "across a change of assembly")
+    else:
+        title = "recorded successors that include the gene of the old sequence, by Ensembl’s score of the link"
+    y = _head(fig, "a", title, left, right, top,
+              "truth: the sequence of the old gene’s transcripts aligned to today’s genome; retired ids with recorded "
+              "links, by the highest score among their successors; both halves; no answer of IDTrack")
+    width, height = right - left, min(y, under) - bottom
+    ax = _canvas(fig, left, bottom, width, height)
+    label, blocks = 0.66, ((0.72, 1.44, "across", "through a change\nof assembly"), (1.58, 2.30, "within", "within one\nassembly"))
+    pitch, gap = 0.082, 0.035
+    head = height - 0.09
+    for x0, x1, _, words in blocks:
+        _t(ax, (x0 + x1) / 2, head, words, color=style.SECONDARY, ha="center")
+    rows_ = _organism_rows(head - 0.1, pitch, gap)
+    _labels(ax, rows_, label)
+    _groups_ruled(ax, rows_, pitch, gap, 0.05, width - 0.02)
+    for _, org, yy in rows_:
+        for x0, x1, scope, _ in blocks:
+            x = _scale(x0, x1)
+            cells = [rows.get((org, scope, d)) for d in (HIGH, LOW)]
+            if not any(c and int(c["ids"]) for c in cells):
+                _t(ax, (x0 + x1) / 2, yy, "no such ids", color=style.MUTED, ha="center")
+                continue
+            for cell, dy, thick in ((cells[0], 0.011, 0.026), (cells[1], -0.017, 0.011)):
+                if not cell or not int(cell["ids"]):
+                    continue
+                if int(cell["id_lineages"]) < V.SMALL:
+                    _dotted(ax, x0, x1, yy + dy)
+                    continue
+                _bar(ax, x0, yy + dy, x1 - x0, thick + 0.006, "track", z=1)
+                _bar(ax, x0, yy + dy, x(float(cell["include_exact"])) - x0, thick, "record")
+                _whisker(ax, x(float(cell["include_lower"])), x(float(cell["include_upper"])), yy + dy)
+    foot = rows_[-1][2] - pitch / 2 - 0.004
+    for x0, x1, _, _ in blocks:
+        _axis(ax, x0, x1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=_scale(x0, x1))
+    ky = foot - 0.15
+    _bar(ax, 0.12, ky, 0.14, 0.026, "record")
+    _t(ax, 0.30, ky, "scored 0.9 or more", color=style.SECONDARY)
+    _bar(ax, 1.08, ky, 0.14, 0.011, "record")
+    _t(ax, 1.26, ky, "below 0.9", color=style.SECONDARY)
+    _dotted(ax, 1.72, 1.86, ky)
+    _t(ax, 1.90, ky, "under thirty lineages", color=style.SECONDARY)
+
+
+# ---- b: the two tiers of the record ----------------------------------------------------------------------------------
+
+
+def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: float, under: float) -> None:
+    """Retired ids across a change of assembly: the share for which Ensembl's gene record names a successor (solid
+    blue), for which only the record of transcripts and translations does (its tint), and for which neither does
+    (the pale track); beside it, judged by sequence, the share whose successor is the gene of the old sequence
+    where the record of transcripts names the successor, with its interval."""
+    try:
+        rows = {r["organism"]: r for r in src.table(TIERS, scope="across")}
+    except sources.Awaited as e:
+        D.heading(fig, "b", "the two tiers of the record", left, top, f"awaiting: {e.what}")
+        return
+    y = _head(fig, "b", src.words(
+        "across a change of assembly, the record of transcripts names a successor for {sequence.tier2_names_range_share} "
+        "of ids the gene record leaves without one, the gene of the old sequence for "
+        "{sequence.tier2_right_range_share}", bare="the two tiers of Ensembl’s record, judged by sequence"),
+        left, right, top,
+        "retired ids, primary assembly, both halves; ranges: the five development organisms; truth: the sequence "
+        "(an old sequence in no gene is not right); the record read plainly, not IDTrack’s answers")
+    width, height = right - left, min(y, under) - bottom
+    ax = _canvas(fig, left, bottom, width, height)
+    label, s0, s1, j0, j1 = 0.66, 0.72, 1.40, 1.56, 2.38
+    pitch, gap = 0.082, 0.035
+    head = height - 0.09
+    _t(ax, (s0 + s1) / 2, head, "what the record\nnames", color=style.SECONDARY, ha="center")
+    _t(ax, (j0 + j1) / 2, head, "its successor is the gene\nof the old sequence", color=style.SECONDARY, ha="center")
+    rows_ = _organism_rows(head - 0.1, pitch, gap)
+    _labels(ax, rows_, label)
+    _groups_ruled(ax, rows_, pitch, gap, 0.05, width - 0.02)
+    xs, xj = _scale(s0, s1), _scale(j0, j1)
+    for _, org, yy in rows_:
+        r = rows.get(org)
+        if not r:
+            continue
+        n = int(r["retired"])
+        gene, second = int(r["record_gene"]) / n, int(r["record_transcript_or_translation"]) / n
+        _bar(ax, s0, yy, s1 - s0, 0.04, "track", z=1)
+        _bar(ax, s0, yy, xs(gene) - s0, 0.04, "record")
+        _bar(ax, xs(gene), yy, xs(gene + second) - xs(gene), 0.04, "second", says="the record of transcripts")
+        if int(r["second_tier_judged"] or 0) < V.SMALL:
+            _dotted(ax, j0, j1, yy)
+            continue
+        _bar(ax, j0, yy, j1 - j0, 0.04, "track", z=1)
+        _bar(ax, j0, yy, xj(float(r["second_tier_exact"])) - j0, 0.03, "second", says="the record of transcripts")
+        _whisker(ax, xj(float(r["second_tier_exact_lower"])), xj(float(r["second_tier_exact_upper"])), yy)
+    foot = rows_[-1][2] - pitch / 2 - 0.004
+    _axis(ax, s0, s1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=xs)
+    _axis(ax, j0, j1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=xj)
+    ky = foot - 0.15
+    _bar(ax, 0.12, ky, 0.14, 0.03, "record")
+    _t(ax, 0.30, ky, "the gene record", color=style.SECONDARY)
+    _bar(ax, 0.92, ky, 0.14, 0.03, "second", says="only the record of transcripts")
+    _t(ax, 1.10, ky, "only the record of transcripts", color=style.SECONDARY)
+
+
+# ---- c: the instrument's gates and controls ----------------------------------------------------------------------------
+
+
+def controls(fig, src: Sources, top: float, bottom: float) -> None:
+    """The two gates, organism by organism: the retired ids with no recorded successor on a logarithmic axis with
+    the least number fixed beforehand (gate 0); the controls' sensitivity on their own gene and specificity against
+    the hard negatives, one grey mark per pair of releases and the lowest in ink, with the bars fixed beforehand
+    (gate 1); the lowest values and the verdict for the organisms on which nothing was developed."""
+    left, right = style.MARGIN, W
+    try:
+        ctl = src.table(CONTROLS)
+        gate0 = {r["organism"]: r for r in src.table(GATE0)}
+    except sources.Awaited as e:
+        D.heading(fig, "c", "the instrument’s controls", left, top, f"awaiting: {e.what}")
+        return
+    floor = GATES["gate0"]["retired_no_successor"]
+    sens_bar, spec_bar = GATES["gate1"]["sens_same"], GATES["gate1"]["hard_spec_right"]
+    by_org: dict[str, list[dict]] = {}
+    for r in ctl:
+        by_org.setdefault(r["organism"], []).append(r)
+    lowest = {o: (min(float(r["sens_same"]) for r in rr), min(float(r["hard_spec_right"]) for r in rr))
+              for o, rr in by_org.items()}
+    passed = {o: int(gate0[o]["retired_no_successor"]) >= floor and lowest[o][0] >= sens_bar
+              and lowest[o][1] >= spec_bar for o in lowest}
+    every0 = all(int(r["retired_no_successor"]) >= floor for r in gate0.values())
+    below = [w for w, o in FURTHER + (APART,) if lowest[o][0] < sens_bar]
+    title = (("every organism passes the first gate; " if every0 else "")
+             + (f"the instrument’s sensitivity on its controls falls below the bar in {_listed(below)}" if below
+                else "the instrument’s controls pass in every organism"))
+    y = _head(fig, "c", title, left, right, top,
+              "controls: genes listed under one id at two releases with no event between, judged against their own "
+              "gene (sensitivity) and against their nearest, tandem, antisense and paralogous genes (specificity), one "
+              "grey mark per pair of releases and the lowest in ink; both halves; dashed: the least number of retired "
+              "ids with no recorded successor, and the least sensitivity and specificity, fixed before the held-out "
+              "half was opened (Supplementary Methods)")
+    height = y - bottom
+    ax = _canvas(fig, 0.0, bottom, W, height)
+    label = 0.84
+    g0, g1 = 0.92, 1.72
+    z0, s0, s1, sv = 1.90, 2.04, 3.04, 3.36
+    p0, p1, pv = 3.48, 4.02, 4.32
+    cv = 4.42
+    gx = _log(g0, g1, 1e2, 1e5)
+    sx = _scale(s0, s1, 0.8, 1.0)
+    px = _scale(p0, p1, 0.975, 1.0)
+    pitch, gap = 0.08, 0.035
+    head = height - 0.05
+    _t(ax, (g0 + g1) / 2, head, "ids with no recorded successor", color=style.SECONDARY, ha="center")
+    _t(ax, gx(floor), head - 0.07, "the gate", color=style.SECONDARY, ha="center")
+    _t(ax, sx(sens_bar), head - 0.07, "the bar", color=style.SECONDARY, ha="center")
+    _t(ax, px(spec_bar), head - 0.07, "the bar", color=style.SECONDARY, ha="center")
+    _t(ax, (z0 + s1) / 2, head, "sensitivity: the control’s own gene", color=style.SECONDARY, ha="center")
+    _t(ax, sv, head - 0.07, "lowest", color=style.SECONDARY, ha="right")
+    _t(ax, (p0 + p1) / 2, head, "specificity: hard negatives", color=style.SECONDARY, ha="center")
+    _t(ax, pv, head - 0.07, "lowest", color=style.SECONDARY, ha="right")
+    _t(ax, cv, head, "both gates", color=style.SECONDARY)
+    rows_ = _organism_rows(head - 0.12, pitch, gap)
+    judged = {o for _, o in FURTHER} | {APART[1]}
+    _labels(ax, rows_, label)
+    _groups_ruled(ax, rows_, pitch, gap, 0.16, W - 0.03)
+    top_y, foot = rows_[0][2] + pitch / 2 + 0.01, rows_[-1][2] - pitch / 2 - 0.004
+    _bar_line(ax, gx(floor), foot, top_y)
+    _bar_line(ax, sx(sens_bar), foot, top_y)
+    _bar_line(ax, px(spec_bar), foot, top_y)
+    for _, org, yy in rows_:
+        _bar(ax, g0, yy, g1 - g0, 0.036, "track", z=1)
+        _bar(ax, z0 - 0.03, yy, 0.06, 0.036, "track", z=1)
+        _bar(ax, s0, yy, s1 - s0, 0.036, "track", z=1)
+        _bar(ax, p0, yy, p1 - p0, 0.036, "track", z=1)
+        if org in gate0:
+            _tick(ax, gx(int(gate0[org]["retired_no_successor"])), yy, 0.05, style.INK, 1.1)
+        low_s, low_p = lowest[org]
+        for r in by_org[org]:
+            s, p = float(r["sens_same"]), float(r["hard_spec_right"])
+            _tick(ax, sx(s) if s >= 0.8 else z0, yy, 0.032, style.MUTED, 0.6, z=4)
+            _tick(ax, px(p), yy, 0.032, style.MUTED, 0.6, z=4)
+        _tick(ax, sx(low_s) if low_s >= 0.8 else z0, yy, 0.05, style.INK, 1.1)
+        _tick(ax, px(low_p), yy, 0.05, style.INK, 1.1)
+        if org in judged:
+            _t(ax, sv, yy, src.words("{organisms." + org + ".gate1_sensitivity}", bare=""), ha="right")
+            _t(ax, pv, yy, src.words("{organisms." + org + ".gate1_specificity}", bare=""), ha="right")
+            if passed[org]:
+                _check(ax, cv + 0.01, yy)
+                _t(ax, cv + 0.10, yy, "judged")
+            else:
+                _t(ax, cv, yy, D.NOT_JUDGED, color=style.SECONDARY)
+    _t(ax, cv, rows_[1][2], "organisms of", color=style.SECONDARY)
+    _t(ax, cv, rows_[2][2], "development:", color=style.SECONDARY)
+    _t(ax, cv, rows_[3][2], "no gate", color=style.SECONDARY)
+    _axis(ax, g0, g1, foot, (1e2, 1e3, 1e4, 1e5), ("100", "1,000", "10,000", ""), at=gx)
+    _axis(ax, z0, s1, foot, (0.0,), ("0",), at=lambda v: z0)
+    _axis(ax, s0, s1, foot, (0.8, 0.9, 1.0), ("80", "90", "100%"), at=sx)
+    _break(ax, (z0 + s0) / 2, foot)
+    _axis(ax, p0, p1, foot, (0.98, 1.0), ("0.98", "1"), at=px)
+
+
+# ---- d: the control that decided each organism not judged ----------------------------------------------------------------
+
+
+def missed(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+    """For each organism on which nothing was developed whose controls did not pass: the pair of releases of its
+    lowest control, that control's sensitivity, and the group of genes with the most controls whose own gene the
+    instrument does not name there, drawn as the share of those controls (ink) among all of them (grey); for an
+    organism whose lowest control names no gene of the later release at all, what the instrument could not read
+    (rows of the table of analyses made after the held-out half was opened)."""
+    try:
+        ctl = src.table(CONTROLS)
+    except sources.Awaited as e:
+        D.heading(fig, "d", "where the controls did not pass", left, top, f"awaiting: {e.what}")
+        return
+    sens_bar = GATES["gate1"]["sens_same"]
+    lowest: dict[str, float] = {}
+    for r in ctl:
+        lowest[r["organism"]] = min(lowest.get(r["organism"], 1.0), float(r["sens_same"]))
+    failing = [(w, o) for w, o in FURTHER + (APART,) if lowest.get(o, 1.0) < sens_bar]
+    y = _head(fig, "d", f"in {_listed([w for w, _ in failing])}, one pair of releases decides that the organism is "
+                        "not judged", left, right, top,
+              "the pair of releases of the lowest control, its sensitivity, and the group of genes with the most "
+              "controls the instrument misses there (ink, of all it misses); analysis after the held-out half was "
+              "opened (Supplementary Table 3)")
+    width, height = right - left, y - bottom
+    ax = _canvas(fig, left, bottom, width, height)
+    tx, b0, b1 = 0.80, 0.16, 0.68
+    room = width - tx - 0.02
+    yy = height - 0.06
+    for word, org in failing:
+        pair = str(src.after(f"after.sequence.control_lowest_pair.{org}").value)
+        group = src.after(f"after.sequence.control_missed_group.{org}")
+        _t(ax, b0, yy, word, "tick", bold=True)
+        text = src.words(f"release {{aft:after.sequence.control_lowest_pair.{org}}}, sensitivity "
+                         f"{{aft:after.sequence.control_lowest_sensitivity.{org}}}; of the "
+                         f"{{aftn:after.sequence.control_missed_group.{org}}} controls it misses, "
+                         f"{{aftk:after.sequence.control_missed_group.{org}}} are "
+                         f"{GROUP_WORDS.get(group.value, group.value)}")
+        none, off = f"after.sequence.control_no_gene.{org}", f"after.sequence.models_off_genome.{org}"
+        if none in src.after_rows and off in src.after_rows:
+            later = pair.split(" to ")[-1]
+            text += src.words(f"; every judged control lands where release {later} has no gene, since "
+                              f"{{aft:{off}}} of its gene models lie on sequences the genome file lacks: a fault of "
+                              "the instrument’s coordinates at that step, which says nothing of rabbit’s record")
+        lines = _wrap(fig, text, room, "small")
+        _t(ax, tx, yy + 0.035, lines, va="top")
+        _bar(ax, b0, yy - 0.075, b1 - b0, 0.03, "grey")
+        _bar(ax, b0, yy - 0.075, (b1 - b0) * float(group.k) / float(group.n), 0.03, "ink")
+        yy -= max(lines.count("\n") + 1, 2) * style.LEAD["small"] + 0.07
+
+
+# ---- e: the chain through assemblies -----------------------------------------------------------------------------------
+
+
+def chain(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+    """Held-out retired ids where neither tier of the record names a successor and whose assembly Ensembl's chain
+    files join to today's, with one gene by sequence: the share one call answers with exactly that gene (hatched
+    green: an inferred link) and the share the rule on gene models (the old gene's model carried by the chain onto
+    today's gene models) names exactly that gene (the grey of a route that reads no history), each with its
+    interval."""
+    try:
+        rows = {r["organism"]: r for r in src.table(CHAIN, fold="sealed", organism=("homo_sapiens", "mus_musculus"))}
+    except sources.Awaited as e:
+        D.heading(fig, "e", "through the chain between assemblies", left, top, f"awaiting: {e.what}")
+        return
+    y = _head(fig, "e", src.words(
+        "where the record ends across assemblies, the rule on gene models names the gene of the old sequence for "
+        "{valc:sequence.place_right_human_share}% of human ids, and one call for "
+        "{valc:sequence.place_idtrack_human_share}%",
+        bare="where the record ends through a change of assembly: the rule on gene models and one call"),
+        left, right, top,
+        "held-out lineages of the two organisms whose earlier assemblies Ensembl’s chain files join to today’s; ids "
+        "whose sequence lies in one gene; truth: the sequence; the rule: the old gene’s model carried by the chain "
+        "onto today’s gene models; where one call does not reach that gene it mostly gives no answer")
+    width, height = right - left, y - bottom
+    ax = _canvas(fig, left, bottom, width, height)
+    label, a0, a1, cv = 1.08, 1.18, 2.12, width - 0.02
+    x = _scale(a0, a1)
+    head = height - 0.04
+    _t(ax, cv, head, "right", color=style.SECONDARY, ha="right")
+    yy = head - 0.02
+    for word, org in (("human", "homo_sapiens"), ("mouse", "mus_musculus")):
+        r = rows.get(org)
+        for n, (route, kind, fill, key, prefix) in enumerate((
+                ("one call", "idtrack", "inferred", f"sequence.place_idtrack_{word}_share", "idtrack"),
+                ("the rule on gene models", "other", "grey", f"sequence.place_right_{word}_share", "place"))):
+            yy -= 0.09
+            if not n:
+                _t(ax, 0.04, yy, word, "tick", bold=True)
+            _t(ax, label - 0.08, yy, route, "small", ha="right", bold=kind == "idtrack")
+            D.mark(ax, label - 0.03, yy, kind, True, 3.0)
+            _bar(ax, a0, yy, a1 - a0, 0.044, "track", z=1)
+            if not r:
+                continue
+            _bar(ax, a0, yy, x(float(r[f"{prefix}_reaches_share"])) - a0, 0.03, fill)
+            _whisker(ax, x(float(r[f"{prefix}_reaches_lower"])), x(float(r[f"{prefix}_reaches_upper"])), yy)
+            _t(ax, cv, yy, _pct(src, key), ha="right", bold=kind == "idtrack")
+        yy -= 0.03
+    foot = yy - 0.05
+    _axis(ax, a0, a1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=x)
+    ky = foot - 0.17
+    _bar(ax, 0.06, ky, 0.13, 0.03, "inferred")
+    _t(ax, 0.23, ky, "an inferred link: no tier of the record names a successor here", color=style.SECONDARY)
+
+
+# ---- the sheet ----------------------------------------------------------------------------------------------------------
 
 
 def draw(repository: Path, data: Path | None = None):
-    """The figure's sheet."""
-    return stub("ed7_sequence", HEIGHT, HEADLINE)
+    """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
+    src = Sources(repository, data)
+    fig = style.figure(HEIGHT)
+    score(fig, src, left=style.MARGIN, right=2.52, top=HEIGHT - 0.03, bottom=ROW1, under=UNDER)
+    tiers(fig, src, left=2.60, right=W, top=HEIGHT - 0.03, bottom=ROW1, under=UNDER)
+    controls(fig, src, top=ROW1 - 0.10, bottom=ROW2)
+    missed(fig, src, left=style.MARGIN, right=2.40, top=ROW2 - 0.10, bottom=0.02)
+    chain(fig, src, left=2.48, right=W, top=ROW2 - 0.10, bottom=0.02)
+    return fig
