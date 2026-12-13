@@ -55,6 +55,8 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         "1.2": ("after.survey.lists_held_by_overlap",),
         "1.3": ("after.survey.series_contradicted", "after.survey.series_contradicted_by_every_list",
                 "after.survey.series_with_a_list_holding_none"),
+        "1.4": ("after.survey.superseries.universe", "after.survey.superseries.dated",
+                "after.survey.superseries.dated_subseries", "after.survey.superseries.age_median_months_without"),
     },
     "5.2": {
         "2.1": tuple(f"after.recount.pilot_misplaced.{r}.{c}" for r in ("idtrack", "record") for c in

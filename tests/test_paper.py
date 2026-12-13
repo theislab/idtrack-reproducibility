@@ -1230,7 +1230,9 @@ def test_the_halves_side_by_side_are_read_from_the_list(tmp_path, monkeypatch):
 def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference_in_points(tmp_path):
     """A row of the table of the halves prints each half in its key's own format, as the list gives it (a share as a
     percentage, a difference stated as a key in points), and the held-out half less the open half in points; a cell
-    under 30 judged units gives its units alone; the scorecard's difference is in points."""
+    under 30 judged units gives its units alone; a row the design does not print is left out of the Extended Data's
+    table (and kept in the file); the scorecard's difference is in points, a row the design words prints its kind
+    with its population and how IDTrack was called, and the rows of a database's own history file stand under it."""
     from idtrack_reproducibility.paper import halves as H
     from idtrack_reproducibility.paper import numbers as N
     from idtrack_reproducibility.paper import scorecard as SC
@@ -1241,18 +1243,30 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
            "a.margin": {"kind": "held", "inner": {"kind": "number", "decimals": 1, "scale": 100}}}
     (tmp_path / S.LIST).write_text("key\tformat\n" + "".join(f"{k}\t{json.dumps(v)}\n" for k, v in fmt.items()))
     cells = {"a.share": ["0.93", "0.92", "0.94", "500"] * 3 + ["0.0001", "-0.012", "0.012", "0"],
-             "a.margin": ["0.06", "0.05", "0.07", "500"] * 2 + ["0.06", "0.05", "0.07", "12"] + ["", "", "", ""]}
+             "a.margin": ["0.06", "0.05", "0.07", "500"] * 2 + ["0.06", "0.05", "0.07", "12"] + ["", "", "", ""],
+             "tools.converter_all_margin": ["0.04", "0.03", "0.05", "500"] * 3 + ["0.0", "-0.01", "0.01", "0"]}
     lines = ["\t".join(H.COLUMNS)] + ["\t".join([k, "x", "f"] + v) for k, v in cells.items()]
     (tmp_path / H.FILE).write_text("\n".join(lines) + "\n")
     sc = dict.fromkeys(SC.COLUMNS, "") | {"kind": "k", "idtrack": "0.95", "idtrack_low": "0.94",
                                           "idtrack_high": "0.96", "difference": "-0.04", "difference_low": "-0.05",
                                           "difference_high": "-0.032", "verdict": "behind"}
-    (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(sc[c] for c in SC.COLUMNS) + "\n")
+    ncbi = sc | {"kind": "NCBI", "idtrack_key": "table1.ncbi.idtrack_inferred_share", "verdict": "ahead"}
+    (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(sc[c] for c in SC.COLUMNS) + "\n"
+                                    + "\t".join(ncbi[c] for c in SC.COLUMNS) + "\n")
     (halves, hrows), (card, crows), (tasks, trows) = N.tables(tmp_path)
     share, margin = halves.rows(hrows)
     assert share.endswith("& 93.0\\% (92.0--94.0\\%) & 0.0 ($-$1.2--1.2) \\\\")
     assert "& 6.0 (5.0--7.0) & 12 units & -- \\\\" in margin
-    assert card.rows(crows)[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert N.not_printed("tools.converter_all_margin") and N.not_printed("tools.walk_margin")
+    assert not N.not_printed("table1.retired_ids.margin") and not N.not_printed("tools.walk")
+    assert halves.source.path["where"] == {"key": {"not": ["tools.converter_all_margin"]}}
+    rows = card.rows(crows)
+    assert len(rows) == 5 and rows[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert rows[1].startswith("NCBI gene ids & no release & ") and rows[1].endswith("& ahead \\\\")
+    assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the id's release") and \
+        "\\emph{population:} gene ids an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
+    assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
+    assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
 
 
@@ -1267,6 +1281,8 @@ def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2
 
     assert [(t.group, t.task) for t in T.TASKS] == list(design.TASKS)
     assert T.problems() == []
+    uncalled = ({**design.TASK_ROUTES[0], "made": "sometimes"},) + design.TASK_ROUTES[1:]
+    assert any("how IDTrack was called is not one of design.CALLS" in p for p in T.problems(routes=uncalled))
     swapped = (design.TASK_ROUTES[1], design.TASK_ROUTES[0]) + design.TASK_ROUTES[2:]
     assert "not the tasks of design.TASKS in their order" in T.problems(routes=swapped)[0]
     broken = ({**design.TASK_ROUTES[0], "usual": {"words": "by name", "key": "no.such_key"}},) + design.TASK_ROUTES[1:]
@@ -1279,6 +1295,8 @@ def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2
         for cell in r.values():  # no number typed: every digit stands inside a macro of the manuscript
             assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
     assert rows[15]["usual"].count("uc_models.tutorial_padded") == 1  # words that print the number print it once
+    assert {r["made"] for r in rows} <= {words for words, _ in design.CALLS.values()}
+    assert rows[2]["usual"].endswith("\\valk{fig3.primers.today} of \\valn{fig3.primers.today}")  # a share of none
     assert T.route_cell(T.Way("", T.NO_MARK)) == "--"
     assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
 
@@ -1825,6 +1843,10 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     cells = dict.fromkeys(H.COLUMNS, "0.5") | {"key": "a.share", "experiment": "aa", "file": "f.tsv", "differs": "1"}
     (repo / H.FILE).write_text("\t".join(H.COLUMNS) + "\n" + "\t".join(cells[c] for c in H.COLUMNS) + "\n")
     A.write(_after_rows(), repo)
+    tools = ("subject\tform\torganism\ttask\tposed\n"
+             "x_tool\tbest\thomo_sapiens\ta\t0\nx_tool\tbest\thomo_sapiens\tb\t9\n")
+    (repo / SU.TOOLS).parent.mkdir(parents=True)
+    (repo / SU.TOOLS).write_text(tools)
     (ms / "generated" / "values.json").write_text(json.dumps({
         "a.share": {"plain": "93.0% (95% CI 92.0\u201394.0%)", "note": "a share, as a percentage", "root": "repository"},
         "d.bar": {"plain": "0.9", "note": "a number", "root": "repository"}}))
@@ -1851,6 +1873,10 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     three = (ms / "generated" / SU.SUMMARIES[3]).read_text().splitlines()[2:]
     assert three[0].startswith("5.1 & the census of public data") and three[0].endswith("& 3 & 0 \\\\")
     assert three[-1] == " & all & 4 & 1 \\\\"
+    assert (ms / SU.FOLDER / SU.FILES[4]).read_text() == tools  # the comparison with other tools, as stored
+    four = (ms / "generated" / SU.SUMMARIES[4]).read_text().splitlines()[2:]
+    assert four[0] == f"a & {SU.TASK_WORDS['a']} & 0 & -- \\\\" and four[1].endswith("& 1 & x\\_tool \\\\")
+    assert four[-1] == " & all tasks & 1 &  \\\\"
     (ms / SU.FOLDER / SU.FILES[3]).write_text("edited")
     assert SU.check(repo, ms) == [f"{ms / SU.FOLDER / SU.FILES[3]}: not what `idtrack-repro paper supplementary --to` "
                                   "writes from the stored tables"]
