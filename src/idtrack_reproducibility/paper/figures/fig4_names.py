@@ -256,10 +256,10 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         "{valc:uc_gwas.committee_share}%\nand one call {valc:uc_gwas.idtrack_share}%",
         bare="reported names that are no approved\nsymbol today: the committee’s checker\nand one call"),
         left, top, src.words(
-            "{uc_gwas.names} held-out names of {uc_gwas.papers} papers; truth:\na gene within a megabase of the "
+            "{uc_gwas.names} held-out names of {uc_gwas.papers} papers; truth:\na gene within a megabase of its "
             "lead variant;\none call less the recipe: {valc:uc_gwas.margin_points} points\n(95% CI "
             "{vallow:uc_gwas.margin_points} to {valhigh:uc_gwas.margin_points})",
-            bare="held-out names of papers; truth: a gene\nwithin a megabase of the lead variant"))
+            bare="held-out names of papers; truth: a gene\nwithin a megabase of its lead variant"))
     rows_h = 0.52
     plot_left = left + 0.27
     series_bottom = bottom + rows_h + 0.25
@@ -512,7 +512,7 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     words = "are read nine times in ten" if all(p >= NINE_IN_TEN for p in printed) else "are read by one call"
     y = D.heading(fig, "f", "clone-based names and accessions, which the committee’s table\ndoes not hold, "
                   + words, left, top,
-                  "held-out names by kind, with their number; truth: a gene within a megabase of the lead\nvariant; "
+                  "held-out names by kind, with their number; truth: a gene within a megabase of its lead\nvariant; "
                   "the recipe: five sources tried in turn, each for the names its maker wrote;\nanalysis after the "
                   "held-out half was opened (Supplementary Table 3)")
     multiples = (("clone-based", "names", "clone"), ("accessions", None, "accession"), ("cDNA", "names", "cdna"),

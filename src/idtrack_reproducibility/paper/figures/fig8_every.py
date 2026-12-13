@@ -100,7 +100,7 @@ TASKS: tuple[Task, ...] = (
          Way("one call, given no release", "uc_lncrna.primers_idtrack_right"),
          "read a gene in an older paper", "names"),
     Task("through time", "take the reported genes of association papers",
-         "names within a megabase of the lead variant", "{uc_gwas.names}",
+         "names within a megabase of the paper’s lead variant", "{uc_gwas.names}",
          Way("the committee’s checker", "uc_gwas.committee_share"),
          Way("a recipe of five sources tried in turn", "uc_gwas.recipe_share"),
          Way("one call, given the paper’s date", "uc_gwas.idtrack_share"),
