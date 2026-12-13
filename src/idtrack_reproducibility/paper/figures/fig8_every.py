@@ -4,7 +4,7 @@
   of the scorecard that Ensembl attaches to its gene, transcript and protein, filled where the stored record holds
   them (`record`; the stored cases of `paper.cases`, figure 1);
 - b, sixteen real tasks, each in its own unit: for each task the share that the usual route, the careful route and
-  one call miss, on one logarithmic axis (`tasks`; the rows are `TASKS`);
+  one call miss, on one logarithmic axis (`tasks`; the rows are `paper.tasks.TASKS`, from `design.TASK_ROUTES`);
 - c, the scorecard: for each kind of identifier the call's share and the careful route's, their paired difference
   against the margin fixed beforehand and the verdict, with the database's own history file where it was read
   after the opening (`scorecard`; `results/paper/scorecard.tsv`);
@@ -20,7 +20,6 @@ from __future__ import annotations
 import csv
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
@@ -30,8 +29,9 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, style
 from idtrack_reproducibility.paper.figures.panels import Columns, Sources, follow, lane_of
+from idtrack_reproducibility.paper.tasks import NO_MARK, TASKS, missed
 
-__all__ = ["HEADLINE", "HEIGHT", "TASKS", "Task", "Way", "draw", "record", "scorecard", "tasks", "unread"]
+__all__ = ["HEADLINE", "HEIGHT", "draw", "record", "scorecard", "tasks", "unread"]
 
 HEIGHT = 6.20
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -41,205 +41,7 @@ LEFT = style.MARGIN
 SCORECARD = "results/paper/scorecard.tsv"
 """The scorecard as `idtrack-repro paper scorecard` writes it (docs/paper.md, "The scorecard")."""
 
-MARK_ONLY = "mark only"
-NO_MARK = "no mark"
-
-
 # ---- b: the sixteen tasks ------------------------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Way:
-    """One route of a task: its words (`words`, which may hold a key in braces) and what places its mark (`key`):
-    a stated key, or "<key> of <n>" (a count with its own n: a stated key, or `aftn:<row>` of the table of analyses
-    made after the opening), or `MARK_ONLY` (the mark stands; the task prints no number for it, and `place` names the
-    keys "<k> of <n>" its mark is placed from), or `NO_MARK` (no mark; `words` say what stands in its place). `lost`:
-    the key counts what the route misses (rows lost), not what it reaches."""
-
-    words: str
-    key: str
-    lost: bool = False
-    place: str = ""
-
-
-@dataclass(frozen=True)
-class Task:
-    """One real task of panel b, as Extended Data Table 2 prints it: its group, the task in words, its unit, its n
-    (words with keys in braces), and its three routes: the usual route, the careful route and one call. `label` is
-    the task on the sheet, in one line, and `noun` the unit after its n at the right of its row."""
-
-    group: str
-    task: str
-    unit: str
-    n: str
-    usual: Way
-    careful: Way
-    call: Way
-    label: str
-    noun: str
-
-
-TASKS: tuple[Task, ...] = (
-    Task("through time", "join two samples of one public series",
-         "rows of the older list that meet their own gene’s row", "{uc_lists.instance_names_alone_rows}",
-         Way("by name", "uc_lists.instance_names_alone_name_rows"),
-         Way("by gene id, where both lists carry ids", MARK_ONLY,
-             place="survey.instance_id_met of survey.instance_rows"),
-         Way("from the names alone", "uc_lists.instance_names_alone_own_rows"),
-         "join two samples of one series", "rows"),
-    Task("through time", "know which release a deposit used",
-         "lists of series that state a release, the statement held", "{valn:survey.idtrack_check_held}",
-         Way("{valc:survey.stated_share}% of series state one", NO_MARK),
-         Way("a published guesser", "survey.guessers_held of aftn:after.survey.lists_held_by_overlap"),
-         Way("IDTrack’s dating of the list", "survey.idtrack_check_held"),
-         "know a deposit’s release", "stated releases"),
-    Task("through time", "read a gene named in an older paper", "names with primers",
-         "{uc_lncrna.primers_names}",
-         Way("today’s table", "fig3.primers.today"),
-         Way("the newest archived table", "uc_lncrna.primers_newest_right"),
-         Way("one call, given no release", "uc_lncrna.primers_idtrack_right"),
-         "read a gene in an older paper", "names"),
-    Task("through time", "take the reported genes of association papers",
-         "names within a megabase of the lead variant", "{uc_gwas.names}",
-         Way("the committee’s checker", "uc_gwas.committee_share"),
-         Way("a recipe of five sources tried in turn", "uc_gwas.recipe_share"),
-         Way("one call, given the paper’s date", "uc_gwas.idtrack_share"),
-         "take association papers’ genes", "names"),
-    Task("through time", "give a count table its gene ids back", "rows exact matching does not read",
-         "{valn:uc_lists.unread_idtrack_share}",
-         Way("a symbol updater", "uc_lists.unread_updater_share"),
-         Way("the release’s own file", "uc_lists.unread_release_file_share"),
-         Way("one call, the list dated by itself", "uc_lists.unread_idtrack_share"),
-         "give a count table its gene ids", "rows"),
-    Task("through time", "join a deposit to a portal’s genes", "cell-type markers", "{uc_lists.portal_markers}",
-         Way("by name", "uc_lists.portal_name_markers"),
-         Way("", NO_MARK),
-         Way("one call", "uc_lists.portal_idtrack_markers"),
-         "join a deposit to a portal", "markers"),
-    Task("through time", "compute a published signature again", "signatures with a clone-based name",
-         "{uc_lncrna.signatures}",
-         Way("their own names", "uc_lncrna.signatures_usual"),
-         Way("the newest archived table", "uc_lncrna.signatures_newest"),
-         Way("one call", "uc_lncrna.signatures_idtrack"),
-         "compute a published signature", "signatures"),
-    Task("across databases and data types", "join a legacy tumor matrix to its re-quantified matrix", "rows lost",
-         "{crossmodal.legacy_judged_rows}",
-         Way("a join by symbol", "crossmodal.legacy_symbol_lost", lost=True),
-         Way("the sources tried in turn", "crossmodal.legacy_turn_lost", lost=True),
-         Way("one call", "crossmodal.legacy_idtrack_lost", lost=True),
-         "join a legacy tumor matrix", "rows"),
-    Task("across databases and data types", "join an expression array’s labels to today’s genes", "probe sets lost",
-         "{crossmodal.array_probe_sets}",
-         Way("the labels’ symbols", "crossmodal.array_symbol_lost", lost=True),
-         Way("the sources tried in turn", "crossmodal.array_turn_lost", lost=True),
-         Way("one call", "crossmodal.array_idtrack_lost", lost=True),
-         "join an expression array", "probe sets"),
-    Task("across databases and data types", "join a guide library to today’s genes", "labels lost",
-         "{crossmodal.guides_labels}",
-         Way("a join by symbol", "crossmodal.guides_symbol_lost", lost=True),
-         Way("the sources tried in turn", "crossmodal.guides_turn_lost", lost=True),
-         Way("one call", "crossmodal.guides_idtrack_lost", lost=True),
-         "join a guide library", "labels"),
-    Task("across databases and data types", "join chromatin gene scores to RNA", "genes lost",
-         "{crossmodal.chromatin_genes}",
-         Way("a join by name", "crossmodal.chromatin_name_lost", lost=True),
-         Way("the sources tried in turn", "crossmodal.chromatin_turn_lost", lost=True),
-         Way("one call", "crossmodal.chromatin_idtrack_lost", lost=True),
-         "join chromatin scores to RNA", "genes"),
-    Task("across databases and data types", "lay a protein network over today’s genes",
-         "strongest links kept on the right gene", "{valn:crossmodal.network_idtrack_kept_share}",
-         Way("a join by the network’s protein ids", "crossmodal.network_id_kept_share"),
-         Way("the network’s alias file", "crossmodal.network_alias_kept_share"),
-         Way("one call", "crossmodal.network_idtrack_kept_share"),
-         "lay a protein network on genes", "links"),
-    Task("across databases and data types", "join a platform’s protein associations to genes", "associations lost",
-         "{crossmodal.pqtl_associations}",
-         Way("the platform’s labels", "crossmodal.pqtl_label_lost", lost=True),
-         Way("", NO_MARK),
-         Way("one call", "crossmodal.pqtl_idtrack_lost", lost=True),
-         "join protein associations", "associations"),
-    Task("frozen and pooled lists", "move a portal’s pinned release", "removed ids restored", "{portal.judged}",
-         Way("the portal’s rule", "portal.rule_restored"),
-         Way("Ensembl’s record walked", "portal.walk_restored"),
-         Way("one call", "portal.idtrack_restored"),
-         "move a portal’s pinned release", "removed ids"),
-    Task("frozen and pooled lists", "apply a classifier under a portal’s names",
-         "absent features for which a name is found", "{valn:uc_models.classifier_idtrack_back_share}",
-         Way("a symbol updater", "uc_models.classifier_updater_back_share"),
-         Way("the tables of every release", "uc_models.classifier_archives_back_share"),
-         Way("one call", "uc_models.classifier_idtrack_back_share"),
-         "apply a classifier to a portal", "absent features"),
-    Task("frozen and pooled lists", "run a model’s own tutorial", "perturbed genes inside the vocabulary",
-         "{uc_models.tutorial_targets}",
-         Way("exact matching: all but {uc_models.tutorial_padded}", "uc_models.tutorial_padded", lost=True),
-         Way("a two-line recipe", "uc_models.tutorial_restored_recipe"),
-         Way("one call", "uc_models.tutorial_restored_idtrack"),
-         "run a model’s own tutorial", "targets"),
-)
-"""The sixteen real tasks of panel b, in the plan's order (manuscript notes/FIGURE_PLAN.md, Figure 8b), each with its
-unit, its n and the key that places each route's mark: the rows of Extended Data Table 2 are made from the same
-constant."""
-
-
-def _raw(src: Sources, key: str):
-    value = src.values.values.get(key)
-    return None if value is None else value
-
-
-def _count(src: Sources, ref: str) -> float | None:
-    """A count named by `ref`: a stated key's number (a held share's n), or `aftn:<row>`, the n of a row of the
-    table of analyses made after the opening."""
-    if ref.startswith("aftn:"):
-        return src.after(ref[5:]).n
-    value = _raw(src, ref)
-    if value is None:
-        return None
-    if isinstance(value.raw, (list, tuple)):
-        return float(value.raw[5]) if len(value.raw) == 8 and value.raw[5] else None
-    return float(value.raw)
-
-
-def _reached(src: Sources, key: str) -> tuple[float, float] | None:
-    """(k, n) of a key: a held share's counts of the held-out half where it holds them, else its estimate as a share
-    of one; a count is returned as (count, None), its n given by the task."""
-    value = _raw(src, key)
-    if value is None:
-        return None
-    raw, kind = value.raw, value.format.kind
-    if kind == "held":
-        if len(raw) == 8 and raw[5]:
-            return float(raw[4]), float(raw[5])
-        return float(raw[0]), 1.0
-    if kind == "interval":
-        return float(raw[0]), 1.0
-    if kind == "percent":
-        return float(raw), 1.0
-    return float(raw), None
-
-
-def missed(src: Sources, task: Task, way: Way) -> float | None:
-    """The share of the task's unit that a route misses (does not read right, loses, or leaves outside), from the
-    parts of its key: k of n where the key holds them, else its count over the task's n; None where the route has no
-    mark or its key is not registered."""
-    key = way.place if way.key == MARK_ONLY else way.key
-    if key == NO_MARK or not key:
-        return None
-    if " of " in key:
-        k_ref, n_ref = key.split(" of ")
-        k, n = _count(src, k_ref), _count(src, n_ref)
-        if k is None or not n:
-            return None
-        return 1.0 - k / n
-    got = _reached(src, key)
-    if got is None:
-        return None
-    k, n = got
-    if n is None:
-        n = _count(src, task.n.strip("{}").split(":")[-1])
-        if not n:
-            return None
-    share = k / n
-    return share if way.lost else 1.0 - share
 
 
 LOG = (0.0005, 1.0)
@@ -297,7 +99,7 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             ax.plot([min(placed), max(placed)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
                     zorder=2, solid_capstyle="butt")
         if any(v is not None and v <= 0 for v in shares.values()):
-            _break(ax, foot + 0.05, yc)
+            D.break_mark(ax, foot + 0.05, yc, rise=0.028)
         if shares["usual"] is None and task.usual.key == NO_MARK and task.usual.words:
             ax.text(x0 - 0.02, yc, src.words(task.usual.words, bare="few series state one"),
                     fontsize=style.SIZE["small"],
@@ -318,34 +120,20 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
                 fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
     ax.plot([foot] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
     ax.text(foot, axis_y - 0.04, "0", fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
-    _break(ax, foot + 0.05, axis_y)
+    D.break_mark(ax, foot + 0.05, axis_y, rise=0.028)
     ax.text((foot + x1) / 2, axis_y - 0.15, "share missed: not read right, lost or left out (logarithmic)",
             fontsize=style.SIZE["small"], ha="center", va="top", color=style.INK)
-
-
-def _width(fig, text) -> float:
-    """The width of a drawn text in inches."""
-    return text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-
-
-def _break(ax, x: float, y: float) -> None:
-    """Two slanted strokes across a line at (x, y) inches: the axis is broken between a share of zero and its
-    first tick."""
-    for dx in (-0.012, 0.012):
-        ax.plot([x + dx - 0.012, x + dx + 0.012], [y - 0.028, y + 0.028], color=style.SECONDARY,
-                linewidth=style.LINE, zorder=6, solid_capstyle="butt")
 
 
 def _key(ax, x: float, y: float, items, size: str = "small", gap: float = 0.1) -> float:
     """A key of route marks in one line from (x, y) inches: for each (kind, dated, words) the mark and its words;
     returns the x after the last."""
-    fig = ax.figure
     for kind, dated, words in items:
         D.mark(ax, x, y, kind, dated, 3.9 if kind == "usual" else 3.5)
         t = ax.text(x + (0.065 if kind == "usual" else 0.05), y, words, fontsize=style.SIZE[size], ha="left",
                     va="center_baseline",
                     color=style.INK, fontweight="bold" if kind == "idtrack" else "normal")
-        x += 0.05 + _width(fig, t) + gap
+        x += 0.05 + D.text_width(t) + gap
     return x
 
 

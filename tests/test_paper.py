@@ -382,7 +382,7 @@ def test_a_history_is_a_ribbon_on_a_lane():
 
 def test_a_reading_follows_the_lanes():
     """The shared follower of a stored reading: the entry of a name, a new version, a merge into another lane, an
-    inferred link, and an end without a gene."""
+    inferred link, an end without a gene, and a tie, returned as its genes and never as an end."""
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     panels = pytest.importorskip("idtrack_reproducibility.paper.figures.panels")
     draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
@@ -415,6 +415,15 @@ def test_a_reading_follows_the_lanes():
     assert panels.follow(ax, at, ended, lanes, drawn=drawn) is None
     # two readings that run together on a lane are drawn once: the merged row adds no second ribbon on its new lane
     assert sum(1 for k in drawn if k[0] == "ENSA") == 1
+    tied = {"gene": "ENSC", "by": "name", "read_at": 104, "to_release": 110, "status": "tie",
+            "steps": [{"reason": "new_version", "kind": "id", "from": "ENSC.1", "to": "ENSC.2", "old_release": 106,
+                       "new_release": 107},
+                      {"reason": "kept_transcript", "kind": "transcript", "from": "ENSC.2", "to": "ENSA.2",
+                       "release": 110}]}
+    bends = len(ax.patches) + len(ax.lines)
+    end = panels.follow(ax, at, tied, lanes, drawn=drawn)
+    assert isinstance(end, panels.Tie) and list(end) == ["ENSC", "ENSA"]  # a tie: its genes, the read one first
+    assert len(ax.patches) + len(ax.lines) > bends and any(k[0] == "ENSC" for k in drawn)
 
 
 def test_the_further_forms_draw_and_say_what_was_not_judged():
@@ -452,11 +461,17 @@ def test_the_further_forms_draw_and_say_what_was_not_judged():
                                        harm="12", case=("an old name", "today’s name")),
                              draw.Pair("old ids", "ids", 0.02, 0.0, "200", "0", harm="0"),
                              draw.Pair("names in papers", "names", 0.12, None, "21", "")],
-                       limits=(0.0003, 0.6), ticks=(0.001, 0.01, 0.1), show_harm=True)
+                       limits=(0.0003, 0.6), ticks=(0.001, 0.01, 0.1), show_harm=True, factor=True)
     assert len(rows) == 3 and log.get_xscale() == "log"
     assert [t.get_text() for t in log.get_xticklabels()] == ["0.1%", "1%", "10%"]  # plain numbers at a log axis
     words = [t.get_text() for t in log.texts]
     assert "\u00d775" in words and words.count(draw.NOT_JUDGED) == 2  # the factor; an unjudged value says so
+    plain = fig.add_axes((0.4, 0.6, 0.2, 0.3))
+    draw.paired(plain, [draw.Pair("a table of names", "rows", 0.3, 0.004, "3,000", "40")], limits=(0.0003, 0.6),
+                ticks=(0.001, 0.01, 0.1))
+    words = [t.get_text() for t in plain.texts]
+    assert not any("\u00d7" in w for w in words) and "factor" not in words  # no factor unless asked for
+    assert not {"what people do", "IDTrack"} & set(words)  # no head of a route's column unless the caller names it
     lines = fig.add_axes((0.7, 0.1, 0.2, 0.3))
     lines.set_ylim(0, 1)
     draw.slope(lines, (("a list", 0.3, 0.8), ("another", 0.5, 0.6)), heads=("usual", "IDTrack"), lead=(0,))
@@ -464,6 +479,44 @@ def test_the_further_forms_draw_and_say_what_was_not_judged():
     axes, scale = panels.multiples(fig, 0.3, 0.2, 1.2, (0.2, 0.2, 0.2), 100, 110, labels="none", years=False)
     assert len(axes) == 3 and all(a.get_xlim() == axes[0].get_xlim() for a in axes) and scale.x(110) == 10
     assert axes[0].get_position().y0 > axes[1].get_position().y0 > axes[2].get_position().y0
+
+
+def test_the_shared_measures_and_marks_of_the_figures():
+    """A text measured and broken to its room (a break already in it kept, no line wider than the room but a single
+    word), the mark of a tie, and the break of an axis in points and in inches."""
+    style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
+    from idtrack_reproducibility.paper.figures import draw
+
+    fig = style.figure(1.0)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, style.WIDTH)
+    ax.set_ylim(0, 1.0)
+    text = "one call reads every identifier of a list at the release it was written\nand says why"
+    wrapped = draw.wrap(fig, text, 1.0, "small")
+    lines = wrapped.split("\n")
+    assert len(lines) > 2 and lines[-1] == "and says why" and " ".join(lines[:-1]) == text.split("\n")[0]
+    assert all(draw.measure(fig, line, "small") <= 1.0 for line in lines)
+    assert draw.measure(fig, "a word", "small", vector=True) >= draw.measure(fig, "a word", "small")
+    assert draw.measure(fig, "a word", style.SIZE["small"]) == draw.measure(fig, "a word", "small")
+    drawn = ax.text(0.1, 0.5, "a word", fontsize=style.SIZE["small"])
+    assert draw.text_width(drawn) == pytest.approx(draw.measure(fig, "a word", "small"))
+    assert draw.wrap(fig, "unbreakable", 0.01, "small") == "unbreakable"
+    before = len(ax.patches)
+    draw.tied(ax, 0.2, 0.2, 0.05, 0.05)
+    box, half = ax.patches[before:]
+    assert box.get_facecolor()[:3] == pytest.approx((1.0, 1.0, 1.0)) and len(half.get_xy()) >= 3
+    lines_before = len(ax.lines)
+    draw.break_mark(ax, 1.0, 0.5)
+    draw.break_mark(ax, 2.0, 0.5, rise=0.03)
+    assert len(ax.lines) == lines_before + 4 and draw._break_mark is draw.break_mark
+    from types import SimpleNamespace
+
+    from idtrack_reproducibility.paper.figures import panels
+    held = SimpleNamespace(raw=[0.9, 0.85, 0.95, 40])
+    src = SimpleNamespace(values=SimpleNamespace(values={"a.held": held, "a.count": SimpleNamespace(raw=12)}))
+    src.raw = lambda key: panels.Sources.raw(src, key)
+    assert panels.Sources.raw(src, "a.count") == 12 and panels.Sources.raw(src, "a.missing") is None
+    assert panels.Sources.estimate(src, "a.held") == 0.9 and panels.Sources.estimate(src, "a.count") == 12
 
 
 def test_a_tint_is_a_ground_that_prints_and_is_never_alone(tmp_path):
@@ -698,36 +751,39 @@ def test_a_published_table_is_read_from_the_repository_else_from_the_data_root(t
 
 def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_before(tmp_path):
     """A file declared sealed is named by its path once the fold is opened and read from the repository alone, never
-    from the data root; the first figure draws IDTrack's dating of the pilot's lists from the published half, and adds
-    the held-out series' lists of the twin once the twin is there."""
+    from the data root: a reader of both halves (here IDTrack's dating of the survey's pilot lists) reads the published
+    half alone before the opening, and adds the held-out series' lists of the twin once the twin is there."""
     from idtrack_reproducibility.paper import sources
-    fig1 = pytest.importorskip("idtrack_reproducibility.paper.figures.fig1_date")
 
     repository, data = tmp_path / "repository", tmp_path / "data"
-    twin = "results/experiments/sealed/survey/records/series_datings_mus_musculus_sealed.jsonl"
+    records = sources.PREFIX + "survey/records/"
+    twin = sources.SEALED_PREFIX + "survey/records/series_datings_mus_musculus_sealed.jsonl"
     stored = data / "experiments" / "survey" / "records"
     stored.mkdir(parents=True)
     (stored / "series_datings_mus_musculus.jsonl").write_text('{"series": "open", "list": "a"}\n')
     (stored / "series_datings_mus_musculus_sealed.jsonl").write_text('{"series": "held", "list": "b"}\n')
 
-    class Src:
-        def jsonl(self, path):
-            return sources.jsonl(path, repository, data)
+    def both_halves():
+        rows = sources.jsonl(records + "series_datings_mus_musculus.jsonl", repository, data)
+        try:
+            rows += sources.jsonl(twin, repository, data)
+        except sources.Awaited:
+            pass
+        return [r["series"] for r in rows]
 
     with pytest.raises(sources.Awaited):  # the twin in the data root is never read before the opening
         sources.locate(twin, repository, data)
-    assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open"]
+    assert both_halves() == ["open"]
     (repository / twin).parent.mkdir(parents=True)
     (repository / twin).write_text('{"series": "held", "list": "b"}\n')
     assert sources.locate(twin, repository, data) == ("repository", twin)
-    assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open", "held"]
+    assert both_halves() == ["open", "held"]
     with pytest.raises(ValueError, match="names no sealed file"):
         sources.locate("results/experiments/sealed/survey", repository, data)
-    # the files the figure reads under the sealed prefix are tables the opening publishes, never records kept in the
-    # data root (`SEALED_RECORDS`)
+    # the files read under the sealed prefix are tables the opening publishes, never records kept in the data root
+    # (`SEALED_RECORDS`)
     from idtrack_reproducibility.experiments.survey import steps as survey
     from idtrack_reproducibility.paper import stated
-    assert fig1.OPENED_RECORDS == sources.SEALED_PREFIX + "survey/records/"
     for organism in survey.DATED:
         rel = f"records/series_datings_{organism}_sealed.jsonl"
         assert rel in survey.SEALED and not stated.is_record("survey", rel)
@@ -835,8 +891,7 @@ def test_every_figure_draws_without_its_data(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "_full", counted)
 
     assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
-        "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use", "fig1_idea", "fig2_dates", "fig3_joins",
-        "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
+        "fig1_idea", "fig2_dates", "fig3_joins", "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
     assert all(f.panels >= 4 for f in figures.FIGURES.values() if f.kind == "main")
     for name, entry in figures.FIGURES.items():
         awaited.clear()
@@ -1219,11 +1274,39 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
                                           "idtrack_high": "0.96", "difference": "-0.04", "difference_low": "-0.05",
                                           "difference_high": "-0.032", "verdict": "behind"}
     (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(sc[c] for c in SC.COLUMNS) + "\n")
-    (halves, hrows), (card, crows) = N.tables(tmp_path)
+    (halves, hrows), (card, crows), (tasks, trows) = N.tables(tmp_path)
     share, margin = halves.rows(hrows)
     assert share.endswith("& 93.0\\% (92.0--94.0\\%) & 0.0 ($-$1.2--1.2) \\\\")
     assert "& 6.0 (5.0--7.0) & 12 units & -- \\\\" in margin
     assert card.rows(crows)[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
+
+
+def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2():
+    """Figure 8b's tasks and Extended Data Table 2 come from `design.TASK_ROUTES`, the tasks of `design.TASKS` in its
+    order; every number they name is declared; every number of the table is a key the manuscript fills, marked
+    where a route is counted on its own n."""
+    import re
+
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import tasks as T
+
+    assert [(t.group, t.task) for t in T.TASKS] == list(design.TASKS)
+    assert T.problems() == []
+    swapped = (design.TASK_ROUTES[1], design.TASK_ROUTES[0]) + design.TASK_ROUTES[2:]
+    assert "not the tasks of design.TASKS in their order" in T.problems(routes=swapped)[0]
+    broken = ({**design.TASK_ROUTES[0], "usual": {"words": "by name", "key": "no.such_key"}},) + design.TASK_ROUTES[1:]
+    assert any("no.such_key is not a stated key" in p for p in T.problems(routes=broken))
+    rows = T.records()
+    assert len(rows) == 16 and rows[0]["task"].startswith("\\emph{through time}")
+    marked = [i for i, r in enumerate(rows) for name in ("usual", "careful", "call") if T.OWN_N in r[name]]
+    assert marked == [0, 1]  # tasks 1 and 2: the careful route is counted on another population
+    for r in rows:
+        for cell in r.values():  # no number typed: every digit stands inside a macro of the manuscript
+            assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
+    assert rows[15]["usual"].count("uc_models.tutorial_padded") == 1  # words that print the number print it once
+    assert T.route_cell(T.Way("", T.NO_MARK)) == "--"
+    assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
 
 
 def test_the_scorecard_s_verdicts_follow_its_margin():

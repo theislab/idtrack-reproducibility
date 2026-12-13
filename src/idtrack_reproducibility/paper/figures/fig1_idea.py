@@ -37,20 +37,16 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["HEADLINE", "HEIGHT", "PUBLISHED_ONLY", "dates", "draw", "illustration", "instance", "one_call",
-           "overview", "who_reads"]
+__all__ = ["HEADLINE", "HEIGHT", "dates", "draw", "illustration", "instance", "one_call", "overview", "who_reads"]
 
 HEIGHT = 6.30
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("IDTrack dates a gene list from its own identifiers and reads each identifier where and when it was "
             "written, from one graph of every Ensembl release since 2007 and every database Ensembl attached to its "
             "genes.")
-PUBLISHED_ONLY = True
-"""Every value and table the figure reads is published in the repository: it draws whole without the data root, so
-it shows nothing awaited."""
 LEFT = style.MARGIN
 RECORDS = "results/experiments/survey/records/"
-INSTANCE = RECORDS + "census/instance_GSE139249.json"
+INSTANCE = RECORDS + f"census/instance_{C.FIG1['series']}.json"
 """The survey's record of the opening example: the two samples' molecules under each name (panel b)."""
 UNDATED = "results/experiments/recount/undated_call/{label}.tsv"
 """The cost of one call without a release (panel e)."""
@@ -62,11 +58,6 @@ CROSSMODAL = "results/experiments/crossmodal/scores/{label}/cases.tsv"
 
 def _label(path: str) -> str:
     return path.replace("{label}", sources.LABEL)
-
-
-def _width(fig, artist) -> float:
-    """The width of a drawn text in inches."""
-    return artist.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
 
 
 def tie(ax, x: float, y0: float, y1: float, size: float = 5.6, z: float = 7) -> None:
@@ -104,27 +95,6 @@ RETURNS = ("a path", "a tie", "nothing")
 def _event_words(ax, text: str, x: float, y: float, ha: str = "left") -> None:
     ax.text(x, y, text, fontsize=style.SIZE["tick"], color=style.SECONDARY, ha=ha, va="center", zorder=8,
             bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
-
-
-def _follow_tie(ax, at: P.Columns, read: dict, lanes: dict, x_end: float) -> list[str]:
-    """A row whose reading is a tie: the ring and the green entry of its name (`panels.follow` draws them), then
-    Ensembl's record along its own lane to the release asked, a tick at each new version, and where a step names a
-    further gene (the gene that holds its transcripts), a passage of the record into that gene's lane at the
-    release asked. Returns the gene ids of the tie, in the order of the lanes."""
-    gene, x = read["gene"], at(read["read_at"])
-    y = lanes[gene]
-    D.ribbon(ax, [x, x_end], [y, y], "record", "path", z=4)
-    others = []
-    for step in read["steps"]:
-        reason = W.step_reason(step["reason"])
-        if reason == "new_version":
-            D.knot(ax, "version", at.step(step["new_release"]), y, size=6.6, z=6)
-        elif step["kind"] != "entry" and P.base_id(step["to"]) != gene and P.base_id(step["to"]) in lanes:
-            others.append(P.base_id(step["to"]))
-    for other in others:
-        x0 = at(read["to_release"] - 2)
-        D.bend(ax, x0, y, x_end - 0.02, lanes[other], "record", "path", z=4.3)
-    return [gene] + others
 
 
 def illustration(ax, c: dict, src: Sources) -> float:
@@ -235,8 +205,8 @@ def illustration(ax, c: dict, src: Sources) -> float:
         tied: list[str] = []
         for read in grp["reads"]:
             end = P.follow(ax, at, read, lanes, lead=k == 0, drawn=drawn)
-            if read["status"] == "tie":
-                tied = _follow_tie(ax, at, read, lanes, x_end)
+            if isinstance(end, P.Tie):
+                tied = list(end)
                 continue
             ended[read["gene"]] = end
             runs = threads[read["gene"]]["versions"]
@@ -316,7 +286,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
                         ha="right", va="center", color=style.INK, zorder=8,
                         bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.5})
         _event_words(ax, f"attached {cross['first_release']}–{cross['last_release']}, in no table of {last}",
-                     x - 0.07 - _width(ax.figure, label) - 0.05, tag_y, ha="right")
+                     x - 0.07 - D.text_width(label) - 0.05, tag_y, ha="right")
         _event_words(ax, "through its " + ("protein and transcript" if len(levels) == 3 else "record"),
                      x + 0.07, tag_y)
         for step in cross["steps"]:
@@ -419,7 +389,6 @@ def illustration(ax, c: dict, src: Sources) -> float:
 def _returns(ax, x: float, y: float, right: float) -> None:
     """What a call returns, in one line on the open record from (x, y) to `right`: a path (the square of an
     answer), a tie (`tie`), nothing (the dashed open square), each with its mark as the lanes draw it."""
-    fig = ax.figure
     marks = []
     at = x
     for k, words in enumerate(RETURNS):
@@ -427,7 +396,7 @@ def _returns(ax, x: float, y: float, right: float) -> None:
         marks.append(mark_x)
         text = ax.text(mark_x + 0.038, y, words, fontsize=style.SIZE["small"], color=style.INK, ha="left",
                        va="center", zorder=6, fontweight="bold" if k == 0 else "normal")
-        at = mark_x + 0.038 + _width(fig, text) + 0.035
+        at = mark_x + 0.038 + D.text_width(text) + 0.035
     if at - 0.035 > right:
         raise ValueError("what a call returns does not fit on the open record")
     D.knot(ax, "answer", marks[0], y, size=4.4, z=7)
@@ -555,7 +524,7 @@ def instance(fig, src: Sources, top: float, bottom: float, left: float, right: f
     for key, words, kinds in rows_:
         number = ax.text(0.0, yy, src.words(key), fontsize=style.SIZE["tick"], fontweight="bold", color=style.INK,
                          ha="left", va="center")
-        ax.text(_width(fig, number) + 0.035, yy, words, fontsize=style.SIZE["small"], color=style.INK, ha="left",
+        ax.text(D.text_width(number) + 0.035, yy, words, fontsize=style.SIZE["small"], color=style.INK, ha="left",
                 va="center")
         _ranks(ax, 0.0, yy - 0.062, kinds, pitch, size)
         yy -= 0.15
@@ -586,7 +555,7 @@ def instance(fig, src: Sources, top: float, bottom: float, left: float, right: f
                      "reads the names alone on the open half: {uc_lists.instance_names_alone_own_rows} of "
                      "{uc_lists.instance_names_alone_rows}, where the names pair "
                      "{uc_lists.instance_names_alone_name_rows}")
-    lines = _wrap(fig, note, right - left - 0.18, style.SIZE["small"])
+    lines = D.wrap(fig, note, right - left - 0.18, style.SIZE["small"]).split("\n")
     if len(lines) > 2:
         raise ValueError(f"the note under panel b's rows takes {len(lines)} lines")
     D.note(fig, "\n".join(lines), left + 0.16, bottom + 0.005 + len(lines) * style.LEAD["small"], size="small")
@@ -594,8 +563,8 @@ def instance(fig, src: Sources, top: float, bottom: float, left: float, right: f
 
 # ---- c: a list dates itself -------------------------------------------------------------------------------------
 
-FIRST, LAST = 74, 116
-"""The releases panel c's strip shows."""
+FIRST, LAST = C.SHELF
+"""The releases panel c's strip shows: the shelf of the figure's cases (`cases.SHELF`)."""
 
 
 def _floor(n: int) -> float:
@@ -615,7 +584,7 @@ def dates(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     note = src.words("one mouse series; below, agreement with stated releases, not an accuracy; in one series in "
                      "{survey.contradicted_in_word} a list contradicts them (Fig. 2e)",
                      bare="one mouse series; below, agreement with stated releases, not an accuracy")
-    lines = _wrap(fig, note, right - left - 0.18, style.SIZE["note"])
+    lines = D.wrap(fig, note, right - left - 0.18, style.SIZE["note"]).split("\n")
     if len(lines) > 2:
         raise ValueError(f"the note of panel c takes {len(lines)} lines")
     y = D.note(fig, "\n".join(lines), left + 0.16, y - 0.012)
@@ -641,7 +610,7 @@ def dates(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     low, high, stated_at = case["band_lo"], case["band_hi"], case["stated"][0]
     scale = D.ground(ax, FIRST, LAST, y=-1.35, organism=None, labels="none",
                      marked={**{r: "dated" for r in range(low, high + 1)}, stated_at: "stated"})
-    D._break_mark(ax, scale.span[0], -0.4, style.SECONDARY)
+    D.break_mark(ax, scale.span[0], -0.4)
     for kind, color, shape, words in (("symbols", style.EXTERNAL, "careful", "names"),
                                       ("ids", style.INK, "idtrack", "gene ids")):
         counts = {int(r): int(n) for r, n in row[f"{kind}_counts"].items()}
@@ -689,8 +658,8 @@ CASE_ROWS = (
     ("one gene under two names", "join by gene id, where both lists carry ids"),
     ("a symbol of a table without ids", "the archived table of the list’s own release"),
     ("a clone-based name in papers", "every archived table, searched by hand"),
-    ("an NCBI id of a tumour matrix", "NCBI’s record, Ensembl’s table of its release, "
-                                           "HGNC’s file"),
+    ("an NCBI id of a tumor matrix", "NCBI’s record, Ensembl’s table of its release, "
+                                          "the committee’s file"),
     ("a probe set of an expression array", "the same three sources"),
     ("a UniProt id today’s tables lack", None),
     ("a gene id that ends", None))
@@ -809,7 +778,7 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
         for name in ("usual", "careful", "call"):
             _cell(ax, row[name], cols[name], yc)
         text = careful_words if careful_words else "not run on this case"
-        lines = _wrap(fig, text, width, style.SIZE["small"])
+        lines = D.wrap(fig, text, width, style.SIZE["small"]).split("\n")
         if len(lines) > 2:
             raise ValueError(f"the careful route of row {k + 1} takes {len(lines)} lines")
         ax.text(words_x, yc, "\n".join(lines), fontsize=style.SIZE["small"], ha="left", va="center",
@@ -820,26 +789,9 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
         _cell(ax, kind, at + (0.03 if kind == "no gene" else 0.0), key_y)
         t = ax.text(at + (0.09 if kind == "no gene" else 0.05), key_y, words, fontsize=style.SIZE["small"],
                     ha="left", va="center", color=style.SECONDARY)
-        at += (0.09 if kind == "no gene" else 0.05) + _width(fig, t) + 0.075
+        at += (0.09 if kind == "no gene" else 0.05) + D.text_width(t) + 0.075
     if at - 0.075 > right - left:
         raise ValueError("the key of panel d runs past its column")
-
-
-def _wrap(fig, text: str, width: float, size: float) -> list[str]:
-    """`text` broken into lines no wider than `width` inches at `size` points, at spaces."""
-    probe = fig.text(0, 0, "", fontsize=size)
-    lines: list[str] = []
-    for word in text.split(" "):
-        trial = (lines[-1] + " " + word) if lines else word
-        probe.set_text(trial)
-        if lines and _width(fig, probe) <= width:
-            lines[-1] = trial
-        elif not lines:
-            lines.append(word)
-        else:
-            lines.append(word)
-    probe.remove()
-    return lines
 
 
 # ---- e: one call ----------------------------------------------------------------------------------------------------

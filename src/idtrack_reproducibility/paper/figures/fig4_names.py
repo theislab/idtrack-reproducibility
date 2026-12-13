@@ -24,7 +24,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from matplotlib.lines import Line2D
-from matplotlib.patches import Polygon, Rectangle
+from matplotlib.patches import Rectangle
 from matplotlib.transforms import Affine2D, ScaledTranslation
 
 from idtrack_reproducibility.paper import sources
@@ -107,11 +107,6 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         return
     name, primer_gene = case["name"], case["primer_genes"]
     named, others = _readings(case["readings"]), _readings(other["readings"])
-    renderer = fig.canvas.get_renderer()
-
-    def wide(text) -> float:  # a drawn text's width in inches
-        return text.get_window_extent(renderer).width / fig.dpi
-
     # ---- the page of a paper: the name, bold, with its primer pair
     px, py, pw, ph = 0.2, 0.2, 0.74, height - 0.24
     D.page(ax, px, py, pw, ph, corner=0.09)
@@ -189,7 +184,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
                                color=style.INK if mine else style.SECONDARY, fontweight="bold" if mine else "normal")
         if mine:  # the primers' gene: the pair drawn after its id
             per_in = (lanes.get_xlim()[1] - lanes.get_xlim()[0]) / (lx1 - lx0)
-            _primer_pair(lanes, x(ra) - 0.5 + (wide(label) + 0.04) * per_in, y2 - 6.2 / 72)
+            _primer_pair(lanes, x(ra) - 0.5 + (D.text_width(label) + 0.04) * per_in, y2 - 6.2 / 72)
         if k:
             D.knot(lanes, "swap", x(ra) - 0.5, y2 + 0.075, size=5.0, z=8)
     D.knot(lanes, "none", x(last_release), y2, size=5.4, z=8)
@@ -261,10 +256,10 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         "{valc:uc_gwas.committee_share}%\nand one call {valc:uc_gwas.idtrack_share}%",
         bare="reported names that are no approved\nsymbol today: the committee’s checker\nand one call"),
         left, top, src.words(
-            "{uc_gwas.names} held-out names of {uc_gwas.papers} papers; truth:\na gene within a megabase of the "
+            "{uc_gwas.names} held-out names of {uc_gwas.papers} papers; truth:\na gene within a megabase of its "
             "lead variant;\none call less the recipe: {valc:uc_gwas.margin_points} points\n(95% CI "
             "{vallow:uc_gwas.margin_points} to {valhigh:uc_gwas.margin_points})",
-            bare="held-out names of papers; truth: a gene\nwithin a megabase of the lead variant"))
+            bare="held-out names of papers; truth: a gene\nwithin a megabase of its lead variant"))
     rows_h = 0.52
     plot_left = left + 0.27
     series_bottom = bottom + rows_h + 0.25
@@ -431,14 +426,12 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
 def _unit(ax, x: float, y: float, how: str, size: float) -> None:
     """One name of a unit chart at (x, y) inches: read to the primers' gene on Ensembl's record (blue), a tie that
     holds the primers' gene (the square half filled), another gene (orange)."""
-    face = {"right": style.HISTORY, "tie": style.PAPER, "another": style.EVENT}[how]
-    edge = style.EVENT if how == "another" else style.HISTORY
-    ax.add_patch(Rectangle((x - size / 2, y - size / 2), size, size, facecolor=face, edgecolor=edge,
-                           linewidth=0.5 if how == "tie" else 0.0, zorder=3))
     if how == "tie":
-        ax.add_patch(Polygon([(x - size / 2, y - size / 2), (x + size / 2, y - size / 2),
-                              (x - size / 2, y + size / 2)], closed=True, facecolor=style.HISTORY, edgecolor="none",
-                             zorder=4))
+        D.tied(ax, x - size / 2, y - size / 2, size, size, style.HISTORY, z=3, fill_z=4)
+        return
+    face = {"right": style.HISTORY, "another": style.EVENT}[how]
+    ax.add_patch(Rectangle((x - size / 2, y - size / 2), size, size, facecolor=face, edgecolor=face, linewidth=0.0,
+                           zorder=3))
 
 
 def reused(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -519,7 +512,7 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     words = "are read nine times in ten" if all(p >= NINE_IN_TEN for p in printed) else "are read by one call"
     y = D.heading(fig, "f", "clone-based names and accessions, which the committee’s table\ndoes not hold, "
                   + words, left, top,
-                  "held-out names by kind, with their number; truth: a gene within a megabase of the lead\nvariant; "
+                  "held-out names by kind, with their number; truth: a gene within a megabase of its lead\nvariant; "
                   "the recipe: five sources tried in turn, each for the names its maker wrote;\nanalysis after the "
                   "held-out half was opened (Supplementary Table 3)")
     multiples = (("clone-based", "names", "clone"), ("accessions", None, "accession"), ("cDNA", "names", "cdna"),

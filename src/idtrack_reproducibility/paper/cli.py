@@ -90,7 +90,9 @@ def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[li
     writes; a table of the halves or a scorecard that is not what its command writes from the stored list and the
     stored results (read again where the data root is present, since a number may be read from it); a table of the
     analyses made after the opening, or a table its parts store, that is missing, or a table that breaks its rule or
-    is not the text its command writes (`after.check_stored`). The results' own check passes over this folder and
+    is not the text its command writes (`after.check_stored`); and the real tasks of the design that disagree with
+    `design.TASKS` or name a number that is not declared (`tasks.problems`). The results' own check passes over this
+    folder and
     `idtrack-repro check` runs this one
     (its section `paper`)."""
     problems, skipped = check_declarations(repository), []
@@ -108,6 +110,9 @@ def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[li
             problems.append(f"{module.FILE}: not what `idtrack-repro paper {command}` writes from the stored list "
                             "and results (written before they changed, or edited by hand)")
     problems += after.check_stored(repository)
+    from idtrack_reproducibility.paper import tasks
+
+    problems += tasks.problems()
     return problems, skipped
 
 

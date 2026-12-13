@@ -45,15 +45,9 @@ AFTER = "analysis after the held-out half was opened (Supplementary Table 3)"
 # ---- reading ---------------------------------------------------------------------------------------------------
 
 
-def _raw(src: Sources, key: str):
-    """A registered key's raw number (None where it is not registered)."""
-    value = src.values.values.get(key)
-    return value.raw if value is not None else None
-
-
 def _held(src: Sources, key: str) -> tuple[float, float, float] | None:
     """A held number's estimate and interval, [estimate, low, high] (Wilson's where a bootstrap has no spread)."""
-    raw = _raw(src, key)
+    raw = src.raw(key)
     if raw is None or raw[0] is None:
         return None
     raw = V.no_spread(raw)
@@ -77,11 +71,6 @@ def _t(ax, x, y, text, size="small", **kw):
     kw.setdefault("ha", "left")
     kw.setdefault("va", "center")
     return ax.text(x, y, text, fontsize=style.SIZE[size], zorder=kw.pop("zorder", 6), **kw)
-
-
-def _width(ax, text) -> float:
-    """The width of a drawn text in inches."""
-    return text.get_window_extent(ax.figure.canvas.get_renderer()).width / ax.figure.dpi
 
 
 def _orange(ax, x, y, side=0.035):
@@ -150,7 +139,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     ax.add_patch(Rectangle((px + 0.015, yr - pitch / 2), pw - 0.03, pitch, facecolor="none", edgecolor=style.INK,
                            linewidth=0.8, zorder=6))
     name = _t(ax, px + 0.05, yr, symbol, "tick", fontweight="bold", va="center_baseline")
-    _t(ax, px + 0.05 + _width(ax, name) + 0.004, yr, f"|{gene_id}", "tick", va="center_baseline")
+    _t(ax, px + 0.05 + D.text_width(name) + 0.004, yr, f"|{gene_id}", "tick", va="center_baseline")
 
     # the correlation of the row's tumors with each gene answered, under the page
     _t(ax, px, 0.36, src.words("its tumors correlate {crossmodal.case_rho_dated} with\nthe gene the call reads it "
@@ -173,7 +162,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
              "idtrack": "one call, from the id column"}
     _t(ax, x_lane - 0.03, height - 0.045, "three routes to the release asked", "note", fontweight="bold",
        va="center_baseline")
-    low, high = _raw(src, "crossmodal.legacy_dated_release") or (None, None)
+    low, high = src.raw("crossmodal.legacy_dated_release") or (None, None)
     first, last = 74, TARGET
     s0, s1 = x_lane + 0.1, x_end - 0.05
 
@@ -242,10 +231,10 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         yy = height - 0.31 - k * 0.18
         _t(ax, lx, yy, words_, va="center_baseline")
         ax.plot([sx0, sx1], [yy, yy], color=style.HAIRLINE, linewidth=0.6, zorder=2)
-        a = _raw(src, key)
+        a = src.raw(key)
         if a is None:
             continue
-        lo_b, hi_b = (a, _raw(src, key_high)) if key_high else (a[0], a[1])
+        lo_b, hi_b = (a, src.raw(key_high)) if key_high else (a[0], a[1])
         _band(ax, ax_x(lo_b - 0.5), ax_x(hi_b + 0.5), yy, 0.1, "the releases a table dates to")
         _t(ax, sx1 + 0.04, yy, src.words(f"{{{key}}}–{{{key_high}}}" if key_high else f"{{{key}}}"),
            fontweight="bold", va="center_baseline")
@@ -265,14 +254,14 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
     route (an open diamond), the sources tried in turn (an open square), one call (an ink dot), the first and the last
     joined; under a mark, in orange, its answers on another gene where a stated key counts them. Where the sources
     in turn have no stated count (the network, the platform), their square is drawn and no count printed. The title's
-    words "most of the rows a join by name loses" stand only where, in every table, one call leaves fewer than half
+    words "most of the rows the usual join loses" stand only where, in every table, one call leaves fewer than half
     as many rows without their gene as the usual route (then it gives a gene to more than half of the rows that
     route loses, whichever rows the call itself loses)."""
     edges = {r["route"]: r for r in src.table(EDGES, table="v11.0:homo_sapiens", half="sealed")}
     calls = {r["route"]: r for r in src.table(CALLS, half="sealed")}
 
     def raw(k):
-        return _raw(src, f"crossmodal.{k}")
+        return src.raw(f"crossmodal.{k}")
 
     items = (
         ("legacy tumor matrix", "{crossmodal.legacy_judged_rows} judged rows", raw("legacy_symbol_lost"),
@@ -293,7 +282,7 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
          int(calls["coalesced"]["no_call"]), raw("pqtl_idtrack_lost"), False, ()),
     )
     if all(usual is not None and call is not None and 2 * call < usual for _, _, usual, _, call, _, _ in items):
-        title = "in every table one call gives a gene to most of the rows a join by name loses"
+        title = "in every table one call gives a gene to most of the rows the usual join loses"
     else:
         title = "six tables, three routes: the rows each leaves without their gene"
     y = D.heading(fig, "b", title, LEFT, top,
@@ -316,21 +305,20 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
     ax.minorticks_off()
     ax.set_xlabel("rows left without their gene (logarithmic axis)", fontsize=style.SIZE["tick"], labelpad=1.5)
     style.quiet(ax)
-    D._break_mark(ax, lo * 1.3, 0.0, style.SECONDARY)
+    D.break_mark(ax, lo * 1.3, 0.0)
     cols = {"usual": 36.0, "careful": 74.0, "idtrack": 110.0}
     heads = {"usual": "usual", "careful": "in turn", "idtrack": "one call"}
     for kind, at in cols.items():
         label = ax.annotate(heads[kind], (hi, n), xytext=(at, 4.0), textcoords="offset points", ha="right",
                             va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
                             fontweight="bold" if kind == "idtrack" else "normal")
-        wide = label.get_window_extent(fig.canvas.get_renderer()).width * 72 / fig.dpi
+        wide = D.text_width(label) * 72
         D.mark(ax, 0, 0, kind, kind == "idtrack", 3.4,
                transform=D._points(ax, hi, n) + _shift(fig, at - wide - 4.0, 4.0))
 
     def where(v):
         return lo if v <= 0 else v
 
-    renderer = fig.canvas.get_renderer()
     for k, (label, sub, usual, turn, call, turn_printed, harms) in enumerate(items):
         yc = n - k - 0.38
         ax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
@@ -363,7 +351,7 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
             text = ax.annotate(src.words(words), (hi, yt), xytext=(cols[kind], 0), textcoords="offset points",
                                ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
                                annotation_clip=False)
-            wide = text.get_window_extent(renderer).width * 72 / fig.dpi
+            wide = D.text_width(text) * 72
             D.mark(ax, 0, 0, kind, dated, 2.6, color=style.HARM,
                    transform=D._points(ax, hi, yt) + _shift(fig, cols[kind] - wide - 3.5, 0.0))
     D.note(fig, src.words("the network’s links kept on the right gene: by its protein ids "
@@ -392,7 +380,7 @@ def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                             "{crossmodal.legacy_rows} rows, of\nwhich the held-out judged are shown"))
 
     def raw(k):
-        return _raw(src, f"crossmodal.{k}")
+        return src.raw(f"crossmodal.{k}")
 
     items = [D.Row("usual", "usual", raw("legacy_symbol_supported"), dated=False,
                    text=D.count(raw("legacy_symbol_supported"))),
@@ -408,11 +396,10 @@ def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_xticklabels(["0", "10,000"])
     ax.set_xlabel(src.words("rows supported, of {crossmodal.legacy_judged_rows}"), fontsize=style.SIZE["small"],
                   labelpad=1.5)
-    renderer = fig.canvas.get_renderer()
     for row, yc in zip(items, heights):  # the contradicted rows' count, keyed in orange beside it
         if row.harm_text:
             probe = ax.annotate(row.harm_text, (0, 0), fontsize=style.SIZE["tick"])
-            wide = probe.get_window_extent(renderer).width * 72 / fig.dpi
+            wide = D.text_width(probe) * 72
             probe.remove()
             ax.add_patch(Rectangle((40 - wide - 5.6, -1.4), 2.8, 2.8, transform=D._points(ax, 10000, yc),
                                    facecolor=style.HARM, edgecolor="none", zorder=5, clip_on=False))
@@ -480,7 +467,7 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     else "within the margin" where each prints within it; else a title without a claim."""
     keys = [f"crossmodal.paired.{task}.coalesced.right" for _, task in FOREST]
     central = [_central(src, k) for k in keys]
-    margin = _raw(src, "scorecard.margin_points")
+    margin = src.raw("scorecard.margin_points")
     if all(c is not None and abs(c) <= 0.5 for c in central):
         title = "against an expert’s sources\ntried in turn, one call differs\nby half a point at most"
     elif margin is not None and all(c is not None and abs(c) <= margin for c in central):
@@ -557,7 +544,7 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         ax.annotate(src.words(f"{{valc:{key}}}"), (3, yc), xytext=(3, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     # the probe sets each route reads right, as counts
-    raw = lambda k: _raw(src, f"crossmodal.{k}")  # noqa: E731
+    raw = lambda k: src.raw(f"crossmodal.{k}")  # noqa: E731
     box_top = pair_top - pair_h - 0.27
     ax2 = blank(fig, left, bottom, right - left, box_top - bottom, xlim=(0, right - left),
                 ylim=(0, box_top - bottom))
@@ -664,7 +651,7 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, 0.0, h - 0.13, src.words("the call answers {aftk:after.crossmodal.withdrawn.idtrack.answered}; the probes "
                                     "decide {aftk:after.crossmodal.withdrawn.idtrack.judged} of them"),
        va="center_baseline")
-    total, right = _raw(src, "crossmodal.withdrawn_probe_sets"), _raw(src, "crossmodal.withdrawn_right")
+    total, right = src.raw("crossmodal.withdrawn_probe_sets"), src.raw("crossmodal.withdrawn_right")
     answered = src.after("after.crossmodal.withdrawn.idtrack.answered").value
     judged = src.after("after.crossmodal.withdrawn.idtrack.judged").value
     another = src.after("after.crossmodal.withdrawn.idtrack.another").value
@@ -686,7 +673,7 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
         at = kx + 0.04
         if value:
             label = _t(ax, at, yy, src.words(value), fontweight="bold")
-            at += _width(ax, label) + 0.025
+            at += D.text_width(label) + 0.025
         _t(ax, at, yy, words)
 
 

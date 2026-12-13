@@ -64,19 +64,6 @@ def _one(src: Sources, path: str, **where) -> dict[str, str]:
     return found[0]
 
 
-def _raw(src: Sources, key: str):
-    """A stated key's raw number (its estimate where the key is an interval)."""
-    raw = src.values.values[key].raw
-    return raw[0] if isinstance(raw, list) else raw
-
-
-
-
-def _text_width(fig, text) -> float:
-    """The width of a drawn text in inches."""
-    return text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-
-
 # ---- a: the opener --------------------------------------------------------------------------------------------
 
 WHAT = {"renamed": ("renamed, the same id", "external"), "new_id": ("a new id, the same name", "history")}
@@ -189,10 +176,11 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 # ---- b: two lists some years apart ------------------------------------------------------------------------------
 
-SERIES = (("symbol", "usual", False, "by symbol"), ("id", "careful", None, "by gene id"),
+SERIES = (("symbol", "usual", False, "by symbol"), ("id", "other", False, "by gene id"),
           ("idtrack", "idtrack", True, "one call"))
-"""The joins of panel b: the route as the record's tables name it, its kind (the plan's marks: a diamond for the
-join by symbol, a square for the join by gene id, a circle for one call), its fill and its words."""
+"""The joins of panel b: the route as the record's tables name it, its kind, its fill and its words. Both joins are
+the usual route, open; the join by symbol takes its diamond and the join by gene id, which shares the unlabelled
+plot with it, the open inverted triangle (as in Figure 7c); one call a filled circle."""
 
 
 def apart(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -263,7 +251,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     wrong_across = float(table["symbol"]["wrong_by_record_share"])
     x = -0.33
     D.mark(across, x, symbol_lost, "usual", False, 3.6)
-    D.mark(across, x, id_lost, "careful", None, 3.3)
+    D.mark(across, x, id_lost, "other", False, 3.3)
     across.plot([x - 0.1, x + 0.1], [wrong_across] * 2, color=style.HARM, linewidth=0.9, solid_capstyle="round",
                 zorder=4)
     for value, words in ((symbol_lost, "{valc:joins.across_symbol_kept_share}%\nkept"),
@@ -341,7 +329,7 @@ def _key(fig, ax, x: float, y: float, entries) -> None:
     for how, words in entries:
         D.units(ax, x, y + 0.02, [(1, how, "")], columns=1, pitch=0.04, size=0.036, key=None)
         t = ax.text(x + 0.055, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK)
-        x += 0.055 + _text_width(fig, t) + 0.09
+        x += 0.055 + D.text_width(t) + 0.09
 
 
 def _fills(fig, ax, x: float, y: float, lines) -> None:
@@ -356,7 +344,7 @@ def _fills(fig, ax, x: float, y: float, lines) -> None:
             ax.add_patch(Rectangle((xx, yy - tall / 2), 0.1, tall, facecolor=face[kind], edgecolor="none", zorder=3))
             t = ax.text(xx + 0.13, yy, words, fontsize=style.SIZE["small"], ha="left", va="center",
                         color=style.SECONDARY)
-            xx += 0.13 + _text_width(fig, t) + 0.08
+            xx += 0.13 + D.text_width(t) + 0.08
 
 
 def units(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -389,11 +377,11 @@ def units(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.text(x0, yy, src.words("detected genes lost, of {recount.detected_genes}", bare="detected genes lost"),
             fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
     bars = place(fig, left + 0.76, bottom + yy - 0.36, w - 0.76 - 0.3, 0.3)
-    D.rows(bars, [D.Row("by symbol", "usual", int(_raw(src, "recount.symbol_lost_genes")), dated=False,
+    D.rows(bars, [D.Row("by symbol", "usual", int(src.estimate("recount.symbol_lost_genes")), dated=False,
                         text=src.words("{recount.symbol_lost_genes}")),
-                  D.Row("by gene id", "usual", int(_raw(src, "recount.id_lost_genes")), dated=False,
+                  D.Row("by gene id", "usual", int(src.estimate("recount.id_lost_genes")), dated=False,
                         text=src.words("{recount.id_lost_genes}"))],
-           limits=(0, int(_raw(src, "recount.detected_genes"))), as_percent=False, axis=False,
+           limits=(0, int(src.estimate("recount.detected_genes"))), as_percent=False, axis=False,
            label_width=0.6 * 72, columns={"value": (19.0, "")})
     # what relabeling costs against counting again
     yy -= 0.5
@@ -462,11 +450,11 @@ def repair(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     # its rules and a second updater: approved symbols turned into another gene's
     label_w = 0.95
     rows_ax = place(fig, left + label_w, bottom + cy - 0.8, w - label_w - 0.3, 0.34)
-    D.rows(rows_ax, [D.Row("its rule today", "usual", None, int(_raw(src, "knowledge.updater_swapped")),
+    D.rows(rows_ax, [D.Row("its rule today", "usual", None, int(src.estimate("knowledge.updater_swapped")),
                            dated=False, harm_text=src.words("{knowledge.updater_swapped}")),
-                     D.Row("its rule of 2019", "usual", None, int(_raw(src, "knowledge.updater_swapped_2019")),
+                     D.Row("its rule of 2019", "usual", None, int(src.estimate("knowledge.updater_swapped_2019")),
                            dated=False, harm_text=src.words("{knowledge.updater_swapped_2019}")),
-                     D.Row("a second updater", "usual", None, int(_raw(src, "knowledge.updater_second_swapped")),
+                     D.Row("a second updater", "usual", None, int(src.estimate("knowledge.updater_second_swapped")),
                            dated=False, harm_text=src.words("{knowledge.updater_second_swapped}"))],
            limits=(0, 700), as_percent=False, axis=False, label_width=label_w * 72 - 2,
            columns={"harm": (19.0, "symbols")})

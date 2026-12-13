@@ -42,14 +42,12 @@ HEIGHT = 5.60
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("The gene lists of public single-cell data are years older than their deposits, older with every year, "
             "and their release is rarely stated.")
-PUBLISHED = True
-"""Every table the figure reads is in the repository: it draws whole without the data root, awaiting nothing."""
 LEFT = style.MARGIN
 SERIES_TABLE = numbers.published("survey", "records/census/figure1_series.tsv")
 """Every series dated by overlap, one row per series and organism: its first public date, its release, its band."""
 PILOT_DATINGS = numbers.published("survey", "records/series_datings_{organism}.jsonl")
-"""The pilot's lists of the open half with their counts at every release: where the stated case's list is drawn
-dating itself."""
+"""The lists of the survey's pilot of the open half with their counts at every release: where the stated case's
+list is drawn dating itself."""
 LANES = (("references and resources", ("resource", "vendor_reference", "reference", "atlas", "portal_pin",
                                        "portal_release")),
          ("gene sets and classifiers", ("collection", "classifier")),
@@ -77,11 +75,6 @@ def _text(ax, x: float, y: float, text: str, size: str = "small", color: str = s
     kw.setdefault("ha", "left")
     kw.setdefault("va", "center")
     return ax.text(x, y, text, fontsize=style.SIZE[size], color=color, linespacing=1.12, **kw)
-
-
-def _width(ax, artist) -> float:
-    """The width in inches of a drawn text."""
-    return artist.get_window_extent(ax.figure.canvas.get_renderer()).width / ax.figure.dpi
 
 
 # ---- a: from a release to a deposit ----------------------------------------------------------------------------
@@ -291,7 +284,7 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         x = 0.24
         if value:
             t = _text(ax, x, yy, value, "tick", color=style.INK, fontweight="bold")
-            x += _width(ax, t) + 0.035
+            x += D.text_width(t) + 0.035
         _text(ax, x, yy, words[0], "tick", color=style.INK)
         for more in words[1:]:
             yy -= 0.095
@@ -417,7 +410,8 @@ def _year_of(value) -> int | None:
 def widths(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The widths of the dated ranges of whole lists, in releases, on a logarithmic count (the counts span four
     orders; the point is the first two bars), the one and two releases wide in ink; and apart, on the same scale,
-    the lists read that were partial and not dated, in light grey."""
+    the lists read and not dated (in other databases' identifiers, of other organisms or unreadable), in light
+    grey."""
     y = D.heading(fig, "d", src.words(
         "{survey.width_within_two_lists} of {survey.width_dated_lists} whole\nlists date to one or\ntwo releases",
         bare="nearly every whole list dates\nto one or two releases"), left, top)
@@ -454,7 +448,7 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     side.set_xticklabels(["not\ndated"], linespacing=1.0)
     side.bar(0, not_dated["lists"] - 0.7, width=0.9, bottom=0.7, color=style.SPINES[1], edgecolor=style.SECONDARY,
              linewidth=0.4, zorder=3)
-    side.annotate(src.words("{survey.not_dated_lists}\nof {survey.not_dated_of_lists}\nlists read,\npartial"),
+    side.annotate(src.words("{survey.not_dated_lists}\nof {survey.not_dated_of_lists}\nlists read,\nnot dated"),
                   (0, not_dated["lists"]), xytext=(0, 2), textcoords="offset points", ha="center", va="bottom",
                   fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False, linespacing=1.02)
 
@@ -494,7 +488,7 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
         ax.add_patch(Rectangle((x0, by), x1 - x0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
         ax.add_patch(Rectangle((x0, by), (x1 - x0) * share, 0.06, facecolor=style.INK, edgecolor="none", zorder=2))
         t = _text(ax, x0, by - 0.065, src.words("{" + num + "}"), "small", color=style.INK, fontweight="bold")
-        _text(ax, x0 + _width(ax, t) + 0.03, by - 0.065, part, "small", color=style.INK)
+        _text(ax, x0 + D.text_width(t) + 0.03, by - 0.065, part, "small", color=style.INK)
 
 
 # ---- f: the lists that data are joined to ----------------------------------------------------------------------

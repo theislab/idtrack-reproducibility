@@ -69,13 +69,15 @@ from dataclasses import dataclass, field
 from matplotlib.lines import Line2D
 from matplotlib.patches import BoxStyle, Circle, FancyBboxPatch, PathPatch, Polygon, Rectangle
 from matplotlib.path import Path
+from matplotlib.textpath import TextToPath
 from matplotlib.transforms import Affine2D, ScaledTranslation
 
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
 __all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Pair", "Releases", "Row", "STATEMENTS", "UNITS", "VERDICTS", "answer",
-           "apart", "assembly_change", "listing", "paired", "slope", "units", "verdicts",
+           "apart", "assembly_change", "break_mark", "listing", "measure", "paired", "slope", "text_width", "tied",
+           "units", "verdicts", "wrap",
            "awaiting", "bend", "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model",
            "glyph", "ground", "heading", "hop", "inferred", "ink", "join", "knot", "lane", "mark", "merge",
            "molecules", "note", "numeral", "open_volume", "page", "percent", "pile", "release_axis",
@@ -172,11 +174,71 @@ class Releases:
         return [b for b in self.breaks if x0 < b < x1]
 
 
-def _break_mark(ax, x: float, y: float, color: str, lw: float = style.LINE) -> None:
-    """Two slanted strokes across a line at (x, y): a stretch of releases left out."""
-    t = _points(ax, x, y)
-    for dx in (-1.1, 1.1):
-        _line(ax, [dx - 1.0, dx + 1.0], [-2.2, 2.2], t, color, lw, z=6)
+def break_mark(ax, x: float, y: float, color: str = style.SECONDARY, lw: float = style.LINE, *,
+               rise: float | None = None) -> None:
+    """The break of an axis or a line at (x, y): two slanted strokes across it, where a stretch of releases is left
+    out or a value of zero stands apart from the first tick. Measured in points about (x, y) on any axis (each stroke
+    2.2 pt up and down, 2.2 pt apart); with `rise`, on an axis whose units are inches, each stroke `rise` inches up
+    and down, 0.024 inches apart."""
+    if rise is None:
+        t = _points(ax, x, y)
+        for dx in (-1.1, 1.1):
+            _line(ax, [dx - 1.0, dx + 1.0], [-2.2, 2.2], t, color, lw, z=6)
+        return
+    for dx in (-0.012, 0.012):
+        ax.plot([x + dx - 0.012, x + dx + 0.012], [y - rise, y + rise], color=color, linewidth=lw, zorder=6,
+                solid_capstyle="butt")
+
+
+_break_mark = break_mark
+"""The same function under the name the earlier figures call."""
+
+
+def text_width(text) -> float:
+    """The width in inches of a drawn text (a text artist of a figure), as the raster renderer sets it."""
+    fig = text.figure
+    return text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+
+
+def measure(fig, text: str, size: str | float, bold: bool = False, vector: bool = False) -> float:
+    """The width in inches of one line of `text` set on `fig` at `size` (a key of `style.SIZE`, or points): the
+    width the raster renderer gives (what the PNG sets), or with `vector` the larger of it and the font's own advance
+    (what the PDF sets)."""
+    t = fig.text(0, 0, text, fontsize=style.SIZE[size] if isinstance(size, str) else size,
+                 fontweight="bold" if bold else "normal")
+    wide = t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+    font = t.get_fontproperties()
+    t.remove()
+    if vector:
+        wide = max(wide, TextToPath().get_text_width_height_descent(text, font, ismath=False)[0] / 72)
+    return wide
+
+
+def wrap(fig, text: str, width: float, size: str | float, bold: bool = False, vector: bool = False) -> str:
+    """`text` broken into lines no wider than `width` inches as `measure` measures them, greedily at spaces; a line
+    break already in `text` is kept, and a word wider than `width` stands on a line of its own."""
+    out = []
+    for paragraph in text.split("\n"):
+        line = ""
+        for word in paragraph.split(" "):
+            trial = f"{line} {word}" if line else word
+            if line and measure(fig, trial, size, bold, vector) > width:
+                out.append(line)
+                line = word
+            else:
+                line = trial
+        out.append(line)
+    return "\n".join(out)
+
+
+def tied(ax, x: float, y: float, width: float, height: float, color: str = style.INK, z: float = 4,
+         fill_z: float | None = None) -> None:
+    """The mark of a tie, an answer that names the right gene beside another: a box from (x, y), `width` by
+    `height`, open with a thin edge in `color` and its lower left half filled in it. A unit of a unit chart, a bar
+    of ties or a verdict on a case; the box at `z`, its filled half at `fill_z` (`z` where not given)."""
+    ax.add_patch(Rectangle((x, y), width, height, facecolor=style.PAPER, edgecolor=color, linewidth=0.5, zorder=z))
+    ax.add_patch(Polygon([(x, y), (x + width, y), (x, y + height)], closed=True, facecolor=color,
+                         edgecolor="none", zorder=z if fill_z is None else fill_z))
 
 
 def release_axis(ax, scale: Releases, y: float, years: Mapping[int, int] | None = None,
@@ -1750,7 +1812,7 @@ class Pair:
     """One row of `paired`: one task in its own unit.
 
     `label` its words; `unit` what is counted (rows, genes, names: written at the right); `usual` and `idtrack`
-    the two values on the panel's axis (a share lost, a share not read: what people do, and IDTrack), with
+    the two values on the panel's axis (a share lost, a share not read: the usual route, and one call), with
     `usual_text` and `idtrack_text` the counts as printed; `between` a value for existing sources read in turn
     (a small tick on the line); `harm` IDTrack's answers on another gene, as printed (None: not judged);
     `case` a small inline case under the label, (what was written, what it is today): an old name, an arrow,
@@ -1769,14 +1831,17 @@ class Pair:
 
 def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Sequence[float],
            xlabel: str | None = None, label_width: float = 110.0, as_percent: bool = True,
-           columns: Mapping[str, tuple[float, str]] | None = None, show_harm: bool = False) -> list[float]:
-    """Paired rows on a logarithmic axis: per row one task in its own unit, what people do (the open grey diamond)
-    and IDTrack (the ink dot) joined by a line, an optional small tick for existing sources read in turn; right of
-    the axis the row's unit, the two counts and, in bold, the factor between them. The axis is logarithmic because
-    the tasks' values span orders of magnitude and the point of a row is a ratio; its ticks (`ticks`, within
-    `limits`) are labelled with plain numbers. A value that was not judged is not drawn and says so; a value of
-    zero stands at the axis's left end beyond a break. With `show_harm` a column gives IDTrack's answers on
-    another gene, an orange mark under its dot where there are any. Returns the rows' heights."""
+           columns: Mapping[str, tuple[float, str]] | None = None, show_harm: bool = False,
+           factor: bool = False) -> list[float]:
+    """Paired rows on a logarithmic axis: per row one task in its own unit, the usual route (the open grey diamond)
+    and one call (the ink dot) joined by a line, an optional small tick for existing sources read in turn; right of
+    the axis the row's unit and the two counts. The axis is logarithmic because the tasks' values span orders of
+    magnitude and the point of a row is a ratio; its ticks (`ticks`, within `limits`) are labelled with plain
+    numbers. A value that was not judged is not drawn and says so; a value of zero stands at the axis's left end
+    beyond a break. The heads of the routes' columns are the caller's (`columns`: name to (offset in points,
+    head); no route's head is printed by default). With `factor` a further column gives, in bold, the factor between the two values (a number
+    derived from two printed ones: asked for only where the paper states it); with `show_harm` a column gives one
+    call's answers on another gene, an orange mark under its dot where there are any. Returns the rows' heights."""
     n = len(items)
     ax.set_xscale("log")
     ax.set_xlim(*limits)
@@ -1790,8 +1855,8 @@ def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Seq
     if xlabel:
         ax.set_xlabel(xlabel)
     style.quiet(ax)
-    default = {"unit": (8.0, ""), "usual": (62.0, "what people do"), "idtrack": (96.0, "IDTrack"),
-               "factor": (124.0, "factor"), "harm": (158.0, "another\ngene")}
+    default = {"unit": (8.0, ""), "usual": (62.0, ""), "idtrack": (96.0, ""), "factor": (124.0, ""),
+               "harm": (158.0, "another\ngene")}
     cols = {**default, **(columns or {})}
     lo, hi = limits
     ys = []
@@ -1829,16 +1894,16 @@ def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Seq
         for v in (item.usual, item.idtrack):
             if v is not None and v <= 0:
                 _break_mark(ax, lo * 1.12, yc, style.SECONDARY)
-        factor = ""
-        if item.usual and item.idtrack and item.idtrack > 0:
+        ratio_text = ""
+        if factor and item.usual and item.idtrack and item.idtrack > 0:
             ratio = item.usual / item.idtrack
-            factor = "×" + (f"{ratio:,.0f}" if ratio >= 10 else f"{ratio:.1f}")
+            ratio_text = "×" + (f"{ratio:,.0f}" if ratio >= 10 else f"{ratio:.1f}")
         texts = (("unit", item.unit, style.SECONDARY, "left", "normal"),
                  ("usual", item.usual_text if item.usual is not None else NOT_JUDGED, style.INK, "right",
                   "normal"),
                  ("idtrack", item.idtrack_text if item.idtrack is not None else NOT_JUDGED, style.INK, "right",
                   "normal"),
-                 ("factor", factor, style.INK, "right", "bold"))
+                 ("factor", ratio_text, style.INK, "right", "bold"))
         if show_harm:
             texts += (("harm", item.harm if item.harm is not None else NOT_JUDGED,
                        style.INK if item.harm is not None else style.SECONDARY, "right", "normal"),)
@@ -1848,10 +1913,11 @@ def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Seq
                 ax.annotate(text, (hi, yc), xytext=(cols[name][0], 0), textcoords="offset points", ha=ha,
                             va="center", fontsize=style.SIZE["small" if small else "tick"],
                             color=style.SECONDARY if small else colour, fontweight=weight, annotation_clip=False)
-    for name in ("usual", "idtrack", "factor") + (("harm",) if show_harm else ()):
-        ax.annotate(cols[name][1], (hi, n), xytext=(cols[name][0], 2.5), textcoords="offset points", ha="right",
-                    va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False,
-                    linespacing=1.0)
+    for name in ("usual", "idtrack") + (("factor",) if factor else ()) + (("harm",) if show_harm else ()):
+        if cols[name][1]:
+            ax.annotate(cols[name][1], (hi, n), xytext=(cols[name][0], 2.5), textcoords="offset points",
+                        ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                        annotation_clip=False, linespacing=1.0)
     return ys
 
 
