@@ -796,8 +796,8 @@ def unseen(fig, src: Sources, top: float, bottom: float) -> None:
     left, right = style.MARGIN, W
     y = _head(fig, "h", src.words(
         "over nine human libraries, one call marks {aftk:after.recount.libraries_kept_id.idtrack.tie_with_gene} of "
-        "{aftn:after.recount.libraries_kept_id.idtrack.tie_with_gene} genes that matching by gene id puts on another "
-        "gene than their molecules"), left, right, top, src.words(
+        "{aftn:after.recount.libraries_kept_id.idtrack.tie_with_gene} genes whose molecules a join by gene id "
+        "misplaces"), left, right, top, src.words(
         "held-out detected genes of one library; a tie counts as not right, so neither route places any of the "
         "{recount.kept_id_genes} right ({recount.kept_id_idtrack_right}, {recount.kept_id_record_right}); analysis "
         "after the held-out half was opened (Supplementary Table 3)",
