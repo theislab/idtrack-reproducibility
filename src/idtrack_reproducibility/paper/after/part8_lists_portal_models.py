@@ -1,5 +1,5 @@
 """Part 5.8 of the table of analyses made after the opening: lists, a portal, models and pooled datasets (rows 8.1 to
-8.7 of the paper's note), from the published tables and sealed twins of the experiments `uc_lists`, `portal`,
+8.8 of the paper's note), from the published tables and sealed twins of the experiments `uc_lists`, `portal`,
 `uc_models`, `integration` and `expression_twice`, the survey's record of the census's instance, and, for the lists
 behind the count tables, the deposits' own rows.
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 
 from idtrack_reproducibility.paper.after.base import Row
-from idtrack_reproducibility.paper.after.common import REPOSITORY, data_root, one, points, read_tsv, row, slug
+from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, one, points, read_tsv, row, slug
 from idtrack_reproducibility.paper.sources import LABEL
 
 PART = "5.8"
@@ -229,6 +229,35 @@ def integration_rows() -> list[Row]:
     return out
 
 
+# --- row 8.8: what is among the genes a pooling loses ------------------------------------------------------------------
+
+
+def among_rows() -> list[Row]:
+    """Row 8.8: the same twelve datasets at all twelve, per route: the named protein-coding genes of the truth's
+    shared space lost; of the variable genes of that space, those lost and those joined to another gene; the share of
+    the datasets' molecules on rightly joined keys, the mean over the datasets."""
+    src = f"{INTEGRATION}/summary.json"
+    s = _json(src)
+    out = []
+    for route, words in INTEGRATION_ROUTES:
+        if route == "release_aware":
+            continue
+        a, among = s["at_all"][route], s["among_lost"][route]
+        stem = f"after.integration.all_twelve.{route}"
+        said = f"the genes of the twelve datasets of one tissue, joined by {words}"
+        out.append(count(PART, "8.8", f"{stem}.lost_pc", "integration", "open", int(a["lost_pc"]),
+                         int(a["truth_shared_pc"]), f"{said}: named protein-coding genes of the truth's shared space "
+                         "lost at all twelve", src))
+        for what, desc in (("lost_hvg", "lost"), ("wrong_hvg", "joined to another gene")):
+            out.append(count(PART, "8.8", f"{stem}.{what}", "integration", "open", int(among[what]),
+                             int(among["hvg_in_truth_space"]), f"{said}: of the variable genes of the truth's shared "
+                             f"space, those {desc} at all twelve", src))
+        out.append(row(PART, "8.8", f"{stem}.molecules_right", "integration", "open", "share",
+                       float(a["mol_right_mean"]), f"{said}: the share of a dataset's molecules on rightly joined "
+                       "keys, the mean over the datasets", src, n=int(a["k"])))
+    return out
+
+
 # --- row 8.6: the instance chosen by the census's rule ----------------------------------------------------------------
 
 
@@ -280,5 +309,5 @@ def twice_rows() -> list[Row]:
 
 def rows() -> list[Row]:
     """Every row of part 5.8, in the order of the note."""
-    out = lists_rows() + portal_rows() + models_rows() + integration_rows() + instance_rows() + twice_rows()
+    out = lists_rows() + portal_rows() + models_rows() + integration_rows() + instance_rows() + twice_rows() + among_rows()
     return sorted(out, key=lambda r: tuple(int(x) for x in r.row.split(".")))

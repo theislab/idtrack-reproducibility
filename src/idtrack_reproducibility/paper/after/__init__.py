@@ -209,6 +209,8 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         "8.6": tuple(f"after.uc_lists.instance_same_gene_{m}.gse243981" for m in ("fold", "per_million")),
         "8.7": tuple(f"after.expression_twice.right.{r}" for r in ("sym", "id", "recipe", "walk_tiers", "idtrack"))
         + ("after.expression_twice.idtrack_minus_recipe",),
+        "8.8": tuple(f"after.integration.all_twelve.{r}.{w}" for r in ("name", "id", "idtrack", "idtrack_names")
+                     for w in ("lost_pc", "lost_hvg", "wrong_hvg", "molecules_right")),
     },
     "5.9": {
         "9.1": tuple(f"after.record.lineages_{w}_by_development.{h}" for w in ("asked", "named") for h in ("open",
