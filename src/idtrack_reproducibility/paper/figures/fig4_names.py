@@ -21,7 +21,6 @@ opening (`results/paper/after_opening.tsv`) where a panel prints one.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
 from pathlib import Path
 
 from matplotlib.lines import Line2D
@@ -128,7 +127,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     for k, share in enumerate((0.8, 0.5)):
         ax.plot([px + 0.07, px + 0.07 + share * (pw - 0.17)], [py + 0.16 - k * 0.05] * 2, color=style.HAIRLINE,
                 linewidth=1.2, solid_capstyle="butt", zorder=5)
-    ax.text(px + 0.02, py - 0.04, src.words(f"printed by {{uc_lncrna.case_papers}} papers", bare="printed by papers"),
+    ax.text(px + 0.02, py - 0.04, src.words("printed by {uc_lncrna.case_papers} papers", bare="printed by papers"),
             fontsize=style.SIZE["small"], ha="left", va="top", color=style.SECONDARY)
 
     # ---- the releases, each one column, from the release before the first at which either name named a gene
@@ -184,7 +183,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         D.tinted(lanes, x(ra) - 0.5, y2 - 0.045, rb - ra + 1, 0.09, "external" if mine else "another",
                  oname if mine else f"{oname} on {g}", z=3)
         below = k % 2 == 0
-        label = lanes.annotate(g, (x(ra) - 0.5, y2), xytext=(0 if below else 3.0, -6.2 if below else 6.2), textcoords="offset points",
+        label = lanes.annotate(g, (x(ra) - 0.5, y2), xytext=(0 if below else 3.0, -6.2 if below else 6.2),
+                               textcoords="offset points",
                                ha="left", va="center", fontsize=style.SIZE["small"], annotation_clip=False,
                                color=style.INK if mine else style.SECONDARY, fontweight="bold" if mine else "normal")
         if mine:  # the primers' gene: the pair drawn after its id
@@ -487,7 +487,7 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         yy -= max(((k - 1) // columns + 1) * pitch, 0.07 * len(groups)) + 0.04
     # the width a paper's names date to, beside a whole list's, on releases drawn one column each, to scale
     median = src.after("after.uc_lncrna.band_width_median").value
-    span = 48
+    span = int(median) + 5  # the releases drawn: the median band, the gap and a whole list's two releases
     x0 = 0.03
     unit = (right - left - x0 - 0.01) / span
     ry = 0.035
@@ -496,7 +496,8 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.plot([x0 + k * unit] * 2, [ry, ry - 0.014], color=style.MUTED, linewidth=0.3)
     ax.add_patch(Rectangle((x0, ry + 0.006), median * unit, 0.075, facecolor=style.BAND, edgecolor="none",
                            zorder=1))
-    ax.add_patch(Rectangle((x0 + (span - 2) * unit, ry + 0.006), 2 * unit, 0.075, facecolor=style.INK,
+    whole = 2  # a whole list dates to one or two releases: the class the survey counts (Fig. 2d), drawn at its widest
+    ax.add_patch(Rectangle((x0 + (span - whole) * unit, ry + 0.006), whole * unit, 0.075, facecolor=style.INK,
                            edgecolor="none", zorder=2))
     ax.text(x0 + 0.03, ry + 0.044, src.words(
         "a paper’s names fit a median of {aft:after.uc_lncrna.band_width_median} releases",
@@ -506,7 +507,7 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             color=style.INK)
 
 
-# ---- f: by the kind of name -------------------------------------------------------------------------------------------
+# ---- f: by the kind of name ------------------------------------------------------------------------------------------
 
 
 def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -555,7 +556,8 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
             # characters an inch), else right of the interval
             inside = low * (width - 0.05) >= len(text) / 28 + 0.07
             ax.annotate(text, (0.0 if inside else high, yc),
-                        xytext=(1.5 if inside else 3.5, 0), textcoords="offset points", ha="left", va="center_baseline", fontsize=style.SIZE["small"],
+                        xytext=(1.5 if inside else 3.5, 0), textcoords="offset points", ha="left",
+                        va="center_baseline", fontsize=style.SIZE["small"],
                         color=style.INK, fontweight="bold" if kind == "idtrack" else "normal", annotation_clip=False,
                         zorder=5)
             if j == 0:
@@ -599,7 +601,7 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         D.awaiting(ax, e.what, frame=False)
 
 
-# ---- the sheet ---------------------------------------------------------------------------------------------------------
+# ---- the sheet -------------------------------------------------------------------------------------------------------
 
 
 def draw(repository: Path, data: Path | None = None):
