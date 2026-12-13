@@ -1,7 +1,6 @@
 """Supplementary Figure 10: what IDTrack costs. The time and the memory of building a graph, of loading it and of one
 conversion, for each organism whose graph IDTrack releases; and the time of one call on a whole gene list, by the size
-of the list and by the releases a list is read at. No other tool was timed, and nothing is compared with IDTrack: each
-cost is drawn as it was measured.
+of the list and by the releases a list is read at. Each cost is drawn as it was measured.
 
 Four panels on one sheet:
 
@@ -40,7 +39,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "build", "call", "draw", "range_", "use"]
 
-HEIGHT = 4.66
+HEIGHT = 4.46
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels (a to d)."""
@@ -57,7 +56,8 @@ WAYS = (("idtrack_strict", "gene ids, recorded links only"), ("idtrack", "gene i
         ("idtrack_symbol", "names, the default call"))
 """The three conversions of each pair of the recount experiment (its routes `idtrack_strict_<label>`, `idtrack_<label>`
 and `idtrack_symbol_<label>`, docs/experiments/recount.md), in the order drawn, with their words."""
-LEFT = style.MARGIN
+LEFT = 0.045
+"""The sheet's left margin (in): the panel letters' ink starts at least 0.04 in from the edge."""
 LABELS = 0.78
 """The room (in) of the organisms' names left of panels a and b."""
 
@@ -207,7 +207,7 @@ def _spread(fig, left: float, bottom: float, width: float, height: float, rows) 
     ax.set_xticklabels(["" if (len(ticks) - 1 - k) % 2 else f"{t / 1000:g} s" if t >= 1000 else f"{t:g} ms"
                         for k, t in enumerate(ticks)])
     ax.tick_params(axis="x", labelsize=style.SIZE["small"], pad=1.5)
-    ax.set_xlabel("one conversion", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_xlabel("one conversion (log)", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
     style.quiet(ax)
     for k, r in enumerate(rows):
         yc = n - k - 0.5
@@ -240,9 +240,8 @@ def build(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     else:
         title = "a graph is built once for each organism"
     y = D.heading(fig, "a", title, left, top)
-    y = D.note(fig, "two builds of each organism's graph from Ensembl's tables on\ndisk (the download not counted): "
-                    "the first, which derives\nevery table, in ink; one with the derived tables stored, grey",
-               left + 0.16, y - 0.012)
+    y = D.note(fig, "ink: the first build, from Ensembl’s tables on disk;\ngrey: a build with the derived tables "
+                    "stored", left + 0.16, y - 0.012)
     return y
 
 
@@ -261,9 +260,8 @@ def use(fig, src: Sources, top: float, left: float, rows) -> float:
     else:
         title = "loading a graph and asking it"
     y = D.heading(fig, "b", title, left, top)
-    y = D.note(fig, "the graph file loaded in a new process; the memory then\nresident; one conversion of each "
-                    "of a seeded sample of\nthe graph's identifiers: dot the median, tick the 99th\npercentile, "
-                    "bar the slowest", left + 0.16, y - 0.012)
+    y = D.note(fig, "one conversion: dot, the median; tick, the 99th\npercentile; bar, the slowest", left + 0.16,
+               y - 0.012)
     return y
 
 
@@ -296,7 +294,7 @@ def organisms_band(fig, src: Sources, top: float, bottom: float) -> None:
     _bars(fig, x + 2 * (width + gap), bottom + axis_room, width, height, [r["file_mb"] for r in rows], _ceiling(mb),
           _ticks(mb), "graph file (MB)")
     x = mid + 0.16
-    width = (style.WIDTH - 0.11 - x - 2 * gap) / 3
+    width = (style.WIDTH - 0.13 - x - 2 * gap) / 3
     s = max(r["load_s"] for r in rows)
     _bars(fig, x, bottom + axis_room, width, height, [r["load_s"] for r in rows], _ceiling(s), _ticks(s),
           "load (seconds)")
@@ -359,7 +357,7 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
         calls = _calls(src)
         undated = src.table(UNDATED, cores="1")
     except sources.Awaited as e:
-        D.heading(fig, "c", "one call on a whole gene list", left, top)
+        D.heading(fig, "c", "IDTrack on a whole gene list", left, top)
         framed(fig, left + 0.3, bottom + 0.3, right - left - 0.4, top - bottom - 0.8, e.what)
         return
     if len(undated) != 1:
@@ -367,16 +365,15 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
     undated = undated[0]
     longest = max(s for v in calls.values() for _, _, s in v)
     word = "seconds" if longest <= 60 else "a few minutes" if longest <= 300 else "minutes"
-    y = D.heading(fig, "c", f"one call reads a whole gene list in {word}\non one core, by gene id or by name",
+    y = D.heading(fig, "c", f"IDTrack reads a whole gene list in {word}\non one core, by gene id or by name",
                   left, top)
     y = D.note(fig, src.words(
-        "the gene list of one release read at it and converted to a later\none, for each pair of releases the "
-        "libraries were recounted at;\nopen: {cost.strings} gene ids with no release given, read against\n"
+        "filled: each recounted pair, the list read at its release; open:\n{cost.strings} gene ids against "
         "{cost.releases} releases in {cost.seconds} seconds (Fig. 1e)",
-        bare="the gene list of one release read at it and converted to a later\none, for each pair of releases the "
-             "libraries were recounted at;\nopen: one list with no release given, read against every release "
-             "(Fig. 1e)"), left + 0.16, y - 0.012)
-    seconds_top = _ceiling(max(longest, float(undated["seconds"])))
+        bare="filled: each recounted pair, the list read at its release; open:\nthe list of Fig. 1e, no release "
+             "given"), left + 0.16, y - 0.012)
+    slowest = max(longest, float(undated["seconds"]))
+    seconds_top = slowest * 1.08  # the axis ends just over the slowest call, its ticks at round seconds under it
     strings = [n for v in calls.values() for _, n, _ in v] + [int(undated["strings"])]
     lo, hi = min(strings) / 1000, max(strings) / 1000
     pad = (hi - lo) * 0.12
@@ -390,7 +387,7 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
         ax.set_ylim(0, seconds_top)
         style.quiet(ax)
         ax.tick_params(labelsize=style.SIZE["small"], pad=1.5)
-        ax.set_yticks(_ticks(seconds_top))
+        ax.set_yticks([t for t in _ticks(slowest) if t <= seconds_top])
         if k:
             ax.tick_params(axis="y", labelleft=False)
         else:
@@ -443,8 +440,8 @@ def range_(fig, src: Sources, top: float, bottom: float, left: float, right: flo
              ("more time and no more memory" if grows and flat else
               "more time" if grows else "time by the releases it is read at"))
     y = D.heading(fig, "d", title, left, top)
-    y = D.note(fig, f"one call on {items} seeded human\nidentifiers, read at every release of a\n"
-                    "range that ends at the last; a new process", left + 0.16, y - 0.012)
+    y = D.note(fig, f"{items} seeded human identifiers, read at\nevery release of a range that ends at the last",
+               left + 0.16, y - 0.012)
     foot = bottom + 0.3
     height = y - 0.2 - foot
     axis_left, gap = left + 0.42, 0.42
@@ -468,8 +465,8 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    top = HEIGHT - 0.045
-    organisms_band(fig, src, top=top, bottom=2.3)
-    call(fig, src, top=2.2, bottom=0.04, left=LEFT, right=3.08)
-    range_(fig, src, top=2.2, bottom=0.04, left=3.18, right=style.WIDTH - 0.12)
+    top = HEIGHT - 0.06
+    organisms_band(fig, src, top=top, bottom=HEIGHT - 2.36)
+    call(fig, src, top=HEIGHT - 2.46, bottom=0.04, left=LEFT, right=3.08)
+    range_(fig, src, top=HEIGHT - 2.46, bottom=0.04, left=3.18, right=style.WIDTH - 0.16)
     return fig
