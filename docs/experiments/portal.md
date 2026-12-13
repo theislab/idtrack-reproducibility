@@ -4,7 +4,7 @@ The largest single-cell data portal, CZ CELLxGENE Discover, requires every hoste
 
 ## State
 
-Human and mouse are judged, both migrations whole; the numbers of [the pilot](#the-pilot) are of IDTrack 0.1.3 with its graphs to release 115. Rat's 7,306 ids and the fly's 42 are counted only: rat's judgement needs a graph of a held-out organism, and the fly is not an organism of the benchmarks.
+Human and mouse are judged, both migrations whole; the numbers of [the run](#the-numbers-of-the-run) are of IDTrack 0.2.0 with its graphs to release 116. Rat's 7,306 ids and the fly's 42 are counted only: rat's judgement needs a graph of a held-out organism, and the fly is not an organism of the benchmarks.
 
 ## The lists
 
@@ -62,18 +62,18 @@ Everything fetched lies in `<experiments>/portal/raw/`, as fetched, never overwr
 
 `intake` is a first look at what a hosted copy lacks of its depositor's own list, by a rule fixed before any collection was read (the module's docstring): the human datasets of the Census build 2025-11-08 in the order of their `dataset_id`; each collection asked once of the portal's curation API; a dataset kept when its collection links exactly one GEO series whose files hold a gene list (the survey's frame), up to five datasets or 60 collections. The depositor's list is read by the survey's reader and dated by overlap alone (the earliest release whose GTF holds the largest share of its ids); the hosted `.h5ad` is read by byte ranges (the portal's file server answers them); every depositor id absent from the hosted copy is either in the pin's reference (left out by a choice of the depositor or the curators) or not (an id the validator rejects), and the latter are classed by the three tiers of the record walked to 114. A hosted copy has passed through the later migrations too, so an absent id is not told apart as removed at intake or at a migration.
 
-## The pilot
+## The numbers of the run
 
-The pilot's numbers: IDTrack 0.1.3 with its released graphs to release 115, human and mouse, both migrations whole.
+IDTrack 0.2.0 with its graphs to release 116, human and mouse, both migrations whole. What was fetched and what it cost are of the first run of the experiment; the lists, the classes, the weights and the intake read no answer of IDTrack.
 
 - **Fetched**: 0.65 GB in under 15 minutes at the rates above (the Census arrays of four builds 109 MB; the six GTFs 273 MB; the portal's code and references 6 MB).
 - **The lists** are exactly the difference of the portal's two references, and at 7.0 exactly its own generated difference files: 147 human and 135 mouse ids at 5.0 (11 human renamed), 1,237 human, 549 mouse, 7,306 rat and 42 fly ids at 7.0 (3 human, 1 mouse and 10 fly renamed). The portal's rule computed here reproduces the 11 renames of 5.0 with the evidence its issue states for each, and the 2 matches the issue says the condition refuses.
-- **Classes** (both halves): at 7.0, 1,043 of 1,237 human ids (84.3 %, 82.2–86.2) and 423 of 549 mouse ids (77.0 %, 73.4–80.4) are merged by Ensembl's gene record into a gene the old pin already holds; with replacements, splits and the transcript and translation record, 1,100 human ids (88.9 %) have a recorded successor in the new pin. At 5.0 the human share is 54.4 % (46.4–62.3) with both tiers, and 103 of 135 mouse ids (76.3 %) have neither a recorded successor nor a gene at their place: true retirements, most of them predicted genes whose symbols MGI has withdrawn. The second tier moves 46 human and 11 mouse ids out of "no recorded successor".
+- **Classes** (both halves): at 7.0, 1,052 of 1,237 human ids (85.0 %, 82.9–87.1) and 426 of 549 mouse ids (77.6 %, 73.8–81.0) are merged by Ensembl's gene record into a gene the old pin already holds; with replacements, splits and the transcript and translation record, 1,100 human ids (88.9 %) have a recorded successor in the new pin. At 5.0 the human share is 54.4 % with both tiers (80 of 147 ids), and 103 of 135 mouse ids (76.3 %) have neither a recorded successor nor a gene at their place: true retirements, most of them predicted genes whose symbols MGI has withdrawn. The second tier moves 30 human and 7 mouse ids out of "no recorded successor".
 - **Weights**: the ids removed at 7.0 held 837 million non-zero values of the Census build 2025-01-30 (human; 713 million in the merged class) in 638,291 id-by-dataset pairs; at 5.0, 171 million (human, build 2023-12-15). No removed id is in the Census build after its migration.
-- **Policies** (open half, primary assembly, by place): IDTrack with inferred links is level with Ensembl's record walked in three tiers (human 7.0: 477 and 476 of 564 right by place, a paired difference of +0.2 points, bootstrap over lineages −0.7 to +1.1; 4 and 1 harms); IDTrack with recorded links gives exactly the gene-level walk's counts; what the portal did keeps 2.
+- **Policies** (open half, primary assembly, by place; `scored_0.2.0/policies.tsv` and `paired.tsv`): IDTrack with inferred links restores a few more ids than Ensembl's record walked in three tiers (human 7.0: 480 and 476 of 564 right by place, a paired difference of +0.7 points, bootstrap over lineages +0.2 to +1.5; 2 and 1 harms, on another gene at the place or elsewhere); IDTrack with recorded links restores 477, the gene-level walk 471; what the portal did keeps 2.
 - **Intake**: two of the five datasets were reached within the 60 collections. A kidney dataset (depositor's list dated 92, 33,538 ids; hosted 26,791): 6,765 depositor ids absent from the hosted copy, 5,601 of them in the pin (left out), 1,164 rejected ids, of which 985 have a recorded successor in the pin; a thymus dataset (dated 83, 33,694 ids; hosted 32,088): 1,615 absent, none in the pin, 1,207 with a recorded successor. Reading a hosted copy's genes cost 11 to 13 range requests and 2.7 to 3.3 MB of files of 0.48 and 0.80 GB.
 
-`classes.tsv` sha256 `8da6af2ba44778dc556e1955617f250439db900e9a4c1d240de82e35eb450081`.
+`classes.tsv` sha256 `af1e86aa9ff249dbc576920eeb1ed75b762141119a928dafa71bfe4e3fc81577`.
 
 ## Reproduce
 
@@ -94,11 +94,11 @@ The pilot's numbers: IDTrack 0.1.3 with its released graphs to release 115, huma
 | intake | the first look at intake: what hosted copies lack of their depositors' lists | `python -m idtrack_reproducibility.experiments.portal.intake` | `derived/intake_datasets.tsv`, `derived/intake_absent.tsv` | `census`, `truth` | 1, 10 GB, 1 h | network |
 <!-- end of steps -->
 
-`answers` and `score` are made again when IDTrack's version changes; the rest only when their code or the stored files change. The numbers of [the pilot](#the-pilot), to compare with a new run:
+`answers` and `score` are made again when IDTrack's version changes; the rest only when their code or the stored files change. The numbers of [the run](#the-numbers-of-the-run), to compare with a new run:
 
 | number | file (in `<experiments>/portal/`) | where |
 | --- | --- | --- |
 | 147 human and 135 mouse ids removed at 5.0; 1,237 human, 549 mouse, 7,306 rat, 42 fly at 7.0 | `derived/lists_check.tsv` | one row per migration and organism |
-| 1,043 of 1,237 human ids (84.3 %) and 423 of 549 mouse ids (77.0 %) merged into a gene the old pin holds, at 7.0 | `derived/classes.tsv` | `schema_7_0`, class `merged_into_present`, both halves |
+| 1,052 of 1,237 human ids (85.0 %) and 426 of 549 mouse ids (77.6 %) merged into a gene the old pin holds, at 7.0 | `derived/classes.tsv` | `schema_7_0`, class `merged_into_present`, both halves |
 | 103 of 135 mouse ids at 5.0 with neither a recorded successor nor a gene at their place | `derived/classes.tsv` | `schema_5_0`, `mus_musculus`, `no_successor_place_none` |
-| human 7.0, open half, primary assembly: 477 right by place with inferred links, 476 by the record walked in three tiers | `scored_<label>/policies.tsv` | `idtrack_inferred`, `sum_recorded_tiers` |
+| human 7.0, open half, primary assembly: 480 right by place with inferred links, 476 by the record walked in three tiers | `scored_<label>/policies.tsv` | `idtrack_inferred`, `sum_recorded_tiers` |

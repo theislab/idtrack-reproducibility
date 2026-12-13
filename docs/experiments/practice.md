@@ -69,7 +69,7 @@ The minutes a reader took to read an article (`reading.minutes` of `records/summ
 
 ## The pilot
 
-Run on 2026-11-30, one reading (r1), IDTrack 0.1.3 (`ac7fd58`, label `git-ac7fd58`) for the dating. Every number below is in `records/summary_r1.json` (keys under `reading` and `items`), `records/git-ac7fd58/headline.tsv` (the row named; a run of the present code writes the rows that rest on IDTrack's dating to `headline_dated.tsv`) or `records/git-ac7fd58/joins_summary.json`; intervals are Wilson's at 95 %.
+The pilot's reading of 2026-11-30, one reading (r1), with IDTrack 0.2.0 and its graphs to release 116 (label `0.2.0`) for the dating. Every number below is in `records/summary_r1.json` (keys under `reading` and `items`), `records/0.2.0/headline.tsv` or `records/0.2.0/headline_dated.tsv` (the row named; the rows that rest on IDTrack's dating are in `headline_dated.tsv`), or `records/0.2.0/joins_summary.json`; all but `joins_summary.json` are published under `results/experiments/practice/records/`. Intervals are Wilson's at 95 %.
 
 **The frame.** The first version held 17,243 articles (2019 244, 2020 499, 2021 986, 2022 1,517, 2023 2,011, 2024 2,620, 2025 4,165, 2026 5,201); of its first 12 read, 3 were eligible (`frame_v1.precision`). The second version holds 3,705 (2019 14, 2020 57, 2021 121, 2022 288, 2023 431, 2024 578, 2025 991, 2026 1,225). Of its 134 articles read in the sample, 36 are eligible: 27 % (20 to 35 %; `reading.precision`), 24 joining others' data only and 12 their own with others' (`reading.eligibility`). The articles not eligible use one single-cell dataset (62), analyse several each on its own (20), hold no single-cell RNA (12) or join only their own data (4) (`reading.not_eligible`). The precision falls with the year: 5 of 6 in 2020, 3 of 26 in 2026 (`reading.by_year`); the recent frame is mostly analyses of bulk cohorts that look up one single-cell dataset. 2019 holds 14 articles, of which 13 were read (one never answered) and 4 are eligible. Two articles of the orders' heads never answered Europe PMC (`reading.not_fetched_in_the_head`, and 2019's last).
 
@@ -81,21 +81,21 @@ Run on 2026-11-30, one reading (r1), IDTrack 0.1.3 (`ac7fd58`, label `git-ac7fd5
 
 **Ten examples**, chosen by the rule `summary.EXAMPLES` (for each practice, the first article of the sample in the order of reading that shows it; quotes in `examples`): counted again on one named annotation (PMC11119547), counted again with only an assembly named (PMC8619140), an ortholog table (PMC12513844), a join by name across species (PMC8667531), a deposit's symbols mapped through another reference's table in the code (PMC6345028), a join by a tool's default on row names (PMC10685511), the intersection with its size (PMC7544237), a release for some inputs (PMC11369779), a union with zeros (PMC8941949), nothing said (PMC6901932).
 
-**What the rule did on the inputs** (unit: an eligible article; `headline.tsv`, `headline_dated.tsv`). Of the 36, 24 name two or more GEO series; of these, 19 have two or more lists reached, 4 counted the reads again (so the deposits are not their inputs), 2 hold a list dated at no release, and 11 have two or more lists of one organism joined. The inputs of one article lie up to 24 releases apart (74 and 98). The stored tables of 0.1.3 place each input at the release with most of its identifiers (the earliest where tied: the band's oldest in 34 of 95 dated kinds of the inputs, for example 83 where the band is 83 to 84); the rule now places it at its band's newest, so the releases and distances below are of that earlier rule. Joined by symbol, 4 of the 10 symbol joins put two different genes in one row at least once: 31, 202, 603 and 63 symbols (`joins_summary.json`); by gene id, the same lists lose far fewer genes to a release:
+**What the rule did on the inputs** (unit: an eligible article; `headline.tsv`, `headline_dated.tsv`). Of the 36, 24 name two or more GEO series; of these, 19 have two or more lists reached, 4 counted the reads again (so the deposits are not their inputs), 2 hold a list dated at no release, and 11 have two or more lists of one organism joined. The inputs of one article lie up to 23 releases apart (the bands 74 to 75 and 98; `distance`). Each input is placed at its band's newest release (for example 84 where the band is 83 to 84; `releases`). Joined by symbol, 4 of the 10 symbol joins put two different genes in one row at least once: 31, 202, 603 and 63 symbols (`joins_summary.json`); by gene id, the same lists lose far fewer genes to a release:
 
 | article | inputs (dated release) | by symbol: joined; lost and absent from another list's release (summed over the lists) | swapped (of which on a symbol written twice) | by gene id: joined; lost and absent from another list's release |
 |---|---|---|---|---|
-| PMC7544237 | GSE60361 (74), GSE113576 (84) | 17,877; 4,742 | 0 (0) | – |
-| PMC10734432 | GSE131685 (92), GSE152938 (92), GSE156632 (83) | 13,609; 22,677 | 31 (7) | 15,080; 897 |
-| PMC11972500 | GSE138794 (83), GSE141383 (83), GSE173278 (83), GSE182109 (98), GSE223063 (92), GSE235676 (83) | 19,802; 78,594 | 202 (38) | 28,124; 9,053 |
-| PMC6345028 | GSE114802 (83), GSE102596 (75) | 30,314; 4,607 | 0 (0) | – |
-| PMC8216762 | GSE145926 (92), GSE149689 (92), GSE151928 (93), GSE155673 (92) | 33,514; 24 | 0 (0) | – |
-| PMC10685511 | GSE210750 (98), GSE152805 (74) | 20,283; 26,400 | 603 (31) | 30,358; 5,966 |
+| PMC7544237 | GSE60361 (75), GSE113576 (84) | 17,877; 4,742 | 0 (0) | – |
+| PMC10734432 | GSE131685 (93), GSE152938 (93), GSE156632 (84) | 13,609; 22,722 | 31 (7) | 15,080; 897 |
+| PMC11972500 | GSE138794 (84), GSE141383 (84), GSE173278 (84), GSE182109 (98), GSE223063 (93), GSE235676 (84) | 19,802; 78,474 | 202 (38) | 28,124; 9,053 |
+| PMC6345028 | GSE114802 (84), GSE102596 (75) | 30,314; 4,640 | 0 (0) | – |
+| PMC8216762 | GSE145926 (93), GSE149689 (93), GSE151928 (93), GSE155673 (93) | 33,514; 24 | 0 (0) | – |
+| PMC10685511 | GSE210750 (98), GSE152805 (75) | 20,283; 26,398 | 603 (31) | 30,358; 5,966 |
 | PMC12548165 | GSE221704 (98), GSE230145 (84) | 25,943; 6,212 | 63 (16) | 27,040; 4,053 |
 | PMC11106236 | GSE154778 (98), GSE212966 (98) | 36,591; 0 | 0 (0) | 36,601; 0 |
-| PMC9732005 | GSE160224 (90), GSE155567 (97), GSE162873 (72), GSE164788 (90), GSE164642 (74) | – | – | 26,918; 26,296 |
-| PMC12278823 | GSE269205 (83), GSE183676 (83) | 33,660; 0 | 0 (0) | 33,694; 0 |
-| PMC13121808 | GSE139495 (93), GSE161529 (92), GSE180286 (92), GSE195861 (92), GSE225600 (98) | 20,242; 6,592 | 0 (0) | – |
+| PMC9732005 | GSE160224 (91), GSE155567 (97), GSE162873 (75), GSE164788 (91), GSE164642 (75) | – | – | 26,918; 23,282 |
+| PMC12278823 | GSE269205 (84), GSE183676 (84) | 33,660; 0 | 0 (0) | 33,694; 0 |
+| PMC13121808 | GSE139495 (93), GSE161529 (93), GSE180286 (92), GSE195861 (93), GSE225600 (98) | 20,242; 6,592 | 0 (0) | – |
 
 A dash: a list does not write that kind of identifier. A list is one file of a series (its own, or its first sample's), dated by IDTrack; "absent from another list's release" is read from Ensembl's gene tables, never from IDTrack. These joins are the articles' inputs as deposited, not necessarily the matrices they used; only PMC10685511's rule (a join on the features files' names, implied by the tool) and PMC6345028's (a lookup in another reference's table, read in the code) are known.
 

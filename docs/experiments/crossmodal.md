@@ -280,18 +280,22 @@ Stored for good (`raw/`): every fetched file and response, never overwritten; fi
 | report | the tables a reader sees, per task and across tasks | `python -m idtrack_reproducibility.experiments.crossmodal.report {label}` | `scores/{label}/summary.txt`, `scores/{label}/rates.tsv`, `scores/{label}/paired.tsv`, `scores/{label}/graph_only_summary.tsv`, `scores/{label}/withdrawn.tsv`, `scores/{label}/denominator.tsv`, `scores/{label}/cases.tsv`, `scores/{label}/dating.tsv`, `scores/{label}/panel.tsv`, `scores/{label}/rates_sealed.tsv`, `scores/{label}/paired_sealed.tsv`, `scores/{label}/graph_only_summary_sealed.tsv`, `scores/{label}/withdrawn_sealed.tsv`, `scores/{label}/denominator_sealed.tsv`, `scores/{label}/panel_sealed.tsv` | `legacy_score`, `mutations_score`, `arrays_score`, `guides_score`, `chromatin_score`, `proteomes_score`, `network_score`, `pqtl_score`, `antibodies_score`, `legacy_cases` | 1, 3.5 GB, 0.5 h | IDTrack |
 <!-- end of steps -->
 
-The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run; they hold the open half of IDTrack's readings and of the composed routes and every half of the routes that read one source, and the two tables of datings measure the tables over both halves with IDTrack's dating as the instrument (`INSTRUMENT` in `steps.py`). The sealed half and both of IDTrack's readings and of the composed routes lie in the sealed twins (`SEALED` in `steps.py`: each task's `lines.tsv.gz` and `<table>_sealed.tsv` of `rates`, `paired`, `graph_only`, `coalesced_only`, `graph_only_summary`, `withdrawn`, `denominator`, `panel`, the task tables' twins named above, and the report's gathered twins `scores/<version>/<table>_sealed.tsv`), published by `idtrack-repro experiments publish --sealed` when the fold is opened. `summary.txt` reads the published tables only: the open half. `design.tsv` has the sha256 `c7fbf76ac5711c4be221a607f1011bab95036016eb9b25ec35ec43f58f990ad0`. The pilot's numbers on IDTrack 0.1.3 at Ensembl 115, the open half, each read from `scores/0.1.3/paired.tsv` (rows `idtrack` against the task's `coalesced` route, table `all`, column `right_expected_diff` with `right_expected_diff_low_unit` and `right_expected_diff_high_unit`; points of the share of units right, an answer of several genes by expectation), to compare with a new run (the pilot judged IDTrack's answers as given while every other route's answer was cut to the task's target genes; the present scoring cuts every route alike):
+The headline tables (`PUBLISH` in `steps.py`) are those to compare with a new run; they hold the open half of IDTrack's readings and of the composed routes and every half of the routes that read one source, and the two tables of datings measure the tables over both halves with IDTrack's dating as the instrument (`INSTRUMENT` in `steps.py`). The sealed half and both of IDTrack's readings and of the composed routes lie in the sealed twins (`SEALED` in `steps.py`: each task's `lines.tsv.gz` and `<table>_sealed.tsv` of `rates`, `paired`, `graph_only`, `coalesced_only`, `graph_only_summary`, `withdrawn`, `denominator`, `panel`, the task tables' twins named above, and the report's gathered twins `scores/<version>/<table>_sealed.tsv`), published by `idtrack-repro experiments publish --sealed` when the fold is opened. `summary.txt` reads the published tables only: the open half. `design.tsv` has the sha256 `c7fbf76ac5711c4be221a607f1011bab95036016eb9b25ec35ec43f58f990ad0`.
+
+## The numbers of the run
+
+The run of record is IDTrack 0.2.0 (label `0.2.0`) with its graphs to release 116, the target release of every task but `legacy` and `chromatin`. Its published tables lie under `results/experiments/crossmodal/scores/0.2.0/` (the open half) and `results/experiments/sealed/crossmodal/scores/0.2.0/` (the sealed twins: the sealed half and both). Its numbers, the open half, each read from `scores/0.2.0/paired.tsv` (rows `idtrack` against the task's `coalesced` route, table `all`, column `right_expected_diff` with `right_expected_diff_low_unit` and `right_expected_diff_high_unit`, units from `units`; points of the share of units right, an answer of several genes by expectation), to compare with a new run:
 
 | task | units | the default call minus the coalesced route, right | [95 % over units] |
 | --- | --- | --- | --- |
-| `legacy` | 9,952 | +0.18 | [−0.01, +0.35] |
-| `mutations` | 58,363 | +1.85 | [+1.66, +2.02] |
-| `arrays` | 57,740 | −0.46 | [−0.57, −0.36] |
-| `guides` | 41,622 | +0.18 | [+0.13, +0.23] |
-| `chromatin` | 21,756 | −0.09 | [−0.24, +0.07] |
-| `proteomes` | 42,738 | −4.65 | [−4.86, −4.39] |
-| `network` | 168,606 | +1.12 | [+1.00, +1.23] |
+| `legacy` | 9,952 | +0.19 | [−0.00, +0.35] |
+| `mutations` | 58,416 | +1.89 | [+1.70, +2.07] |
+| `arrays` | 58,332 | −0.45 | [−0.55, −0.36] |
+| `guides` | 41,278 | +0.18 | [+0.14, +0.23] |
+| `chromatin` | 21,756 | −0.04 | [−0.17, +0.09] |
+| `proteomes` | 42,803 | +0.04 | [−0.04, +0.13] |
+| `network` | 168,606 | +1.19 | [+1.06, +1.30] |
 | `pqtl` | 1,001 | +0.30 | [+0.05, +0.61] |
 | `antibodies` | 116 | +2.16 | [+0.41, +4.58] |
 
-The protein network's headline unit (`scores/0.1.3/network/edges.tsv`, `half` open, summed over its tables): links of score 700 or more kept on the right gene, IDTrack 830,734 and the coalesced route 829,841 of 1,198,065, on another gene 15,613 and 12,735, lost 89,055 and 98,307. The pilot counted a link kept where its unanswered protein's truth did not decide; the present count loses it, so a new run's lost links are not compared with these.
+The protein network's headline unit (`scores/0.2.0/network/edges.tsv`, `half` open, summed over its tables): links of score 700 or more kept on the right gene, IDTrack 830,818 and the coalesced route 829,984 of 1,198,065, on another gene 16,399 and 12,682, lost 199,151 and 206,885.

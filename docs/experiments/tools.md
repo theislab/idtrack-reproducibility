@@ -39,10 +39,10 @@ A wrong answer is classed by what it holds, for every route: nothing (`wrong_not
 | `rest_one` | `POST archive/id` asked once (G's adapter on G's store): a current id itself, a retired one its `possible_replacement` ids |
 | `rest_followed` | the same records followed to the end (`follow`), at REST's release |
 | `rest_followed_target` | the followed chains stopped at the first ids of Ensembl's GTF of the target release |
-| `converter_rows`, `converter_all`, `converter_best` | the ID History Converter: its rows and its tree read by the two rules, on the target release's core's events |
+| `converter_rows`, `converter_all`, `converter_best` | the ID History Converter's documented reading: its rows and its tree read by the two rules, computed from the target release's core's events; the web tool was not run |
 | `walk` | Ensembl's recorded events walked from the line's release to the target release (strict); also the release-aware baseline (the id read with its own release's gene table, joined by gene id, the record walked to the release asked) |
 | `recipe` | the id where Ensembl's GTF of the target release holds it, else its gene name at its release read as a name of the target release |
-| `geneslator` | Geneslator's `mapIds(keytype = "ENSEMBL", column = "ENSEMBL", search.archives = TRUE, multiVals = "list")` on its database of the record 2026.11 |
+| `geneslator` | Geneslator's `mapIds(keytype = "ENSEMBL", column = "ENSEMBL", search.archives = TRUE, multiVals = "list")` re-implemented on its published database of the record 2026.11, a table of past releases merged into one; the R package was not run |
 | `hca_rule` | a consortium validator's rule for retired ids (one successor per id among events scored above 0, followed to the reference) |
 | `idtrack_g`, `idtrack_g_listing` | IDTrack's answers to G's lines, its answer and its listing (the IDTrack the run installs: [Results of the families' runs](../reproduce.md#results-of-the-families-runs)) |
 | `idtrack_<version>_inferred`, `idtrack_<version>_recorded` | IDTrack of the version asked, inferred links on and off (`inference=True` and `False`; `allow_bridges` before IDTrack 0.2.0), its answer; with the suffix `_listing`, its listing |
@@ -50,7 +50,7 @@ A wrong answer is classed by what it holds, for every route: nothing (`wrong_not
 
 ## The ID History Converter and the service
 
-The web converter runs Ensembl's `IDmapper.pl` (public-plugins, `tools_hive/conf/SiteDefs.pm`, `IDMAPPER_SCRIPT`), which prints the `stable_id_event` rows of the id asked; `archive/id` answers `possible_replacement` from `ArchiveStableIdAdaptor::fetch_successors_by_archive_id`, the same table's rows leaving the id's last database. The web tool cannot be asked by a program (its page answers a challenge of the site's firewall); `equivalence` runs the service's query on the stored dump of the core of REST's release and compares it with every record the stores hold.
+The web converter runs Ensembl's `IDmapper.pl` (public-plugins, `tools_hive/conf/SiteDefs.pm`, `IDMAPPER_SCRIPT`), which prints the `stable_id_event` rows of the id asked; `archive/id` answers `possible_replacement` from `ArchiveStableIdAdaptor::fetch_successors_by_archive_id`, the same table's rows leaving the id's last database. The web tool cannot be asked by a program (its page answers a challenge of the site's firewall), so it was not run: its routes are its documented reading of Ensembl's record, computed from that record; `equivalence` runs the service's query on the stored dump of the core of REST's release and compares it with every record the stores hold.
 
 ## Running it
 

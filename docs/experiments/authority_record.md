@@ -4,7 +4,7 @@ A symbol written years ago may today name another gene, and Ensembl's stable-id 
 
 ## State
 
-Built and piloted on human and mouse whole. Pig and the macaques are described, not built ([Other organisms](#other-organisms)).
+Built and run on human and mouse whole ([the numbers of the run](#the-numbers-of-the-run)). Pig and the macaques are described, not built ([Other organisms](#other-organisms)).
 
 ## The sources
 
@@ -98,14 +98,14 @@ python -m idtrack_reproducibility.experiments.authority_record.cases --organism 
 
 The steps before `answers` do not depend on IDTrack; a new version of the package remakes only `answers` and `score`.
 
-## The pilot
+## The numbers of the run
 
-Human and mouse whole, on IDTrack 0.1.3 and its released graphs (target Ensembl 115), the open half of the fold for every route. Every number below is in the files of `results/`.
+Human and mouse whole, on IDTrack 0.2.0 and its graphs to Ensembl release 116 (the target), the open half of the fold for every route; the counts of the truth tables, which use no answer of IDTrack, hold both halves. Every number below but the cost is in the run's files of `results/`, published in this repository under `results/experiments/authority_record/results/` (the halves held out, and both, under `results/experiments/sealed/authority_record/results/`): the retired ids and the control in `measure_<organism>.md` and `retired_2x2_<organism>.tsv`, the symbols in `score_symbols_<organism>.md`.
 
-- **Retired named ids** (reading `a`, reference assembly): human 4,584, mouse 10,038. The committee's gene is alive at 115 and Ensembl's record names no successor at either level for 2,215 human ids (48.3 %, 95 % interval by committee identifier 46.6 to 49.9) and 2,153 mouse ids (21.4 %, 20.5 to 22.4). Coexisting duplicates are 284 of the human silent ids (12.8 %) and 463 of the mouse (21.5 %); the committee's gene is an id created later at the retired id's place for 1,219 human (26.6 % of all retired named ids) and 1,417 mouse (14.1 %). The transcript and translation record names a successor for 1,062 human and 849 mouse ids that the gene-level record leaves without one. Reading `d` reaches 293 human retired ids (those retired after 2020-07-01), of which 20 are silent.
-- **The control**: of the ids alive at 115, the committee names the id itself for 99.9 % (reading `d`, human), 98.5 % (reading `a`, human) and 99.8 % (mouse); where both readings name a retired id, they give the same committee identifier for 282 of 286.
-- **Symbols at a date** (changed symbols, open half): human 47,857 lines, mouse 54,465; right by IDTrack with inferred links 64.7 % and 63.5 %, by the committee's current file 40.6 % and 67.0 %, by the release-aware route 29.4 % and 42.9 %, by the exact symbol 2.9 % and 2.0 %; wrong by IDTrack 4.8 % and 7.8 %, by the committee's file 0.4 % and 0.9 %. Of the human changed symbols that HGNC's files know, the committee's file is right for 96.4 % (NCBI's era) and 99.5 % (HGNC's archive), IDTrack for 92.7 % and 97.3 %.
-- **Cost**: 1.26 GB from HGNC and 4.5 GB from Bioconductor, fetched in under 7 minutes; every step under 3 minutes and 7 GB of memory; under one core hour in all.
+- **Retired named ids** (reading `a`, reference assembly): human 4,590, mouse 10,050. The committee's gene is alive at 116 and Ensembl's record names no successor at either level for 2,217 human ids (48.3 %, 95 % interval by committee identifier 46.7 to 49.9) and 2,158 mouse ids (21.5 %, 20.5 to 22.4). Coexisting duplicates are 284 of the human silent ids (12.8 %) and 467 of the mouse (21.6 %); the committee's gene is an id created later at the retired id's place for 1,219 human (26.6 % of all retired named ids) and 1,418 mouse (14.1 %). The transcript and translation record names a successor for 1,058 human and 843 mouse ids that the gene-level record leaves without one. Reading `d` reaches 300 human retired ids (those retired after 2020-07-01), of which 23 are silent.
+- **The control**: of the ids alive at 116, the committee names the id itself for 99.9 % (reading `d`, human), 98.4 % (reading `a`, human) and 99.8 % (mouse); where both readings name a retired id, they give the same committee identifier for 288 of 292.
+- **Symbols at a date** (changed symbols, open half): human 47,862 lines, mouse 54,476; right by IDTrack with inferred links 66.7 % and 66.2 %, by the committee's current file 40.6 % and 67.0 %, by the release-aware route 29.4 % and 42.9 %, by the exact symbol 1.9 % and 1.8 %; wrong by IDTrack 5.1 % and 6.4 %, by the committee's file 0.4 % and 0.9 %. Of the human changed symbols that HGNC's files know, the committee's file is right for 98.9 % (NCBI's era) and 99.9 % (HGNC's archive), IDTrack for 92.9 % and 94.0 %.
+- **Cost** (measured on the pilot, IDTrack 0.1.3 with its graphs to release 115): 1.26 GB from HGNC and 4.5 GB from Bioconductor, fetched in under 7 minutes; every step under 3 minutes and 7 GB of memory; under one core hour in all.
 
 ## Other organisms
 
@@ -142,10 +142,10 @@ The step `fetch zfin` stores ZFIN's current files (`raw/zfin/`): `ensembl_1_to_1
 | cases | the named cases of human | `python -m idtrack_reproducibility.experiments.authority_record.cases --organism homo_sapiens --label {label}` | `results/cases_homo_sapiens.md`, `results/cases_homo_sapiens_sealed.md` | `answers_retired`, `measure` | 1, 9 GB, 0.5 h | IDTrack |
 <!-- end of steps -->
 
-The steps that ask or score IDTrack (`answers_*`, `score_*`, `cases`) are made again when IDTrack's version changes. The numbers of [the pilot](#the-pilot), to compare with a new run:
+The steps that ask or score IDTrack (`answers_*`, `score_*`, `cases`) are made again when IDTrack's version changes. The numbers of [the run](#the-numbers-of-the-run) (IDTrack 0.2.0, graphs to release 116), to compare with a new run:
 
 | number | file (in `<experiments>/authority_record/`) | where |
 | --- | --- | --- |
-| retired named ids on the reference assembly (reading `a`): human 4,584, mouse 10,038 | `results/retired_2x2_<organism>.tsv` | the sum of `n` over reading `a`, reference `1` |
-| the committee's gene alive, Ensembl's record silent at both levels: human 2,215 (48.3 %), mouse 2,153 (21.4 %) | `results/measure_<organism>.md` | the line "No recorded successor at any level while the committee's gene is alive" |
-| changed symbols, open half: right by IDTrack with inferred links 64.7 % (human), 63.5 % (mouse) | `results/score_symbols_<organism>.md` | stratum `changed`, route `idtrack_inferred` |
+| retired named ids on the reference assembly (reading `a`): human 4,590, mouse 10,050 | `results/retired_2x2_<organism>.tsv` | the sum of `n` over reading `a`, reference `1` |
+| the committee's gene alive, Ensembl's record silent at both levels: human 2,217 (48.3 %), mouse 2,158 (21.5 %) | `results/measure_<organism>.md` | the line "No recorded successor at any level while the committee's gene is alive" |
+| changed symbols, open half: right by IDTrack with inferred links 66.7 % (human), 66.2 % (mouse) | `results/score_symbols_<organism>.md` | stratum `changed`, route `idtrack_inferred` |
