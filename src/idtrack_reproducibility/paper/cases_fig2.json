@@ -1,0 +1,392 @@
+{
+ "chosen": {
+  "genes": {
+   "id_kept": "ENSG00000181126",
+   "new_id": "ENSG00000148362",
+   "renamed": "ENSG00000104964"
+  },
+  "library": "pbmc_1k_v3",
+  "releases": [
+   93,
+   116
+  ]
+ },
+ "loci": {
+  "a": 93,
+  "assembly": "GRCh38",
+  "b": 116,
+  "cases": [
+   {
+    "a": {
+     "biotype": "protein_coding",
+     "end": 3063107,
+     "exons": [
+      [
+       3052910,
+       3056196
+      ],
+      [
+       3056312,
+       3056768
+      ],
+      [
+       3057440,
+       3057748
+      ],
+      [
+       3060952,
+       3061404
+      ],
+      [
+       3062174,
+       3062557
+      ],
+      [
+       3062700,
+       3063107
+      ]
+     ],
+     "gene": "ENSG00000104964",
+     "name": "AES",
+     "region": "19",
+     "start": 3052910,
+     "strand": "-",
+     "transcripts": 12,
+     "version": 14
+    },
+    "b": [
+     {
+      "biotype": "protein_coding",
+      "end": 3063112,
+      "exons": [
+       [
+        3052908,
+        3056196
+       ],
+       [
+        3056312,
+        3056768
+       ],
+       [
+        3057440,
+        3057748
+       ],
+       [
+        3060952,
+        3061404
+       ],
+       [
+        3062174,
+        3062558
+       ],
+       [
+        3062700,
+        3063112
+       ]
+      ],
+      "gene": "ENSG00000104964",
+      "name": "TLE5",
+      "region": "19",
+      "start": 3052908,
+      "strand": "-",
+      "transcripts": 27,
+      "version": 17
+     }
+    ],
+    "cell_fraction": 0.8430182133564614,
+    "gene": "ENSG00000104964",
+    "goes_to": [
+     {
+      "gene": "ENSG00000104964",
+      "molecules": 3883
+     }
+    ],
+    "kind": "renamed",
+    "molecules": 3883,
+    "routes": {
+     "exact_id": {
+      "another_gene": 0,
+      "answer": "ENSG00000104964",
+      "right": 3883,
+      "verdict": "right"
+     },
+     "exact_symbol": {
+      "another_gene": 0,
+      "answer": null,
+      "right": 0,
+      "verdict": "lost"
+     },
+     "idtrack": {
+      "another_gene": 0,
+      "answer": "ENSG00000104964",
+      "right": 3883,
+      "verdict": "right"
+     },
+     "overlap": {
+      "another_gene": 0,
+      "answer": "ENSG00000104964",
+      "right": 3883,
+      "verdict": "right"
+     }
+    },
+    "transcripts_held": {
+     "ENSG00000104964": 12
+    }
+   },
+   {
+    "a": {
+     "biotype": "protein_coding",
+     "end": 136993984,
+     "exons": [
+      [
+       136992418,
+       136993243
+      ],
+      [
+       136993343,
+       136993664
+      ],
+      [
+       136993766,
+       136993984
+      ]
+     ],
+     "gene": "ENSG00000148362",
+     "name": "PAXX",
+     "region": "9",
+     "start": 136992418,
+     "strand": "+",
+     "transcripts": 8,
+     "version": 10
+    },
+    "b": [
+     {
+      "biotype": "protein_coding",
+      "end": 136994074,
+      "exons": [
+       [
+        136992400,
+        136994074
+       ]
+      ],
+      "gene": "ENSG00000310560",
+      "name": "PAXX",
+      "region": "9",
+      "start": 136992400,
+      "strand": "+",
+      "transcripts": 62,
+      "version": 3
+     }
+    ],
+    "cell_fraction": 0.43104943625325237,
+    "gene": "ENSG00000148362",
+    "goes_to": [
+     {
+      "gene": "ENSG00000310560",
+      "molecules": 882
+     }
+    ],
+    "kind": "new_id",
+    "molecules": 882,
+    "routes": {
+     "exact_id": {
+      "another_gene": 0,
+      "answer": null,
+      "right": 0,
+      "verdict": "lost"
+     },
+     "exact_symbol": {
+      "another_gene": 0,
+      "answer": "ENSG00000310560",
+      "right": 882,
+      "verdict": "right"
+     },
+     "idtrack": {
+      "another_gene": 0,
+      "answer": "ENSG00000310560",
+      "right": 882,
+      "verdict": "right"
+     },
+     "overlap": {
+      "another_gene": 0,
+      "answer": "ENSG00000310560",
+      "right": 882,
+      "verdict": "right"
+     }
+    },
+    "transcripts_held": {
+     "ENSG00000310560": 8
+    }
+   },
+   {
+    "a": {
+     "biotype": "transcribed_unprocessed_pseudogene",
+     "end": 29797811,
+     "exons": [
+      [
+       29790954,
+       29790986
+      ],
+      [
+       29791707,
+       29791774
+      ],
+      [
+       29791906,
+       29792305
+      ],
+      [
+       29792437,
+       29793136
+      ],
+      [
+       29793351,
+       29797811
+      ]
+     ],
+     "gene": "ENSG00000181126",
+     "name": "HLA-V",
+     "region": "6",
+     "start": 29790954,
+     "strand": "+",
+     "transcripts": 4,
+     "version": 13
+    },
+    "b": [
+     {
+      "biotype": "transcribed_unprocessed_pseudogene",
+      "end": 29793136,
+      "exons": [
+       [
+        29792234,
+        29792305
+       ],
+       [
+        29792437,
+        29792706
+       ],
+       [
+        29792945,
+        29793136
+       ]
+      ],
+      "gene": "ENSG00000181126",
+      "name": "HLA-V",
+      "region": "6",
+      "start": 29792234,
+      "strand": "+",
+      "transcripts": 1,
+      "version": 14
+     },
+     {
+      "biotype": "lncRNA",
+      "end": 29805501,
+      "exons": [
+       [
+        29790954,
+        29790986
+       ],
+       [
+        29791353,
+        29791398
+       ],
+       [
+        29791707,
+        29791774
+       ],
+       [
+        29791906,
+        29792305
+       ],
+       [
+        29792437,
+        29793101
+       ],
+       [
+        29793351,
+        29797813
+       ],
+       [
+        29804989,
+        29805501
+       ]
+      ],
+      "gene": "ENSG00000290710",
+      "name": "HLA-V",
+      "region": "6",
+      "start": 29790954,
+      "strand": "+",
+      "transcripts": 10,
+      "version": 2
+     }
+    ],
+    "cell_fraction": 0.22289679098005205,
+    "gene": "ENSG00000181126",
+    "goes_to": [
+     {
+      "gene": "ENSG00000290710",
+      "molecules": 324
+     },
+     {
+      "gene": "several",
+      "molecules": 1
+     }
+    ],
+    "kind": "id_kept",
+    "molecules": 325,
+    "routes": {
+     "exact_id": {
+      "another_gene": 324,
+      "answer": "ENSG00000181126",
+      "right": 0,
+      "verdict": "misplaced"
+     },
+     "exact_symbol": {
+      "another_gene": 324,
+      "answer": "ENSG00000181126",
+      "right": 0,
+      "verdict": "misplaced"
+     },
+     "idtrack": {
+      "another_gene": 0,
+      "answer": "ENSG00000181126;ENSG00000290710",
+      "right": 0,
+      "verdict": "lost"
+     },
+     "overlap": {
+      "another_gene": 0,
+      "answer": "ENSG00000290710",
+      "right": 324,
+      "verdict": "right"
+     }
+    },
+    "transcripts_held": {
+     "ENSG00000181126": 1,
+     "ENSG00000290710": 3
+    }
+   }
+  ],
+  "library": "pbmc_1k_v3",
+  "read_from": [
+   "experiments/recount/truth/pbmc_1k_v3/exon50/93_116/table.parquet",
+   "experiments/recount/truth/pbmc_1k_v3/exon50/93_116/classes.tsv",
+   "experiments/recount/truth/pbmc_1k_v3/exon50/93_116/genes_exact_id.tsv",
+   "experiments/recount/truth/pbmc_1k_v3/exon50/93_116/genes_exact_symbol.tsv",
+   "experiments/recount/truth/pbmc_1k_v3/exon50/93_116/genes_idtrack_0.2.0.tsv",
+   "experiments/recount/truth/pbmc_1k_v3/exon50/93_116/genes_overlap.tsv",
+   "experiments/recount/genes/GRCh38/<release>.genes.parquet, .exons.parquet, .tx.parquet"
+  ]
+ },
+ "made_with": {
+  "graph": {
+   "digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+   "file": "graph_homo_sapiens_assembly38_min48_max116.npz",
+   "organism": "homo_sapiens",
+   "releases": [
+    48,
+    116
+   ]
+  },
+  "idtrack": "0.2.0"
+ }
+}
