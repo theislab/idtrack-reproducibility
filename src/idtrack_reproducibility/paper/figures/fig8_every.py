@@ -762,8 +762,8 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     band = 3.02                               # the top of the scorecard
     split = HEIGHT - 1.92                     # between a and d
-    record(fig, src, top=HEIGHT - 0.03, bottom=split, right=1.78)
-    unread(fig, src, top=split - 0.06, bottom=band + 0.07, right=1.78)
+    record(fig, src, top=HEIGHT - 0.03, bottom=split, right=1.78)  # drawn in the order of their letters
     tasks(fig, src, top=HEIGHT - 0.03, bottom=band + 0.07, left=1.88)
     scorecard(fig, src, top=band, bottom=0.0)
+    unread(fig, src, top=split - 0.06, bottom=band + 0.07, right=1.78)
     return fig
