@@ -33,7 +33,7 @@ from idtrack_reproducibility.paper import halves
 from idtrack_reproducibility.paper.stated import LIST
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "check", "reader", "write", "written"]
+__all__ = ["FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "WORDS", "check", "reader", "write", "written"]
 
 FOLDER = "supplementary"
 """The manuscript's folder of supplementary files."""
@@ -79,6 +79,25 @@ PART_ASKS = {
     "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
+
+WORDS = (
+    ("the fold", "the division of every experiment's units into an open half and a held-out half (the repository's "
+                 "sealed half), drawn on 2026-11-30 by the SHA-256 of a fixed salt and the unit; the rules of IDTrack "
+                 "0.2.0 were chosen on the open half, and the held-out half is scored once, on the frozen package "
+                 "(docs/fold.md)"),
+    ("a family", "one of the repository's benchmark families, each measuring one subject of IDTrack's answers: A, "
+                 "history travel; A*, the hardest lineages; B, names over time; C, external identifiers; D, "
+                 "real-world inputs; and others (README, docs/families/); a modest selection is a family's part of "
+                 "the modest set, the regression set against which every change of the package was checked "
+                 "(docs/modest.md, docs/fold.md)"),
+    ("the harness", "the accuracy harness, the judge of right and wrong for IDTrack: every query has an expected answer "
+                    "taken from Ensembl's own data, never from IDTrack (docs/harness.md)"),
+    ("the pilot library", "the recount experiment's pilot: the vendor's library pbmc_1k_v3, whose scores within "
+                          "GRCh38 (release 93 against the target release) the paper's second figure "
+                          "reads (docs/experiments/recount.md)"),
+)
+"""Words of the benchmark repository that Table 3's stored definitions use, each in the words of the repository's
+documents (the supplementary files' README)."""
 
 _SEALED_VERB = re.compile(r"\b(is|are|was|were|be) sealed(?!\w|[./-]\w)")
 _SEALED = re.compile(r"(?<![\w./-])sealed(?!\w|[./-]\w)")
@@ -210,6 +229,11 @@ def _readme() -> str:
               "(written by `idtrack-repro paper accessions`); the supplement's table of public data counts them.",
               ""]
     lines += [f"  {name}: {words}" for name, words in accessions.COLUMN_WORDS]
+    lines.append("")
+    lines += ["Words of the benchmark repository",
+              "Table 3's definitions are stored as the benchmark repository wrote them and keep some of its own words:",
+              ""]
+    lines += [f"  {name}: {words}" for name, words in WORDS]
     lines.append("")
     return "\n".join(lines)
 

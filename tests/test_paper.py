@@ -1829,8 +1829,14 @@ def test_the_accessions_are_told_by_pattern_counted_once_and_listed_where_first_
                                                       ["vendor datasets", "1"]]
     AC.write(repo, ms)
     assert AC.check(repo, ms) == []
-    listed = (ms / AC.FILE).read_text().splitlines()
+    import gzip
+
+    raw = (ms / AC.FILE).read_bytes()
+    assert raw[4:8] == b"\0\0\0\0" and not raw[3] & 0x08  # no time stamp, no file name
+    listed = gzip.decompress(raw).decode().splitlines()
     assert listed[0].split("\t") == list(AC.COLUMNS) and len(listed) == 8
+    AC.write(repo, ms)
+    assert (ms / AC.FILE).read_bytes() == raw
     (ms / AC.ROWS).write_text("edited")
     assert AC.check(repo, ms) == [f"{ms / AC.ROWS}: not what `idtrack-repro paper accessions --to` writes from the "
                                   "manifests and the item tables"]

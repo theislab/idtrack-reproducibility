@@ -2,7 +2,7 @@
 
 `paper accessions --to <manuscript>` writes
 
-- `supplementary/accessions.tsv`: one row per experiment, kind and accession, with the first file and column of
+- `supplementary/accessions.tsv.gz`: one row per experiment, kind and accession, with the first file and column of
   the benchmark repository that lists it, the date it was first fetched, the address it was fetched from and the
   status of that fetch;
 - `generated/accessions.tex`: the rows of the supplement's table of public data, one per experiment and kind:
@@ -43,8 +43,9 @@ from idtrack_reproducibility.paper.tables import latex_text
 
 __all__ = ["FILE", "ITEMS", "KINDS", "ROWS", "Accessions", "Item", "check", "collect", "write", "written"]
 
-FILE = "supplementary/accessions.tsv"
-"""The full list, in the manuscript."""
+FILE = "supplementary/accessions.tsv.gz"
+"""The full list, in the manuscript: gzipped, with no time stamp and no file name in its header, so that the same
+list gives the same bytes."""
 ROWS = "generated/accessions.tex"
 """The rows of the supplement's table, in the manuscript."""
 MANIFESTS = "src/idtrack_reproducibility/experiments"
@@ -322,33 +323,38 @@ def list_text(rows: list[dict[str, str]]) -> str:
     return out.getvalue()
 
 
-def written(repository: Path, data: Path | None = None) -> tuple[dict[str, str], Accessions]:
-    """({path in the manuscript: text}, what was read)."""
+def gzipped(text: str) -> bytes:
+    """The text gzipped the same way every time: modification time 0 and no file name in the header."""
+    return gzip.compress(text.encode("utf-8"), compresslevel=9, mtime=0)
+
+
+def written(repository: Path, data: Path | None = None) -> tuple[dict[str, bytes], Accessions]:
+    """({path in the manuscript: its bytes}, what was read)."""
     acc = collect(repository, data)
-    return {FILE: list_text(acc.rows), ROWS: table_text(acc.rows)}, acc
+    return {FILE: gzipped(list_text(acc.rows)), ROWS: table_text(acc.rows).encode("utf-8")}, acc
 
 
 def write(repository: Path, manuscript: Path, data: Path | None = None) -> tuple[list[Path], Accessions]:
     """Write the full list and the table's rows into the manuscript."""
     texts, acc = written(repository, data)
     paths = []
-    for rel, text in texts.items():
+    for rel, data_ in texts.items():
         path = Path(manuscript) / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(data_)
         paths.append(path)
     return paths, acc
 
 
 def check(repository: Path, manuscript: Path, data: Path | None = None) -> list[str]:
-    """Each of the two files that is missing or is not what the manifests and item tables give."""
+    """Each of the two files that is missing or is not, byte for byte, what the manifests and item tables give."""
     texts, _ = written(repository, data)
     out = []
-    for rel, text in texts.items():
+    for rel, data_ in texts.items():
         path = Path(manuscript) / rel
         if not path.exists():
             out.append(f"{path}: not written (`idtrack-repro paper accessions --to`)")
-        elif path.read_text(encoding="utf-8") != text:
+        elif path.read_bytes() != data_:
             out.append(f"{path}: not what `idtrack-repro paper accessions --to` writes from the manifests and the "
                        "item tables")
     return out
