@@ -1,0 +1,7 @@
+# environment	script	arguments
+# the halves of every accuracy of the list, recomputed from the published and held-out tables
+base	halves_recompute.py	
+# the scorecard's verdicts from those halves, by the rule of design.SCORECARD
+base	scorecard_check.py	
+# the split: every unit's half recomputed from the salted hash in every stored record that carries a unit
+base	split_check.py	{repo} {out}/split
