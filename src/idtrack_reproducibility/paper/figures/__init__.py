@@ -8,17 +8,22 @@ order; none for a figure of one panel). Axes are placed by hand, in inches from 
 figure's lower left corner (`place`), never by an automatic grid, so that the parts of every figure line up on the
 same measures.
 
+A figure whose module declares `STUB = True` is registered before it is drawn: its `draw` gives an empty sheet of the
+planned height with the figure's name on it (`stub`), so that each figure is built in its own module and the
+registry, the command and the tests already hold it; the test of panel letters passes over a stub.
+
     idtrack-repro paper figures [--only <name>] --to <folder>
 """
 from __future__ import annotations
 
 import importlib
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["FIGURES", "Figure", "blank", "place", "render"]
+__all__ = ["FIGURES", "Figure", "blank", "place", "render", "stub"]
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,14 @@ FIGURES = {
     "fig3_names": Figure("fig3_names", "main", 6),
     "fig4_record": Figure("fig4_record", "main", 7),
     "fig5_use": Figure("fig5_use", "main", 6),
+    "fig1_idea": Figure("fig1_idea", "main", 5),
+    "fig2_dates": Figure("fig2_dates", "main", 6),
+    "fig3_joins": Figure("fig3_joins", "main", 7),
+    "fig4_names": Figure("fig4_names", "main", 6),
+    "fig5_across": Figure("fig5_across", "main", 6),
+    "fig6_evidence": Figure("fig6_evidence", "main", 8),
+    "fig7_use": Figure("fig7_use", "main", 6),
+    "fig8_every": Figure("fig8_every", "main", 4),
     "sheet_vocabulary": Figure("sheet_vocabulary", "extended", 5),
     "sheet_objects": Figure("sheet_objects", "extended", 4),
     "ed_halves": Figure("ed_halves", "extended", 0),
@@ -58,6 +71,18 @@ def blank(fig, left: float, bottom: float, width: float, height: float, xlim=(0,
     ax.set_ylim(*ylim)
     ax.set_axis_off()
     return ax
+
+
+def stub(name: str, height: float, headline: str):
+    """The empty sheet of a registered figure that is not drawn yet: `height` inches tall and as wide as the text,
+    with its name and its planned headline at the top left."""
+    fig = style.figure(height)
+    w, h = fig.get_size_inches()
+    fig.text(style.MARGIN / w, (height - 0.05) / h, name, fontsize=style.SIZE["title"], fontweight="bold",
+             va="top", ha="left", color=style.INK)
+    fig.text(style.MARGIN / w, (height - 0.25) / h, textwrap.fill(f"awaiting its panels: {headline}", 120),
+             fontsize=style.SIZE["note"], va="top", ha="left", color=style.SECONDARY)
+    return fig
 
 
 def render(name: str, folder: str | Path, repository: str | Path, data: str | Path | None = None) -> Path:

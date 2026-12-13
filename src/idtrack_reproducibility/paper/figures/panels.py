@@ -25,6 +25,25 @@ class Sources:
     def __init__(self, repository: Path, data: Path | None) -> None:
         self.repository, self.data = repository, data
         self.values = numbers.registry(repository, data)
+        self._after = None
+
+    @property
+    def after_rows(self) -> dict:
+        """{name: row} of the stored table of analyses made after the opening (`after.printed.stored`), read once."""
+        if self._after is None:
+            from idtrack_reproducibility.paper.after import printed
+
+            self._after = printed.stored(self.repository)
+        return self._after
+
+    def after(self, name: str):
+        """A row's numbers by name (`after.printed.Numbers`: value, k, n, low, high, unit); a name that is no row is an
+        error."""
+        from idtrack_reproducibility.paper.after import as_json, printed
+
+        if name not in self.after_rows:
+            raise KeyError(f"{name} is no row of the table of analyses made after the opening")
+        return printed.Numbers(**as_json([self.after_rows[name]])[name])
 
     def json(self, path: str, *keys):
         return sources.read_json(path, self.repository, self.data, *keys)
@@ -36,9 +55,11 @@ class Sources:
         return sources.table(path, self.repository, self.data, reads=reads, **where)
 
     def words(self, template: str, bare: str | None = None) -> str:
-        """`template` with its numbers; `bare` (the sentence without them) where one is awaited (`draw.words`). A
-        number that is awaited and has no such sentence is an error where the data root is given."""
-        return D.words(template, self.values, bare, strict=self.data is not None)
+        """`template` with its numbers (stated keys, their parts and rows of the table of analyses made after the
+        opening, `draw.words`); `bare` (the sentence without them) where one is awaited. A number that is awaited and
+        has no such sentence is an error where the data root is given."""
+        after = self.after_rows if "{aft" in template or (bare is not None and "{aft" in bare) else None
+        return D.words(template, self.values, bare, strict=self.data is not None, after=after)
 
 
 @dataclass

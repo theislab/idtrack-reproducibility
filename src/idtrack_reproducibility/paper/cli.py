@@ -117,6 +117,7 @@ def check(manuscript: Path, data: Path | None) -> list[str]:
     if not opened:
         problems += numbers.twin_problems(ROOT, data)
     problems += V.check(generated / "values.json", ROOT, data)
+    problems += V.check_parts(generated)
     problems += tables.check_index(generated / "tables.json", ROOT, data)
     written = generated / "values.json"
     if written.exists():

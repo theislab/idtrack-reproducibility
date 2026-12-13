@@ -531,6 +531,14 @@ def direct_labels(ax, points: Sequence[tuple[float, float, str]], dx: float = 5.
 # ---- words: a title or a note with its numbers ------------------------------------------------------------------
 
 _KEY = re.compile(r"\{([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\}")
+AFTER_PARTS = {"aft": "text", "aftk": "k", "aftn": "n", "aftlow": "low", "afthigh": "high"}
+"""A row of the table of analyses made after the opening in a figure's words, `{<part>:<name>}`: the part of
+`after.printed.printed` each prints, as the manuscript's `\\aft`, `\\aftk`, `\\aftn`, `\\aftlow`, `\\afthigh` do."""
+VALUE_PARTS = {"valc": "c", "vallow": "low", "valhigh": "high", "valk": "k", "valn": "n"}
+"""A part of a stated key in a figure's words, `{<part>:<key>}`: the part of `values.parts` each prints, as the
+manuscript's `\\valc`, `\\vallow`, `\\valhigh`, `\\valk`, `\\valn` do."""
+_PART = re.compile(r"\{(" + "|".join(sorted({**AFTER_PARTS, **VALUE_PARTS}, key=len, reverse=True)) +
+                   r"):([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\}")
 
 
 UNREAD = "n"
@@ -538,16 +546,48 @@ UNREAD = "n"
 build): a letter, as in a formula."""
 
 
-def words(template: str, values=None, bare: str | None = None, strict: bool = True) -> str:
+def words(template: str, values=None, bare: str | None = None, strict: bool = True, after=None) -> str:
     """`template` with every `{key}` replaced by the plain text of the registry's value of that key
-    (`paper.numbers.registry`), so that a panel's words and the paper's prose read the same number. A number whose
-    table is awaited is never drawn as a blank: where a key of `template` is not registered the words are `bare`,
-    the sentence without that number (itself filled the same way), and without `bare` the unregistered key is an
-    error. Without `strict` (a figure drawn without the data root, where every table of it is unread) a key that
-    is still unregistered prints `UNREAD`."""
+    (`paper.numbers.registry`), so that a panel's words and the paper's prose read the same number; `{valc:key}`,
+    `{vallow:key}`, `{valhigh:key}`, `{valk:key}` and `{valn:key}` by a part of it (`values.parts`: the central value
+    without its unit, the ends of its interval, k and n); `{aft:name}`, `{aftk:name}`, `{aftn:name}`, `{aftlow:name}`
+    and `{afthigh:name}` by a part of a row of the table of analyses made after the opening, as `after.printed` prints
+    it in plain type (`after`: {name: row} of the stored table, `after.printed.stored`). A number whose table is
+    awaited is never drawn as a blank: where a key of `template` is not registered the words are `bare`, the sentence
+    without that number (itself filled the same way), and without `bare` the unregistered key is an error. Without
+    `strict` (a figure drawn without the data root, where every table of it is unread) a key that is still
+    unregistered prints `UNREAD`. A part that a registered key or a row does not hold, and a name that is no row of
+    the table, are errors, with or without `strict`: the stored table is the repository's and always read."""
     registered = getattr(values, "values", values) or {}
-    if bare is not None and any(k not in registered for k in _KEY.findall(template)):
+
+    def keys(text: str) -> list[str]:
+        return _KEY.findall(text) + [k for p, k in _PART.findall(text) if p in VALUE_PARTS]
+
+    if bare is not None and any(k not in registered for k in keys(template)):
         template = bare
+
+    def part(match: re.Match[str]) -> str:
+        which, name = match.group(1), match.group(2)
+        if which in AFTER_PARTS:
+            from idtrack_reproducibility.paper.after.printed import printed
+
+            if after is None:
+                raise KeyError(f"{{{which}:{name}}}: no table of analyses made after the opening was given")
+            if name not in after:
+                raise KeyError(f"{name} is no row of the table of analyses made after the opening")
+            text = printed(after[name], plain=True)[AFTER_PARTS[which]]
+            if not text:
+                raise KeyError(f"the row {name} has no {AFTER_PARTS[which]}")
+            return text
+        if name not in registered:
+            if not strict:
+                return UNREAD
+            raise KeyError(f"{name} is not registered: give the sentence without it (bare)")
+        value = registered[name]
+        got = V.parts(value.format, value.raw)
+        if VALUE_PARTS[which] not in got:
+            raise KeyError(f"{name} holds no part {VALUE_PARTS[which]} (values.parts)")
+        return got[VALUE_PARTS[which]].plain
 
     def one(match: re.Match[str]) -> str:
         key = match.group(1)
@@ -557,7 +597,7 @@ def words(template: str, values=None, bare: str | None = None, strict: bool = Tr
             raise KeyError(f"{key} is not registered: give the sentence without it (bare)")
         return registered[key].plain
 
-    return _KEY.sub(one, template)
+    return _KEY.sub(one, _PART.sub(part, template))
 
 
 def percent(share: float, decimals: int = 0) -> str:
