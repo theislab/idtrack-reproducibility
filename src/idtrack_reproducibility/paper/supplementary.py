@@ -67,8 +67,8 @@ KIND_WORDS = {
 """What a stated number is, by its kind on the list, in a reader's words."""
 
 PART_ASKS = {
-    "5.1": "the census of public data and the opening example: what the unmatched rows are, and how published "
-           "guessers of a list's release fare",
+    "5.1": "the census of public data and the opening example: what the unmatched rows are, how published guessers "
+           "of a list's release fare, and the census without the series that group others",
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
            "what symbol updaters change",
     "5.3": "retired gene ids beside Ensembl's own services: where IDTrack and the services differ",
