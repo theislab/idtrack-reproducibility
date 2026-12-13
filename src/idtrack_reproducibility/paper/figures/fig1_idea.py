@@ -76,7 +76,7 @@ def tie(ax, x: float, y0: float, y1: float, size: float = 5.6, z: float = 7) -> 
 # ---- a: the overview ---------------------------------------------------------------------------------------------
 
 GEOMETRY = {"key": 0.045, "guides": 0.185, "pitch": 0.1, "single": 0.13, "crossing": 0.17, "group_gap": 0.014,
-            "strip": 0.068, "strip_gap": 0.02, "years": 0.1, "volume": 0.25, "lift": 0.045, "stamps": 0.12,
+            "strip": 0.068, "strip_gap": 0.02, "years": 0.1, "volume": 0.25, "lift": 0.045, "stamps": 0.16,
             "row": 0.062, "head": 0.115}
 """The overview's measures (inches): the key's height, the foot of the lowest lane (the guides' words and the key
 under it), the lanes' pitch, the room of a group of one lane and of an identifier of another database, the room
@@ -158,11 +158,11 @@ def illustration(ax, c: dict, src: Sources) -> float:
     x_end = at.end(last)
     for release, x in at.plates.items():
         for name, side, ha in ((assemblies[release - 1], -1, "right"), (assemblies[release], 1, "left")):
-            ax.text(x + side * 0.05, board + g["volume"] + 0.06, name, fontsize=style.SIZE["small"], ha=ha,
+            ax.text(x + side * 0.05, board + g["volume"] + 0.045, name, fontsize=style.SIZE["small"], ha=ha,
                     va="center", color=style.SECONDARY)
         ax.plot([x, x], [g["guides"] - 0.03, board - 0.03], color=style.HANDOFF, linewidth=style.LINE,
                 dashes=(2.0, 1.6), zorder=1.5)  # the seam: one change of assembly across everything under it
-    ax.text(SHELF_X[0] - 0.09, board + 0.13, "when: Ensembl’s\nreleases, each\nan edition of\nthe catalog",
+    ax.text(SHELF_X[0] - 0.14, board + 0.115, "when: Ensembl’s\nreleases, each\nan edition of\nthe catalog",
             linespacing=1.1, fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK)
     ax.text(x_end + 0.07, board + 0.13, f"the release asked:\n{last}, {years[last]}", fontsize=style.SIZE["tick"],
             ha="left", va="center", color=style.INK, linespacing=1.1)
@@ -192,7 +192,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
         a_year, b_year = years[lst["low"]], years[lst["high"]]
         when = f"{a_year}–{str(b_year)[2:]}" if a_year != b_year else str(b_year)
         target = (at(lst["low"]) + at(lst["high"])) / 2
-        D.stamp(ax, target + shift, foot - 0.072, f"release {span}", when, width=0.74, height=0.16, angle=-4)
+        D.stamp(ax, target + shift, foot - 0.072, f"release {span}", when, width=0.7, height=0.15, angle=-4)
         if k == 0:
             D.numeral(ax, target + shift - 0.35, foot - 0.03, 1, dx=-3.0)
         D.dating_strip(ax, xs, [lst["not_found"][str(r)] for r in range(first, last + 1)], strip_bases[k],
@@ -216,7 +216,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
               "by_name": "{fig1.a.kind.inferred}", "ends": "{fig1.a.kind.none}"}
     for k, (grp, slot) in enumerate(zip(groups, slots)):
         n = len(grp["lanes"])
-        top_lane = y - (slot - (n - 1) * g["pitch"]) / 2 - (0.02 if n == 1 else 0.0)
+        top_lane = y - (slot - (n - 1) * g["pitch"]) / 2 - (0.02 if n == 1 and k > 0 else 0.0)
         for i, gene in enumerate(grp["lanes"]):
             lanes[gene] = top_lane - i * g["pitch"]
         middle = top_lane - (n - 1) * g["pitch"] / 2
@@ -447,7 +447,6 @@ def overview(fig, src: Sources, top: float, bottom: float) -> None:
         D.awaiting(ax, "the cases of the illustration (idtrack-repro paper cases)", frame=False)
         return
     needs = illustration(ax, cases, src)
-    print("OVERVIEW needs", round(needs, 3), "has", round(y - bottom, 3))
     if needs > y - bottom + 1e-6:
         raise ValueError(f"the overview needs {needs:.2f} in and has {y - bottom:.2f}")
 
@@ -541,7 +540,7 @@ def instance(fig, src: Sources, top: float, bottom: float, left: float, right: f
     ax.text(0.0, 0.535, src.words("the {uc_lists.instance_top} largest differences, rank 1 first"),
             fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="top")
     by_rank = lambda top_: [r for _, r in sorted(top_.items(), key=lambda kv: kv[1]["rank"])]  # noqa: E731
-    rows_ = (("{uc_lists.instance_same_gene}", "one gene, two names: by fold, joined by name",
+    rows_ = (("{uc_lists.instance_same_gene}", "one gene, two names, ranked by fold",
               [("another" if r["one_gene_two_names"] else "grey") for r in by_rank(fold)]),
              ("{uc_lists.instance_same_gene_absolute}", "the same, by molecules per million",
               [("another" if r["one_gene_two_names"] else "grey") for r in by_rank(absolute)]),
@@ -609,7 +608,7 @@ def dates(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                               "accuracy", bare="one mouse series; below, agreement with what deposits state;\n"
                                                "not an accuracy"), left + 0.16, y - 0.012)
     ax0 = left + 0.55
-    plot_top, plot_bottom = y - 0.13, y - 0.66
+    plot_top, plot_bottom = y - 0.13, y - 0.63
     ax = place(fig, ax0, plot_bottom, right - ax0 - 0.04, plot_top - plot_bottom)
     ax.set_ylim(-1.35, 4.1)
     ax.spines["bottom"].set_visible(False)
@@ -678,8 +677,8 @@ CASE_ROWS = (
     ("one gene under two names", "join by gene id, where both lists carry ids"),
     ("a symbol of a table without ids", "the archived table of the list’s own release"),
     ("a clone-based name in papers", "every archived table, searched by hand"),
-    ("an NCBI gene id of a tumour matrix", "NCBI’s record, then Ensembl’s table of its release, then the "
-                                           "committee’s file"),
+    ("an NCBI id of a tumour matrix", "NCBI’s record, Ensembl’s table of its release, "
+                                           "HGNC’s file"),
     ("a probe set of an expression array", "the same three sources"),
     ("a UniProt id today’s tables lack", None),
     ("a gene id that ends", None))
@@ -736,11 +735,9 @@ def _cases(src: Sources) -> list[dict]:
 
 def _cell(ax, kind: str | None, x: float, y: float) -> None:
     """A cell of panel d: a verdict (`draw.verdict`), a tie (`tie`), "no gene" (the end of the record: its bar and
-    the dashed open square), or a dotted square where the route was not run on the case."""
+    the dashed open square), or a short grey dash where the route was not run on the case."""
     if kind is None:
-        h = 0.026
-        ax.add_patch(Rectangle((x - h, y - h), 2 * h, 2 * h, facecolor="none", edgecolor=style.SECONDARY,
-                               linewidth=0.5, linestyle=(0, (0.5, 1.5)), zorder=5))
+        ax.plot([x - 0.03, x + 0.03], [y, y], color=style.MUTED, linewidth=0.8, solid_capstyle="butt", zorder=5)
     elif kind == "tie":
         tie(ax, x, y - 0.024, y + 0.024, size=3.8)
     elif kind == "no gene":
@@ -751,7 +748,7 @@ def _cell(ax, kind: str | None, x: float, y: float) -> None:
 
 
 CELLS = (("right", "the right gene"), ("lost", "lost"), ("another", "another gene"),
-         ("tie", "a tie that holds it"), ("no gene", "no gene: the record ends"), (None, "not run"))
+         ("tie", "a tie that holds it"), ("no gene", "record ends"), (None, "not run"))
 """The cells of panel d with their words, as its key names them."""
 
 
@@ -770,9 +767,9 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
         D.awaiting(ax, e.what)
         return
     h = y - bottom
-    cols = {"usual": 1.36, "careful": 1.62, "call": 1.88}
-    words_x = 2.05
-    head_y = h - 0.05
+    cols = {"usual": 1.32, "careful": 1.61, "call": 1.92}
+    words_x = 2.15
+    head_y = h - 0.035
     for name, kind, dated, text in (("usual", "usual", False, "usual"), ("careful", "careful", True, "careful"),
                                     ("call", "idtrack", True, "one call")):
         D.mark(ax, cols[name], head_y, kind, dated, 3.4)
@@ -783,12 +780,14 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
     ax.text(0.16, head_y - 0.065, "case", fontsize=style.SIZE["small"], ha="left", va="center",
             color=style.SECONDARY)
     key_y = 0.04
-    rows_top, rows_bottom = head_y - 0.11, key_y + 0.06
+    rows_top, rows_bottom = head_y - 0.095, key_y + 0.055
     pitch = (rows_top - rows_bottom) / len(rows)
     width = right - left - words_x - 0.01
     for k, (row, (kind_words, careful_words)) in enumerate(zip(rows, CASE_ROWS)):
         yc = rows_top - (k + 0.5) * pitch
-        ax.plot([0.16, right - left - 0.01], [yc + pitch / 2] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=1)
+        if k == 0:
+            ax.plot([0.16, right - left - 0.01], [yc + pitch / 2] * 2, color=style.HAIRLINE, linewidth=0.4,
+                    zorder=1)
         ident = row["id"] + (f" ({row['named']})" if row.get("named") else "")
         ax.text(0.16, yc + 0.034, ident, fontsize=style.SIZE["tick"], fontweight="bold", ha="left", va="center",
                 color=style.INK)
@@ -808,7 +807,9 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
         _cell(ax, kind, at + (0.03 if kind == "no gene" else 0.0), key_y)
         t = ax.text(at + (0.09 if kind == "no gene" else 0.05), key_y, words, fontsize=style.SIZE["small"],
                     ha="left", va="center", color=style.SECONDARY)
-        at += (0.09 if kind == "no gene" else 0.05) + _width(fig, t) + 0.1
+        at += (0.09 if kind == "no gene" else 0.05) + _width(fig, t) + 0.075
+    if at - 0.075 > right - left:
+        raise ValueError("the key of panel d runs past its column")
 
 
 def _wrap(fig, text: str, width: float, size: float) -> list[str]:
@@ -850,14 +851,14 @@ def one_call(fig, src: Sources, top: float, bottom: float, left: float, right: f
     x0, w = 0.16, right - left - 0.16
     # the call as written
     code_top = h - 0.04
-    pitch = 0.152
-    ax.add_patch(Rectangle((x0, code_top - len(CODE) * pitch - 0.012), w, len(CODE) * pitch + 0.03,
+    pitch = 0.163
+    ax.add_patch(Rectangle((x0, code_top - len(CODE) * pitch - 0.03), w, len(CODE) * pitch + 0.045,
                            facecolor=style.BAND, edgecolor="none", zorder=0))
     for k, (code, words) in enumerate(CODE):
         yy = code_top - k * pitch
-        ax.text(x0 + 0.04, yy - 0.032, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
+        ax.text(x0 + 0.04, yy - 0.045, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
                 va="center")
-        ax.text(x0 + 0.04, yy - 0.103, code, fontsize=style.SIZE["tick"], color=style.INK, ha="left", va="center",
+        ax.text(x0 + 0.04, yy - 0.127, code, fontsize=style.SIZE["tick"], color=style.INK, ha="left", va="center",
                 fontweight="bold")
     c = C.load("fig1")
     try:
@@ -865,7 +866,7 @@ def one_call(fig, src: Sources, top: float, bottom: float, left: float, right: f
     except (sources.Awaited, IndexError):
         cost = None
     # the releases every identifier is read against: one volume each, the release asked in ink
-    yy = code_top - len(CODE) * pitch - 0.09
+    yy = code_top - len(CODE) * pitch - 0.1
     if cost is not None:
         a, b, asked = int(cost["first_release"]), int(cost["last_release"]), int(cost["to_release"])
         step = w / (b - a + 1)
@@ -886,7 +887,7 @@ def one_call(fig, src: Sources, top: float, bottom: float, left: float, right: f
     for x, words in ((in_x, "in"), (out_x, "out")):
         ax.text(x - 0.03, yy, words, fontsize=style.SIZE["small"], fontweight="bold", color=style.INK, ha="left",
                 va="center")
-    ax.annotate("", (out_x - 0.06, yy - 0.16), (out_x - 0.16, yy - 0.16),
+    ax.annotate("", (out_x - 0.08, yy), (in_x + 0.12, yy),
                 arrowprops={"arrowstyle": "-|>", "color": style.SECONDARY, "lw": style.LINE, "mutation_scale": 5,
                             "shrinkA": 0, "shrinkB": 0})
     two = [g for g in c["groups"] if g["kind"] == "two_names"][0]["reads"][0]
@@ -917,9 +918,9 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    overview(fig, src, top=HEIGHT - 0.03, bottom=3.64)
-    instance(fig, src, top=3.58, bottom=1.84, left=LEFT, right=2.5)
-    dates(fig, src, top=3.58, bottom=1.84, left=2.6, right=style.WIDTH - 0.03)
+    overview(fig, src, top=HEIGHT - 0.03, bottom=3.6)
+    instance(fig, src, top=3.54, bottom=1.84, left=LEFT, right=2.5)
+    dates(fig, src, top=3.54, bottom=1.84, left=2.6, right=style.WIDTH - 0.03)
     who_reads(fig, src, top=1.76, bottom=0.03, left=LEFT, right=3.3)
     one_call(fig, src, top=1.76, bottom=0.03, left=3.4, right=style.WIDTH - 0.03)
     return fig
