@@ -698,36 +698,39 @@ def test_a_published_table_is_read_from_the_repository_else_from_the_data_root(t
 
 def test_a_sealed_twin_is_read_from_the_repository_once_opened_and_awaited_before(tmp_path):
     """A file declared sealed is named by its path once the fold is opened and read from the repository alone, never
-    from the data root; the first figure draws IDTrack's dating of the pilot's lists from the published half, and adds
-    the held-out series' lists of the twin once the twin is there."""
+    from the data root: a reader of both halves (here IDTrack's dating of the survey's pilot lists) reads the published
+    half alone before the opening, and adds the held-out series' lists of the twin once the twin is there."""
     from idtrack_reproducibility.paper import sources
-    fig1 = pytest.importorskip("idtrack_reproducibility.paper.figures.fig1_date")
 
     repository, data = tmp_path / "repository", tmp_path / "data"
-    twin = "results/experiments/sealed/survey/records/series_datings_mus_musculus_sealed.jsonl"
+    records = sources.PREFIX + "survey/records/"
+    twin = sources.SEALED_PREFIX + "survey/records/series_datings_mus_musculus_sealed.jsonl"
     stored = data / "experiments" / "survey" / "records"
     stored.mkdir(parents=True)
     (stored / "series_datings_mus_musculus.jsonl").write_text('{"series": "open", "list": "a"}\n')
     (stored / "series_datings_mus_musculus_sealed.jsonl").write_text('{"series": "held", "list": "b"}\n')
 
-    class Src:
-        def jsonl(self, path):
-            return sources.jsonl(path, repository, data)
+    def both_halves():
+        rows = sources.jsonl(records + "series_datings_mus_musculus.jsonl", repository, data)
+        try:
+            rows += sources.jsonl(twin, repository, data)
+        except sources.Awaited:
+            pass
+        return [r["series"] for r in rows]
 
     with pytest.raises(sources.Awaited):  # the twin in the data root is never read before the opening
         sources.locate(twin, repository, data)
-    assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open"]
+    assert both_halves() == ["open"]
     (repository / twin).parent.mkdir(parents=True)
     (repository / twin).write_text('{"series": "held", "list": "b"}\n')
     assert sources.locate(twin, repository, data) == ("repository", twin)
-    assert [r["series"] for r in fig1._series_datings(Src(), "mus_musculus")] == ["open", "held"]
+    assert both_halves() == ["open", "held"]
     with pytest.raises(ValueError, match="names no sealed file"):
         sources.locate("results/experiments/sealed/survey", repository, data)
-    # the files the figure reads under the sealed prefix are tables the opening publishes, never records kept in the
-    # data root (`SEALED_RECORDS`)
+    # the files read under the sealed prefix are tables the opening publishes, never records kept in the data root
+    # (`SEALED_RECORDS`)
     from idtrack_reproducibility.experiments.survey import steps as survey
     from idtrack_reproducibility.paper import stated
-    assert fig1.OPENED_RECORDS == sources.SEALED_PREFIX + "survey/records/"
     for organism in survey.DATED:
         rel = f"records/series_datings_{organism}_sealed.jsonl"
         assert rel in survey.SEALED and not stated.is_record("survey", rel)
@@ -835,8 +838,7 @@ def test_every_figure_draws_without_its_data(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "_full", counted)
 
     assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
-        "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use", "fig1_idea", "fig2_dates", "fig3_joins",
-        "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
+        "fig1_idea", "fig2_dates", "fig3_joins", "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
     assert all(f.panels >= 4 for f in figures.FIGURES.values() if f.kind == "main")
     for name, entry in figures.FIGURES.items():
         awaited.clear()

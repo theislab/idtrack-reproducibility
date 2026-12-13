@@ -21,9 +21,9 @@ or a table published before a column was named anew).
 A file an experiment declares sealed (`SEALED`: IDTrack's outcomes on the units held out) is named by the path it has
 once the fold is opened, `results/experiments/sealed/<experiment>/<path>` (`SEALED_PREFIX`; `idtrack-repro experiments
 publish --sealed`). It is read from the repository alone, never from the data root: before the opening it is awaited,
-and the figure draws the published half without it. The first figure reads such pairs, IDTrack's dating of each
-pilot list by its series' half: `survey/records/series_datings_<organism>.jsonl`, published, and its twin
-`series_datings_<organism>_sealed.jsonl`, sealed. The opening publishes the sealed half's tables alone; its records
+and the figure draws the published half without it. Figure 3 reads such a pair, the record's safety of joins:
+`record/homo_sapiens/facts_<label>_joins_safety.tsv`, published, and its twin `facts_<label>_joins_safety_sealed.tsv`
+with one call on the held-out half, sealed. The opening publishes the sealed half's tables alone; its records
 (an experiment's `SEALED_RECORDS`, line by line) are kept in the data root, and nothing of the paper reads one
 (`stated.problems` refuses a number that does).
 """

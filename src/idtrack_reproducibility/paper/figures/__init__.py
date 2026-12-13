@@ -45,11 +45,6 @@ class Figure:
 
 
 FIGURES = {
-    "fig1_date": Figure("fig1_date", "main", 6),
-    "fig2_safe": Figure("fig2_safe", "main", 6),
-    "fig3_names": Figure("fig3_names", "main", 6),
-    "fig4_record": Figure("fig4_record", "main", 7),
-    "fig5_use": Figure("fig5_use", "main", 6),
     "fig1_idea": Figure("fig1_idea", "main", 5),
     "fig2_dates": Figure("fig2_dates", "main", 6),
     "fig3_joins": Figure("fig3_joins", "main", 7),
