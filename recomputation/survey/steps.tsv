@@ -1,0 +1,33 @@
+# environment	script	arguments
+# re-date every census content by overlap with the truth gene tables (exact sign test): out/redate.jsonl
+base	redate.py
+# compare that re-dating with the stored overlap.jsonl, content by content (printed)
+base	compare_redate.py
+# the census's counts, shares, intervals and ages on the stored dating: out/census_stored_base.json
+base	census.py	--dating stored
+# the same on the re-dating, with the packaged references and the arbiter: out/census_mine_base.json
+base	census.py	--dating mine --keys
+# the age of series on the vendor's newest package and the share on no vendor package (printed)
+base	vendor_lag.py
+# the contradicted (series, stated release) pairs, their series, patterns and texts (printed)
+base	contradicted_texts.py
+# the contradiction read with one rule per list, by class of statement (printed)
+base	contradicted_any.py
+# statements the patterns miss among a seeded sample of 400 `neither` series: out/recall_hits.tsv
+base	recall.py
+# IDTrack 0.2.0's stored datings against the stated releases, by half (printed)
+base	idt_check.py
+# the guessers on the common stated lists: genevintage's answer set holds a stated release (printed)
+base	guessers_common.py
+# the opening case's joins by id and by name and the instance's top 50: out/case_joins.json
+base	case_joins.py
+# Ensembl REST's lines of family G by distance to 115: out/draft_by_distance.tsv
+base	draft.py
+# the vocabularies' dating from their tokens and the truth gene tables: out/vocab_dating.tsv
+base	vocab.py
+# the vocabularies' keys from that dating and the roster's statements (printed)
+base	vocab_keys.py
+# the share of vendor datasets' counts whose symbol a vocabulary lacks (printed)
+base	vocab_inputs.py
+# the table: every key of the group, stated and recomputed: recomputed.tsv
+base	make_table.py
