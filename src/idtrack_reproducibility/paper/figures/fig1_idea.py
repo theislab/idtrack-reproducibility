@@ -46,7 +46,7 @@ HEADLINE = ("IDTrack dates a gene list from its own identifiers and reads each i
             "genes.")
 LEFT = style.MARGIN
 RECORDS = "results/experiments/survey/records/"
-INSTANCE = RECORDS + "census/instance_GSE139249.json"
+INSTANCE = RECORDS + f"census/instance_{C.FIG1['series']}.json"
 """The survey's record of the opening example: the two samples' molecules under each name (panel b)."""
 UNDATED = "results/experiments/recount/undated_call/{label}.tsv"
 """The cost of one call without a release (panel e)."""
@@ -563,8 +563,8 @@ def instance(fig, src: Sources, top: float, bottom: float, left: float, right: f
 
 # ---- c: a list dates itself -------------------------------------------------------------------------------------
 
-FIRST, LAST = 74, 116
-"""The releases panel c's strip shows."""
+FIRST, LAST = C.SHELF
+"""The releases panel c's strip shows: the shelf of the figure's cases (`cases.SHELF`)."""
 
 
 def _floor(n: int) -> float:
