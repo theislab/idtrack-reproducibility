@@ -168,11 +168,18 @@ class Tie(tuple):
     lane and then of its steps. A tie is an answer that names several genes, never the end of the record."""
 
 
+def entry(ax, x: float, y0: float, y1: float, z: float = 5) -> None:
+    """The entry of a name or of another database's identifier onto a lane, from its square at `y1` down to the lane
+    at `y0`: a solid stroke in the external hue. A name or an identifier is a source; the dashed green stands for an
+    inferred link and for nothing else."""
+    ax.plot([x, x], [y0, y1], color=style.EXTERNAL, linewidth=0.9, zorder=z, solid_capstyle="butt")
+
+
 def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: bool = False,
            drawn: set | None = None, last: int | None = None) -> str | Tie | None:
     """One row read at its list's release and followed to the release asked, drawn on the lanes (`lanes`: gene id
     to height): the ring where the list reads the lane; for a row read by its name (or by another database's
-    identifier) the green entry onto the gene's lane; the ribbon of Ensembl's record with a tick at each new
+    identifier) its solid green entry onto the gene's lane; the ribbon of Ensembl's record with a tick at each new
     version; the passage into another lane where the record carries the id there, with the knot of a merge or a
     replacement; the hop of an inferred link between two lanes; and nothing beyond the id's last release where
     the record has no successor (the caller draws the end and the answer). A reading whose answer is a tie (status
@@ -192,10 +199,10 @@ def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: 
             drawn.add((g, round(a, 3), round(b, 3)))
             D.ribbon(ax, [a, b], [lanes[g]] * 2, "record", weight, z=4)
 
-    if read["by"] != "id":  # a name or another database's identifier, read at one release: its green entry
+    if read["by"] != "id":  # a name or another database's identifier, read at one release: its entry
         y = lanes[gene]
         up = 0.08 if lead else 0.066
-        D.ribbon(ax, [x, x], [y + 0.012, y + up], "inferred", "lane", z=5)
+        entry(ax, x, y + 0.012, y + up)
         D.knot(ax, "inferred", x, y + up, size=4.4, z=8)
     D.knot(ax, "read", x, lanes[gene], size=6.8 if lead else 6.0, z=9)
     if read["status"] == "tie":

@@ -4,7 +4,7 @@ IDTrack reads a table of another data type from one of its columns, and does wha
 do.
 
 - a, the opener: one row of a legacy tumor matrix, the row the experiment's rule picks, read by three routes (a join
-  by symbol; the sources tried in turn; IDTrack from the id column), the correlation of the row's tumors with what
+  by name; the sources tried in turn; IDTrack from the id column), the correlation of the row's tumors with what
   two of them answer, and four tables dating themselves (`opening`; `crossmodal/scores/{label}/cases.tsv`,
   `dating.tsv`);
 - b, six tables, three routes: rows left without their gene on one logarithmic axis (`six_tables`);
@@ -116,7 +116,7 @@ def _arrow(ax, x0, x1, y, color=style.MUTED):
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
     """The opener: one row of the legacy tumor matrix, the row the experiment's rule picks (IDTrack right where the
     sources in turn name another gene; `cases.tsv`, task `legacy`, rule `idtrack_right_coalesced_another`, of the
-    open half), read by the three routes to the release the matrix was quantified again at: a join by symbol, which
+    open half), read by the three routes to the release the matrix was quantified again at: a join by name, which
     ends; the sources tried in turn (NCBI's record of the id, Ensembl's table of that release, HGNC's file),
     which end on another gene; IDTrack, which enters the graph at the id, at the releases the matrix dates to, and
     is carried to the release asked. Under the page, the correlation of the row's tumors with the two genes
@@ -174,7 +174,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     # three routes, from the row to the release asked
     x_from, x_lane, x_end = px + pw - 0.015, 1.55, 2.97
     lanes = {"usual": height - 0.25, "careful": height - 0.54, "idtrack": 0.29}
-    words = {"usual": "a join by symbol", "careful": "the sources tried in turn",
+    words = {"usual": "a join by name", "careful": "the sources tried in turn",
              "idtrack": "IDTrack, from the id column"}
     _t(ax, x_lane - 0.03, height - 0.045, "three routes to the release asked", "note", fontweight="bold",
        va="center_baseline")
@@ -188,7 +188,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     entry = at(low if low is not None else first)
     for kind, y in lanes.items():
         if kind == "idtrack":  # an identifier of another database, read into the graph at the matrix's date
-            D.bend(ax, x_from, yr, entry, y, "inferred", "lane", z=3, cased=False, width=1.0)
+            D.bend(ax, x_from, yr, entry, y, color=style.EXTERNAL, width=1.0, z=3)
         else:
             D.bend(ax, x_from, yr, x_lane + 0.05, y, color=style.SECONDARY, width=style.THREAD["context"], z=3)
         D.mark(ax, x_lane + 0.22, y + 0.105, kind, kind == "careful", 3.6)
@@ -305,7 +305,7 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
     else:
         title = "six tables, three routes: the rows each leaves without their gene"
     y = D.heading(fig, "b", title, LEFT, top)
-    usual_by = ("by symbol", "by symbol", "by symbol", "by name", "by protein id", "by label")
+    usual_by = ("by name", "by name", "by name", "by name", "by protein id", "by label")
     left, right = 1.6, 3.55
     head = 0.2
     ax = place(fig, left, bottom + 0.33, right - left, y - bottom - 0.33 - head)
@@ -412,7 +412,7 @@ def _shift(fig, dx: float, dy: float):
 def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The legacy matrix's judged rows that the correlation with the matrix quantified again supports, per route,
     from zero (IDTrack's bar in blue); in orange beneath, the rows it contradicts where a stated key counts them (the
-    sources in turn, IDTrack; the join by symbol's cell says it is not counted)."""
+    sources in turn, IDTrack; the join by name's cell says it is not counted)."""
     y = D.heading(fig, "c", D.wrap(fig, src.words(
         "the tumors support {crossmodal.legacy_idtrack_supported} of the legacy matrix’s rows as IDTrack reads them"),
         right - left - 0.17, "title", True, vector=True), left, top)
@@ -435,7 +435,7 @@ def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_xlabel(src.words("rows supported, of {crossmodal.legacy_judged_rows}"), fontsize=style.SIZE["small"],
                   labelpad=1.5)
     for row, yc in zip(items, heights):  # the contradicted rows' count, keyed in orange beside it
-        if not row.harm_text:  # no stated count of the join by symbol's contradicted rows: the cell says so
+        if not row.harm_text:  # no stated count of the join by name's contradicted rows: the cell says so
             ax.annotate("not counted", (10000, yc), xytext=(57, 0), textcoords="offset points", ha="right",
                         va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
         else:
@@ -597,7 +597,7 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                 ylim=(0, box_top - bottom))
     h = box_top - bottom
     _t(ax2, 0.16, h - 0.04, src.words("probe sets read right, of {crossmodal.array_probe_sets}"))
-    for k, (words, kind, key) in enumerate((("the labels’ symbols", "usual", "array_symbol_right"),
+    for k, (words, kind, key) in enumerate((("the labels’ names", "usual", "array_symbol_right"),
                                             ("the sources in turn", "careful", "array_turn_right"),
                                             ("IDTrack", "idtrack", "array_idtrack_right"))):
         yy = h - 0.15 - k * 0.1

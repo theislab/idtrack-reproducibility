@@ -108,66 +108,6 @@ def _event_words(ax, text: str, x: float, y: float, ha: str = "left", size: str 
             bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
 
 
-def _entry(ax, x: float, y0: float, y1: float, z: float = 5) -> None:
-    """A name's or another database's identifier's entry onto a lane, from its square at `y1` down to the lane at
-    `y0`: a solid stroke in the external hue (what a name or another database supplies; a dashed green is an inferred
-    link and nothing else)."""
-    ax.plot([x, x], [y0, y1], color=style.EXTERNAL, linewidth=0.9, zorder=z, solid_capstyle="butt")
-
-
-def _follow(ax, at: P.Columns, read: dict, lanes: dict, *, lead: bool = False, drawn: set | None = None):
-    """One row read at its list's release and followed to the release asked, as `panels.follow` draws it, the entry
-    of a row read by its name drawn as what it is: the name, a source, entering the gene's lane by a solid stroke."""
-    drawn = drawn if drawn is not None else set()
-    weight = "lead" if lead else "path"
-    gene, x = read["gene"], at(read["read_at"])
-    asked = at.end(read["to_release"])
-
-    def along(g: str, a: float, b: float) -> None:
-        covered = any(k[0] == g and k[1] <= a + 1e-6 and k[2] >= b - 1e-6 for k in drawn)
-        if b > a and not covered:
-            drawn.add((g, round(a, 3), round(b, 3)))
-            D.ribbon(ax, [a, b], [lanes[g]] * 2, "record", weight, z=4)
-
-    if read["by"] != "id":
-        y = lanes[gene]
-        up = 0.08 if lead else 0.066
-        _entry(ax, x, y + 0.012, y + up)
-        D.knot(ax, "inferred", x, y + up, size=4.4, z=8)
-    D.knot(ax, "read", x, lanes[gene], size=6.8 if lead else 6.0, z=9)
-    if read["status"] == "tie":
-        along(gene, x, asked)
-        tied = [gene]
-        for step in read["steps"]:
-            to = P.base_id(step["to"])
-            if W.step_reason(step["reason"]) == "new_version":
-                D.knot(ax, "version", at.step(step["new_release"]), lanes[gene], size=8.0 if lead else 6.6, z=6)
-            elif step["kind"] != "entry" and to != gene and to in lanes:
-                tied.append(to)
-        for other in tied[1:]:
-            D.bend(ax, at(read["to_release"] - 2), lanes[gene], asked - 0.02, lanes[other], "record", weight, z=4.3)
-        return P.Tie(tied)
-    if read["status"] != "converted":
-        return None
-    for step in read["steps"]:
-        reason = W.step_reason(step["reason"])
-        if reason == "new_version":
-            D.knot(ax, "version", at.step(step["new_release"]), lanes[gene], size=8.0 if lead else 6.6, z=6)
-        elif reason in ("merge", "replaced", "split") and P.base_id(step["to"]) != gene:
-            to, edge = P.base_id(step["to"]), at.step(step["new_release"])
-            along(gene, x, edge - 2.2 * at.half)
-            D.bend(ax, edge - 2.2 * at.half, lanes[gene], edge + at.half, lanes[to], "record", weight, z=4.2)
-            D.knot(ax, "merge" if reason == "merge" else "replacement", edge + at.half, lanes[to], size=6.6, z=7)
-            gene, x = to, edge + at.half
-        elif reason == "shared_identifier_in":
-            to, here = P.base_id(step["to"]), at(step["release"])
-            along(gene, x, here - 2.6 * at.half)
-            D.hop(ax, here - 2.6 * at.half, lanes[gene], here - 0.2 * at.half, lanes[to], weight)
-            gene, x = to, here - 0.2 * at.half
-    along(gene, x, asked)
-    return gene
-
-
 def _key_a(ax, y_top: float, pitch: float) -> None:
     """The overview's key, drawn as the drawing itself, in two lines from `y_top` (inches): a gene id's lane, grey
     before the release its list reads it at (the ring); Ensembl's record with the tick of a new version; an inferred
@@ -334,7 +274,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
         ended: dict[str, str | None] = {}
         tied: list[str] = []
         for read in grp["reads"]:
-            end = _follow(ax, at, read, lanes, lead=k == 0, drawn=drawn)
+            end = P.follow(ax, at, read, lanes, lead=k == 0, drawn=drawn)
             if isinstance(end, P.Tie):
                 tied = list(end)
                 continue
@@ -408,7 +348,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
         # the identifier's own life: attached to the gene at these releases, in no table of the release asked
         ax.plot([at(first) - at.half, x], [tag_y, tag_y], color=style.EXTERNAL, linewidth=0.7, zorder=3,
                 solid_capstyle="butt")
-        _entry(ax, x, ly + 0.012, tag_y)
+        P.entry(ax, x, ly + 0.012, tag_y)
         D.knot(ax, "answer_external", x, tag_y, size=5.2, z=8)
         D.knot(ax, "read", x, ly, size=6.0, z=9)
         database = "UniProt" if "niprot" in cross["database"] else cross["database"]

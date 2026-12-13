@@ -421,7 +421,7 @@ ENTRIES = (
     ("gene", "", "ensembl", "older"),
     ("gene", "a retired gene id", "ensembl", None),
     ("gene", "an approved symbol", "external", "symbol"),
-    ("gene", "a count table’s symbol", "external", "table"),
+    ("gene", "a count table’s name", "external", "table"),
     ("gene", "a name in an association paper", "external", None),
     ("gene", "a name printed with primers", "external", None),
     ("gene", "a name one database used", "external", None),
