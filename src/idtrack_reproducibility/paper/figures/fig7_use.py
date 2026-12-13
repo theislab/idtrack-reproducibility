@@ -24,9 +24,10 @@ from pathlib import Path
 
 from matplotlib.patches import Rectangle
 
+from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures.panels import Columns, Sources
+from idtrack_reproducibility.paper.figures.panels import Columns, Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "classifier", "counts", "draw", "opening", "pooling", "portal", "share_words",
            "tutorial"]
@@ -586,15 +587,34 @@ def counts(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 # ---- the sheet ----------------------------------------------------------------------------------------------------
 
 
+def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: str, panel, *args) -> None:
+    """Draw a panel (`panel(fig, *args)`); where a table it reads is awaited (`sources.Awaited`), take back what it drew
+    and draw its letter and its frame, saying what it awaits (`panels.framed`). `box` is (left, right, top, bottom)."""
+    left, right, top, bottom = box
+    before = (list(fig.axes), list(fig.texts), list(fig.artists), list(fig.patches))
+    try:
+        panel(fig, *args)
+    except sources.Awaited:
+        for ax in [a for a in fig.axes if a not in before[0]]:
+            ax.remove()
+        for kept, now in zip(before[1:], (fig.texts, fig.artists, fig.patches)):
+            for artist in [a for a in now if a not in kept]:
+                artist.remove()
+        style.letter(fig, letter, left, top + 0.012)
+        framed(fig, left + INDENT, bottom + 0.2, right - left - INDENT - 0.05, top - bottom - 0.45, what)
+
+
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    opening(fig, src, top=HEIGHT - 0.03, bottom=4.25)
-    portal(fig, src, LEFT, 2.70, top=4.17, bottom=2.36)
-    pooling(fig, src, 2.76, RIGHT, top=4.17, bottom=2.36)
-    classifier(fig, src, LEFT, 1.93, top=2.26, bottom=0.0)
-    tutorial(fig, src, 1.99, 3.63, top=2.26, bottom=0.0)
-    counts(fig, src, 3.69, RIGHT, top=2.26, bottom=0.0)
+    _or_awaited(fig, "a", (LEFT, RIGHT, HEIGHT - 0.03, 4.25), "the cases of the frozen lists", opening, src,
+                HEIGHT - 0.03, 4.25)
+    _or_awaited(fig, "b", (LEFT, 2.70, 4.17, 2.36), "the portal’s removed ids", portal, src, LEFT, 2.70, 4.17,
+                2.36)
+    _or_awaited(fig, "c", (2.76, RIGHT, 4.17, 2.36), "the pooled datasets", pooling, src, 2.76, RIGHT, 4.17, 2.36)
+    _or_awaited(fig, "d", (LEFT, 1.93, 2.26, 0.0), "the classifier’s genes", classifier, src, LEFT, 1.93, 2.26, 0.0)
+    _or_awaited(fig, "e", (1.99, 3.63, 2.26, 0.0), "the model’s tutorial", tutorial, src, 1.99, 3.63, 2.26, 0.0)
+    _or_awaited(fig, "f", (3.69, RIGHT, 2.26, 0.0), "the vocabularies’ counts", counts, src, 3.69, RIGHT, 2.26, 0.0)
     return fig
