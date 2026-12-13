@@ -33,8 +33,10 @@ PANELS = 3
 """The number of lettered panels."""
 HEADLINE = ("Pooling public datasets of one tissue, pair by pair: for one pair a join by gene id loses the fewest "
             "genes, and the classifier trained on the pooled datasets is not moved by the join.")
-LEFT = style.MARGIN
-RIGHT = style.WIDTH - style.MARGIN
+LEFT = style.MARGIN + 0.012
+"""The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
+the trim."""
+RIGHT = style.WIDTH - style.MARGIN - 0.012
 INDENT = 0.16
 """Where a panel's title stands right of its letter (`draw.heading`)."""
 
@@ -142,17 +144,16 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         mine = [float(p["lost"]) for p in table if p["route"] == route]
         if abs(sum(mine) / len(mine) - lost[route].value) > 1e-3 or len(mine) != lost[route].n:
             raise ValueError(f"{route}: the pairs drawn are not those the table of analyses states")
-    fewest = min(lost, key=lambda r: lost[r].value)
-    id_wrong = max(float(p["wrong"]) for p in table if p["route"] == "id")
-    if fewest == "id" and id_wrong == 0:
-        title = "for one pair of datasets, a join by gene id loses the fewest genes and joins no row to two genes"
+    pooled = {r: src.after(f"after.integration.all_twelve.{r}.lost") for r, *_ in ROUTES}
+    fewest = min(pooled, key=lambda r: pooled[r].value)
+    if fewest == "idtrack" and max(lost, key=lambda r: lost[r].value) == "name":
+        title = ("a join by name loses {aft:after.integration.pairs.name.lost}† genes from a pair of datasets on "
+                 "average; all twelve pooled, IDTrack’s harmonizer loses the fewest, "
+                 "{aftk:after.integration.all_twelve.idtrack.lost}†")
     else:
         title = "the genes each route loses from a pair of datasets, and the rows it joins to two genes"
-    y = _heading(fig, "a", title, left, right, top, src.words(
-        "the open half only: every pair of the twelve datasets of one tissue, all on one assembly; truth: each row’s "
-        "own gene id read by Ensembl’s record; dots: the pairs; mark and line: the mean over "
-        "{aftn:after.integration.pairs.id.lost} pairs with its 95% interval (bootstrap over datasets); every number "
-        "of this panel is an analysis after the held-out half was opened (Supplementary Table 3)"))
+    y = _heading(fig, "a", src.words(title), left, right, top, src.words(
+        "dots: the {aftn:after.integration.pairs.id.lost} pairs; mark and line: their mean with its 95% interval"))
 
     x0 = left + INDENT
     labels = 1.16
@@ -200,7 +201,7 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
               ha="right")
         _text(canvas, w_mean, yc, src.words(f"{{aft:after.integration.pairs.{route}.wrong}}"), "tick", ha="right",
               fontweight="bold" if bold else "normal")
-    for x, words in ((mean_at, "mean,\nper pair"), (pooled_at, "all twelve\npooled"), (w_mean, "mean,\nper pair")):
+    for x, words in ((mean_at, "mean,\nper pair†"), (pooled_at, "all twelve\npooled†"), (w_mean, "mean,\nper pair†")):
         _text(canvas, x, n + 0.08, words, "small", style.SECONDARY, ha="right", va="bottom")
 
 
@@ -211,10 +212,9 @@ def distance(fig, src: Sources, left: float, right: float, top: float, bottom: f
     """The genes each route loses from a pair, by the releases between the pair's two datasets: the mean of the pairs
     at each distance as the route's mark on its line, their least to most as a thin line; the pairs under the axis as
     squares, one per pair."""
-    y = _heading(fig, "b", "the genes a pair of datasets loses, by the releases between its two datasets", left,
-                 right, top,
-                 "the open half only, every pair, all on one assembly; mark: the mean of the pairs at one distance; "
-                 "line: their least to most; squares: the pairs")
+    y = _heading(fig, "b", "the further apart a pair’s releases, the more genes a join by name loses; the other "
+                 "routes lose few at any distance", left, right, top,
+                 "mark: the mean of the pairs at one distance; line: their least to most; squares: the pairs")
     table = src.table(PAIRS)
     distances = sorted({int(p["distance"]) for p in table})
     x0 = left + INDENT + 0.34
@@ -276,11 +276,10 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     space (a bar), and that share in the harmonizer's space less in the join by name's, in points (a dot per seed,
     the mean as a mark); under them the mean over the held-out datasets with its interval, printed."""
     row = "after.integration.classifier_harmonizer_minus_name"
-    y = _heading(fig, "c", "a cell-type classifier, each dataset held out in turn, in the harmonizer’s space "
-                 "and by name", left, right, top, src.words(
-                     "the open half only; bar: the share of the held-out dataset’s cells labeled as its authors "
-                     "did, by name; dots: three seeds; the mean over {aftn:" + row + "} held-out datasets is an "
-                     "analysis after the held-out half was opened (Supplementary Table 3)"))
+    y = _heading(fig, "c", src.words(
+        "a cell-type classifier labels cells alike in the harmonizer’s space and by name, each dataset held out "
+        "in turn: {aft:" + row + "}† points"), left, right, top,
+        "bar: labeled as their authors did, by name; dots: three seeds")
     runs = src.table(DOWNSTREAM)
     release = {r["series"]: int(r["release"]) for r in src.table(DATASETS)}
     held = sorted({r["held_out"] for r in runs}, key=lambda s: (release[s], s))
@@ -339,7 +338,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     diff.plot([mean.low, mean.high], [yc] * 2, color=style.INK, linewidth=style.THREAD["focus"], zorder=4,
               solid_capstyle="butt")
     D.mark(diff, mean.value, yc, "idtrack", True, 4.2)
-    _text(canvas, 0, yc, src.words("mean: {aft:" + row + "} points ({aftlow:" + row + "} to {afthigh:" + row +
+    _text(canvas, 0, yc, src.words("mean: {aft:" + row + "}† points ({aftlow:" + row + "} to {afthigh:" + row +
                                    "})"), "small", fontweight="bold")
 
 
