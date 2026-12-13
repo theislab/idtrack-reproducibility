@@ -303,7 +303,7 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
              "by class of symbol")
     ax_note = "left: share read right; right: symbols whose truth is no gene, share answered with a gene"
     y = D.heading(fig, "c", title, LEFT, top,
-                  f"held-out symbols; {ax_note} (classes of thirty lines or more)")
+                  f"held-out symbols; {ax_note} (classes of thirty or more)")
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16
@@ -383,8 +383,8 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
     title = ("changed symbols of every kind: the files in turn, then one call where they give none, read the most"
              if most else "changed symbols of every kind, by route")
     y = D.heading(fig, "d", title, LEFT, top,
-                  src.words("held-out lines of changed symbols, the committee’s, NCBI’s and others’ "
-                            "({aftn:after.authority_record.changed.idtrack_right} lines); truth: the committee’s gene;"
+                  src.words("held-out questions on changed symbols, the committee’s, NCBI’s and others’ "
+                            "({aftn:after.authority_record.changed.idtrack_right} questions); truth: the committee’s gene;"
                             f"\nevery bar: {AFTER}"))
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))

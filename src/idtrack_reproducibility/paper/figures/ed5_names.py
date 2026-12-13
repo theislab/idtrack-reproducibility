@@ -196,10 +196,10 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     year, to scale."""
     y = D.heading(fig, "b", "association names by the year of the paper, every route", left, top,
                   src.words("{uc_gwas.names} held-out names of {uc_gwas.papers} papers that are no approved symbol "
-                            "today;\ntruth: a gene within a megabase of the lead variant; whiskers: 95% intervals "
+                            "today;\ntruth: a gene within a megabase of its lead variant; whiskers: 95% intervals "
                             "over\npapers; dashed: the share over every year, printed after the route",
                             bare="held-out names of papers that are no approved symbol today;\ntruth: a gene "
-                                 "within a megabase of the lead variant; whiskers: 95% intervals over\npapers; "
+                                 "within a megabase of its lead variant; whiskers: 95% intervals over\npapers; "
                                  "dashed: the share over every year, printed after the route"))
     columns, rows_n = 3, 2
     tick_w, gap_x, gap_y = 0.26, 0.1, 0.3
@@ -268,7 +268,7 @@ RECIPE_ROUTES = (  # step, words, kind, dated, route, what its answers rest on, 
 
 def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The held-out association names read by each of the recipe's five sources alone, numbered in the order the
-    recipe tries them, by the five tried in turn and by one call: the share within a megabase of the lead variant
+    recipe tries them, by the five tried in turn and by one call: the share within a megabase of its lead variant
     from zero, with its interval, and the names read to a gene far from it in orange under the bar. The shares
     printed are stated keys."""
     y = D.heading(fig, "c", "the recipe’s five sources,\neach alone and tried in turn", left, top,
@@ -516,9 +516,7 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         spans.append((start, x, words))
         x += gap
     top_y = h - 0.12
-    ax.text(col_whole, top_y + 0.06, "whole", fontsize=style.SIZE["small"], ha="right", va="center",
-            color=style.SECONDARY)
-    ax.text(col_again, top_y + 0.06, "again", fontsize=style.SIZE["small"], ha="right", va="center",
+    ax.text(col_again, top_y + 0.06, "whole, found", fontsize=style.SIZE["small"], ha="right", va="center",
             color=style.SECONDARY)
     for i, (words, kind, dated, route, color, after) in enumerate(HALVES_ROUTES):
         yc = top_y - (i + 0.5) * row_h

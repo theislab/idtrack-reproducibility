@@ -504,7 +504,8 @@ def chain(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         D.heading(fig, "e", "through the chain between assemblies", left, top, f"awaiting: {e.what}")
         return
     y = _head(fig, "e", src.words(
-        "where the record ends across assemblies, the rule on gene models names the gene of the old sequence for "
+        "where the record ends across assemblies, the old gene’s model carried by Ensembl’s chain names the gene "
+        "of the old sequence for "
         "{valc:sequence.place_right_human_share}% of human ids, and one call for "
         "{valc:sequence.place_idtrack_human_share}%",
         bare="where the record ends through a change of assembly: the rule on gene models and one call"),

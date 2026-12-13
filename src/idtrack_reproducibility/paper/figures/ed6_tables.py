@@ -279,7 +279,7 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.note(fig, src.words(f"within one point on {{aftk:{within}}} of the {{aftn:{within}}} tables (grey ground); "
                               f"behind on {{aftk:{below}}}, whose interval lies below zero (in ink, with their "
                               "values)"), LEFT + 0.16, y - 0.012, "note", color=style.INK)
-    y = D.note(fig, "held-out rows read right, each table with its 95% interval over its units, in the order of its "
+    y = D.note(fig, "held-out rows read right, each table with its 95% interval, in the order of its "
                     "difference; beyond the strokes the axis is compressed\neightfold, so that every table stands at its "
                     "value; the counts and the values: " + AFTER, LEFT + 0.16, y, "small")
     rows = src.table(PAIRED, half="sealed", idtrack="idtrack", other="coalesced")
