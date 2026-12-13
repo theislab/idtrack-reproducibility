@@ -37,13 +37,16 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["HEADLINE", "HEIGHT", "dates", "draw", "illustration", "instance", "one_call", "overview", "who_reads"]
+__all__ = ["HEADLINE", "HEIGHT", "PUBLISHED_ONLY", "dates", "draw", "illustration", "instance", "one_call", "overview", "who_reads"]
 
 HEIGHT = 6.30
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("IDTrack dates a gene list from its own identifiers and reads each identifier where and when it was "
             "written, from one graph of every Ensembl release since 2007 and every database Ensembl attached to its "
             "genes.")
+PUBLISHED_ONLY = True
+"""Every value and table the figure reads is published in the repository: it draws whole without the data root, so
+it shows nothing awaited."""
 LEFT = style.MARGIN
 RECORDS = "results/experiments/survey/records/"
 INSTANCE = RECORDS + "census/instance_GSE139249.json"
