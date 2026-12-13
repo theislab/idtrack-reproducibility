@@ -291,7 +291,7 @@ def _crossmodal(d: Declare) -> None:
            reduce="max", style="reciprocal", bound="at_least",
            note="the largest share of a table's rows a join by name loses, as 'one in n' (per table: none over "
                 "units; the largest is a proteome table of which a join by name loses 4,925 rows of 4,926, so the "
-                "word is 'one' and no fraction: the key is printed nowhere)")
+                "word is 'one', no fraction)")
 
 
 def _uc_models(d: Declare) -> None:

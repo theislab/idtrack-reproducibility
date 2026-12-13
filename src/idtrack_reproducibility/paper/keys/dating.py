@@ -182,8 +182,8 @@ def _held_out_check(d: Declare) -> None:
            [*s, "lists_held", "k"], [*s, "lists_held", "n"], [*b, "lists_held", "k"], [*b, "lists_held", "n"],
            judged="judged_units", note="of the stated lists of the sealed half, those whose band by IDTrack holds "
            "the stated release (the band: the range of the call `date_list`, from the lowest to the highest release "
-           "the list fits; agreement with the deposits' statements, of which about one in five is contradicted by the "
-           "deposit's own dated lists: no accuracy of dating)")
+           "the list fits; agreement with the deposits' statements, not judged against a truth, of which about one in "
+           "five is contradicted by the deposit's own dated lists)")
 
 
 def _figure1(d: Declare) -> None:

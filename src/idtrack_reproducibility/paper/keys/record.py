@@ -34,8 +34,7 @@ status names the gate that failed."""
 
 SUMMARY = "products/full/summary_{label}/"
 """The sequence experiment's summary folder."""
-LOW_UNITS = {"human": "; 38 ids of 25 lineages: under 30 lineages a share is stated with its counts",
-             "mouse": "; 9 ids of 6 lineages: under 30 lineages a share is stated with its counts"}
+LOW_UNITS = {"human": "; it rests on 38 ids of 25 lineages", "mouse": "; it rests on 9 ids of 6 lineages"}
 """What the pooled rows below 0.9 of the calibration (`item4_a_calibration.tsv`) rest on, where it is under 30 lineages,
 for their notes."""
 ORGANISM_NOTES = {
@@ -143,9 +142,12 @@ def _sequence(d: Declare) -> None:
     d.table("sequence.tier2_right_range_share", tiers, V.span(V.percent(0)), "both", "no_idtrack",
             column="second_tier_exact", reduce="range", where={"organism": five, "scope": "across"},
             note="of the retired ids the gene tier leaves without a successor and the second tier of Ensembl's "
-                 "record gives one, where the sequence names a gene: the share whose successor is that gene, across a "
-                 "change of assembly, lowest to highest over the five (a plain reading of the record, not IDTrack's "
-                 "answers)")
+                 "record gives one, across a change of assembly: the share whose successor is the gene that holds the "
+                 "old sequence, of every such id the instrument judges (every verdict but an equal copy of a "
+                 "multi-copy gene; a successor that holds part of the old sequence or touches it, and an old sequence "
+                 "that lies in another gene or in no gene of the target, count as not right: in human 1,204 judged, "
+                 "283 of them in no gene), lowest to highest over the five (a plain reading of the record, not "
+                 "IDTrack's answers)")
     d.table("sequence.organisms_word", counts, V.word(), "both", "no_idtrack", column="organism", reduce="distinct",
             where=both_all, note="the organisms judged by sequence, in words")
 
@@ -450,8 +452,8 @@ def _authority_record(d: Declare) -> None:
            note="the same symbols: the share the committee's own table (its updater) reads right")
     d.held("table1.symbols.exact_share", summary, "sealed", "comparator", where=knows | {"route": "exact_symbol"},
            **rate, paired=("authority_record.idtrack_share",),
-           note="the same symbols: the share exact matching reads right (Table 1's usual route; low by the "
-                "definition of a changed symbol, one that its gene no longer carries)")
+           note="the same symbols: the share exact matching reads right (Table 1's usual route; a changed symbol "
+                "is one whose committee symbol today differs from the one asked)")
     for key, route in (("idtrack_wrong_share", "idtrack_inferred"), ("committee_wrong_share", "updater")):
         ours = route.startswith("idtrack")
         d.held(f"table1.symbols.{key}", summary_s if ours else summary, "sealed", "accuracy" if ours else "comparator",
@@ -500,7 +502,7 @@ def _connected(d: Declare) -> None:
                 V.count(), "sealed", "accuracy", column="identical", reduce="sum",
                 where={"mode": "inferred", "fold": "sealed"}, judged="judged_units",
                 note=f"{word} identifiers today's table attaches for which IDTrack returns exactly the table's genes "
-                     "(a round trip through the table the graph is built from: no accuracy)")
+                     "(a round trip through the table the graph is built from, not judged against a truth of its own)")
     d.held("connected.uniprot_unreviewed_right_share", summary_s("homo_sapiens", "_by_record"), "sealed", "accuracy",
            where={"family": "uniprot_unreviewed", "record_status": "primary", "truth_source": "record",
                   "fold": "sealed", "route": "idtrack_inferred"}, **share("right"),
