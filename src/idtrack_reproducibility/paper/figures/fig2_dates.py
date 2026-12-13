@@ -44,6 +44,8 @@ HEIGHT = 5.60
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("The gene lists of public single-cell data are years older than their deposits, older with every year, "
             "and their release is rarely stated.")
+PUBLISHED = True
+"""Every table the figure reads is in the repository: it draws whole without the data root, awaiting nothing."""
 LEFT = style.MARGIN
 SERIES_TABLE = numbers.published("survey", "records/census/figure1_series.tsv")
 """Every series dated by overlap, one row per series and organism: its first public date, its release, its band."""
