@@ -8,7 +8,7 @@ the one that only a dated reading finds again; the signatures of both halves.
   paper prints beside it (`primers`);
 - b, reported names of association papers that are no approved symbol today, by the year of the paper, one small
   multiple for each route, with the names of each year under them (`years`);
-- c, the same names read by each of the recipe's five sources alone, by the five tried in turn and by one call
+- c, the same names read by each of the recipe's five sources alone, by the five tried in turn and by IDTrack
   (`recipe`);
 - d, each held-out published signature by every route: computed whole, and its published association found again,
   the signatures aligned in columns; the signature that only a reading at the paper's release finds again named
@@ -33,15 +33,16 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "halves", "primers", "recipe", "signatures", "years"]
 
-HEIGHT = 6.52
+HEIGHT = 6.30
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
 HEADLINE = ("Names in full: names printed with their primers by kind, by place and by a second truth; association "
             "names by year for every route and by each source of the recipe; each published signature by every "
             "route.")
-LEFT = style.MARGIN
-RIGHT = style.WIDTH - style.MARGIN
+LEFT = 0.045
+RIGHT = style.WIDTH - 0.05
+"""The sheet's edges of drawing (inches): 0.04 in or more of margin on every side."""
 
 PRIMERS = "results/experiments/sealed/uc_lncrna/scores/{label}/headline_sealed.tsv"
 YEARS = "results/experiments/sealed/uc_gwas/scores/{label}/years_sealed.tsv"
@@ -75,14 +76,13 @@ def _bar(ax, yc: float, share: float, low: float, high: float, harm: float, kind
          tie: float = 0.0, h: float = 0.34) -> None:
     """One route's row on an axis whose x is a share (0 to 1) and whose rows are one unit tall: the pale track, the
     bar from zero filled by what its answers rest on (blue for Ensembl's record, else the route's grey), a tie that
-    holds the right gene as an outlined stretch after it, the interval as a whisker over the bar and the answers on
-    another gene as a thin orange bar under it."""
+    holds the right gene after it as the mark of a tie (`draw.tied`: the box half filled on its diagonal), the
+    interval as a whisker over the bar and the answers on another gene as a thin orange bar under it."""
     ax.add_patch(Rectangle((0, yc - h / 2), 1, h, facecolor=style.LANE, edgecolor="none", zorder=1))
     ax.add_patch(Rectangle((0, yc - h / 2), share, h, zorder=2, edgecolor="none",
                            facecolor=style.HISTORY if rests == "record" else style.ROUTE_GREY[kind]))
-    if tie > 0:
-        ax.add_patch(Rectangle((share, yc - h / 2 + 0.03), tie, h - 0.06, facecolor=style.PAPER,
-                               edgecolor=style.HISTORY, linewidth=0.5, zorder=2))
+    if tie > 0:  # a tie that holds the right gene: the box half filled on its diagonal, in the hue of the record
+        D.tied(ax, share, yc - h / 2, tie, h, color=style.HISTORY, z=2)
     if high > low:
         ax.plot([low, high], [yc + 0.06] * 2, color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
         for end in (low, high):
@@ -115,10 +115,10 @@ PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
     ("NCBI’s table", "usual", False, "ncbi", None),
     ("the archive of the release the paper states", "other", True, "stated", "record"),
     ("the archive a year before the paper", "other", True, "era", "record"),
-    ("the newest archive listing the name", "careful", False, "newest", "record"),
-    ("by hand in the archives", "other", True, "by_hand", "record"),
-    ("one call, no release given", "idtrack", False, "idtrack_undated", "record"),
-    ("one call, dated from the paper’s names", "idtrack", True, "idtrack_self_dated", "record"))
+    ("the newest archive listing the name", "careful", True, "newest", "record"),
+    ("by hand in the archives†", "other", True, "by_hand", "record"),
+    ("IDTrack, no release given", "idtrack", False, "idtrack_undated", "record"),
+    ("IDTrack, dated from the paper’s names", "idtrack", True, "idtrack_self_dated", "record"))
 PRIMER_MULTIPLES = (("clone-based\nnames", "primer", "kind=clone"),
                     ("accession-based\nnames", "primer", "kind=accession"),
                     ("genes on the\nprimary assembly", "primer", "region=primary"),
@@ -128,27 +128,25 @@ PRIMER_MULTIPLES = (("clone-based\nnames", "primer", "kind=clone"),
 def primers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Small multiples of the held-out names that papers print with their primers, one for each kind of name, one
     for the names whose genes lie on the primary assembly, one for every name judged by the gene id the paper prints
-    beside it: each route's share read to the right gene from zero, with its interval, a tie that holds the gene
-    outlined after it and the names read as another gene in orange under it. No share is printed: none is a key."""
-    y = D.heading(fig, "a", "names printed with their primers, read by each route: by kind of name, by place and "
-                  "by a second truth", left, top, src.words(
-                      "held-out names of {uc_lncrna.primers_papers} papers; truth: the gene the printed primers "
-                      "amplify; in the last column the gene id the paper prints beside the name;\nwhiskers: 95% "
-                      "intervals over papers; orange: read as another gene; outlined: a tie that holds the right "
-                      "gene;\nthe row by hand and the ties: analyses after the held-out half was opened "
-                      "(Supplementary Table 3)",
-                      bare="held-out names; truth: the gene the printed primers amplify; in the last column the gene "
-                           "id the paper prints beside the name;\nwhiskers: 95% intervals over papers; orange: read "
-                           "as another gene; outlined: a tie that holds the right gene;\nthe row by hand and the ties: "
-                           "analyses after the held-out half was opened (Supplementary Table 3)"))
+    beside it: each route's share read to the right gene from zero, with its interval and its value (the experiment's
+    table), a tie that holds the gene after it as the mark of a tie and the names read as another gene in orange
+    under it."""
+    y = D.heading(fig, "a", "given no release, IDTrack reads as many printed names as the newest archive,\nin every "
+                  "kind of name and by either truth", left, top, src.words(
+                      "held-out names of {uc_lncrna.primers_papers} papers; whiskers: 95% intervals over papers",
+                      bare="held-out names; whiskers: 95% intervals over papers"))
+    _fill_key(fig, left + 0.16, y - 0.03, (("record", "the right gene"), ("tie", "a tie that holds it†"),
+                                           ("harm", "another gene")))
+    y -= 0.11
     label_w, gap = 1.62, 0.12
     width = (right - left - label_w - gap * (len(PRIMER_MULTIPLES) - 1)) / len(PRIMER_MULTIPLES)
     plot_top, base = y - 0.27, bottom + 0.1
+    track = 0.76  # the share's track takes this much of a multiple's width, its printed value the rest
     n = len(PRIMER_ROUTES)
     for j, (head, truth, stratum) in enumerate(PRIMER_MULTIPLES):
         x0 = left + label_w + j * (width + gap)
         ax = place(fig, x0, base, width, plot_top - base)
-        ax.set_xlim(0, 1)
+        ax.set_xlim(0, 1 / track)
         ax.set_ylim(0, n)
         ax.set_axis_off()
         ax.annotate(head, (0, n), xytext=(0, 2.0), textcoords="offset points", ha="left", va="bottom",
@@ -162,12 +160,33 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                 total = _number(row["n"])
                 _bar(ax, yc, _number(row["right_share"]), _number(row["right_lo"]), _number(row["right_hi"]),
                      _number(row["wrong_share"]), kind, rests, tie=_number(row["tie"]) / total if total else 0.0)
+                lead = route == "idtrack_undated"  # the title's route; the dated reading in plain type
+                ax.text(1 / track, yc, D.percent(_number(row["right_share"])), fontsize=style.SIZE["small"],
+                        ha="right", va="center", color=style.INK, fontweight="bold" if lead else "normal")
                 if j == 0:
-                    _label(ax, 0, yc, words, None, kind, dated, bold=kind == "idtrack")
+                    _label(ax, 0, yc, words, None, kind, dated, bold=lead)
         except sources.Awaited as e:
             D.awaiting(ax, e.what, frame=False)
             return
-        _ticks(ax)
+        _ticks(ax, (0, 1))
+
+
+def _fill_key(fig, left: float, top: float, items) -> None:
+    """A key in one line, its top at (`left`, `top`) inches: for each (fill, words) a small bar of that fill
+    ("record": the hue of Ensembl's record; "tie": the mark of a tie in it; "harm": the thin orange bar of an answer
+    on another gene) and its words."""
+    ax = blank(fig, left, top - 0.08, style.WIDTH - left - 0.05, 0.08, xlim=(0, style.WIDTH - left - 0.05),
+               ylim=(0, 0.08))
+    x, yc = 0.0, 0.04
+    for how, words in items:
+        if how == "record":
+            ax.add_patch(Rectangle((x, yc - 0.025), 0.13, 0.05, facecolor=style.HISTORY, edgecolor="none"))
+        elif how == "tie":
+            D.tied(ax, x, yc - 0.025, 0.13, 0.05, color=style.HISTORY)
+        else:
+            ax.add_patch(Rectangle((x, yc - 0.01), 0.13, 0.02, facecolor=style.HARM, edgecolor="none"))
+        t = ax.text(x + 0.17, yc, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
+        x += 0.17 + t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi + 0.16
 
 
 def _ticks(ax, at=(0, 0.5, 1)) -> None:
@@ -184,9 +203,9 @@ YEAR_ROUTES = (  # words, kind, dated, route, what its answers rest on, the stat
     ("the committee’s\nchecker", "usual", False, "committee", None, "uc_gwas.committee_share"),
     ("the table of the\npaper’s release", "other", True, "release_aware", "record", None),
     ("the recipe of\nfive sources", "careful", True, "composite", None, "uc_gwas.recipe_share"),
-    ("one call, given\nthe paper’s date", "idtrack", True, "idtrack_date", "record", "uc_gwas.idtrack_share"),
-    ("one call,\nno release given", "idtrack", False, "idtrack_none", "record", "uc_gwas.idtrack_undated_share"),
-    ("one call, dated from\nthe paper’s names", "idtrack", True, "idtrack_self", "record", None))
+    ("IDTrack, given\nthe paper’s date", "idtrack", True, "idtrack_date", "record", "uc_gwas.idtrack_share"),
+    ("IDTrack,\nno release given", "idtrack", False, "idtrack_none", "record", "uc_gwas.idtrack_undated_share"),
+    ("IDTrack, dated from\nthe paper’s names", "idtrack", True, "idtrack_self", "record", None))
 
 
 def years(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -194,13 +213,13 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     variant, by the year of the paper, with each year's interval, and the route's share over every year as a dashed
     line (its value printed at the right where a stated key holds it); under the first column the names of each
     year, to scale."""
-    y = D.heading(fig, "b", "association names by the year of the paper, every route", left, top,
-                  src.words("{uc_gwas.names} held-out names of {uc_gwas.papers} papers that are no approved symbol "
-                            "today;\ntruth: a gene within a megabase of its lead variant; whiskers: 95% intervals "
-                            "over\npapers; dashed: the share over every year, printed after the route",
-                            bare="held-out names of papers that are no approved symbol today;\ntruth: a gene "
-                                 "within a megabase of its lead variant; whiskers: 95% intervals over\npapers; "
-                                 "dashed: the share over every year, printed after the route"))
+    y = D.heading(fig, "b", src.words("IDTrack reads association names of every year alike:\n"
+                                      "{valc:uc_gwas.idtrack_share}%, the recipe of five sources "
+                                      "{valc:uc_gwas.recipe_share}%",
+                                      bare="association names by the year of the paper, every route"), left, top,
+                  src.words("{uc_gwas.names} held-out names of {uc_gwas.papers} papers; whiskers: 95% intervals;\n"
+                            "dashed: the share over every year, printed after the route",
+                            bare="held-out names; whiskers: 95% intervals;\ndashed: the share over every year"))
     columns, rows_n = 3, 2
     tick_w, gap_x, gap_y = 0.26, 0.1, 0.3
     strip_h = 0.13
@@ -263,17 +282,17 @@ RECIPE_ROUTES = (  # step, words, kind, dated, route, what its answers rest on, 
     (4, "the table of the paper’s release", "other", True, "release_aware", "record", None),
     (5, "the nearest archived table", "other", True, "archive_nearest", "record", None),
     (None, "the five tried in turn", "careful", True, "composite", None, "uc_gwas.recipe_share"),
-    (None, "one call, given the paper’s date", "idtrack", True, "idtrack_date", "record", "uc_gwas.idtrack_share"))
+    (None, "IDTrack, given the paper’s date", "idtrack", True, "idtrack_date", "record", "uc_gwas.idtrack_share"))
 
 
 def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The held-out association names read by each of the recipe's five sources alone, numbered in the order the
-    recipe tries them, by the five tried in turn and by one call: the share within a megabase of its lead variant
+    recipe tries them, by the five tried in turn and by IDTrack: the share within a megabase of its lead variant
     from zero, with its interval, and the names read to a gene far from it in orange under the bar. The shares
     printed are stated keys."""
-    y = D.heading(fig, "c", "the recipe’s five sources,\neach alone and tried in turn", left, top,
-                  "the names of b, read by each source alone,\nnumbered in the order the recipe tries\nthem, each for "
-                  "the names its maker\nwrote; orange: a gene far from the variant")
+    y = D.heading(fig, "c", "IDTrack alone reads nearly as many\nas the five sources tried in turn;\neach source "
+                  "alone falls short", left, top,
+                  "the names of b; orange: far from the variant")
     label_w, value_w = 1.3, 0.27
     box = (left + label_w, bottom + 0.1, right - left - label_w - value_w, y - 0.04 - bottom - 0.1)
     ax = place(fig, *box)
@@ -291,8 +310,9 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             _label(ax, 0, yc, words, None, kind, dated, bold=bold, room=12.0 if step else 0.0)
             if step:
                 D.numeral(ax, 0, yc, step, dx=-15.0)
-            if key:
-                ax.annotate(src.words(f"{{valc:{key}}}%", bare=""), (1, yc), xytext=(value_w * 72, 0),
+            shown = src.words(f"{{valc:{key}}}%", bare="") if key else D.percent(_number(row["right_1mb_share"]), 1)
+            if shown:
+                ax.annotate(shown, (1, yc), xytext=(value_w * 72, 0),
                             textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
                             color=style.INK, fontweight="bold" if bold else "normal", annotation_clip=False)
             if step is None and i and RECIPE_ROUTES[i - 1][0]:  # a hairline between the sources and what tries them
@@ -361,17 +381,17 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
     ("the committee’s updater", "usual", False, "two_line", style.INK),
     ("the archive of the release stated", "other", True, "stated", style.HISTORY),
     ("the archive a year before the paper", "other", True, "era", style.HISTORY),
-    ("the newest archive listing the name", "careful", False, "newest", style.HISTORY),
-    ("by hand in the archives", "other", True, "by_hand", style.HISTORY),
+    ("the newest archive listing the name", "careful", True, "newest", style.HISTORY),
+    ("by hand in the archives†", "other", True, "by_hand", style.HISTORY),
     ("the release stated, else by hand", "other", True, "release_aware", style.HISTORY),
-    ("one call, no release given", "idtrack", False, "idtrack_undated", style.HISTORY),
-    ("one call, recorded links only", "idtrack", False, "idtrack_recorded", style.HISTORY),
-    ("one call, dated from the paper’s names", "idtrack", True, "idtrack_self_dated", style.HISTORY),
-    ("one call at the release stated", "idtrack", True, "idtrack_given", style.HISTORY))
+    ("IDTrack, no release given", "idtrack", False, "idtrack_undated", style.HISTORY),
+    ("IDTrack, recorded links only", "idtrack", False, "idtrack_recorded", style.HISTORY),
+    ("IDTrack, dated from the paper’s names", "idtrack", True, "idtrack_self_dated", style.HISTORY),
+    ("IDTrack at the release stated", "idtrack", True, "idtrack_given", style.HISTORY))
 
 
 def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
-    """The held-out signature that one call computes whole both without a release and dated from the paper's own
+    """The held-out signature that IDTrack computes whole both without a release and dated from the paper's own
     names, and whose published association only the dated reading finds again; with the term the two readings read
     as different genes: (unit, words)."""
     for unit in units:
@@ -385,28 +405,22 @@ def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
             moved = [(t, x, y) for t, x, y in zip(terms, a, b) if x != y]
             if len(moved) == 1:
                 term, x, y = moved[0]
-                return unit, (f"banded, a {dated['project']} signature: given no release, one call reads {term} "
-                              f"as {x},\nand the association is not found again; read at the paper’s release (the "
-                              f"archive a\nyear before it, the dating from its own names) it is {y}, and it is found "
-                              f"again")
-        return unit, (f"banded, a {dated['project']} signature: its association is found again only where its "
-                      f"names are\nread at the paper’s release")
+                return unit, (f"banded ({dated['project']}): given no release, IDTrack reads {term} as {x}; "
+                              f"read at the\npaper’s release, it is {y}, and the association is found again")
+        return unit, (f"banded ({dated['project']}): its association is found again only where its names are\n"
+                      f"read at the paper’s release")
     return None
 
 
 def signatures(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """A matrix of the held-out published signatures (columns, the two groups apart) by every route (rows): in each
     cell the signature's glyph, computed whole (outlined) or with its published association found again (filled),
-    in the hue of what the route's answers rest on; the signature that one call computes whole with no release given
+    in the hue of what the route's answers rest on; the signature that IDTrack computes whole with no release given
     and finds again only when the paper's own names date it is banded and named under the matrix."""
-    y = D.heading(fig, "d", "each held-out signature by every route", left, top, src.words(
-        "{uc_lncrna.signatures} held-out published signatures with a clone-based name and "
-        "{uc_lncrna.signatures_sealed_n} without one,\neach a column; found again: as published, the high-risk half "
-        "has worse overall\nsurvival in the paper’s cohort today (log-rank p below 0.05); the row by hand:\nan "
-        "analysis after the held-out half was opened (Supplementary Table 3)",
-        bare="held-out published signatures with a clone-based name and without one,\neach a column; found again: "
-             "as published, the high-risk half has worse overall\nsurvival in the paper’s cohort today (log-rank p "
-             "below 0.05); the row by hand:\nan analysis after the held-out half was opened (Supplementary Table 3)"))
+    y = D.heading(fig, "d", src.words(
+        "given no release, IDTrack computes {uc_lncrna.signatures_idtrack} of {uc_lncrna.signatures} signatures "
+        "with a\nclone-based name whole; their own names, {uc_lncrna.signatures_usual}",
+        bare="each held-out signature by every route"), left, top, "held-out published signatures, each a column")
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     try:
@@ -420,10 +434,10 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
     states = {(u, route): _state(rows.get((u, route))) for u in chosen for *_, route, _ in SIGNATURE_ROUTES}
     _check(src, "sealed", groups, states, [route for *_, route, _ in SIGNATURE_ROUTES])
     case = _counter_case(groups["clone"] + groups[WITHOUT], rows)
-    label_w, pitch, row_h, group_gap = 1.3, 0.093, 0.094, 0.1
+    label_w, pitch, row_h, group_gap = 1.34, 0.087, 0.094, 0.1
     xs, x = {}, label_w + 0.06
     heads = []
-    for group, words in (("clone", "with a clone-based name"), (WITHOUT, "without one")):
+    for group, words in (("clone", "clone-based name"), (WITHOUT, "without one")):
         start = x
         for u in groups[group]:
             xs[u] = x + pitch / 2
@@ -456,7 +470,7 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
         _ring(ax, xs[u], yy + 0.02)
     # the key of the glyphs, in the room over the routes' labels
     key = [("whole", "computed whole"), ("again", "association found again"), ("short", "not computed whole")]
-    ky, step = top_y + 0.33, 0.07
+    ky, step = top_y + 0.31, 0.09
     for k, (state, words) in enumerate(key):
         _signature(ax, 0.03, ky - k * step, state, style.INK, size=3.6)
         ax.text(0.08, ky - k * step, words, fontsize=style.SIZE["small"], ha="left", va="center",
@@ -479,20 +493,19 @@ def _ring(ax, x: float, y: float) -> None:
 HALVES_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest on, the row of the table after the
     # opening that counts it (None: no row counts it; its glyphs are drawn, no number)
     ("own names", "usual", False, "exact_v36", style.INK, None),
-    ("newest archive", "careful", False, "newest", style.HISTORY, "newest"),
+    ("newest archive", "careful", True, "newest", style.HISTORY, "newest"),
     ("by hand", "other", True, "by_hand", style.HISTORY, "by_hand"),
-    ("one call", "idtrack", False, "idtrack_undated", style.HISTORY, "idtrack_undated"))
+    ("IDTrack", "idtrack", False, "idtrack_undated", style.HISTORY, "idtrack_undated"))
 
 
 def halves(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The published signatures written with a clone-based name of both halves, one column each, aligned across the
     routes; the counts printed are rows of the table of analyses made after the opening."""
     y = D.heading(fig, "e", src.words(
-        "over both halves, one call\ncomputes {aftk:after.uc_lncrna.signatures_both.idtrack_undated.whole} of "
-        "{aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole} signatures\nwith a clone-based name whole",
+        "over both halves, IDTrack\ncomputes {aftk:after.uc_lncrna.signatures_both.idtrack_undated.whole} of "
+        "{aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole}† signatures\nwith a clone-based name whole",
         bare="over both halves, signatures\nwritten with a clone-based\nname, computed again"), left, top,
-        "signatures with a clone-based name,\nboth halves, one column each; analysis\nafter the held-out half was "
-        "opened\n(Supplementary Table 3)")
+        "one column a signature")
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     try:
@@ -505,7 +518,7 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     for words, rows in (("open half", open_), ("held-out half", sealed)):
         units = sorted({u for (u, route), r in rows.items() if route == "idtrack_undated" and r["stratum"] != WITHOUT})
         halves_.append((words, units, rows))
-    label_w, pitch, row_h, gap = 0.58, 0.051, 0.26, 0.06
+    label_w, pitch, row_h, gap = 0.58, 0.048, 0.26, 0.06
     col_whole, col_again = right - left - 0.2, right - left - 0.01
     xs, x, spans = [], label_w + 0.05, []
     for words, units, rows in halves_:
@@ -516,7 +529,7 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         spans.append((start, x, words))
         x += gap
     top_y = h - 0.12
-    ax.text(col_again, top_y + 0.06, "whole, found", fontsize=style.SIZE["small"], ha="right", va="center",
+    ax.text(col_again, top_y + 0.06, "whole, found†", fontsize=style.SIZE["small"], ha="right", va="center",
             color=style.SECONDARY)
     for i, (words, kind, dated, route, color, after) in enumerate(HALVES_ROUTES):
         yc = top_y - (i + 0.5) * row_h
@@ -555,9 +568,9 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    primers(fig, src, top=HEIGHT - 0.03, bottom=4.75, left=LEFT, right=RIGHT)
-    years(fig, src, top=4.62, bottom=2.65, left=LEFT, right=3.08)
-    recipe(fig, src, top=4.62, bottom=2.65, left=3.16, right=RIGHT)
-    signatures(fig, src, top=2.52, bottom=0.03, left=LEFT, right=3.25)
-    halves(fig, src, top=2.52, bottom=0.03, left=3.33, right=RIGHT)
+    primers(fig, src, top=HEIGHT - 0.045, bottom=4.53, left=LEFT, right=RIGHT)
+    years(fig, src, top=4.40, bottom=2.43, left=LEFT, right=3.08)
+    recipe(fig, src, top=4.40, bottom=2.43, left=3.16, right=RIGHT)
+    signatures(fig, src, top=2.30, bottom=0.03, left=LEFT, right=3.25)
+    halves(fig, src, top=2.30, bottom=0.03, left=3.33, right=RIGHT)
     return fig
