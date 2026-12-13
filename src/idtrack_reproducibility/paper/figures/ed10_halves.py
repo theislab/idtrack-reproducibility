@@ -25,11 +25,11 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 5.36
+HEIGHT = 5.06
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The lettered panels, a to e."""
-HEADLINE = "The two halves side by side: every accuracy of the call on the open half against the held-out half."
+HEADLINE = "The two halves side by side: every accuracy of IDTrack on the open half against the held-out half."
 
 W = style.WIDTH
 LEFT = style.MARGIN
@@ -100,12 +100,11 @@ def _scatter(fig, rows, left: float, bottom: float, size: float, limits: tuple[f
 
 def _row1(fig, rows, top: float) -> float:
     """a, b, c: the points on the whole scale, near one and near zero."""
-    size, small = 1.42, 1.0
-    a_left, b_left, c_left = LEFT, 2.12, 3.62
-    note = "each point one accuracy of IDTrack with at\nleast thirty items scored in each half; in ink,\nthe ones " \
-           "that differ (d); hairline, equal halves"
-    ya = D.heading(fig, "a", "every accuracy, open half against\nheld-out half", a_left, top, note)
-    yb = D.heading(fig, "b", "near one, enlarged", b_left, top, "the accuracies at 90% or\nmore in both halves")
+    size = small = 1.15
+    a_left, b_left, c_left = LEFT, 1.75, 3.45
+    note = "one point per accuracy; in ink, those that\ndiffer (d); hairline: equal halves"
+    ya = D.heading(fig, "a", "every accuracy of IDTrack lies\nnear the line of equal halves", a_left, top, note)
+    yb = D.heading(fig, "b", "near one, enlarged", b_left, top, "the accuracies of 90% or\nmore in both halves")
     yc = D.heading(fig, "c", "near zero, enlarged", c_left, top, "the shares and margins\nfrom −5% to 10%")
     plot_top = min(ya, yb, yc) - 0.08
     if not rows:
@@ -113,8 +112,8 @@ def _row1(fig, rows, top: float) -> float:
                "held-out half")
         return plot_top - size - 0.3
     _scatter(fig, rows, a_left + 0.42, plot_top - size, size, (-0.06, 1.0), (0.0, 0.5, 1.0), ("0", "50%", "100%"))
-    _scatter(fig, rows, b_left + 0.4, plot_top - small, small, (0.9, 1.0), (0.9, 0.95, 1.0), ("90%", "95%", "100%"))
-    _scatter(fig, rows, c_left + 0.4, plot_top - small, small, (-0.05, 0.1), (-0.05, 0.0, 0.05, 0.1),
+    _scatter(fig, rows, b_left + 0.42, plot_top - small, small, (0.9, 1.0), (0.9, 0.95, 1.0), ("90%", "95%", "100%"))
+    _scatter(fig, rows, c_left + 0.42, plot_top - small, small, (-0.05, 0.1), (-0.05, 0.0, 0.05, 0.1),
              ("−5%", "0", "5%", "10%"))
     return plot_top - size - 0.28
 
@@ -124,10 +123,8 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
     title = src.words("{halves.differ} of {halves.compared} differences exclude zero, where {halves.expected} "
                       "are expected by chance", bare="the differences between the halves")
     note = "\n".join(textwrap.wrap(
-        "held-out half less open half, in points, with its 95% interval from the two halves’ own intervals, ordered; "
-        "in ink, those whose interval excludes zero; a link of the network is held out when either of its proteins "
-        f"is, so its two halves share proteins and its intervals are too narrow; intervals are cut at ±{REACH:.0f} "
-        "points", 112))
+        f"held-out half less open half, in points, with its 95% interval (cut at ±{REACH:.0f}); in ink, those whose "
+        "interval excludes zero", 120))
     y = D.heading(fig, "d", title, LEFT, top, note)
     height = 0.95
     left, width = INDENT + 0.3, W - INDENT - 0.32
@@ -167,7 +164,7 @@ def _row3(fig, rows, top: float) -> float:
     for r in rows:
         groups.setdefault(EXPERIMENTS.get(r["experiment"], OTHER), []).append(r["differs"] == "1")
     order = sorted(groups, key=lambda g: (-len(groups[g]), g))
-    pitch, size, step = 0.072, 0.034, 0.045
+    pitch, size, step = 0.09, 0.036, 0.047
     height = max(len(order), 1) * pitch + 0.02
     ax = blank(fig, 0.0, y - 0.04 - height, W, height, xlim=(0, W), ylim=(0, height))
     label_end, start = INDENT + 1.72, INDENT + 1.8
