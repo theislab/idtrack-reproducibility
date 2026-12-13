@@ -420,15 +420,17 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def vendor(fig, src: Sources, top: float, bottom: float) -> None:
-    """The dated series by the vendor's packaged reference their list is: the newest of their day, an older one, or
-    none; the series in each and the age of their lists."""
+    """The dated series by the release their list dates to, against the vendor's packaged references: the release of
+    the newest package of their day, of an older one, or a release the vendor never packaged; the series in each
+    and the age of their lists."""
     lag = src.json(K.CENSUS, "age", "vendor_lag")
     y = D.heading(fig, "f", "the age against the vendor's newest reference of the day", _MID, top,
-                  "the newest the vendor had published by the series' first public date; age as in d")
+                  "the series' release: that of the vendor's newest package by its first public date,\n"
+                  "of an older package, or one the vendor never packaged; age as in d")
     rows = [dict(label="the newest of the day", series=lag["at_newest_vendor"]["k"],
                  print=src.words("{valc:survey.age_newest_reference_months}"), **_forest(lag["age_at_newest"])),
             dict(label="an older one", series=lag["at_older_vendor"]["k"], **_forest(lag["age_at_older"])),
-            dict(label=src.words("none ({valc:survey.age_no_vendor_share}% of dated series)"),
+            dict(label=src.words("never packaged ({valc:survey.age_no_vendor_share}%)"),
                  series=lag["not_vendor"]["k"], **_forest(lag["age_not_vendor"]))]
     _age_rows(fig, rows, y - 0.05, bottom, _PLAIN, every=src.json(K.CENSUS, "age", "all", "median"))
 
