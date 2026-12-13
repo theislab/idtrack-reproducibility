@@ -336,7 +336,7 @@ def _contests(d: Declare) -> None:
             ("shared_right", V.number(1), "links through a shared identifier right, counted as the keys right are"),
             ("shared_another_gene", V.number(1), "links through a shared identifier on another gene, counted as the "
                                                  "keys right are"),
-            ("judged", V.count(), "the judged units")):
+            ("judged", V.count(), "the judged lines (5,898 units)")):
         d.table(f"contests.keys_against_shared_identifiers.{column}", published("contests", KEYS_SHARED), fmt,
                 "open", "no_sealed", column=column, where={"organism": HUMAN, "relation": "chain", "half": "open"},
                 note=f"human through a chain, where record and content are silent (the contest that kept the links): "
