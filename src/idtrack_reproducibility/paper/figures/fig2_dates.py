@@ -24,16 +24,14 @@ reads an outcome of IDTrack.
 """
 from __future__ import annotations
 
-import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from matplotlib.patches import FancyArrowPatch, Polygon, Rectangle
+from matplotlib.patches import FancyArrowPatch, Rectangle
 
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
