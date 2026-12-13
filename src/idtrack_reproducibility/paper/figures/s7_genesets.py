@@ -1,27 +1,421 @@
-"""Supplementary Figure 7 of the paper (registered, not drawn yet): Gene sets, markers and signatures: entries read by
-year of the list and by route; the updaters' rewritten symbols.
+"""Supplementary Figure 7 of the paper: gene lists read years after they were written.
 
-An empty sheet of the planned height (`figures.stub`) until the figure is drawn here; then `STUB` goes and `PANELS`
-is the number of its lettered panels.
+The figure takes apart what Figure 3e summarizes, on the published lists of the experiment `knowledge`
+(docs/experiments/knowledge.md):
+
+- a, published lists by the year they were written: the entries each route does not read right (`lists`);
+- b, marker entries by the year of the paper each cites (`markers`);
+- c, entries that each symbol updater, the committee's file and one call turn into another gene's, list by list
+  (`rewritten`);
+- d, gene sets whose genes did not change since 2017, read back whole (`genesets`);
+- e, a subtype signature's calls on two cohorts when the join of its symbols changes (`signature`).
+
+Every truth is one IDTrack did not write: the committee's identifier for an approved symbol, the identifier written
+beside each symbol for the other lists. The halves follow the paper's rule (docs/fold.md, "Which half each stated
+number reads"): a panel that sets a route beside one call reads every route on the held-out half (panels a, b and
+d); a panel without an answer of IDTrack reads both halves (panels c and e, the usual routes alone).
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-from idtrack_reproducibility.paper.figures import stub
+from matplotlib.patches import Rectangle
+from matplotlib.transforms import offset_copy
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "STUB", "draw"]
+from idtrack_reproducibility.paper import sources
+from idtrack_reproducibility.paper.figures import blank, place, style
+from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.panels import Sources
 
-HEIGHT = 6.00
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "genesets", "lists", "markers", "rewritten", "signature"]
+
+HEIGHT = 6.15
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 0
-"""The number of lettered panels (a, b, ... in order; 0 for a figure of one panel, which carries no letter)."""
-HEADLINE = ("Gene sets, markers and signatures: entries read by year of the list and by route; the updaters' "
-            "rewritten symbols.")
-STUB = True
-"""The figure is registered and not drawn yet."""
+PANELS = 5
+"""The number of lettered panels (a to e)."""
+HEADLINE = ("Gene lists read years after they were written: what exact matching misses, what symbol updaters "
+            "rewrite, and what one call reads back.")
+
+RATES = "results/experiments/sealed/knowledge/scores/{label}/rates_sealed.tsv"
+GENESETS = "results/experiments/sealed/knowledge/scores/{label}/genesets_sealed.tsv"
+PAM50 = "results/experiments/sealed/knowledge/scores/{label}/pam50_summary_sealed.tsv"
+
+# The lists of panel a, oldest first, with the year each was written: the dates the experiment gives each list's
+# entries (`experiments/knowledge/tables.py`: the signatures' publications, `SIGNATURE_DATES`; the cell-cycle lists'
+# publication, `CC_DATE`, and their update; the versions of PanglaoDB and MSigDB; the committee's set of today).
+LISTS = (("signature_gene70", "70-gene signature", "2002"),
+         ("signature_oncotypedx", "21-gene signature", "2004"),
+         ("signature_pam50", "PAM50", "2009"),
+         ("cc_genes_2016", "cell-cycle lists", "2016"),
+         ("msigdb_6.0", "MSigDB 6.0", "2017"),
+         ("cc_genes_updated_2019", "cell-cycle, updated", "2019"),
+         ("panglaodb", "PanglaoDB", "2020"),
+         ("msigdb_2026.2.Hs", "MSigDB 2026.2", "2026"),
+         ("census_hgnc", "approved symbols", "today"))
+
+# The routes, as the experiment's tables name them: (route, words, kind of mark, dated, bold). The kinds are the
+# paper's: the usual route a diamond, the careful route a square, one call a circle, any other route an inverted
+# triangle; filled where the route reads the list at its date.
+EXACT = ("exact", "exact matching", "usual", False, False)
+UPDATER = ("seurat_today", "a widely used symbol updater", "usual", False, False)
+UPDATER_2019 = ("seurat_2019", "the same, its rule of 2019", "usual", False, False)
+SECOND = ("limma_table", "a second updater", "usual", False, False)
+THIRD = ("hgnchelper", "a third updater", "usual", False, False)
+COMMITTEE = ("committee", "the committee’s file", "other", False, False)
+CAREFUL = ("release_aware", "the table of its date, walked", "careful", True, False)
+CALL = ("idtrack_none", "one call", "idtrack", False, True)
+CALL_DATED = ("idtrack_date", "one call at its date", "idtrack", True, True)
+
+HELD_OUT, BOTH = "sealed", "both"
+"""The halves: a panel with one call reads every route on the held-out half, a panel without it both halves."""
+
+
+def _one(src: Sources, path: str, **where) -> dict[str, str]:
+    """The one row of a stored table that holds `where`."""
+    found = src.table(path, **where)
+    if len(found) != 1:
+        raise ValueError(f"{path}: {len(found)} rows hold {where}")
+    return found[0]
+
+
+def _rate(src: Sources, collection: str, route: str, fold: str, kind: str = "all",
+          stratum: str = "all") -> dict[str, str]:
+    """A route's row of the knowledge experiment's rates on one half."""
+    return _one(src, RATES, collection=collection, route=route, fold=fold, stratum_kind=kind, stratum=stratum)
+
+
+def _width(fig, text) -> float:
+    """The width of a drawn text in inches."""
+    return text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+
+
+def _route_mark(ax, x: float, y: float, kind: str, dated: bool, size: float = 3.3) -> None:
+    """A route's mark at (x, y) of a blank axis in inches."""
+    D.mark(ax, x, y, kind, dated, size)
+
+
+def _key(fig, ax, x: float, y: float, routes, right: float, pitch: float = 0.105) -> float:
+    """A key of route marks on a blank axis in inches, from (x, y), wrapped before `right`: each route its mark and
+    its words, bold for one call. Returns the height of its last line."""
+    at = x
+    for _, words, kind, dated, bold in routes:
+        probe = ax.text(0, -10, words, fontsize=style.SIZE["small"], fontweight="bold" if bold else "normal")
+        wide = _width(fig, probe)
+        probe.remove()
+        if at > x and at + 0.08 + wide > right:
+            at, y = x, y - pitch
+        _route_mark(ax, at + 0.03, y, kind, dated, 3.0)
+        ax.text(at + 0.075, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK,
+                fontweight="bold" if bold else "normal")
+        at += 0.075 + wide + 0.1
+    return y
+
+
+def _axis(ax, limits, ticks, xlabel: str | None = None, labels: bool = True) -> None:
+    """An x axis of shares from zero, with its ticks as percentages and no y axis."""
+    ax.set_xlim(*limits)
+    ax.set_xticks(list(ticks))
+    ax.set_xticklabels([D.percent(t) for t in ticks] if labels else [])
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", left=False, labelleft=False)
+    style.quiet(ax)
+    if xlabel:
+        ax.set_xlabel(xlabel, labelpad=1.5)
+
+
+def _bar(ax, y: float, value: float, kind: str, harm: float | None = None, low: float | None = None,
+         high: float | None = None, track: float | None = None, tall: float = 0.4) -> None:
+    """A bar from zero on its pale track at row `y` (data units), in its route's grey: what a route does not read
+    right rests on nothing; under it, a thin orange bar of its answers on another gene, on the same scale."""
+    down = 1.0 if ax.yaxis_inverted() else -1.0  # the direction of "under" in the axis's data
+    mid = y - down * tall * 0.15
+    bottom = mid - tall / 2
+    if track is not None:
+        ax.add_patch(Rectangle((0, bottom), track, tall, facecolor=style.LANE, edgecolor="none", zorder=1))
+    ax.add_patch(Rectangle((0, bottom), value, tall, facecolor=style.ROUTE_GREY[kind], edgecolor="none", zorder=2))
+    if low is not None and high is not None:
+        ax.plot([low, high], [mid, mid], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
+        for end in (low, high):
+            ax.plot([end, end], [mid - tall * 0.2, mid + tall * 0.2], color=style.INK, linewidth=style.LINE,
+                    zorder=4, solid_capstyle="butt")
+    if harm:
+        edge = mid + down * (tall / 2 + tall * 0.08)
+        ax.add_patch(Rectangle((0, min(edge, edge + down * tall * 0.3)), harm, tall * 0.3, facecolor=style.HARM,
+                               edgecolor="none", zorder=2))
+
+
+def _labels(fig, ax, ys, routes, *, room: float, subs=None, heads=None) -> None:
+    """Row labels left of an axis (`room` inches of it): each route's words, right-aligned, its mark before the
+    axis; a grey line under a label where `subs` gives one; a grey head over a row where `heads` gives one."""
+    t = ax.get_yaxis_transform()
+    for k, (y, (_, words, kind, dated, bold)) in enumerate(zip(ys, routes)):
+        mark_t = offset_copy(t, fig=fig, x=-5.5, y=0, units="points")
+        ax.plot([0], [y], marker=style.MARKS[kind], markersize=3.2, linestyle="none", transform=mark_t,
+                clip_on=False, zorder=6, markerfacecolor=style.PAPER if dated is False else style.ROUTE_GREY[kind],
+                markeredgecolor=style.ROUTE_GREY[kind], markeredgewidth=0.7 if dated is False else 0.0)
+        sub = subs[k] if subs else None
+        ax.annotate(words, (0, y), xycoords=t, xytext=(-11, 2.6 if sub else 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=style.SIZE["label"], color=style.INK,
+                    fontweight="bold" if bold else "normal", annotation_clip=False)
+        if sub:
+            ax.annotate(sub, (0, y), xycoords=t, xytext=(-11, -3.6), textcoords="offset points", ha="right",
+                        va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+        if heads and heads[k]:
+            ax.annotate(heads[k], (0, y), xycoords=t, xytext=(-room * 72 + 2, 8.6), textcoords="offset points",
+                        ha="left", va="center", fontsize=style.SIZE["note"], color=style.SECONDARY,
+                        annotation_clip=False)
+
+
+# ---- a: published lists by the year they were written -----------------------------------------------------------
+
+OLD = 2019
+"""Panel a's title speaks of the lists written before this year (the lists that were years old when read)."""
+FEWEST = 30
+"""The fewest judged units of the held-out half under which a share is not drawn (docs/fold.md, "Which half each
+stated number reads", point 6): a list with fewer is left out of panel a."""
+
+
+def lists(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    routes = (EXACT, COMMITTEE, CAREFUL, CALL)
+    try:
+        table = {c: {r[0]: _rate(src, c, r[0], HELD_OUT, "common") for r in routes} for c, _, _ in LISTS}
+    except sources.Awaited:
+        table = None
+    shown = LISTS if table is None else tuple(
+        x for x in LISTS if all(int(row["judged_units"]) >= FEWEST for row in table[x[0]].values()))
+    # the title's words hold where, in every list shown written before OLD, one call leaves at most half of what
+    # exact matching leaves not read right
+    old = [c for c, _, year in shown if year.isdigit() and int(year) < OLD]
+    most = table is not None and old and all(
+        1 - float(table[c][CALL[0]]["right_share"]) <= 0.5 * (1 - float(table[c][EXACT[0]]["right_share"]))
+        for c in old)
+    title = ("of lists written years ago, one call reads\nmost of what exact matching misses" if most else
+             "published lists, by the year they\nwere written")
+    y = D.heading(fig, "a", title, left, top,
+                  "truth: the committee’s identifier of an approved symbol, else\nthe NCBI gene id written "
+                  "beside it; the entries every route\ndecides; held-out half, every route, lists with thirty "
+                  "entries\nor more there; one call given no release; orange: one call\non another gene")
+    key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
+    _key(fig, key_ax, 0.16, 0.17, routes, right - left - 0.02)
+    label_w = 1.12
+    plot_top, plot_bottom = y - 0.3, bottom + 0.3
+    ax = place(fig, left + label_w, plot_bottom, right - left - label_w - 0.08, plot_top - plot_bottom)
+    most_missed = 0.2 if table is None else max(
+        1.0 - float(row["right_share"]) for c, _, _ in shown for row in table[c].values())
+    limit = (int(most_missed / 0.05) + 1) * 0.05 + 0.01  # room past the last mark
+    _axis(ax, (0, limit), tuple(t / 10 for t in range(int(limit * 10) + 1)), "entries not read right")
+    ax.set_ylim(len(shown) - 0.5, -0.6)
+    if table is None:
+        D.awaiting(ax, "the experiment’s rates")
+        return
+    t = ax.get_yaxis_transform()
+    for k, (collection, words, year) in enumerate(shown):
+        rows = table[collection]
+        values = {r: 1.0 - float(rows[r]["right_share"]) for r in rows}
+        ax.plot([0, max(values.values())], [k, k], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+        harm = float(rows[CALL[0]]["wrong_share"])
+        if harm:
+            ax.add_patch(Rectangle((0, k + 0.17), harm, 0.12, facecolor=style.HARM, edgecolor="none", zorder=2))
+        for route, _, kind, dated, _ in routes:
+            D.mark(ax, values[route], k, kind, dated, 3.6 if kind == "usual" else 3.3)
+        ax.annotate(words, (0, k), xycoords=t, xytext=(-5, 0), textcoords="offset points", ha="right",
+                    va="center", fontsize=style.SIZE["label"], color=style.INK, annotation_clip=False)
+        ax.annotate(year, (0, k), xycoords=t, xytext=(-label_w * 72 + 2, 0), textcoords="offset points",
+                    ha="left", va="center", fontsize=style.SIZE["tick"], color=style.SECONDARY,
+                    annotation_clip=False)
+
+
+# ---- b: marker entries by the year of the paper each cites ------------------------------------------------------
+
+BANDS = (("until_2010", "until 2010"), ("2011_2015", "2011–2015"), ("since_2016", "since 2016"))
+
+
+def markers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    routes = (EXACT, UPDATER, COMMITTEE, CAREFUL, CALL, CALL_DATED)
+    y = D.heading(fig, "b", src.words(
+        "exact matching misses {knowledge.markers_missed_old} of marker entries\nof papers until 2010 and "
+        "{knowledge.markers_missed_recent} of those since 2016",
+        bare="exact matching misses more marker\nentries of older papers"), left, top,
+        "truth: the NCBI gene id beside each marker of CellMarker 2.0,\nUniProt a second vote; entries by the "
+        "year of the paper each\ncites; held-out half, every route (the title: both halves);\norange: on "
+        "another gene")
+    label_w, gap = 1.3, 0.1
+    width = (right - left - label_w - 2 * gap) / 3
+    plot_top, plot_bottom = y - 0.2, bottom + 0.3
+    ys = list(range(len(routes)))
+    for b, (stratum, words) in enumerate(BANDS):
+        x0 = left + label_w + b * (width + gap)
+        ax = place(fig, x0, plot_bottom, width, plot_top - plot_bottom)
+        _axis(ax, (0, 0.7), (0, 0.5), "not read right" if b == 1 else None)
+        ax.set_xticks([0.25], minor=True)
+        ax.tick_params(axis="x", which="minor", length=1.4, width=style.LINE)
+        ax.set_ylim(len(routes) - 0.45, -0.75)
+        ax.text(0.0, -0.72, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="bottom")
+        try:
+            rows = [_rate(src, "cellmarker2", r[0], HELD_OUT, "year", stratum) for r in routes]
+        except sources.Awaited as e:
+            D.awaiting(ax, e.what)
+            continue
+        for k, (row, route) in enumerate(zip(rows, routes)):
+            _bar(ax, k, 1.0 - float(row["right_share"]), route[2], harm=float(row["wrong_share"]), track=0.7,
+                 low=1.0 - float(row["right_hi"]), high=1.0 - float(row["right_lo"]))
+        if b == 0:
+            _labels(fig, ax, ys, routes, room=label_w)
+
+
+# ---- c: entries rewritten into another gene's, list by list ------------------------------------------------------
+
+REWRITTEN = (("census_hgnc", "approved symbols"), ("msigdb_2026.2.Hs", "MSigDB 2026.2"),
+             ("panglaodb", "PanglaoDB 2020"), ("cellmarker2", "CellMarker 2.0"), ("msigdb_6.0", "MSigDB 6.0"))
+CENSUS_KEYS = {"seurat_today": "{knowledge.updater_swapped}", "seurat_2019": "{knowledge.updater_swapped_2019}",
+               "limma_table": "{knowledge.updater_second_swapped}"}
+"""The stated counts of the approved symbols each updater turns into another gene's, printed at its bar."""
+
+
+def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL)
+    try:
+        rows = {(c, r[0]): _rate(src, c, r[0], BOTH) for c, _ in REWRITTEN for r in routes}
+    except sources.Awaited:
+        rows = None
+    every = rows is not None and all(float(rows[(c, UPDATER[0])]["harm"]) > 0 for c, _ in REWRITTEN)
+    title = ("a widely used symbol updater turns {knowledge.updater_swapped} of {knowledge.approved_symbols} "
+             "approved symbols into other genes’,\nand rewrites entries of every list here")
+    if not every:
+        title = title.split(",\nand")[0]
+    y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’"),
+                  left, top, src.words(
+                      "truth as in a; the share of entries, read right by exact matching or left unanswered by it, "
+                      "that a route answers with another gene;\nboth halves, every route. One call, over both "
+                      "halves, answers {aftk:after.knowledge.approved_another_gene.idtrack} of "
+                      "{aftn:after.knowledge.approved_another_gene.idtrack} approved symbols with another gene id "
+                      "than the committee’s\ncolumn, {aftk:after.knowledge.approved_another_gene.idtrack."
+                      "same_name} of them a symbol that the release gives to two gene records of one locus; an "
+                      "analysis after the\nheld-out half was opened (Supplementary Table 3)"))
+    label_w, gap = 1.62, 0.14
+    width = (right - left - label_w - (len(REWRITTEN) - 1) * gap) / len(REWRITTEN)
+    plot_top, plot_bottom = y - 0.2, bottom + 0.3
+    ys = list(range(len(routes)))
+    limit = 0.05
+    for b, (collection, words) in enumerate(REWRITTEN):
+        x0 = left + label_w + b * (width + gap)
+        ax = place(fig, x0, plot_bottom, width, plot_top - plot_bottom)
+        _axis(ax, (0, limit), (0, 0.04), "answered with another gene" if b == 2 else None)
+        ax.set_xticks([0.02], minor=True)
+        ax.tick_params(axis="x", which="minor", length=1.4, width=style.LINE)
+        ax.set_ylim(len(routes) - 0.5, -0.75)
+        ax.text(0.0, -0.72, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="bottom")
+        if rows is None:
+            D.awaiting(ax, "the experiment’s rates")
+            continue
+        for k, route in enumerate(routes):
+            row = rows[(collection, route[0])]
+            harm = float(row["harm_share"])
+            ax.add_patch(Rectangle((0, k - 0.2), limit, 0.4, facecolor=style.LANE, edgecolor="none", zorder=1))
+            ax.add_patch(Rectangle((0, k - 0.2), harm, 0.4, facecolor=style.HARM, edgecolor="none", zorder=2))
+            if row["harm_boot_lo"] and harm:
+                lo, hi = float(row["harm_boot_lo"]), float(row["harm_boot_hi"])
+                ax.plot([lo, hi], [k, k], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
+            if collection == "census_hgnc" and route[0] in CENSUS_KEYS:
+                ax.annotate(src.words(CENSUS_KEYS[route[0]]), (harm, k), xytext=(3, 0), textcoords="offset points",
+                            ha="left", va="center", fontsize=style.SIZE["small"], color=style.INK,
+                            annotation_clip=False)
+        if b == 0:
+            _labels(fig, ax, ys, routes, room=label_w)
+
+
+# ---- d: gene sets read back whole -------------------------------------------------------------------------------
+
+def genesets(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    routes = (EXACT, UPDATER, UPDATER_2019, SECOND, THIRD, CAREFUL, CALL)
+    try:
+        rows = [_one(src, GENESETS, route=r[0], members_half="sealed") for r in routes]
+    except sources.Awaited:
+        rows = None
+    # the title's words hold where exact matching reads fewer sets back whole than one call, and the widely used
+    # updater leaves more sets with another gene than exact matching does
+    holds = rows is not None and float(rows[0]["kept_share"]) < float(rows[-1]["kept_share"]) and \
+        int(rows[1]["with_wrong_gene"]) > int(rows[0]["with_wrong_gene"])
+    title = ("gene sets unchanged since 2017 lose\nmembers to exact matching and gain\nother genes from a widely "
+             "used updater" if holds else "gene sets of 2017, read back in 2026")
+    y = D.heading(fig, "d", title, left, top,
+                  "truth: the NCBI gene ids of MSigDB 6.0’s sets, the\nsame genes in 2026.2; held-out members, "
+                  "every route;\nbar: sets not read back whole; orange: sets with\nanother gene")
+    label_w = 1.45
+    plot_top, plot_bottom = y - 0.12, bottom + 0.3
+    ax = place(fig, left + label_w, plot_bottom, right - left - label_w - 0.08, plot_top - plot_bottom)
+    _axis(ax, (0, 1.0), (0, 0.5, 1.0), "sets not read back whole")
+    ax.set_ylim(len(routes) - 0.5, -0.6)
+    if rows is None:
+        D.awaiting(ax, "the gene sets’ scores")
+        return
+    for k, (row, route) in enumerate(zip(rows, routes)):
+        sets = float(row["sets"])
+        _bar(ax, k, 1.0 - float(row["kept_share"]), route[2], harm=float(row["with_wrong_gene"]) / sets, track=1.0)
+    _labels(fig, ax, list(range(len(routes))), routes, room=label_w)
+
+
+# ---- e: a subtype signature's calls ------------------------------------------------------------------------------
+
+COHORTS = (("nkis", "NKI cohort"), ("vdxs", "VDX cohort"))
+
+
+def signature(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    routes = (EXACT, UPDATER, UPDATER_2019, CAREFUL)
+    try:
+        rows = {c: [_one(src, PAM50, cohort=c, route=r[0], fold=BOTH) for r in routes] for c, _ in COHORTS}
+    except sources.Awaited:
+        rows = None
+    # the title's words hold where a route that loses a symbol of the signature reassigns tumors in a cohort
+    holds = rows is not None and any(
+        rows[c][k]["lost"] and float(rows[c][k]["reassigned_share"]) > 0 for c, _ in COHORTS
+        for k in range(len(routes)))
+    title = ("a subtype signature reassigns tumors\nwhen a symbol of it is lost or rewritten" if holds else
+             "a subtype signature’s calls, by the\njoin of its symbols")
+    y = D.heading(fig, "e", title, left, top,
+                  "truth: the signature’s own join by NCBI gene id;\nthe classifier held fixed, only the join of "
+                  "its\nsymbols varied; both halves, the usual routes")
+    label_w, gap = 1.4, 0.12
+    width = (right - left - label_w - gap) / 2
+    plot_top, plot_bottom = y - 0.2, bottom + 0.3
+    ys = list(range(len(routes)))
+    # the symbols of the signature each route does not join, in either cohort, under its label
+    subs = None
+    if rows is not None:
+        subs = []
+        for k in range(len(routes)):
+            lost = []
+            for c, _ in COHORTS:
+                lost += [s for s in rows[c][k]["lost"].split("|") if s and s not in lost]
+            subs.append(f"{', '.join(lost)} not joined" if lost else None)
+    for b, (cohort, words) in enumerate(COHORTS):
+        ax = place(fig, left + label_w + b * (width + gap), plot_bottom, width, plot_top - plot_bottom)
+        _axis(ax, (0, 0.15), (0, 0.1), None)
+        ax.set_xticks([0.05], minor=True)
+        ax.tick_params(axis="x", which="minor", length=1.4, width=style.LINE)
+        ax.set_ylim(len(routes) - 0.5, -0.75)
+        ax.text(0.0, -0.72, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="bottom")
+        if rows is None:
+            D.awaiting(ax, "the signature’s calls")
+            continue
+        for k, (row, route) in enumerate(zip(rows[cohort], routes)):
+            _bar(ax, k, float(row["reassigned_share"]), route[2], low=float(row["lo"]), high=float(row["hi"]),
+                 track=0.15)
+        if b == 0:
+            _labels(fig, ax, ys, routes, room=label_w, subs=subs)
+    w, h = fig.get_size_inches()
+    fig.text((left + label_w + width + gap / 2) / w, (plot_bottom - 0.17) / h, "tumors reassigned", ha="center",
+             va="top", fontsize=style.SIZE["label"], color=style.INK)
 
 
 def draw(repository: Path, data: Path | None = None):
-    """The figure's sheet."""
-    return stub("s7_genesets", HEIGHT, HEADLINE)
+    """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
+    src = Sources(repository, data)
+    fig = style.figure(HEIGHT)
+    left, right, middle = style.MARGIN, style.WIDTH - 0.02, 2.5
+    lists(fig, src, top=HEIGHT - 0.03, bottom=4.0, left=left, right=middle - 0.06)
+    markers(fig, src, top=HEIGHT - 0.03, bottom=4.0, left=middle + 0.04, right=right)
+    rewritten(fig, src, top=3.9, bottom=2.07, left=left, right=right)
+    genesets(fig, src, top=1.97, bottom=0.0, left=left, right=middle - 0.06)
+    signature(fig, src, top=1.97, bottom=0.0, left=middle + 0.04, right=right)
+    return fig
