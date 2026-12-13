@@ -8,7 +8,7 @@ from dataclasses import dataclass
 class Row:
     """One number of the table: a share, a count or a difference, with what it is computed from."""
 
-    part: str  # "5.1" to "5.8": the part of the table
+    part: str  # "5.1" to "5.9": the part of the table
     row: str  # the row of the paper's note this number belongs to, as "3.2"
     name: str  # unique in the table: after.<experiment>.<what>, lower case, dots and underscores
     experiment: str  # the experiment whose stored records it reads
