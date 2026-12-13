@@ -182,9 +182,9 @@ def _cell(ax, x: float, y: float, lines) -> None:
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
     """The opener, without a title. Left: a gene id of an earlier release and the gene of the release asked, as two
-    cards tied by the four statements an answer can rest on (Ensembl's gene record with its replacement and score,
+    cards tied by the four statements an answer can rest on (Ensembl's gene history with its replacement and score,
     the gene that holds the old gene's transcripts, the gene at its place, the records of other databases that were
-    its own; `cases_fig4.json`). Right: a retired id whose gene record names no successor and whose transcript
+    its own; `cases_fig4.json`). Right: a retired id whose gene history names no successor and whose transcript
     Ensembl's record of transcripts carries on to a gene of today (the first case of its class in the sequence
     experiment's table of named cases): a recorded link, a solid blue ribbon. Under it the key of the fills: Ensembl's
     record (solid blue), another database's record (solid green: a source) and an inferred link (hatched green)."""
