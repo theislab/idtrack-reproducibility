@@ -197,8 +197,8 @@ join by symbol, a square for the join by gene id, a circle for one call), its fi
 
 def apart(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "b", src.words(
-        "five years apart, a join by gene\nid keeps {joins.id_kept_share} of protein-coding\ngenes and a join "
-        "by symbol\n{joins.symbol_kept_share}",
+        "five years apart, a join by\ngene id keeps {joins.id_kept_share} of\nprotein-coding genes and a\njoin "
+        "by symbol {joins.symbol_kept_share}",
         bare="five years apart, a join by gene\nid keeps more protein-coding\ngenes than a join by symbol"),
         left, top, src.words("every pair of human releases since 2007;\n{record.symbols_passed} symbols have "
                              "passed from one gene\nto another", bare="every pair of human releases since 2007"))
@@ -288,10 +288,10 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         bare="by symbol fewer molecules reach the\nright gene than by one call"), left, top,
         src.words("truth: by recounting; {recount.within_molecules} held-out\nmolecules of one library, release "
                   f"93 to {TARGET};\non another gene (orange): the call "
-                  "{valc:recount.within_another_gene}%, the\nrecord {valc:recount.within_record_another_gene}%",
+                  "{valc:recount.within_another_gene}%,\nthe record {valc:recount.within_record_another_gene}%",
                   bare=f"truth: by recounting; held-out molecules\nof one library, release 93 to {TARGET}"))
     label_w, columns_w = 0.9, 0.38
-    ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.42)
+    ax = place(fig, left + label_w, bottom + 0.26, right - left - label_w - columns_w, y - bottom - 0.42)
     pilot = (("exact_symbol", "by symbol", "usual", False, "recount.within_symbol"),
              ("hgnchelper", "a symbol updater", "usual", False, None),
              ("exact_id", "by gene id", "usual", False, "recount.within_exact_id"),
@@ -432,7 +432,7 @@ def _parse_gene(text: str) -> tuple[str, str]:
 def repair(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "e", src.words(
         "a widely used symbol\nupdater turns {knowledge.updater_swapped} of {knowledge.approved_symbols}\n"
-        "approved symbols into other\ngenes’",
+        "approved symbols into\nother genes’",
         bare="a widely used symbol updater\nturns approved symbols into\nother genes’"), left, top,
         "truth: by the committee’s record; every\napproved human symbol, given as it is")
     w, h = right - left, y - bottom
