@@ -1,0 +1,35 @@
+# environment	script	arguments
+# the per-line table of the sequence experiment's retired ids at 116, judged by the instrument's rows, per organism
+base	seqlines.py	homo_sapiens mus_musculus sus_scrofa macaca_mulatta macaca_fascicularis rattus_norvegicus callithrix_jacchus pan_troglodytes gorilla_gorilla oryctolagus_cuniculus microcebus_murinus danio_rerio
+# a gene-level walk of Ensembl's stable-id history, to check the record tier the per-line table takes from the stored scores
+base	recordwalk.py	homo_sapiens mus_musculus sus_scrofa macaca_mulatta macaca_fascicularis rattus_norvegicus callithrix_jacchus pan_troglodytes gorilla_gorilla oryctolagus_cuniculus microcebus_murinus danio_rerio
+# the sequence and organisms shares per half from the per-line tables, lineage bootstrap with seed 7
+base	seqsum.py	7
+# the same with seed 23
+base	seqsum.py	23
+# the stated sequence and organisms values beside this recomputation (seed 7)
+base	compare_seq.py	7
+# the same beside the summary of seed 23
+base	compare_seq.py	23
+# the calibration of Ensembl's recorded links by sequence, per organism and scope
+base	calib.py
+# gate 1: the instrument's sensitivity and specificity on the control pairs, per organism and pair of releases
+base	gate1.py
+# engine.*: IDTrack's reliability answers judged by the sequence's gene, lineage bootstrap with seed 11
+base	engine.py
+# engine.record_ends.place: answers decided by place judged by the committees' gene
+base	engine_place.py
+# record.stricter_row from the per-line agreement file, lineage bootstrap with seed 3
+base	agree.py
+# articles per human gene in gene2pubmed, the ranking of the named cases
+base	g2p_human.py
+# the two named cases: their classes and the most studied gene of each
+base	cases.py
+# the fates of release 48's human gene ids, gene tier by this group's own walk
+base	fates48.py
+# joins by gene id and by symbol on five human pairs, against the stored per-pair counts
+base	joins_check.py	55,75 70,90 75,76 60,100 98,113
+# rebuild's last ten human steps: recorded successions and whether each successor overlaps its old gene
+base	rebuild_check.py
+# rebuild's second tier on the within-assembly human steps
+base	tier2_check.py
