@@ -114,11 +114,11 @@ def _arrow(ax, x0, x1, y, color=style.MUTED):
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
-    """The opener: one row of the legacy tumor matrix, the row the experiment's rule picks (one call right where the
+    """The opener: one row of the legacy tumor matrix, the row the experiment's rule picks (IDTrack right where the
     sources in turn name another gene; `cases.tsv`, task `legacy`, rule `idtrack_right_coalesced_another`, of the
     open half), read by the three routes to the release the matrix was quantified again at: a join by symbol, which
     ends; the sources tried in turn (NCBI's record of the id, Ensembl's table of that release, the committee's file),
-    which end on another gene; one call, which enters the graph at the id, at the releases the matrix dates to, and
+    which end on another gene; IDTrack, which enters the graph at the id, at the releases the matrix dates to, and
     is carried to the release asked. Under the page, the correlation of the row's tumors with the two genes
     answered; at the right, four tables dating themselves (`dating.tsv`, through their stated keys)."""
     from idtrack_reproducibility.experiments.crossmodal.legacy.routes import TARGET
@@ -211,7 +211,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _orange(ax, x_end + 0.02, y, 0.045)
     _t(ax, x_end + 0.075, y + 0.035, case["coalesced"], va="center_baseline")
     _t(ax, x_end + 0.075, y - 0.055, "another gene", color=style.SECONDARY, va="center_baseline")
-    # one call: the id read at the releases the matrix dates to, carried by the record to the release asked
+    # IDTrack: the id read at the releases the matrix dates to, carried by the record to the release asked
     y = lanes["idtrack"]
     rule_y = y - 0.1
     ax.plot([s0, s1], [rule_y, rule_y], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
@@ -267,10 +267,11 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
     """Six tables of other data types, each a row on one logarithmic axis of rows left without their gene: the usual
-    route (an open diamond), the sources tried in turn (a filled square), IDTrack (an open circle: no release given),
-    the first and the last joined; under a mark, in orange, its answers on another gene where a stated key counts
-    them (for the chromatin scores, the span of the count over the three orders in which the sources are tried). Where the sources in turn have no stated count (the
-    network, the platform), their square is drawn and its cell says that the axis carries it. The title's words
+    route (an open diamond), the sources tried in turn (a filled square), IDTrack (an open circle where given no
+    release, filled where it dates the table itself), the first and the last joined; under a mark, in orange, its
+    answers on another gene where a stated key counts them (for the chromatin scores, the span of the count over the
+    three orders in which the sources are tried). Where the sources in turn have no stated count (the network, the
+    platform), their square is drawn and its cell says that the axis carries it. The title's words
     "most of the rows the usual join loses" stand only where, in every table, IDTrack leaves fewer than half as many
     rows without their gene as the usual route (then it gives a gene to more than half of the rows that route loses,
     whichever rows IDTrack itself loses)."""
@@ -445,7 +446,7 @@ def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                                    facecolor=style.HARM, edgecolor="none", zorder=5, clip_on=False))
 
 
-# ---- d: one call less the sources in turn ------------------------------------------------------------------------
+# ---- d: IDTrack less the sources in turn -------------------------------------------------------------------------
 
 
 FOREST = (("legacy matrix", "legacy"), ("expression array", "arrays"), ("guides", "guides"),
@@ -463,8 +464,9 @@ WITHIN = "after.crossmodal.tables_within_2"
 def _forest(ax, rows, limits, margin, says):
     """A forest with a tinted margin, on an axis of points from `limits[0]` to `limits[1]`: one row per (label, est,
     low, high, text, rule_before, dated), the first at the top, its estimate IDTrack's circle (filled where the
-    reading was dated) with its interval and its value at the right; the band from minus to plus `margin` on the grey ground (`says`: the words on it), and zero marked.
-    An estimate off the axis is an arrow at the axis's end with its value in the column of values. Returns the rows' heights."""
+    reading was dated) with its interval and its value at the right; the band from minus to plus `margin` on the
+    grey ground (`says`: the words on it), and zero marked. An estimate off the axis is an arrow at the axis's end
+    with its value in the column of values. Returns the rows' heights."""
     lo, hi = limits
     gap = 0.5
     total = len(rows) + sum(gap for r in rows if r[5])
@@ -616,7 +618,8 @@ GRAPH_ONLY = (("guides", "guides"), ("arrays", "arrays"), ("network", "network")
 
 def _points_right(ax, rows, x_value, x_n):
     """Shares with their intervals, one per row from the top, on an axis from 0 to 1 (IDTrack's circle, filled where
-    the reading was dated, and its interval on a pale track; the label at the left, the share and the judged units at the right, all in small type)."""
+    the reading was dated, and its interval on a pale track; the label at the left, the share and the judged units
+    at the right, all in small type)."""
     n = len(rows)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, n)
