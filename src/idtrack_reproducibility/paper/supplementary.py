@@ -33,7 +33,8 @@ from idtrack_reproducibility.paper import halves
 from idtrack_reproducibility.paper.stated import LIST
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "WORDS", "check", "reader", "write", "written"]
+__all__ = ["CORRECTED", "FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "WORDS", "check", "reader", "write",
+           "written"]
 
 FOLDER = "supplementary"
 """The manuscript's folder of supplementary files."""
@@ -93,11 +94,18 @@ WORDS = (
     ("the harness", "the accuracy harness, the judge of right and wrong for IDTrack: every query has an expected answer "
                     "taken from Ensembl's own data, never from IDTrack (docs/harness.md)"),
     ("the pilot library", "the recount experiment's pilot: the vendor's library pbmc_1k_v3, whose scores within "
-                          "GRCh38 (release 93 against the target release) the paper's second figure "
+                          "GRCh38 (release 93 against the target release) the paper's third figure "
                           "reads (docs/experiments/recount.md)"),
 )
 """Words of the benchmark repository that Table 3's stored definitions use, each in the words of the repository's
 documents (the supplementary files' README)."""
+CORRECTED = (
+    ("crossmodal.withdrawn_probe_sets", "its note says \"answered by the call\"; the number counts every held-out "
+                                        "probe set whose gene id NCBI has withdrawn, answered by the call or not (the "
+                                        "column `units` of its row; the call's answers are the column `answered`)"),
+)
+"""Notes of Table 1 that the list of stated numbers fixed before the held-out half was opened and that say more than
+the number counts, each with what the number counts (the supplementary files' README)."""
 
 _SEALED_VERB = re.compile(r"\b(is|are|was|were|be) sealed(?!\w|[./-]\w)")
 _SEALED = re.compile(r"(?<![\w./-])sealed(?!\w|[./-]\w)")
@@ -234,6 +242,12 @@ def _readme() -> str:
               "Table 3's definitions are stored as the benchmark repository wrote them and keep some of its own words:",
               ""]
     lines += [f"  {name}: {words}" for name, words in WORDS]
+    lines.append("")
+    lines += ["Notes of Table 1 read more narrowly",
+              "The notes were fixed with the list before the held-out half was opened; where a note says more than "
+              "its number counts, this is what the number counts:",
+              ""]
+    lines += [f"  {key}: {words}" for key, words in CORRECTED]
     lines.append("")
     return "\n".join(lines)
 
