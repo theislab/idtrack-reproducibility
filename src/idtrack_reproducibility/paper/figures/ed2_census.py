@@ -186,7 +186,7 @@ def reach(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     can be reached (a list of its own or inside a matrix file), with its Wilson interval."""
     least = 100
     by_year = {int(y): v for y, v in src.json(K.CENSUS, "reach", "reachable_by_year").items() if v["n"] >= least}
-    y = D.heading(fig, "b", "the series whose gene list can be read,\nby year of deposit", left, top,
+    y = D.heading(fig, "b", "the series whose gene list can be\nread, by year of deposit", left, top,
                   f"a list of its own or inside a matrix file; years of\n{least} series or more; 95% interval "
                   "(Wilson)")
     ax = place(fig, left + 0.3, bottom + 0.13, right - left - 0.32, y - 0.07 - bottom - 0.13)
