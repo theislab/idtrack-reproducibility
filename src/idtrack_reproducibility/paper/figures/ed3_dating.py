@@ -42,15 +42,13 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "PUBLISHED", "contradictions", "draw", "guessers", "once", "own_dating",
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "contradictions", "draw", "guessers", "once", "own_dating",
            "published", "widths"]
 
 HEIGHT = 6.68
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 6
 """The number of lettered panels (a to f)."""
-PUBLISHED = True
-"""Every table the figure reads is in the repository: it draws whole without the data root, awaiting nothing."""
 HEADLINE = ("Dating checked: the lists whose makers publish a release, the stated lists by width of range and "
             "length of list, the published guessers, the series contradicted.")
 LEFT = style.MARGIN

@@ -47,8 +47,6 @@ PANELS = 8
 HEADLINE = ("The census in full: what was read, the forms of the lists, the age of the lists by organism, by "
             "packaged reference and against the vendor's newest reference, and the census on a second archive and on "
             "bulk series.")
-PUBLISHED = True
-"""Every table the figure reads is in the repository: it draws whole without the data root, awaiting nothing."""
 
 _SERIES_TABLE = numbers.published("survey", "records/census/figure1_series.tsv")
 """Every series dated by overlap, one row per series and organism: its first public date, its release, the packaged
