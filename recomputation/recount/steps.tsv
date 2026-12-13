@@ -1,0 +1,127 @@
+# environment	script	arguments
+# the truth table of pbmc_1k_v3, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc_1k_v3 GRCh38 93 GRCh38 116 mine
+# the truth table of pbmc_1k_v3, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc_1k_v3 GRCh37 75 GRCh38 116 mine
+# the truth table of 500_PBMC_3p_LT_Chromium_X, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	500_PBMC_3p_LT_Chromium_X GRCh38 93 GRCh38 116 mine
+# the truth table of 500_PBMC_3p_LT_Chromium_X, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	500_PBMC_3p_LT_Chromium_X GRCh37 75 GRCh38 116 mine
+# the truth table of pbmc3k, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc3k GRCh38 93 GRCh38 116 mine
+# the truth table of pbmc3k, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc3k GRCh37 75 GRCh38 116 mine
+# the truth table of human_brain_3k, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	human_brain_3k GRCh38 93 GRCh38 116 mine
+# the truth table of human_brain_3k, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	human_brain_3k GRCh37 75 GRCh38 116 mine
+# the truth table of pbmc_10k_v3, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc_10k_v3 GRCh38 93 GRCh38 116 mine
+# the truth table of pbmc_10k_v3, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc_10k_v3 GRCh37 75 GRCh38 116 mine
+# the truth table of 10k_PBMC_3p_nextgem_Chromium_X, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	10k_PBMC_3p_nextgem_Chromium_X GRCh38 93 GRCh38 116 mine
+# the truth table of 10k_PBMC_3p_nextgem_Chromium_X, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	10k_PBMC_3p_nextgem_Chromium_X GRCh37 75 GRCh38 116 mine
+# the truth table of 5k_pbmc_v3, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	5k_pbmc_v3 GRCh38 93 GRCh38 116 mine
+# the truth table of 5k_pbmc_v3, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	5k_pbmc_v3 GRCh37 75 GRCh38 116 mine
+# the truth table of pbmc_10k_protein_v3, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc_10k_protein_v3 GRCh38 93 GRCh38 116 mine
+# the truth table of pbmc_10k_protein_v3, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	pbmc_10k_protein_v3 GRCh37 75 GRCh38 116 mine
+# the truth table of 5k_pbmc_protein_v3_nextgem, 93 GRCh38 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	5k_pbmc_protein_v3_nextgem GRCh38 93 GRCh38 116 mine
+# the truth table of 5k_pbmc_protein_v3_nextgem, 75 GRCh37 -> 116 GRCh38, rebuilt from its molecule tables and compared with the stored table.parquet
+base	truth_from_molecules.py	5k_pbmc_protein_v3_nextgem GRCh37 75 GRCh38 116 mine
+# pbmc_1k_v3, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc_1k_v3 GRCh38 93 GRCh38 116 mine 7
+# pbmc_1k_v3, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc_1k_v3 GRCh37 75 GRCh38 116 mine 7
+# 500_PBMC_3p_LT_Chromium_X, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	500_PBMC_3p_LT_Chromium_X GRCh38 93 GRCh38 116 mine 7
+# 500_PBMC_3p_LT_Chromium_X, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	500_PBMC_3p_LT_Chromium_X GRCh37 75 GRCh38 116 mine 7
+# pbmc3k, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc3k GRCh38 93 GRCh38 116 mine 7
+# pbmc3k, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc3k GRCh37 75 GRCh38 116 mine 7
+# human_brain_3k, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	human_brain_3k GRCh38 93 GRCh38 116 mine 7
+# human_brain_3k, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	human_brain_3k GRCh37 75 GRCh38 116 mine 7
+# pbmc_10k_v3, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc_10k_v3 GRCh38 93 GRCh38 116 mine 7
+# pbmc_10k_v3, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc_10k_v3 GRCh37 75 GRCh38 116 mine 7
+# 10k_PBMC_3p_nextgem_Chromium_X, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	10k_PBMC_3p_nextgem_Chromium_X GRCh38 93 GRCh38 116 mine 7
+# 10k_PBMC_3p_nextgem_Chromium_X, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	10k_PBMC_3p_nextgem_Chromium_X GRCh37 75 GRCh38 116 mine 7
+# 5k_pbmc_v3, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	5k_pbmc_v3 GRCh38 93 GRCh38 116 mine 7
+# 5k_pbmc_v3, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	5k_pbmc_v3 GRCh37 75 GRCh38 116 mine 7
+# pbmc_10k_protein_v3, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc_10k_protein_v3 GRCh38 93 GRCh38 116 mine 7
+# pbmc_10k_protein_v3, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	pbmc_10k_protein_v3 GRCh37 75 GRCh38 116 mine 7
+# 5k_pbmc_protein_v3_nextgem, 93 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	5k_pbmc_protein_v3_nextgem GRCh38 93 GRCh38 116 mine 7
+# 5k_pbmc_protein_v3_nextgem, 75 -> 116: per-gene classes, every route's molecules right and on another gene, verdicts, and intervals by bootstrap over genes (seed 7)
+base	score_pair.py	5k_pbmc_protein_v3_nextgem GRCh37 75 GRCh38 116 mine 7
+# pbmc_1k_v3, 93 -> 116: the same scoring with seed 8, the second and third seeds of the intervals' tolerance
+base	score_pair.py	pbmc_1k_v3 GRCh38 93 GRCh38 116 mine 8
+# pbmc_1k_v3, 75 -> 116: the same scoring with seed 8, the second and third seeds of the intervals' tolerance
+base	score_pair.py	pbmc_1k_v3 GRCh37 75 GRCh38 116 mine 8
+# pbmc_1k_v3, 93 -> 116: the same scoring with seed 9, the second and third seeds of the intervals' tolerance
+base	score_pair.py	pbmc_1k_v3 GRCh38 93 GRCh38 116 mine 9
+# pbmc_1k_v3, 75 -> 116: the same scoring with seed 9, the second and third seeds of the intervals' tolerance
+base	score_pair.py	pbmc_1k_v3 GRCh37 75 GRCh38 116 mine 9
+# every human library pooled by gene id, 93_116, bootstrap seed 7
+base	pooled.py	mine 93_116 7 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 93_116, bootstrap seed 8
+base	pooled.py	mine 93_116 8 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 93_116, bootstrap seed 9
+base	pooled.py	mine 93_116 9 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 7
+base	pooled.py	mine 75_116 7 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 8
+base	pooled.py	mine 75_116 8 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 9
+base	pooled.py	mine 75_116 9 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 10 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 10 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 11 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 11 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 12 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 12 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 13 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 13 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 14 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 14 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 15 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 15 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 16 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 16 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 17 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 17 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 18 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 18 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# every human library pooled by gene id, 75_116, bootstrap seed 19 (seeds 10 to 19: the spread of the across-assembly interval the table's note on recount.pooled.across_margin quotes)
+base	pooled.py	mine 75_116 19 pbmc_1k_v3 500_PBMC_3p_LT_Chromium_X pbmc3k human_brain_3k pbmc_10k_v3 10k_PBMC_3p_nextgem_Chromium_X 5k_pbmc_v3 pbmc_10k_protein_v3 5k_pbmc_protein_v3_nextgem
+# the repository's documented seed scheme replayed on this recomputation's pooled table (across-assembly margin, sealed half)
+base	their_seed.py	mine 75_116 75 116 True
+# IDTrack 0.2.0 asked again on the released human graph of 116: the stored answers of 93 -> 116 and 75 -> 116 compared, and the conversions timed on one core
+idtrack	idtrack_check.py	{graphs}/graph_homo_sapiens_assembly38_min48_max116.npz out
+# the updaters' census over HGNC's approved symbols (Seurat's two rules recomputed, limma and HGNChelper as stored)
+base	knowledge_census.py	out/census_wrong.tsv out/knowledge_census.json
+# CellMarker 2.0's rows exact matching does not read, by year band, and the shipped cell-cycle list's swapped positions
+base	knowledge_markers.py	{repo}/src/idtrack_reproducibility/experiments/seen.tsv out/knowledge_markers.json
+# the updaters' case: the MSigDB 2026.2 sets holding the open half's most-held symbol Seurat's rule of today replaces (added to knowledge_markers.json)
+base	knowledge_case.py	out/census_wrong.tsv out/knowledge_markers.json
+# the identical place where the record ends, judged by molecules from the truth tables of 75 -> 116
+base	place_recount.py	mine out/place_recount.json
+# the table: every key's stated and recomputed value and their agreement, written to recomputed.tsv
+base	build_recomputed.py	
