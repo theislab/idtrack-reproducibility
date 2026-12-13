@@ -102,11 +102,12 @@ def _label(ax, x: float, yc: float, words: str, sub: str | None, kind: str, date
                 ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
                 fontweight="bold" if bold else "normal", annotation_clip=False)
     if sub:
-        ax.annotate(sub, (x, yc - 0.2), xytext=(dx - 6.0 - room, 0), textcoords="offset points", ha="right", va="center",
+        ax.annotate(sub, (x, yc - 0.2), xytext=(dx - 6.0 - room, 0), textcoords="offset points", ha="right",
+                    va="center",
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- a: names printed with their primers ------------------------------------------------------------------------------
+# ---- a: names printed with their primers -----------------------------------------------------------------------------
 
 PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
     ("Ensembl’s table of today", "usual", False, "exact_target", None),
@@ -133,8 +134,9 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                   "by a second truth", left, top, src.words(
                       "held-out names of {uc_lncrna.primers_papers} papers; truth: the gene the printed primers "
                       "amplify; in the last column the gene id the paper prints beside the name;\nwhiskers: 95% "
-                      "intervals over papers; orange: read as another gene; outlined: a tie that holds the right gene;\nthe row by hand "
-                      "and the ties: analyses after the held-out half was opened (Supplementary Table 3)",
+                      "intervals over papers; orange: read as another gene; outlined: a tie that holds the right "
+                      "gene;\nthe row by hand and the ties: analyses after the held-out half was opened "
+                      "(Supplementary Table 3)",
                       bare="held-out names; truth: the gene the printed primers amplify; in the last column the gene "
                            "id the paper prints beside the name;\nwhiskers: 95% intervals over papers; orange: read "
                            "as another gene; outlined: a tie that holds the right gene;\nthe row by hand and the ties: "
@@ -176,7 +178,7 @@ def _ticks(ax, at=(0, 0.5, 1)) -> None:
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- b: association names by the year of the paper, every route --------------------------------------------------------
+# ---- b: association names by the year of the paper, every route ------------------------------------------------------
 
 YEAR_ROUTES = (  # words, kind, dated, route, what its answers rest on, the stated key of its share over every year
     ("the committee’s\nchecker", "usual", False, "committee", None, "uc_gwas.committee_share"),
@@ -252,7 +254,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                 ha="left", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- c: the recipe's sources, each alone and tried in turn ---------------------------------------------------------------
+# ---- c: the recipe's sources, each alone and tried in turn -----------------------------------------------------------
 
 RECIPE_ROUTES = (  # step, words, kind, dated, route, what its answers rest on, the stated key of its share
     (1, "an Ensembl gene id, walked", "other", True, "ensembl_id", "record", None),
@@ -302,7 +304,7 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     _ticks(ax, (0, 1))
 
 
-# ---- d, e: published signatures, one column a signature ------------------------------------------------------------------
+# ---- d, e: published signatures, one column a signature --------------------------------------------------------------
 
 
 def _signature(ax, x: float, y: float, state: str, color: str, size: float = 3.0) -> None:
