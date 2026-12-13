@@ -1,11 +1,12 @@
 """The real tasks of the paper: Figure 8b and Extended Data Table 2 read them from one constant of the design.
 
-`design.TASK_ROUTES` holds, in the order and the words of `design.TASKS`, each task's unit, its n and its three routes
-(the usual route, the careful route and one call), each with its words and the key that gives its number. This module
-reads them as `Task` and `Way` (`TASKS`), says where the constant and `design.TASKS` disagree or a key is not declared
-(`problems`), gives the share of its unit that a route misses (`missed`, which places Figure 8b's marks), and writes
-the rows of Extended Data Table 2 (`table`, `records`), every number a key of the list of stated numbers or a row of
-the table of analyses made after the opening (docs/paper.md, "The real tasks").
+`design.TASK_ROUTES` holds, in the order and the words of `design.TASKS`, each task's unit, its n, its three routes
+(the usual route, the careful route and IDTrack), each with its words and the key that gives its number, and how
+IDTrack was called (`design.CALLS`). This module reads them as `Task` and `Way` (`TASKS`), says where the constant and
+`design.TASKS` disagree or a key is not declared (`problems`), gives the share of its unit that a route misses
+(`missed`, which places Figure 8b's marks), and writes the rows of Extended Data Table 2 (`table`, `records`), every
+number a key of the list of stated numbers or a row of the table of analyses made after the opening (docs/paper.md,
+"The real tasks").
 """
 from __future__ import annotations
 
@@ -17,7 +18,8 @@ from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper.tables import Column, Table, latex_text
 from idtrack_reproducibility.paper.values import Source
 
-__all__ = ["FILE", "MARK_ONLY", "NO_MARK", "TASKS", "Task", "Way", "missed", "problems", "records", "table"]
+__all__ = ["FILE", "MARK_ONLY", "NO_MARK", "TASKS", "Task", "Way", "made_cell", "missed", "problems", "records",
+           "table"]
 
 FILE = "src/idtrack_reproducibility/paper/design.py"
 """The module the tasks are read from (the source of Extended Data Table 2 in `generated/tables.json`)."""
@@ -33,12 +35,13 @@ class Way:
     a stated key, or "<key> of <n>" (a count with its own n: a stated key, or `aftn:<row>` of the table of analyses
     made after the opening), or `MARK_ONLY` (the mark stands and `place` names the keys "<k> of <n>" it is placed
     from), or `NO_MARK` (no mark; `words` say what stands in its place). `lost`: the key counts what the route
-    misses (rows lost), not what it reaches."""
+    misses (rows lost), not what it reaches. `counts`: the table prints the key's share as its count, k of n."""
 
     words: str
     key: str
     lost: bool = False
     place: str = ""
+    counts: bool = False
 
     @property
     def counted(self) -> str:
@@ -54,8 +57,9 @@ class Way:
 
 @dataclass(frozen=True)
 class Task:
-    """One real task: its group, the task in words, its unit, its n (words with keys in braces), and its three
-    routes. `label` is the task on Figure 8's sheet, in one line, and `noun` the unit after its n there."""
+    """One real task: its group, the task in words, its unit, its n (words with keys in braces), its three routes,
+    and how IDTrack was called (`made`, a key of `design.CALLS`). `label` is the task on Figure 8's sheet, in one line,
+    and `noun` the unit after its n there."""
 
     group: str
     task: str
@@ -66,11 +70,12 @@ class Task:
     call: Way
     label: str
     noun: str
+    made: str = ""
 
 
 def _read(groups=design.TASKS, routes=design.TASK_ROUTES) -> tuple[Task, ...]:
     return tuple(Task(group, row["task"], row["unit"], row["n"], *(Way(**row[w]) for w in ("usual", "careful", "call")),
-                      row["label"], row["noun"])
+                      row["label"], row["noun"], row.get("made", ""))
                  for (group, _), row in zip(groups, routes))
 
 
@@ -110,6 +115,8 @@ def problems(keys=None, rows=None, groups=design.TASKS, routes=design.TASK_ROUTE
     if [t for _, t in groups] != [r["task"] for r in routes]:
         out.append("design.TASK_ROUTES: not the tasks of design.TASKS in their order")
     for task in _read(groups, routes):
+        if task.made not in design.CALLS:
+            out.append(f"design.TASK_ROUTES, {task.task}: how IDTrack was called is not one of design.CALLS")
         for kind, name in _refs(task):
             if kind == "key" and name not in keys:
                 out.append(f"design.TASK_ROUTES, {task.task}: {name} is not a stated key")
@@ -206,9 +213,9 @@ def _number(ref: str) -> str:
 
 
 def route_cell(way: Way) -> str:
-    """A route's cell: its words, then its number (the key, or k of n; not again where the words print it), marked
-    where it is counted on its own n or read from the analyses after the opening; "--" where the task has no such
-    route."""
+    """A route's cell: its words, then its number (the key, or k of n; not again where the words print it; a share
+    marked `counts` as its count, k of n), marked where it is counted on its own n or read from the analyses after the
+    opening; "--" where the task has no such route."""
     words = latex_words(way.words)
     key = way.counted
     if not key:
@@ -216,22 +223,32 @@ def route_cell(way: Way) -> str:
     marks = (OWN_N if way.own_n else "") + (AFTER_MARK if AFTER in key else "")
     if any(name == key for _, name in _BRACED.findall(way.words)):  # the words print the number already
         return words + marks
-    number = " of ".join(_number(part) for part in key.split(" of "))
+    if way.counts:
+        number = f"\\valk{{{key}}} of \\valn{{{key}}}"
+    else:
+        number = " of ".join(_number(part) for part in key.split(" of "))
     if way.lost:
         number += " lost"
     return (f"{words}: " if words else "") + number + marks
 
 
+def made_cell(made: str, recorded: bool = False) -> str:
+    """How IDTrack was called, in the table's short words (`design.CALLS`; "(recorded)" added where inferred links
+    were off: recorded links only)."""
+    words = design.CALLS[made][0] + (" (recorded)" if recorded else "")
+    return latex_text(words.replace("’", "'"))
+
+
 def records(tasks: tuple[Task, ...] = TASKS) -> list[dict[str, str]]:
     """The table's records, one per task, each cell already LaTeX: the task (the first of its group led by the
-    group's name), its unit, its n, and the three routes."""
+    group's name), its unit, its n, the usual and the careful route, how IDTrack was called and what it read."""
     out, group = [], None
     for task in tasks:
         lead = f"\\emph{{{latex_text(task.group)}}}\\newline " if task.group != group else ""
         group = task.group
         out.append({"task": lead + latex_text(task.task.replace("’", "'")), "unit": latex_words(task.unit),
                     "n": latex_words(task.n), "usual": route_cell(task.usual), "careful": route_cell(task.careful),
-                    "call": route_cell(task.call)})
+                    "made": made_cell(task.made), "call": route_cell(task.call)})
     return out
 
 
@@ -241,7 +258,7 @@ def table() -> Table:
     def given(name: str):
         return lambda r: r[name]
 
-    columns = tuple(Column(name, given(name)) for name in ("task", "unit", "n", "usual", "careful", "call"))
+    columns = tuple(Column(name, given(name)) for name in ("task", "unit", "n", "usual", "careful", "made", "call"))
     return Table("tasks", columns, Source(FILE, ["TASK_ROUTES"]))
 
 

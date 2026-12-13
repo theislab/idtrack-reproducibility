@@ -27,7 +27,7 @@ from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper import halves as H
 from idtrack_reproducibility.paper.values import SMALL
 
-__all__ = ["COLUMNS", "FILE", "margin", "read", "text", "verdict", "write"]
+__all__ = ["COLUMNS", "FILE", "PRINTED_COLUMNS", "margin", "printed", "read", "text", "verdict", "write"]
 
 FILE = "results/paper/scorecard.tsv"
 """The scorecard, in this repository."""
@@ -115,3 +115,64 @@ def write(repository: Path, data: Path | None = None) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text(repository, data), encoding="utf-8")
     return path
+
+
+# ---- Extended Data Table 1 -----------------------------------------------------------------------------------------
+
+PRINTED_COLUMNS = ("kind", "call", "idtrack", "careful", "difference", "verdict")
+"""The columns of Extended Data Table 1: the kind, how IDTrack was called, the two shares, their difference and the
+verdict; under each kind, a row across the table names its careful route and its population (`printed`)."""
+
+
+def _after_cell(name: str, interval: bool = False) -> str:
+    """A number of the table of analyses made after the opening as the manuscript prints it, a difference with its
+    interval (a share's interval is in that table; the row's first cell carries the mark of such a number)."""
+    ends = f" (\\aftlow{{{name}}}--\\afthigh{{{name}}})" if interval else ""
+    return f"\\aft{{{name}}}{ends}"
+
+
+def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[str, str]]:
+    """The records of Extended Data Table 1, each cell LaTeX: one per row of the stored scorecard (`rows`), its words
+    from `design.SCORECARD_PRINTED` (the kind, how IDTrack was called, the careful route and the population) and its
+    numbers by the functions of `numbers` (a row's cell of `idtrack`, `careful` and `difference`); a row the design
+    does not print in words keeps the scorecard's own. Under each kind's row, a row across the table (`tables.SPAN`)
+    names its careful route and its population; under a kind whose database's own history file was read after the
+    opening, two rows of that table: the file read first, and the file followed by IDTrack where it is silent (their
+    shares without the intervals that table gives, their differences with them)."""
+    from idtrack_reproducibility.paper.tables import SPAN, latex_text
+    from idtrack_reproducibility.paper.tasks import AFTER_MARK, latex_words, made_cell
+
+    words = {p["idtrack"]: p for p in design.SCORECARD_PRINTED}
+    out = []
+    for r in rows:
+        p = words.get(r.get("idtrack_key", ""))
+        cells = {name: numbers[name](r) for name in ("idtrack", "careful", "difference")}
+        if p is None:
+            out.append({"kind": latex_text(r["kind"]), "call": "--", **cells, "verdict": latex_text(r["verdict"])})
+            if r["comparator"]:
+                out.append({SPAN: f"\\emph{{careful route:}} {latex_text(r['comparator'])}"})
+            continue
+        mark = AFTER_MARK if any(prefix.startswith("aft") for prefix, _ in _refs(p["population"])) else ""
+        out.append({"kind": latex_text(p["kind"]), "call": made_cell(p["call"], p.get("recorded", False)), **cells,
+                    "verdict": latex_text(r["verdict"])})
+        out.append({SPAN: f"\\emph{{careful route:}} {latex_words(p['careful']) or '--'}; \\emph{{population:}} "
+                          f"{latex_words(p['population'])}{mark}"})
+        if p.get("files"):
+            prefix, file = p["files"]
+            out.append({"kind": f"\\hspace{{1em}}{latex_text(file)}{AFTER_MARK}",
+                        "call": made_cell(p["call"]), "idtrack": "as above",
+                        "careful": _after_cell(f"{prefix}.history_first_right"),
+                        "difference": _after_cell(f"{prefix}.idtrack_minus_history_first", True), "verdict": "--"})
+            out.append({"kind": f"\\hspace{{1em}}the file, then IDTrack{AFTER_MARK}",
+                        "call": made_cell(p["call"]), "idtrack": _after_cell(f"{prefix}.history_then_idtrack_right"),
+                        "careful": _after_cell(f"{prefix}.history_first_right"),
+                        "difference": _after_cell(f"{prefix}.history_then_idtrack_minus_history_first", True),
+                        "verdict": "--"})
+    return out
+
+
+def _refs(words: str) -> list[tuple[str, str]]:
+    """(prefix, name) of every number in braces of a design's words (`tasks.latex_words` prints them)."""
+    from idtrack_reproducibility.paper.tasks import _BRACED
+
+    return [(prefix or "val", name) for prefix, name in _BRACED.findall(words)]

@@ -1,4 +1,4 @@
-"""The paper's three large tables as supplementary files, each with a printed page of summary (docs/paper.md,
+"""The paper's four large tables as supplementary files, each with a printed page of summary (docs/paper.md,
 "Supplementary tables").
 
 `paper supplementary --to <manuscript>` writes, from stored files alone (no data root):
@@ -10,11 +10,13 @@
   the held-out half, and the held-out half less the open half (`results/paper/halves.tsv`);
 - `supplementary/supplementary_table_3_after_opening.tsv`: the analyses made after the held-out half was opened
   (`results/paper/after_opening.tsv`), whole, with their definitions and sources;
+- `supplementary/supplementary_table_4_tool_comparison.tsv`: the comparison with other tools, each tool by task and
+  organism (`results/g/v0.2.0/all/tool_task.tsv`, family G's published table), whole and as stored;
 - `supplementary/README.txt`: what each file holds and what each of its columns is, the list of accessions of
   `paper.accessions` included;
-- `generated/supp_table1_summary.tex`, `supp_table2_summary.tex`, `supp_table3_summary.tex`: the rows of the printed
-  summary of each (by experiment, the count of numbers; by part of the third, what the part asks, its rows and how
-  many are of the held-out half).
+- `generated/supp_table1_summary.tex` to `supp_table4_summary.tex`: the rows of the printed summary of each (by
+  experiment, the count of numbers; by part of the third, what the part asks, its rows and how many are of the
+  held-out half; by task of the fourth, what it asks and the tools that pose it).
 
 The files are tab-separated text in UTF-8 with one header row and nothing else, so that a spreadsheet, R or pandas
 opens them as they are; the columns are described in the README beside them, not in a comment line that a reader's
@@ -33,13 +35,13 @@ from idtrack_reproducibility.paper import halves
 from idtrack_reproducibility.paper.stated import LIST
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["CORRECTED", "FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "WORDS", "check", "reader", "write",
-           "written"]
+__all__ = ["CORRECTED", "FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "TASK_WORDS", "TOOLS", "WORDS", "check",
+           "reader", "write", "written"]
 
 FOLDER = "supplementary"
 """The manuscript's folder of supplementary files."""
 FILES = {1: "supplementary_table_1_stated_numbers.tsv", 2: "supplementary_table_2_halves.tsv",
-         3: "supplementary_table_3_after_opening.tsv"}
+         3: "supplementary_table_3_after_opening.tsv", 4: "supplementary_table_4_tool_comparison.tsv"}
 """Each supplementary table's file, by its number."""
 README = "README.txt"
 SUMMARIES = {n: f"supp_table{n}_summary.tex" for n in FILES}
@@ -163,6 +165,56 @@ TABLE3 = (("part", "the part of the table (one experiment or a group of them)"),
                        "units"),
           ("definition", "what the row counts, in words"),
           ("source", "the files it is read from (semicolon-separated)"))
+TOOLS = "results/g/v0.2.0/all/tool_task.tsv"
+"""Family G's published table of each tool by task and organism, which Supplementary Table 4 is."""
+TASK_WORDS = {"a": "an Ensembl gene id of an earlier release, to its gene of release 115",
+              "b": "an Ensembl gene id of release 115",
+              "c": "a symbol or name",
+              "d": "a previous symbol, an alias or a synonym",
+              "e": "an identifier of another database (NCBI gene id, RefSeq or UniProt accession)"}
+"""What each task of the comparison asks (docs/families/g.md, "The tasks and the lines")."""
+ENDPOINTS = {"ensembl_rest_lookup": "ensembl_rest"}
+"""A subject of the comparison that is another endpoint of a tool, by the tool: the summary counts tools."""
+TABLE4 = (("subject", "the tool asked (ensembl_rest_lookup: Ensembl REST's lookup by symbol; ncbi_files: NCBI's "
+                      "gene files resolved as NCBI's README describes; orgdb, ensdb: Bioconductor's org.*.eg.db and "
+                      "the EnsDb of Ensembl 113)"),
+          ("form", "how the input was given: best, an identifier's version removed (none of the tools documents "
+                   "versioned input), or stated, as the line states it"),
+          ("organism", "the organism"),
+          ("task", "what the line asks: " + "; ".join(f"{t}, {w}" for t, w in TASK_WORDS.items())),
+          ("tier", "web, the services asked over the network (at most 10,000 lines per organism and source); local, "
+                   "the packages and files run here (at most 100,000)"),
+          ("lines", "the lines of the task, organism and tier"),
+          ("excluded", "lines their source family has since withdrawn, scored for no tool"),
+          ("not_supported", "lines the tool cannot pose (an organism, a task or a release it does not answer): not "
+                            "asked, outside the rate"),
+          ("posed", "lines asked of the tool"),
+          ("not_answered", "lines asked that no stored response answers, never scored"),
+          ("left_out", "lines a tool answering at another release than 115 cannot be compared on: Ensembl's own "
+                       "tables give their truth otherwise at that release (the rule of equal truth)"),
+          ("kept", "lines judged"),
+          *((f"{c}_all", f"of the kept lines, {d}, by the exact test (the tool's genes are exactly the truth's)")
+            for c, d in (("right", "right"), ("wrong", "wrong"),
+                         ("undetermined", "where the truth cannot decide"), ("error", "where the response failed"))),
+          ("rate_all", "right / (right + wrong + error), exact test"),
+          ("wilson_low_all", "the lower end of its 95% Wilson interval"),
+          ("wilson_high_all", "the upper end of its 95% Wilson interval"),
+          ("coverage", "the share of kept lines to which the tool gives a gene"),
+          ("idtrack_n_all", "lines IDTrack is judged on, the same kept lines"),
+          ("idtrack_rate_all", "IDTrack's rate on them, every gene its answer names (its listing), exact test"),
+          *((f"{c}_best", f"of the kept lines, {d}, by the lenient test (a non-empty part of the truth's genes, or "
+                          f"none where the truth is none)")
+            for c, d in (("right", "right"), ("wrong", "wrong"),
+                         ("undetermined", "where the truth cannot decide"), ("error", "where the response failed"))),
+          ("rate_best", "the tool's rate, lenient test"),
+          ("wilson_low_best", "the lower end of its 95% Wilson interval"),
+          ("wilson_high_best", "the upper end of its 95% Wilson interval"),
+          ("idtrack_n_best", "lines IDTrack is judged on, lenient test"),
+          ("idtrack_rate_best", "IDTrack's rate, lenient test"),
+          ("idtrack_n_answer", "lines IDTrack's answer is judged on"),
+          ("idtrack_rate_answer", "IDTrack's answer (its best genes), exact test: the rate set against the tool's "
+                                  "rate_all"))
+"""The columns of Supplementary Table 4, in the words of family G's report (`families/g/report.py`)."""
 
 
 def _tsv(header: list[str], rows: list[list[str]]) -> str:
@@ -216,8 +268,13 @@ def table3(repository: Path) -> list[list[str]]:
              r.interval, reader(r.definition), r.source] for r in rows]
 
 
+def table4(repository: Path) -> str:
+    """Supplementary Table 4: family G's published table of each tool by task and organism, byte for byte."""
+    return (Path(repository) / TOOLS).read_text(encoding="utf-8")
+
+
 def _readme() -> str:
-    lines = ["Supplementary Tables 1 to 3",
+    lines = ["Supplementary Tables 1 to 4",
              "",
              "Each table is a tab-separated text file in UTF-8 with one header row; a spreadsheet opens it as it is "
              "(choose tab as the separator if asked). The numbers are as stored, unrounded; the paper prints them "
@@ -226,7 +283,15 @@ def _readme() -> str:
              ""]
     for n, title, columns in ((1, "Every stated number: the numbers fixed before the held-out half was opened", TABLE1),
                               (2, "Every accuracy on the open half, on both halves and on the held-out half", TABLE2),
-                              (3, "The analyses made after the held-out half was opened", TABLE3)):
+                              (3, "The analyses made after the held-out half was opened", TABLE3),
+                              (4, "The comparison with other tools: each tool's agreement with Ensembl's own tables "
+                                  "of the identifier's release, by task and organism, on the lines the tool can pose; "
+                                  "a line it cannot pose is counted, never scored. The truth is the benchmark "
+                                  "families' (Ensembl's GTF, its record of history and its cross-references of each "
+                                  "release), never a tool's own record; a tool that answers at another release is "
+                                  "compared only on lines whose truth is the same there. The services were asked on "
+                                  "2026-11-24 and 25 and scored from their stored responses (docs/families/g.md)",
+                               TABLE4)):
         lines += [f"Supplementary Table {n}: {FILES[n]}", title, ""]
         lines += [f"  {name}: {words}" for name, words in columns]
         lines.append("")
@@ -265,9 +330,17 @@ def _count(n: int) -> str:
     return f"{n:,}"
 
 
-def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]]) -> dict[int, str]:
+def _tool(subject: str) -> str:
+    """A tool's name in the printed summary."""
+    from idtrack_reproducibility.families.g.report import SUBJECT_NAMES
+
+    return latex_text(SUBJECT_NAMES.get(subject, subject).replace("`", "").replace("\\*", "*"))
+
+
+def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4: str) -> dict[int, str]:
     """{table: its printed summary's rows}: Tables 1 and 2 by experiment (the paper's own files last), Table 3 by
-    part."""
+    part, Table 4 by task (the tools that pose a line of it in some organism; in all, the tools, an endpoint of a
+    tool counted with it)."""
     by = Counter(r[3] for r in t1)
     halves_ = {h: Counter(r[3] for r in t1 if r[2] == h) for h in ("held-out", "open", "both", "")}
     rows1 = [[latex_text(e) if e else "the paper's own files", _count(by[e]),
@@ -283,10 +356,17 @@ def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]]) -> 
     held3 = Counter(r[0] for r in t3 if r[4] == "held-out")
     rows3 = [[p, latex_text(PART_ASKS[p]), _count(by3[p]), _count(held3[p])] for p in sorted(by3)]
     rows3.append(["", "all", _count(len(t3)), _count(sum(held3.values()))])
+    rows4_ = list(csv.DictReader(io.StringIO(t4), delimiter="\t"))
+    posing = {t: sorted({r["subject"] for r in rows4_ if r["task"] == t and int(r["posed"])}, key=_tool)
+              for t in sorted({r["task"] for r in rows4_})}
+    rows4 = [[t, latex_text(TASK_WORDS.get(t, "")), _count(len(s)), ", ".join(_tool(x) for x in s) or "--"]
+             for t, s in posing.items()]
+    rows4.append(["", "all tasks", _count(len({ENDPOINTS.get(r["subject"], r["subject"]) for r in rows4_})), ""])
     return {1: _summary("Supplementary Table 1's summary (experiment, numbers, held-out, open, both, no half)",
                         rows1),
             2: _summary("Supplementary Table 2's summary (experiment, accuracies, differing)", rows2),
-            3: _summary("Supplementary Table 3's summary (part, what it asks, rows, held-out)", rows3)}
+            3: _summary("Supplementary Table 3's summary (part, what it asks, rows, held-out)", rows3),
+            4: _summary("Supplementary Table 4's summary (task, what it asks, tools that pose it, the tools)", rows4)}
 
 
 def written(repository: Path, manuscript: Path) -> dict[str, str]:
@@ -296,13 +376,14 @@ def written(repository: Path, manuscript: Path) -> dict[str, str]:
     if not values_json.exists():
         raise FileNotFoundError(f"{values_json}: not written (`idtrack-repro paper values --to`)")
     values = json.loads(values_json.read_text(encoding="utf-8"))
-    t1, t2, t3 = table1(repository, values), table2(repository), table3(repository)
+    t1, t2, t3, t4 = table1(repository, values), table2(repository), table3(repository), table4(repository)
     header2 = [name for name, _ in TABLE2]
     out = {f"{FOLDER}/{FILES[1]}": _tsv([name for name, _ in TABLE1], t1),
            f"{FOLDER}/{FILES[2]}": _tsv(header2, t2),
            f"{FOLDER}/{FILES[3]}": _tsv([name for name, _ in TABLE3], t3),
+           f"{FOLDER}/{FILES[4]}": t4,
            f"{FOLDER}/{README}": _readme()}
-    out.update({f"generated/{SUMMARIES[n]}": text for n, text in summaries(t1, t2, t3).items()})
+    out.update({f"generated/{SUMMARIES[n]}": text for n, text in summaries(t1, t2, t3, t4).items()})
     return out
 
 

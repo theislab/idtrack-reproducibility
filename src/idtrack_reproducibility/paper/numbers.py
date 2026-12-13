@@ -387,16 +387,28 @@ def _as_points(fmt: V.Format) -> V.Format:
     return V.Format("number", fmt.decimals, scale=100 if fmt.kind == "percent" else fmt.scale)
 
 
+def not_printed(key: str) -> bool:
+    """Whether Extended Data Table 3 leaves a row of the table of the halves out (`design.HALVES_NOT_PRINTED`: a key,
+    or the start of keys)."""
+    from idtrack_reproducibility.paper import design
+
+    return any(key == k or (k.endswith("_") and key.startswith(k)) for k, _ in design.HALVES_NOT_PRINTED)
+
+
 def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
     """The tables written from the list of stated numbers once they exist in this repository: the halves of every
-    accuracy side by side (`halves.FILE`) and the scorecard (`scorecard.FILE`)."""
+    accuracy side by side (`halves.FILE`; Extended Data Table 3 leaves out the rows of `design.HALVES_NOT_PRINTED`,
+    which Supplementary Table 2 keeps) and the scorecard (`scorecard.FILE`, printed with the design's words of each row:
+    `scorecard.printed`)."""
     from idtrack_reproducibility.paper import halves, scorecard
 
     out = []
     share = V.percent(1)
     if (repository / halves.FILE).is_file():
         with open(repository / halves.FILE, newline="", encoding="utf-8") as fh:
-            rows = list(csv.DictReader(fh, delimiter="\t"))
+            stored = list(csv.DictReader(fh, delimiter="\t"))
+        rows = [r for r in stored if not not_printed(r["key"])]
+        left = sorted(r["key"] for r in stored if not_printed(r["key"]))
         with open(repository / S.LIST, newline="", encoding="utf-8") as fh:
             listed = {r["key"]: r for r in csv.DictReader(fh, delimiter="\t")}
 
@@ -413,17 +425,17 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
             Column(f"{h}_estimate", _interval((f"{h}_estimate", f"{h}_low", f"{h}_high"), own, f"{h}_units"))
             for h in halves.HALVES) + (
             Column("difference", _interval(("difference", "difference_low", "difference_high"), points)),)
-        out.append((Table("halves", columns, V.Source(halves.FILE, {"where": {}, "column": list(halves.COLUMNS)})),
+        where = {"key": {"not": left}} if left else {}
+        out.append((Table("halves", columns, V.Source(halves.FILE, {"where": where, "column": list(halves.COLUMNS)})),
                     rows))
     if (repository / scorecard.FILE).is_file():
         with open(repository / scorecard.FILE, newline="", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
-        columns = (Column("kind"), Column("comparator"),
-                   Column("idtrack", _interval(("idtrack", "idtrack_low", "idtrack_high"), share)),
-                   Column("careful", _interval(("careful", "careful_low", "careful_high"), share)),
-                   Column("difference", _interval(("difference", "difference_low", "difference_high"),
-                                                  _as_points(share))),
-                   Column("verdict"))
+        cells = {"idtrack": _interval(("idtrack", "idtrack_low", "idtrack_high"), share),
+                 "careful": _interval(("careful", "careful_low", "careful_high"), share),
+                 "difference": _interval(("difference", "difference_low", "difference_high"), _as_points(share))}
+        columns = tuple(Column(name, (lambda field: lambda r: r[field])(name)) for name in scorecard.PRINTED_COLUMNS)
         out.append((Table("scorecard", columns, V.Source(scorecard.FILE, {"where": {},
-                                                                          "column": list(scorecard.COLUMNS)})), rows))
+                                                                          "column": list(scorecard.COLUMNS)})),
+                    scorecard.printed(rows, cells)))
     return out
