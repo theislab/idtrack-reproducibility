@@ -5,12 +5,12 @@ It carries what Fig. 3c and Fig. 6h summarize, library by library and release by
 - a, human, every counted release joined to the target: each route's molecules not on the right gene and on another
   gene, pooled over the human libraries, and one call less Ensembl's record with its interval (`by_release`);
 - b, the same for mouse (`by_release`);
-- c, every library, within one assembly and across its change: each route's molecules not on the right gene
-  (`libraries`);
-- d, the second rule of assignment (half the read in the gene's span) beside the first (half in its exons)
+- c, every library and each organism's pool, within one assembly and across its change: each route's molecules not
+  on the right gene (`libraries`);
+- d, on the same rows: genes whose id the later release keeps while their molecules moved to another id, the
+  molecules the record and one call put on another gene (`kept_id`);
+- e, the second rule of assignment (half the read in the gene's span) beside the first (half in its exons)
   (`second_rule`);
-- e, genes whose id the later release keeps while their molecules moved to another id, library by library
-  (`kept_id`);
 - f, retired ids where Ensembl's record ends, by the class of their place on the newer assembly (`retired`).
 
 Source: the experiment `recount` (truth: by recounting; docs/experiments/recount.md). Every share is the held-out
