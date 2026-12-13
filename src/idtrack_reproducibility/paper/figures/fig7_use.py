@@ -32,7 +32,7 @@ from idtrack_reproducibility.paper.figures.panels import Columns, Sources, frame
 __all__ = ["HEADLINE", "HEIGHT", "classifier", "counts", "draw", "opening", "pooling", "portal", "share_words",
            "tutorial"]
 
-HEIGHT = 6.45
+HEIGHT = 6.22
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("A portal's pinned release, a classifier's features and a model's vocabulary are gene lists with a date; "
             "IDTrack reads data of another date into them.")
@@ -305,12 +305,15 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
               **ends("idtrack_inferred")),
     ]
     labels = 1.08
-    rows_top = y - 0.6
-    rows_bottom = max(bottom + 0.3, rows_top - 0.8)
+    # the rows in the middle of the room between the tally and the key at the panel's foot, at most 1.05 in tall
+    room_top, room_bottom = y - 0.62, bottom + 0.4
+    tall = min(1.05, room_top - room_bottom)
+    rows_top = room_top - (room_top - room_bottom - tall) / 2
+    rows_bottom = rows_top - tall
     ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.6, rows_top - rows_bottom)
     D.rows(ax, items, limits=(0, judged), as_percent=False, ticks=(0, 300, 600), label_width=labels * 72 - 4,
            columns={"value": (20, src.words("restored,\nof {portal.judged}")), "harm": (40, "another\ngene")})
-    _fills_line(fig, x0, rows_bottom - 0.3)
+    _fills_line(fig, x0, bottom + 0.06)
 
 
 # ---- c. pooling public datasets of one tissue ---------------------------------------------------------------------
@@ -482,7 +485,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
              bold=True, parts=((recorded, "record"), (whole - recorded, "inferred"))),
     ]
     labels = 0.78
-    rows_top, rows_bottom = y - 0.4, bottom + 0.62
+    rows_top, rows_bottom = y - 0.4, bottom + 0.48
     ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.36, rows_top - rows_bottom)
     D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=labels * 72 - 3,
            xlabel="absent features, a name found",
@@ -490,12 +493,9 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     ax.xaxis.label.set_fontsize(style.SIZE["small"])
     # the labels, read under the release a deposit states, against exact matching
     D.note(fig, D.wrap(fig, src.words(
-        "cells labelled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the deposit’s "
-        "stated release {valk:uc_models.classifier_labels_careful}, of {valn:uc_models.classifier_labels_careful}, "
-        "alike; the stated release gains "
-        "{valc:uc_models.accuracy_careful_minus_exact} points ({vallow:uc_models.accuracy_careful_minus_exact} to "
-        "{valhigh:uc_models.accuracy_careful_minus_exact}) over exact matching"),
-        right - x0, "small"), x0, bottom + 0.34, size="small", color=style.INK)
+        "cells labelled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the stated "
+        "release {valk:uc_models.classifier_labels_careful}, of {valn:uc_models.classifier_labels_careful}"),
+        right - x0, "small"), x0, bottom + 0.2, size="small", color=style.INK)
 
 
 # ---- e. a model's own tutorial ------------------------------------------------------------------------------------
@@ -545,10 +545,8 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     out.set_xticks([0, 0.5, 1])
     out.set_xticklabels(["0", "0.5", "1"])
     style.quiet(out)
-    D.note(fig, D.wrap(fig, src.words(
-        "the model’s output: the correlation of the predicted change, {uc_models.tutorial_output_conditions} "
-        "conditions; with the targets read, lower in {aftk:after.uc_models.tutorial_conditions_lower}†"),
-        right - x0 - 0.02, "small"), x0, rows_top - 0.83, size="small", color=style.INK)
+    out.set_xlabel("the model’s output: correlation\nof the predicted change", fontsize=style.SIZE["small"],
+                   labelpad=1.5, linespacing=1.15)
     for key, kind, dated, words, row in (("uc_models.tutorial_output_read", "idtrack", True, "targets read", 0.72),
                                          ("uc_models.tutorial_output_exact", "usual", False, "padded", 0.28)):
         value = float(src.raw(key))
@@ -569,7 +567,7 @@ def counts(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     labels = 0.52
     span = right - x0 - labels - 0.02
     pitch = span / 3
-    rows_top, rows_bottom = y - 0.27, bottom + 0.9
+    rows_top, rows_bottom = y - 0.27, bottom + 0.48
     for c, (year, dataset) in enumerate(DATASETS):
         ax = place(fig, x0 + labels + c * pitch + 0.02, rows_bottom, pitch - 0.07, rows_top - rows_bottom)
         ax.set_xlim(0, 0.15)
@@ -602,11 +600,6 @@ def counts(fig, src: Sources, left: float, right: float, top: float, bottom: flo
                                  facecolor=face, edgecolor=edge, linewidth=0.5))
         fig.text((x0 + 0.19) / w, (ky - k * 0.11) / h, words, fontsize=style.SIZE["small"], color=style.SECONDARY,
                  va="center", ha="left")
-    # the ranges, once per group of datasets
-    D.note(fig, src.words("2016: {vocabularies.counts_missed_old} not received,\n{vocabularies.counts_back_old} "
-                          "put back\n2018 and 2021: {vocabularies.counts_missed_later} not\nreceived, "
-                          "{vocabularies.counts_back_later} put back"), x0, rows_bottom - 0.42, size="small",
-           color=style.INK)
 
 
 # ---- the sheet ----------------------------------------------------------------------------------------------------
@@ -634,7 +627,8 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    top, a_bottom, b_bottom = HEIGHT - 0.06, 5.12, 2.40
+    d = 6.45 - HEIGHT                         # the sheet is shorter at its foot row; the rows above move down
+    top, a_bottom, b_bottom = HEIGHT - 0.06, 5.12 - d, 2.40 - d
     _or_awaited(fig, "a", (LEFT, RIGHT, top, a_bottom), "the cases of the frozen lists", opening, src, top,
                 a_bottom)
     _or_awaited(fig, "b", (LEFT, 2.62, a_bottom - 0.08, b_bottom), "the portal’s removed ids", portal, src, LEFT,
