@@ -168,11 +168,10 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
     else:
         title = ("mouse: one call is level with Ensembl’s record\nor ahead of it; both keep molecules that a "
                  "join\nby gene id loses across the change of assembly")
-    pool = "nine human libraries" if human else "two mouse libraries"
     y = D.heading(fig, letter, title, left, top,
-                  f"truth: by recounting; held-out molecules of the {pool},\npooled; each release joined to "
+                  "truth: by recounting; held-out molecules of the human\nlibraries, pooled; each release joined to "
                   f"{TARGET}" if human else
-                  "truth: by recounting; held-out molecules of the two mouse\nlibraries, pooled; each release joined "
+                  "truth: by recounting; held-out molecules of the mouse\nlibraries, pooled; each release joined "
                   f"to {TARGET}; marks as in a")
     y -= 0.03
     if key:
@@ -237,8 +236,8 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
 
 # ---- c, d: every library ----------------------------------------------------------------------------------------
 
-LIBRARY_ROWS = (("all_homo_sapiens", "the nine human libraries"), *((lib, None) for lib in HUMAN),
-                ("all_mus_musculus", "the two mouse libraries"), *((lib, None) for lib in MOUSE))
+LIBRARY_ROWS = (("all_homo_sapiens", "human, pooled"), *((lib, None) for lib in HUMAN),
+                ("all_mus_musculus", "mouse, pooled"), *((lib, None) for lib in MOUSE))
 """The rows that panels c and d share: each organism's libraries pooled (in bold), then each library."""
 
 
@@ -332,7 +331,7 @@ PALE = style.HAIRLINE
 def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "e", "with half the read in the gene’s span, more\nmolecules leave their gene; the routes "
                   "keep\ntheir order", left, top,
-                  "truth: by recounting under each rule; held-out molecules of\nthe nine human libraries, pooled; "
+                  "truth: by recounting under each rule; held-out molecules of\nthe human libraries, pooled; "
                   "dark: half the read in\nthe gene’s exons (the first rule), pale: in the gene’s span")
     w, h = right - left, y - GAP - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
@@ -386,7 +385,7 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     y = D.heading(fig, "f", "retired ids where the record ends: where one\ngene lies at the old place, place and "
                   "sequence\nname it, one call less often", left, top,
                   f"truth: the gene that receives most of the molecules; human,\n75 to {TARGET}; held-out ids, "
-                  "each once in each of nine libraries;\nbar: names that gene, orange: names another")
+                  "each once in each human library;\nbar: names that gene, orange: names another")
     w, h = right - left, y - GAP - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:
