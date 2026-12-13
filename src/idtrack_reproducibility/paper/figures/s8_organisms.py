@@ -35,7 +35,7 @@ HEIGHT = 5.58
 PANELS = 4
 """The number of lettered panels (a to d)."""
 HEADLINE = ("Joins of two releases in five organisms: a join by gene id keeps genes within one assembly and loses "
-            "them across a change of it; a join by symbol loses more and puts genes in wrong rows.")
+            "them across a change of it; a join by name loses more and puts genes in wrong rows.")
 
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa", "pig"),
              ("macaca_mulatta", "rhesus macaque"), ("macaca_fascicularis", "cynomolgus macaque"))
@@ -52,7 +52,7 @@ GENES = "protein_coding"
 # the join by symbol the usual route's open diamond, the join by gene id the open triangle of a join by gene id,
 # IDTrack a filled circle (it reads each list from its older release); the symbol after an updater, a usual route
 # too, the open diamond with a dot (`UPDATED_MARK`).
-SYMBOL = ("symbol", "by symbol", "usual", False, False)
+SYMBOL = ("symbol", "by name", "usual", False, False)
 UPDATED = ("upd_limma", "updated by limma", "updated", False, False)
 GENE_ID = ("id", "by gene id", "other", False, False)
 CALL = ("idtrack", "IDTrack", "idtrack", True, True)
@@ -221,7 +221,7 @@ def within(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     holds = read is not None and all(
         dict(read[o][False][GENE_ID[0]])[x] < dict(read[o][False][SYMBOL[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][False][GENE_ID[0]])
-    title = ("within one assembly, a join by gene id loses fewer genes than a join by symbol\nat every distance, "
+    title = ("within one assembly, a join by gene id loses fewer genes than a join by name\nat every distance, "
              "in all five organisms" if holds else "within one assembly: genes not kept, by years apart")
     y = D.heading(fig, "a", title, left, top)
     key_ax = blank(fig, left, y - 0.13, right - left, 0.13, xlim=(0, right - left), ylim=(0, 0.13))
@@ -266,7 +266,7 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         share(o, c, SYMBOL[0]) > share(o, c, CALL[0])
         and (share(o, c, UPDATED[0]) is None or share(o, c, UPDATED[0]) > share(o, c, SYMBOL[0]))
         for o, _ in ORGANISMS for c in (False, True))
-    title = ("a join by symbol puts genes in a\nwrong row; an updated symbol puts\nmore there, IDTrack fewer" if holds
+    title = ("a join by name puts genes in a\nwrong row; an updated name puts\nmore there, IDTrack fewer" if holds
              else "genes in a wrong row, by key")
     y = D.heading(fig, "c", title, left, top)
     key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
@@ -309,7 +309,7 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 
 # ---- d: what IDTrack keeps beyond a join by gene id --------------------------------------------------------------
 
-CARRIED = (("gene", "the gene’s record", "record"),
+CARRIED = (("gene", "the gene history", "record"),
            ("kept_transcript_record_share", "its transcripts’ record", "transcripts"),
            ("matched_without_record_same_place_share", "its place alone", "inferred"))
 """What carries a gene IDTrack keeps and a join by gene id does not, with its fill (`_part`): the gene-level record

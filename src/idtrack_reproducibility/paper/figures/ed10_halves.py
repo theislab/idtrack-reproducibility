@@ -46,7 +46,7 @@ EXPERIMENTS = {
     "connected": "other databases’ identifiers",
     "tools": "retired ids, beside Ensembl’s service",
     "uc_gwas": "genes of association papers",
-    "authority_record": "symbols, by the committees’ records",
+    "authority_record": "symbols, by the authorities’ records",
     "contests": "answers, by what decides them",
     "reliability": "answers where the record ends",
     "uc_lncrna": "names printed with their primers",

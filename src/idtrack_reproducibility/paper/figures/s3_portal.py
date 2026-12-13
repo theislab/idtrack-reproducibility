@@ -50,7 +50,7 @@ ORGANISM = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 
 CLASS_GROUPS = (
     ("merged", "merged into a gene still present", ("merged_into_present",)),
-    ("successor", "another successor in the gene record", ("replaced", "split", "successor_not_in_pin")),
+    ("successor", "another successor in the gene history", ("replaced", "split", "successor_not_in_pin")),
     ("second", "a successor only by its transcripts or proteins",
      ("tx_merged_into_present", "tx_replaced", "tx_split", "tx_successor_not_in_pin")),
     ("place_one", "no successor; one gene at its place", ("no_successor_place_one",)),
@@ -66,8 +66,8 @@ POLICY_ROWS = (
     ("remove", "every id removed", "other", None, False),
     ("two_file", "its rule as stated, computed here", "other", None, False),
     ("two_file_any", "the same, the gene need not be new", "other", None, False),
-    ("symbol_exact", "gene id, then exact symbol", "other", None, False),
-    ("sum_recorded", "Ensembl’s gene record walked", "other", "record", False),
+    ("symbol_exact", "gene id, then exact name", "other", None, False),
+    ("sum_recorded", "Ensembl’s gene history walked", "other", "record", False),
     ("sum_recorded_tiers", "Ensembl’s record walked, all tiers", "careful", "record", False),
     ("idtrack_recorded", "IDTrack, recorded links only", "idtrack", "record", False),
     ("idtrack_inferred", "IDTrack", "idtrack", None, True),
@@ -79,8 +79,8 @@ part)."""
 CASE_ROUTES = (("portal", "usual", False, "the\nportal"), ("sum_recorded_tiers", "careful", True, "the\nrecord"),
                ("idtrack_inferred", "idtrack", True, "IDTrack"))
 """The routes of panel c: what the portal did, Ensembl's record walked in both tiers from the pin, IDTrack."""
-RULES = (("most_cells_successor_in_pin", "a successor of the gene record in the new pin"),
-         ("most_cells_no_successor", "no successor of the gene record in the new pin"))
+RULES = (("most_cells_successor_in_pin", "a successor of the gene history in the new pin"),
+         ("most_cells_no_successor", "no successor of the gene history in the new pin"))
 """The experiment's two rules of named cases (`named_cases.tsv`, `rule`), each the five ids with the most non-zero
 values among its kind."""
 
@@ -153,7 +153,7 @@ def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> 
     solid blue, its other successors on the blue tint, a successor by transcripts or proteins open with a blue edge,
     one gene at the place in the muted grey, none or several in the light grey of a track."""
     if group == "successor":
-        D.tinted(ax, x, y, width, height, "record", "another successor in the gene record", z=3)
+        D.tinted(ax, x, y, width, height, "record", "another successor in the gene history", z=3)
         return
     face, edge = {"merged": (style.HISTORY, "none"), "second": (style.PAPER, style.HISTORY),
                   "place_one": (style.MUTED, "none"), "place_other": (style.SPINES[1], "none")}[group]

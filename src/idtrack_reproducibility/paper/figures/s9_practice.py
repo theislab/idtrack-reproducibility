@@ -258,7 +258,7 @@ def unshared(fig, src: Sources, top: float, bottom: float, left: float, right: f
 STAGES = (("eligible articles naming two or more GEO series", "name two or more GEO series"),
           ("of these, two or more lists reached", "two or more of their lists read"),
           ("of these, two or more lists of one organism joined", "lists of one organism joined"),
-          ("of the joined, a symbol join that joins two genes in one row at least once", "of these, joined by symbol"))
+          ("of the joined, a symbol join that joins two genes in one row at least once", "of these, joined by name"))
 """The rows of the headline tables the funnel draws, in order (their `what`), and the panel's words for each."""
 
 
@@ -275,7 +275,7 @@ def inputs(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         raise ValueError("the stages of the inputs do not follow each other in the headline tables")
     by_symbol = swapped[1]
     word = "most" if swapped[0] / by_symbol > 0.5 else "some"
-    y = D.heading(fig, "d", f"on their own inputs, a join by symbol puts two\ndifferent genes in one row in {word} "
+    y = D.heading(fig, "d", f"on their own inputs, a join by name puts two\ndifferent genes in one row in {word} "
                             "articles", left, top)
     y = D.note(fig, "the inputs as deposited, each list dated by IDTrack;\ntwo genes by Ensembl’s gene tables",
                left + 0.16, y - 0.012)

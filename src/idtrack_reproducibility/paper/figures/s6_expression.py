@@ -44,9 +44,9 @@ INDENT = 0.16
 RATES = "results/experiments/expression_twice/score/idtrack-{label}/rates.tsv"
 SEALED = "results/experiments/sealed/expression_twice/score/idtrack-{label}/rates_sealed.tsv"
 INSTRUMENT = "results/experiments/expression_twice/score/instrument.tsv"
-ROUTES = (("sym", "usual", False, "by symbol", None),
+ROUTES = (("sym", "usual", False, "by name", None),
           ("id", "other", False, "by gene id", None),
-          ("recipe", "careful", True, "sources tried in turn", "gene id, else the updated symbol"),
+          ("recipe", "careful", True, "sources tried in turn", "gene id, else the updated name"),
           ("walk_tiers", "careful", True, "Ensembl’s record walked", None),
           ("idtrack", "idtrack", True, "IDTrack", None))
 """The routes (the experiment's names): the join by symbol (the usual route), by gene id without its version, the
@@ -143,7 +143,7 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     rates = _rates(src)
     y = _heading(fig, "a", src.words(
         "IDTrack joins {aft:after.expression_twice.right.idtrack}† of genes measured twice to their own row; a join by "
-        "symbol {aft:after.expression_twice.right.sym}†"), left, right, top, src.words(
+        "name {aft:after.expression_twice.right.sym}†"), left, right, top, src.words(
         "GTEx’s samples counted at two releases; IDTrack less the sources tried in turn "
         "{aft:after.expression_twice.idtrack_minus_recipe}† points ({aftlow:after.expression_twice.idtrack_minus_recipe}"
         " to {afthigh:after.expression_twice.idtrack_minus_recipe}); orange: in another gene’s row"))
@@ -221,7 +221,7 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     renamed = float(rates[("sym", "renamed", "all")]["right_share"])
     if max(absent, key=absent.get) == "idtrack" and renamed < 0.05:
         title = ("where the later table dropped a gene’s id, IDTrack joins the most genes to their own row; a "
-                 "renamed gene is lost by symbol")
+                 "renamed gene is lost by name")
     else:
         title = "the share joined to the gene’s own row, by what the later table did to the gene"
     y = _heading(fig, "b", title, left, right, top,
@@ -263,7 +263,7 @@ def deciles(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     """A series per route over the ten deciles of expression: the share of the decile's genes not joined to their own
     row, on a logarithmic axis."""
     rates = _rates(src)
-    _heading(fig, "c", "a join by symbol misses more genes the lower their expression; the other routes miss few "
+    _heading(fig, "c", "a join by name misses more genes the lower their expression; the other routes miss few "
                  "in every decile", left, right, top)
     tenths = sorted({int(d) for (_, s, d) in rates if s == "all" and d != "all"})
     x0 = left + INDENT + 0.38

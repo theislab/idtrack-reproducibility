@@ -39,14 +39,14 @@ HEIGHT = 6.28
 """The sheet’s height in inches; the width is the text’s (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels (a to d)."""
-HEADLINE = "Symbols against the committees’ records: by year, by class, and the points behind taken apart."
+HEADLINE = "Symbols against the authorities’ records: by year, by class, and the points behind taken apart."
 
 LEFT = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
 OPEN = "results/experiments/authority_record/results/summary_symbols_{organism}.tsv"
 SEALED = "results/experiments/sealed/authority_record/results/summary_symbols_{organism}_sealed.tsv"
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"))
 CALL = "idtrack_inferred"
-ROUTES = (("updater", "careful", True, "the committee’s own checker"),
+ROUTES = (("updater", "careful", True, "the authority’s own table"),
           (CALL, "idtrack", True, "IDTrack"),
           ("release_aware", "other", True, "the release’s table, then Ensembl’s record"),
           ("exact_symbol", "usual", False, "exact matching of the symbol today"))
@@ -144,12 +144,12 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     points = [100.0 * v for v in src.values.values["authority_record.committee_margin_points"].raw[:3]]
     ahead = points[1] > 0
     ties = src.after("after.authority_record.committee_margin.ties").value
-    title = src.words("on the symbols the committee knows, IDTrack reads {valc:authority_record.idtrack_share}%",
-                      bare="on the symbols the committee knows, IDTrack beside the committee’s own checker")
+    title = src.words("on the symbols the nomenclature authority knows, IDTrack reads {valc:authority_record.idtrack_share}%",
+                      bare="on the symbols the nomenclature authority knows, IDTrack beside the authority’s own table")
     if ahead and 0.4 <= ties / points[0] <= 0.6:
-        title += (";\nabout half of what it leaves to the committee’s own checker is ties that hold the "
-                  "committee’s gene")
-    y = D.heading(fig, "a", title, LEFT, top, "changed symbols that the committee’s current file reads to a gene")
+        title += (";\nabout half of what it leaves to the authority’s own table is ties that hold the "
+                  "authority’s gene")
+    y = D.heading(fig, "a", title, LEFT, top, "changed symbols that the authority’s current file reads to a gene")
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16
@@ -160,7 +160,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     head = yy - 0.17
     ax.text(share.x1 + 0.36, head, "on another gene", fontsize=style.SIZE["small"], ha="left", va="center_baseline",
             color=style.SECONDARY)
-    ax.text(pts.x0, head, "the checker less IDTrack, points (95% CI)", fontsize=style.SIZE["small"], ha="left",
+    ax.text(pts.x0, head, "the table less IDTrack, points (95% CI)", fontsize=style.SIZE["small"], ha="left",
             va="center_baseline", color=style.SECONDARY)
     yy = head - 0.21
     parts = (("ties", "ties that hold its gene", style.MUTED),
@@ -183,7 +183,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
                     src.words("{valc:authority_record.committee_share}%"), fontsize=style.SIZE["small"],
                     ha="left", va="baseline", color=style.INK)
             ax.text(share.x1 + 0.36, yy, src.words(
-                "IDTrack {valc:table1.symbols.idtrack_wrong_share}%,\nthe checker "
+                "IDTrack {valc:table1.symbols.idtrack_wrong_share}%,\nthe table "
                 "{valc:table1.symbols.committee_wrong_share}%"), fontsize=style.SIZE["small"], ha="left",
                 va="center", color=style.INK, linespacing=1.1)
             x = pts(0.0)
@@ -213,7 +213,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
                     fontsize=style.SIZE["small"], ha="left", va="baseline", color=style.INK)
             wrong = {route: 100.0 * float(_row(src, organism, "committee_knows", "all", route)["wrong"])
                      for route in (CALL, "updater")}
-            ax.text(share.x1 + 0.36, yy, f"IDTrack {wrong[CALL]:.1f}%,\nthe checker {wrong['updater']:.1f}%",
+            ax.text(share.x1 + 0.36, yy, f"IDTrack {wrong[CALL]:.1f}%,\nthe table {wrong['updater']:.1f}%",
                     fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK, linespacing=1.1)
         rows.append(yy)
         yy -= 0.24
@@ -302,8 +302,8 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
 
 CLASSES = (
     ("stratum", "unchanged", "unchanged"),
-    ("committee_knows", "hgnc_archive", "changed; the committee knows it, HGNC’s archive"),
-    ("committee_knows", "ncbi_bioc", "changed; the committee knows it, NCBI’s table"),
+    ("committee_knows", "hgnc_archive", "changed; the authority knows it, HGNC’s archive"),
+    ("committee_knows", "ncbi_bioc", "changed; the authority knows it, NCBI’s table"),
     ("one_database", "all", "changed; only one database used it"),
 )
 """The rows of panel c’s left half: the summary’s table and group, and the words."""
@@ -384,9 +384,9 @@ def _row_none(src: Sources, organism: str, cls: str, route: str) -> tuple[int, i
 CHANGED = (("exact", "usual", False, "exact matching of the symbol today"),
            ("release_walk", "other", True, "the release’s table, then Ensembl’s record"),
            ("ncbi_table", "other", False, "NCBI’s gene table as a checker"),
-           ("committee", "careful", True, "the committee’s own checker"),
+           ("committee", "careful", True, "the authority’s own table"),
            ("idtrack", "idtrack", True, "IDTrack"),
-           ("files", "other", True, "the files in turn: the checker, NCBI’s files and table"),
+           ("files", "other", True, "the files in turn: the authority’s table, NCBI’s files and table"),
            ("files_then_idtrack", "other", True, "the files in turn, then IDTrack where they give none"))
 """The routes of panel d: the name of their row of the table of analyses made after the opening
 (`after.authority_record.changed.<name>_right`), the kind of mark, whether filled, and the words."""
@@ -404,8 +404,8 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
              if most else "changed symbols of every kind, by route")
     y = D.heading(fig, "d", title, LEFT, top,
                   src.words("{aftn:after.authority_record.changed.idtrack_right}† questions on changed symbols, the "
-                            "committee’s, NCBI’s and others’",
-                            bare="questions on changed symbols, the committee’s, NCBI’s and others’"))
+                            "authorities’, NCBI’s and others’",
+                            bare="questions on changed symbols, the authorities’, NCBI’s and others’"))
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16

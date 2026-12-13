@@ -297,7 +297,7 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         _t(ax, 0.11, ky - i * style.LEAD["small"], words, color=style.SECONDARY, va="center_baseline")
 
 
-_TRUTH = {"committees": "the committee’s record", "molecules": "recounting"}
+_TRUTH = {"committees": "the authority’s record", "molecules": "recounting"}
 """The words of each truth (docs/experiments/contests.md): the nomenclature committee's record, or the molecules of
 one library counted again at both releases."""
 
@@ -353,7 +353,7 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         "walked plainly, Ensembl’s record of transcripts names the gene of the old sequence for "
         f"{{aftk:{_T2}walk_right{_H}}}† of {{aftn:{_T2}walk_right{_H}}} human ids; IDTrack answers "
         f"{{aftk:{_T2}walk_idtrack_answers{_H}}}† of them"), left, right, top,
-        "retired human ids across a change of assembly that the gene’s own record leaves and its record of "
+        "retired human ids across a change of assembly that the gene history leaves and its record of "
         "transcripts carries on")
     width, height = right - left, y - bottom - 0.02
     ax = _canvas(fig, left, bottom, width, height)
@@ -537,7 +537,7 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         "successions recorded in the last ten human steps are found again",
         bare="rebuilt from the gene models of two releases alone, the successions recorded in the last ten human "
              "steps are found again"), left, right, top,
-        "each step: the retired human ids the gene’s own record carries on (blue outline; logarithmic axis) and "
+        "each step: the retired human ids the gene history carries on (blue outline; logarithmic axis) and "
         "those found again from the two releases’ gene models (grey)")
     width, height = right - left, y - bottom
     ax = blank(fig, left + 0.34, bottom + 0.27, width - 0.38, height - 0.27 - 0.17)
@@ -604,8 +604,8 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
     xp = _scale(p0, p1, 0.0, 1.0)
     head = height - 0.03
     lines = 0
-    for at, text in ((b0, "no successor in the\ngene’s own record:\ngiven one"),
-                     (p0, "a successor in the\ngene’s own record:\nnames one of them")):
+    for at, text in ((b0, "no successor in the\ngene history:\ngiven one"),
+                     (p0, "a successor in the\ngene history:\nnames one of them")):
         lines = max(lines, text.count("\n") + 1)
         _t(ax, at, head, text, color=style.SECONDARY, va="top")
     yy = head - lines * style.LEAD["small"] - 0.02

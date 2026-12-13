@@ -74,7 +74,7 @@ GROUPS = {
     "distance": (("1-5", "1–5"), ("6-15", "6–15"), ("16-30", "16–30"), ("31+", "31 or more")),
     "region": (("primary", "primary assembly"), ("patch", "patch or haplotype"),
                ("not in the release's GTF", "not in its release’s annotation")),
-    "tier": (("gene", "the gene record"), ("transcript", "the record of transcripts"), ("none", "none names one")),
+    "tier": (("gene", "the gene history"), ("transcript", "the record of transcripts"), ("none", "none names one")),
 }
 """The groups each small multiple draws, by the table's own value and the words printed. The tier of the record of
 translations names a successor for a single question; it is left out and the note says so."""
@@ -378,7 +378,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     level = "level" if diff.low <= 0 <= diff.high else "apart"
     most = "most" if 2 * transcripts.k > named.k else "some"
     y = _head(fig, "c", src.words(
-        f"where the gene record names a successor, IDTrack and the service followed are {level}; where it names "
+        f"where the gene history names a successor, IDTrack and the service followed are {level}; where it names "
         "none, IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene}" + DAGGER + " questions, "
         f"{most} from Ensembl’s record of transcripts"), left, right, top)
     height = y - bottom
@@ -391,12 +391,12 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     lead = style.LEAD["small"]
     pitch = 0.08
     routes = (("service, to its end", "careful", "rest_followed", "followed"),
-              ("walk of the gene record", "careful", "walk", "walk"),
+              ("walk of the gene history", "careful", "walk", "walk"),
               ("IDTrack", "idtrack", RECORDED, "idtrack"),
               ("service, asked once", "usual", "rest_one", "once"))
-    blocks = (("has a successor", 0.0, "the gene record names a successor", "right",
+    blocks = (("has a successor", 0.0, "the gene history names a successor", "right",
                "after.tools.successor.{}_right", 0.1, (0, 0.05, 0.1), ("0", "5", "10%")),
-              ("no successor", 2.62, "the gene record names none", "with nothing",
+              ("no successor", 2.62, "the gene history names none", "with nothing",
                "after.tools.no_successor.{}_nothing", 0.15, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%")))
     h1 = height - 0.09
     h2 = h1 - lead - 0.01
@@ -445,7 +445,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
         at += size
     _t(ax, sx0, sy - 0.04, _wrap(fig, src.words(
         "{aftk:after.tools.no_successor.idtrack_names_gene.transcript_tier} Ensembl’s record of transcripts, "
-        "{aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} the gene record as a walk reads it, "
+        "{aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} the gene history as a walk reads it, "
         "{aftk:after.tools.no_successor.idtrack_names_gene.id_not_in_annotation} an id its release’s annotation "
         "lacks; by the truth: {aftk:after.tools.no_successor.idtrack_names_gene.undetermined} undecided, "
         "{aftk:after.tools.no_successor.idtrack_names_gene.another_gene} another gene"), sx1 - sx0, "small"),
@@ -533,8 +533,8 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     left, right = EDGE, W - style.MARGIN
     y = _head(fig, "g", src.words(
         "with inferred links, by default, IDTrack answers {aftk:after.tools.default.beyond_record}" + DAGGER
-        + " questions beyond Ensembl’s gene record; by that record’s truth it reads {aft:after.tools.default.right}"
-        + DAGGER), left, right, top, "the gene record cannot credit an inferred link; Fig. 6d judges them by sequence")
+        + " questions beyond Ensembl’s gene history; by that history’s truth it reads {aft:after.tools.default.right}"
+        + DAGGER), left, right, top, "the gene history cannot credit an inferred link; Fig. 6d judges them by sequence")
     height = y - bottom - 0.04
     ax = _canvas(fig, 0.0, bottom, W, height)
     try:
@@ -573,7 +573,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
               "an identifier another database shares"),
              ("after.tools.default.beyond_record.tie", "tie", "ties"))
     sx0, sx1 = 2.72, W - 0.05
-    say = _wrap(fig, "what each answer beyond the gene record rests on" + DAGGER, sx1 - sx0, "small")
+    say = _wrap(fig, "what each answer beyond the gene history rests on" + DAGGER, sx1 - sx0, "small")
     _t(ax, sx0, h1 + lead / 2, say, color=style.SECONDARY, va="top")
     sy = h1 + lead / 2 - (say.count("\n") + 1) * lead - 0.07 - lead
     scale = (sx1 - sx0) / float(beyond.k)

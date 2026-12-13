@@ -331,7 +331,7 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
 # ---- b: the mutation tables ---------------------------------------------------------------------------------------
 
 
-MUTATION_ROUTES = (("usual", "symbol_exact", False, "a join by symbol"),
+MUTATION_ROUTES = (("usual", "symbol_exact", False, "a join by name"),
                    ("careful", "coalesced", True, "the sources in turn"), ("idtrack", "idtrack", False, "IDTrack"))
 """The three routes of the mutation tables: kind of mark, route of the tables, filled, words. The usual route's
 diamond is open and the careful route's square filled, as everywhere; IDTrack's circle is open, as it was given no
@@ -362,7 +362,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
                    for r, n in v.items()} for k, v in names.items()}
     s, n = printed["symbol_only"], printed["ncbi_id"]
     if None not in (*s.values(), *n.values()) and s["idtrack"] > s["coalesced"] and n["idtrack"] < n["coalesced"]:
-        title = "mutation tables: IDTrack reads more\nof the rows that carry a symbol only"
+        title = "mutation tables: IDTrack reads more\nof the rows that carry a name only"
     else:
         title = "mutation tables, study by study and by\nwhat a row carries"
     y = D.heading(fig, "b", title, left, top)
@@ -423,7 +423,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     y -= 0.4
     ax.plot([lo, hi], [y, y], color=style.SECONDARY, linewidth=0.4, zorder=2)
     y -= 0.4
-    for kind, value, words in (("symbol_only", "symbol", "a symbol only"), ("ncbi_id", "id", "an NCBI gene id")):
+    for kind, value, words in (("symbol_only", "symbol", "a name only"), ("ncbi_id", "id", "an NCBI gene id")):
         y -= block
         yc = y + block - 0.6
         _at(ax, lo, yc, f"rows with {words}", to_label, "small")

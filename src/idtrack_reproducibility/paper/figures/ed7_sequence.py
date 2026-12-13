@@ -340,7 +340,7 @@ def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     _axis(ax, j0, j1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=xj)
     ky = foot - 0.15
     _bar(ax, 0.12, ky, 0.14, 0.03, "record")
-    _t(ax, 0.30, ky, "the gene record", color=style.SECONDARY)
+    _t(ax, 0.30, ky, "the gene history", color=style.SECONDARY)
     _bar(ax, 0.92, ky, 0.14, 0.03, "second", says="only the record of transcripts")
     _t(ax, 1.10, ky, "only the record of transcripts", color=style.SECONDARY)
 

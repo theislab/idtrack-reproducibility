@@ -56,7 +56,7 @@ _ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa
 _REACH = (("alone", "ink", "a list of its own"), ("range", "dark", "in a matrix file"),
           ("table", "light", "genes only in a dense table"), ("none", "open", "no gene list"))
 """The reach of a series' list (the census's `reach`; docs/experiments/survey.md, "The frame"): its fill and words."""
-_FORMS = (("ids_and_symbols", "gene ids and symbols"), ("symbols_only", "symbols alone"),
+_FORMS = (("ids_and_symbols", "gene ids and names"), ("symbols_only", "names alone"),
           ("another_catalog", "other databases’ identifiers"), ("ids_only", "gene ids alone"),
           ("unread", "not read"))
 """The forms of a list (`front.forms_by_series`, `front.forms_lists`), in the order drawn."""
@@ -216,7 +216,7 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     by_series = src.json(K.CENSUS, "front", "forms_by_series")
     by_list = src.json(K.CENSUS, "front", "forms_lists")
     y = D.heading(fig, "c", src.words("{survey.symbols_only_series} of {survey.symbols_only_of} series with a "
-                                      "list read\ndeposit symbols alone",
+                                      "list read\ndeposit names alone",
                                       bare="the forms of the deposited gene lists"), left, top,
                   "series (ink) and their lists (grey)")
     label = 1.2

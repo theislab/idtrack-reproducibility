@@ -111,7 +111,7 @@ def _label(ax, x: float, yc: float, words: str, sub: str | None, kind: str, date
 
 PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
     ("Ensembl’s table of today", "usual", False, "exact_target", None),
-    ("the committee’s table", "usual", False, "hgnc", None),
+    ("HGNC’s table", "usual", False, "hgnc", None),
     ("NCBI’s table", "usual", False, "ncbi", None),
     ("the archive of the release the paper states", "other", True, "stated", "record"),
     ("the archive a year before the paper", "other", True, "era", "record"),
@@ -200,7 +200,7 @@ def _ticks(ax, at=(0, 0.5, 1)) -> None:
 # ---- b: association names by the year of the paper, every route ------------------------------------------------------
 
 YEAR_ROUTES = (  # words, kind, dated, route, what its answers rest on, the stated key of its share over every year
-    ("the committee’s\nchecker", "usual", False, "committee", None, "uc_gwas.committee_share"),
+    ("HGNC’s\ntable", "usual", False, "committee", None, "uc_gwas.committee_share"),
     ("the table of the\npaper’s release", "other", True, "release_aware", "record", None),
     ("the recipe of\nfive sources", "careful", True, "composite", None, "uc_gwas.recipe_share"),
     ("IDTrack, given\nthe paper’s date", "idtrack", True, "idtrack_date", "record", "uc_gwas.idtrack_share"),
@@ -277,7 +277,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 
 RECIPE_ROUTES = (  # step, words, kind, dated, route, what its answers rest on, the stated key of its share
     (1, "an Ensembl gene id, walked", "other", True, "ensembl_id", "record", None),
-    (2, "the committee’s checker", "usual", False, "committee", None, "uc_gwas.committee_share"),
+    (2, "HGNC’s table", "usual", False, "committee", None, "uc_gwas.committee_share"),
     (3, "a placeholder, by NCBI’s history", "other", False, "loc_ncbi", None, None),
     (4, "the table of the paper’s release", "other", True, "release_aware", "record", None),
     (5, "the nearest archived table", "other", True, "archive_nearest", "record", None),
@@ -377,8 +377,8 @@ def _check(src: Sources, fold: str, groups: dict[str, list[str]], states: dict, 
 
 SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest on
     ("the matrix’s own names", "usual", False, "exact_v36", style.INK),
-    ("the committee’s table", "usual", False, "hgnc", style.INK),
-    ("the committee’s updater", "usual", False, "two_line", style.INK),
+    ("HGNC’s table", "usual", False, "hgnc", style.INK),
+    ("HGNC’s updater", "usual", False, "two_line", style.INK),
     ("the archive of the release stated", "other", True, "stated", style.HISTORY),
     ("the archive a year before the paper", "other", True, "era", style.HISTORY),
     ("the newest archive listing the name", "careful", True, "newest", style.HISTORY),

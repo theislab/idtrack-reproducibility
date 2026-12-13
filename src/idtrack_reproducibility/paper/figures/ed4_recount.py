@@ -421,7 +421,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
         else:
             _text(ax, m1 + 0.04, yy - 0.005, "none", color=style.SECONDARY)
     vx = x0 + 1.47
-    routes = (("exact_id", "gene id"), ("exact_symbol", "symbol"), ("idtrack", "IDTrack"),
+    routes = (("exact_id", "gene id"), ("exact_symbol", "name"), ("idtrack", "IDTrack"),
               ("overlap", "gene models"))
     vp = (height - 0.06) / len(routes)
     for k, (route, words) in enumerate(routes):
@@ -485,7 +485,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
 
 # ---- f: the second rule of assignment ---------------------------------------------------------------------------
 
-SECOND = (("exact_symbol", "by symbol", "usual", False), ("hgnchelper", "a symbol updater", "usual", False),
+SECOND = (("exact_symbol", "by name", "usual", False), ("hgnchelper", "a symbol updater", "usual", False),
           ("exact_id", "by gene id", "other", False), ("overlap", "by gene models", "careful", True),
           ("release_aware_tiers", "Ensembl’s record", "careful", True), ("idtrack", "IDTrack", "idtrack", True),
           ("oracle", BEST, None, None))

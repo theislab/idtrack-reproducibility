@@ -105,7 +105,7 @@ ORGANISM_WORDS = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 
 GUESSERS = (("genevintage, by gene ids", "careful", "genevintage"),
             ("cbGenes, by gene ids", "careful", "cbgenes_ids"),
-            ("cbGenes, by symbols", "careful", "cbgenes_symbols"),
+            ("cbGenes, by names", "careful", "cbgenes_symbols"),
             ("the range by overlap", "other", "overlap"))
 """Panel f's rows: words, mark (`style.MARKS`: the published guessers as the careful route of the task, as Figure 8
 draws them; the census's range by overlap as another route) and the route's name in the census's analysis."""
