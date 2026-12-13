@@ -379,7 +379,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
     h = y - 0.07 - foot
     key = blank(fig, key_left, foot, key_w, h, xlim=(0, key_w), ylim=(0, h))
     _text(key, 0.0, h - 0.04, "series", color=style.SECONDARY)
-    shown = [n for n in (1, 10, 50) if n <= biggest] + [biggest]
+    shown = [n for n in (1, 10, 50) if n <= biggest]
     for k, n in enumerate(shown):
         yy = h - 0.16 - k * 0.15
         key.plot([0.06], [yy], marker="o", markersize=_area(n, biggest), linestyle="none",
