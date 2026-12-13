@@ -26,6 +26,7 @@ figure draws. A number printed is a stated key; every other quantity is drawn.
 """
 from __future__ import annotations
 
+import re
 import statistics
 from pathlib import Path
 
@@ -137,15 +138,14 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     reachable = (reach_["counts"]["alone"] + reach_["counts"]["range"]) * per_series
 
     # the lists read from the series whose list can be reached, by what became of each
-    y2 = y1 - 0.32
+    y2 = y1 - 0.25
     of = nd["of"]
     per_list = (x1 - x0) / of
     whole = census["partial"]["whole"]["lists"]
-    parts = (("ink", whole, src.words("{survey.width_dated_lists} whole: dated")),
-             ("dark", nd["partial"], "partial: dated, not whole"),
-             ("grey", nd["grch37"], "of GRCh37, frozen at release 75"),
-             ("open", nd["lists"], src.words("{survey.not_dated_lists} not dated: other databases' identifiers, "
-                                             "other organisms, unreadable")))
+    parts = (("ink", whole, src.words("{survey.width_dated_lists} whole, dated")),
+             ("dark", nd["partial"], "partial: dated, not used"),
+             ("grey", nd["grch37"], "GRCh37's: frozen at 75"),
+             ("open", nd["lists"], src.words("{survey.not_dated_lists} not dated")))
     if sum(n for _, n, _ in parts) != of:
         raise ValueError("the census's lists read do not add up: whole, partial, GRCh37's and not dated")
     ax.add_patch(Polygon([(x0, y1), (x0 + reachable, y1), (x1, y2 + bar), (x0, y2 + bar)], closed=True,
@@ -157,17 +157,24 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     for how, n, _ in parts:
         _box(ax, x, y2, n * per_list, bar, how)
         x += n * per_list
-    _key(ax, x0, y2 - 0.07, [(how, words) for how, _, words in parts])
+    _key(ax, x0, y2 - 0.07, [(how, words) for how, _, words in parts[:3]])
+    last = _text(ax, x1, y2 - 0.07, parts[3][2], "small", style.INK, ha="right")
+    _box(ax, x1 - _width(ax, last) - 0.085, y2 - 0.1, 0.06, 0.06, parts[3][0])
+    _text(ax, x1, y2 - 0.07 - style.LEAD["small"], "of other databases or organisms, or unreadable", "small",
+          style.SECONDARY, ha="right")
 
     # the series dated by their whole lists, on the series' scale
-    y3 = y2 - 0.3
+    under = y2 - 0.07 - style.LEAD["small"] - 0.05  # under the key's two lines
+    y3 = under - 0.15
+    if y3 < 0.005:
+        raise ValueError(f"panel a needs {0.005 - y3:.3f} in more")
     dated = census["dated_series"]
-    ax.add_patch(Polygon([(x0, y2 - 0.12), (x0 + whole * per_list, y2 - 0.12), (x0 + dated * per_series, y3 + bar),
+    ax.add_patch(Polygon([(x0, under), (x0 + whole * per_list, under), (x0 + dated * per_series, y3 + bar),
                           (x0, y3 + bar)], closed=True, facecolor=style.BAND, edgecolor="none", zorder=1))
     _text(ax, x0 - 0.05, y3 + bar / 2, "series", "label", style.INK, ha="right")
     _box(ax, x0, y3, dated * per_series, bar, "ink")
     _text(ax, x0 + dated * per_series + 0.05, y3 + bar / 2,
-          src.words("{survey.series_dated} series dated by their whole lists, on the scale of the series above"),
+          "dated by their whole lists, on the scale of the series above",
           "small", style.INK)
 
 
@@ -210,8 +217,8 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     y = D.heading(fig, "c", "the forms of the deposited gene lists", left, top,
                   src.words("{survey.symbols_only_of} series with a list read (ink) and\ntheir lists (grey); "
                             "logarithmic count"))
-    label = 0.98
-    ax = place(fig, left + label, bottom + 0.13, right - left - label - 0.06, y - 0.06 - bottom - 0.13)
+    label = 1.2
+    ax = place(fig, left + label, bottom + 0.13, right - left - label - 0.04, y - 0.06 - bottom - 0.13)
     ax.set_xscale("log")
     ax.set_xlim(1, 100000)
     ax.set_ylim(len(_FORMS), 0)
@@ -230,6 +237,7 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.tick_params(axis="y", left=False, labelleft=False)
     ax.set_xticks([1, 100, 10000])
     ax.set_xticklabels(["1", "100", "10,000"])
+    ax.set_xlim(1, 100000)
     ax.minorticks_off()
     style.quiet(ax)
     ax.tick_params(labelsize=style.SIZE["small"], pad=1.2)
@@ -239,23 +247,29 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 
 
 class _Columns:
-    """The columns that panels d, e and f share in the right column (inches): the labels' right edge, the axis of
-    series (logarithmic), the cumulative share (panel e alone) and the age in months."""
+    """Where an age panel's columns stand (inches from the sheet's left edge): the sub-labels' left edge, the labels'
+    right edge, the axis of series (logarithmic), the cumulative share (None where the panel has none) and the age
+    in months."""
 
-    label = _MID + 1.12
-    series = (_MID + 1.17, _MID + 1.6)
-    cumulative = (_MID + 1.7, _MID + 2.02)
-    age = (_MID + 2.13, _RIGHT)
+    def __init__(self, left: float, label: float, series: tuple[float, float], cumulative, age) -> None:
+        self.left, self.label, self.series, self.cumulative, self.age = left, label, series, cumulative, age
 
 
-def _age_rows(fig, rows: list[dict], top: float, bottom: float, *, every: float, cumulative: bool = False,
+_WIDE = _Columns(_MID, _MID + 1.12, (_MID + 1.17, _MID + 1.6), (_MID + 1.7, _MID + 2.02), (_MID + 2.13, _RIGHT))
+"""The columns of panel e, in the right column."""
+_PLAIN = _Columns(_WIDE.left, _WIDE.label, _WIDE.series, None, _WIDE.age)
+"""The columns of panel f: panel e's, without the cumulative share."""
+_NARROW = _Columns(_LEFT, _LEFT + 0.84, (_LEFT + 0.88, _LEFT + 1.3), None, (_LEFT + 1.38, _MID - 0.12))
+"""The columns of panel d, in the left column."""
+
+
+def _age_rows(fig, rows: list[dict], top: float, bottom: float, c: _Columns, *, every: float,
               heads: bool = False) -> tuple:
     """The rows of an age panel from `top` to `bottom`: each row's label (and its grey sub-label in a column of its
     own, at the right column's left edge), its series as a bar on a logarithmic count (filled, or open), its
-    cumulative share (with `cumulative`) and its age as the median (a tick) with its 95 % interval (a thick ink line)
+    cumulative share (where the columns have one) and its age as the median (a tick) with its 95 % interval (a thick ink line)
     and a grey line from the tenth to the ninetieth percentile; `every`, the median of every dated series, a dashed
     hairline. With `heads` the columns' heads stand over them. Returns the axes (series, cumulative, age)."""
-    c = _Columns
     n = len(rows)
     h = top - bottom
     pitch = h / n
@@ -265,7 +279,7 @@ def _age_rows(fig, rows: list[dict], top: float, bottom: float, *, every: float,
     sa.set_xlim(*_SERIES_AXIS)
     aa = place(fig, c.age[0], bottom, c.age[1] - c.age[0], h)
     aa.set_xlim(*_AGE)
-    ca = place(fig, c.cumulative[0], bottom, c.cumulative[1] - c.cumulative[0], h) if cumulative else None
+    ca = place(fig, c.cumulative[0], bottom, c.cumulative[1] - c.cumulative[0], h) if c.cumulative else None
     axes = [a for a in (sa, ca, aa) if a is not None]
     for ax in axes:
         ax.set_ylim(n, 0)
@@ -278,7 +292,7 @@ def _age_rows(fig, rows: list[dict], top: float, bottom: float, *, every: float,
                     va="center", fontsize=style.SIZE[size], color=style.INK if r.get("filled", True) else
                     style.SECONDARY, annotation_clip=False)
         if r.get("sub"):
-            sa.annotate(r["sub"], (_MID / style.WIDTH, yc), xycoords=("figure fraction", "data"), ha="left", va="center",
+            sa.annotate(r["sub"], (c.left / style.WIDTH, yc), xycoords=("figure fraction", "data"), ha="left", va="center",
                         fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
         sa.add_patch(Rectangle((_SERIES_AXIS[0], yc - thick / 2), _SERIES_AXIS[1], thick, facecolor=style.LANE,
                                edgecolor="none", zorder=1))
@@ -313,14 +327,14 @@ def _age_rows(fig, rows: list[dict], top: float, bottom: float, *, every: float,
     sa.set_xticks([10, 100, 1000, 10000])
     sa.set_xticklabels(["10", "", "1,000", ""])
     sa.minorticks_off()
-    aa.set_xticks([0, 24, 48, 72, 96, 120])
+    aa.set_xticks([0, 24, 48, 72, 96, 120] if c.age[1] - c.age[0] > 0.7 else [0, 48, 96])
     if ca is not None:
         ca.set_xticks([0, 0.5, 1.0])
-        ca.set_xticklabels(["0", "50%", "100%"])
+        ca.set_xticklabels(["0", "", "100%"])
     for ax in axes:
         ax.tick_params(axis="x", labelsize=style.SIZE["small"], pad=1.2)
     if heads:
-        for ax, words in ((sa, "series"), (ca, "of dated series"), (aa, "age, months")):
+        for ax, words in ((sa, "series"), (ca, "covered"), (aa, "age, months")):
             if ax is not None:
                 ax.annotate(words, (0.5, 1.0), xycoords="axes fraction", xytext=(0, 1.5), textcoords="offset points",
                             ha="center", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY)
@@ -332,17 +346,15 @@ def _forest(summary: dict) -> dict:
                 p90=summary["p90"])
 
 
-_AGE_NOTE = ("median (tick), its 95% interval (ink) and the tenth to ninetieth percentile (grey) of the age of the "
-             "lists\nat the first public date; dashed: every dated series, {survey.age_public_months} months")
-
-
 def organisms(fig, src: Sources, top: float, bottom: float) -> None:
     """The age of the dated series' lists in each organism, with the series dated in it."""
     by = src.json(K.CENSUS, "age", "by_organism")
     every = src.json(K.CENSUS, "age", "all", "median")
-    y = D.heading(fig, "d", "the age of the lists by organism", _MID, top, src.words(_AGE_NOTE))
+    y = D.heading(fig, "d", "the age of the lists by organism", _LEFT, top,
+                  src.words("at the first public date: median (tick), its 95%\ninterval (ink), tenth to ninetieth "
+                            "percentile\n(grey); dashed: every dated series, {survey.age_public_months} months"))
     rows = [dict(label=words, series=by[key]["n"], **_forest(by[key])) for key, words in _ORGANISMS if key in by]
-    _age_rows(fig, rows, y - 0.16, bottom, every=every, heads=True)
+    _age_rows(fig, rows, y - 0.15, bottom, _NARROW, every=every, heads=True)
 
 
 def _vendor_release(name: str, organism: str) -> int | None:
@@ -378,13 +390,15 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
             ages.setdefault(r["reference_key"], []).append(int(r["age_months"]))
     y = D.heading(fig, "e", "the packaged references, by the series that carry them", _MID, top,
                   src.words("the largest of {survey.packaged_references}, which {survey.packaged_share} of dated "
-                            "series carry, in the order they cover them;\nfilled: named most often by its deposits as "
-                            "the vendor's package of its release; the age is of the\nseries whose dated list it is"))
+                            "series carry,\nin the order they cover them; filled: named most often by its deposits\n"
+                            "as the vendor's package of its release; age as in d, of the series whose list it is"))
     rows = []
     for ref in cover["top"]:
         same = [p for p in named if p["organism"] == ref["organism"] and p["band"] == ref["band"]
                 and p["genes"] == ref["genes"] and p["series"] == ref["series"]]
         name = same[0]["named_by_deposits"][0][0] if len(same) == 1 and same[0]["named_by_deposits"] else None
+        if name:  # the vendor's folder of a package (refdata-gex-GRCh38-2020-A) is the package (GRCh38-2020-A)
+            name = re.sub(r"^refdata-(?:cellranger-|gex-)", "", name)
         band = ref["band"]
         release = _vendor_release(name, ref["organism"]) if name else None
         filled = release is not None and band[0] <= release <= band[1]
@@ -398,8 +412,7 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
             q = statistics.quantiles(vals, n=10, method="inclusive")
             row.update(median=statistics.median(vals), lo=lo, hi=hi, p10=q[0], p90=q[-1])
         rows.append(row)
-    _age_rows(fig, rows, y - 0.15, bottom, every=src.json(K.CENSUS, "age", "all", "median"), cumulative=True,
-              heads=True)
+    _age_rows(fig, rows, y - 0.15, bottom, _WIDE, every=src.json(K.CENSUS, "age", "all", "median"), heads=True)
 
 
 def vendor(fig, src: Sources, top: float, bottom: float) -> None:
@@ -407,13 +420,13 @@ def vendor(fig, src: Sources, top: float, bottom: float) -> None:
     none; the series in each and the age of their lists."""
     lag = src.json(K.CENSUS, "age", "vendor_lag")
     y = D.heading(fig, "f", "the age against the vendor's newest reference of the day", _MID, top,
-                  "the newest packaged reference the vendor had published by the series' first public date")
+                  "the newest the vendor had published by the series' first public date; age as in d")
     rows = [dict(label="the newest of the day", series=lag["at_newest_vendor"]["k"],
                  print=src.words("{valc:survey.age_newest_reference_months}"), **_forest(lag["age_at_newest"])),
             dict(label="an older one", series=lag["at_older_vendor"]["k"], **_forest(lag["age_at_older"])),
             dict(label=src.words("none ({valc:survey.age_no_vendor_share}% of dated series)"),
                  series=lag["not_vendor"]["k"], **_forest(lag["age_not_vendor"]))]
-    _age_rows(fig, rows, y - 0.05, bottom, every=src.json(K.CENSUS, "age", "all", "median"))
+    _age_rows(fig, rows, y - 0.05, bottom, _PLAIN, every=src.json(K.CENSUS, "age", "all", "median"))
 
 
 # ---- g, h: a second archive and bulk series --------------------------------------------------------------------
@@ -427,7 +440,7 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
     ae, bulk = census["arrayexpress"], census["bulk"]
     states = census["front"]["statements"]["states_release"]["all"]
     y = D.heading(fig, "g", "what three collections state, and how\nold their lists are", left, top,
-                  "bulk: a seeded sample of two thousand GEO series of\nexpression profiling by sequencing; 95% "
+                  "bulk: a seeded sample of two thousand GEO series\nof expression profiling by sequencing; 95% "
                   "intervals")
     rows = [("GEO, single-cell", "the census", states, census["age"]["all"]),
             ("ArrayExpress", "single-cell studies", ae["stated"], None),
@@ -439,7 +452,7 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
     st = place(fig, left + label, bottom + 0.13, width - 0.06, h)
     ag = place(fig, left + label + width + gap - 0.06, bottom + 0.13, width + 0.06, h)
     st.set_xlim(0, 0.3)
-    ag.set_xlim(*_AGE)
+    ag.set_xlim(_AGE[0], 140)
     n = len(rows)
     for ax in (st, ag):
         ax.set_ylim(n, 0)
@@ -447,7 +460,7 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
         ax.tick_params(axis="y", left=False, labelleft=False)
         style.quiet(ax)
     st.set_xticks([0, 0.1, 0.2, 0.3])
-    st.set_xticklabels(["0", "10%", "20%", "30%"])
+    st.set_xticklabels(["0", "10", "20", "30%"])
     ag.set_xticks([0, 48, 96])
     for ax in (st, ag):
         ax.tick_params(axis="x", labelsize=style.SIZE["small"], pad=1.2)
@@ -478,8 +491,8 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
         ag.plot([age["lo"], age["hi"]], [yc] * 2, color=style.INK, linewidth=2.2, zorder=3, solid_capstyle="butt")
         ag.plot([age["median"]] * 2, [yc - 0.3, yc + 0.3], color=style.INK, linewidth=0.9, zorder=4)
         if k == 0:
-            ag.annotate(src.words("{survey.age_public_months}"), (age["median"], yc - 0.3), xytext=(0, 0.5),
-                        textcoords="offset points", ha="center", va="bottom", fontsize=style.SIZE["small"],
+            ag.annotate(src.words("{survey.age_public_months}"), (age["p90"], yc), xytext=(2.5, 0),
+                        textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
                         fontweight="bold", color=style.INK, annotation_clip=False)
 
 
@@ -494,10 +507,10 @@ def releases(fig, src: Sources, top: float, bottom: float, left: float, right: f
     first = min(min(c) for _, c in rows)
     last = max(max(c) for _, c in rows)
     y = D.heading(fig, "h", "the releases the dated lists date to, in the three collections", left, top,
-                  "the share of each collection's dated series at each release, each row scaled to its largest bar;"
-                  "\na series at the newest release of its range")
-    heights = [0.27] * len(rows)
-    axes, scale = multiples(fig, left, bottom + 0.27, right - left, heights, first, last, gap=0.08,
+                  "the share of each collection's dated series at each release, each row scaled to its\n"
+                  "largest bar; a series at the newest release of its range")
+    heights = [0.23] * len(rows)
+    axes, scale = multiples(fig, left, bottom + 0.27, right - left - 0.1, heights, first, last, gap=0.08,
                             organism=None, labels="fives")
     for ax, (words, counts) in zip(axes, rows):
         total = sum(counts.values())
@@ -514,11 +527,11 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     read(fig, src, top=HEIGHT - 0.045, bottom=5.33)
-    reach(fig, src, top=5.22, bottom=3.72, left=_LEFT, right=_MID - 0.1)
-    forms(fig, src, top=3.6, bottom=1.74, left=_LEFT, right=_MID - 0.1)
-    organisms(fig, src, top=5.22, bottom=4.46)
-    references(fig, src, top=4.33, bottom=2.3)
-    vendor(fig, src, top=2.17, bottom=1.74)
+    reach(fig, src, top=5.24, bottom=4.12, left=_LEFT, right=_MID - 0.1)
+    forms(fig, src, top=4.0, bottom=2.86, left=_LEFT, right=_MID - 0.1)
+    organisms(fig, src, top=2.74, bottom=1.76)
+    references(fig, src, top=5.24, bottom=2.62)
+    vendor(fig, src, top=2.5, bottom=1.76)
     collections(fig, src, top=1.6, bottom=0.04, left=_LEFT, right=_MID - 0.1)
     releases(fig, src, top=1.6, bottom=0.04, left=_MID, right=_RIGHT)
     return fig
