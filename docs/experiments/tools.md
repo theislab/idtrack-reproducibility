@@ -93,12 +93,12 @@ The files fixed in advance: `documented_uses.tsv` and `classes.py` (their sha256
 | repeat | the cost of a repeat of the stored requests and the seeded tenth | `python -m idtrack_reproducibility.experiments.tools.repeat` | `tables/repeat_cost.tsv`, `tables/repeat_cost_hosts.tsv`, `repeat/sample_v1.tsv` | `follow` | 1, 2.5 GB, 0.5 h |  |
 <!-- end of steps -->
 
-`follow` asks Ensembl REST only for the ids neither store holds; `geneslator` fetches Geneslator's databases of its versioned record (`raw/geneslator/2026.11/`, read by `score`); `idtrack_routes` reads a checkout of IDTrack (`[experiments] idtrack_source`), which must be at the commit of the installed IDTrack, and names its runs by the label (`idtrack_<label>_inferred`, `idtrack_<label>_recorded`). The tables of the pilot (IDTrack 0.1.3 with its graphs to release 115; `<experiments>/tools/tables/followed.tsv`, subset `all`, open half):
+`follow` asks Ensembl REST only for the ids neither store holds; `geneslator` fetches Geneslator's databases of its versioned record (`raw/geneslator/2026.11/`, read by `score`); `idtrack_routes` reads a checkout of IDTrack (`[experiments] idtrack_source`), which must be at the commit of the installed IDTrack, and names its runs by the label (`idtrack_<label>_inferred`, `idtrack_<label>_recorded`). The tables of the run (IDTrack 0.2.0 with its graphs to release 116; `results/experiments/tools/tables/followed.tsv`, subset `all`, block `all`, open half; right by the exact test):
 
 | organism | lines | right: the service followed | asked once | the record walked | IDTrack, recorded links | IDTrack, inferred links |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| human | 12,523 | 11,415 | 11,059 | 11,457 | 11,465 | 10,604 |
-| mouse | 13,259 | 12,314 | 11,356 | 12,331 | 12,331 | 11,517 |
-| pig | 12,758 | 11,683 | 8,682 | 11,653 | 11,653 | 10,823 |
+| human | 9,591 | 9,533 | 9,177 | 9,533 | 9,160 | 8,532 |
+| mouse | 10,713 | 10,696 | 9,739 | 10,696 | 10,595 | 9,170 |
+| pig | 10,105 | 10,105 | 7,104 | 10,075 | 9,783 | 9,094 |
 
-(routes `rest_followed`, `rest_one`, `walk`, `idtrack_<label>_recorded`, `idtrack_<label>_inferred`; column `right`).
+(routes `rest_followed`, `rest_one`, `walk`, `idtrack_0.2.0_recorded`, `idtrack_0.2.0_inferred`; column `right`).
