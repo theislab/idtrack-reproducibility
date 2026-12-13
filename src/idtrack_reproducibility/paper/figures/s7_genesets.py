@@ -11,10 +11,9 @@ The figure takes apart what Figure 3e summarizes, on the published lists of the 
 - e, a subtype signature's calls on two cohorts when the join of its symbols changes (`signature`).
 
 Every truth is one IDTrack did not write: the committee's identifier for an approved symbol, the identifier written
-beside each symbol for the other lists. As the paper states the experiment, a route of one source is read over both
-halves and one call on the held-out half, where both forms rate the same units (panels a to c); where a share
-depends on how many units of a list the half holds (a set kept whole, a call of a signature), every route is read on
-the same half (panels d and e).
+beside each symbol for the other lists. The halves follow the paper's rule (docs/fold.md, "Which half each stated
+number reads"): a panel that sets a route beside one call reads every route on the held-out half (panels a, b and
+d); a panel without an answer of IDTrack reads both halves (panels c and e, the usual routes alone).
 """
 from __future__ import annotations
 
@@ -67,15 +66,8 @@ CAREFUL = ("release_aware", "the table of its date, walked", "careful", True, Fa
 CALL = ("idtrack_none", "one call", "idtrack", False, True)
 CALL_DATED = ("idtrack_date", "one call at its date", "idtrack", True, True)
 
-ONE_SOURCE_FOLD = "both"
-"""The half a route of one source is read on where both forms rate the same units (the paper's statement of the
-experiment: such routes over both halves)."""
-CALL_FOLD = "sealed"
-"""The half one call (and every route of two sources) is read on: the held-out half."""
-
-
-def _fold(route: str) -> str:
-    return CALL_FOLD if route.startswith(("idtrack", "two_line")) else ONE_SOURCE_FOLD
+HELD_OUT, BOTH = "sealed", "both"
+"""The halves: a panel with one call reads every route on the held-out half, a panel without it both halves."""
 
 
 def _one(src: Sources, path: str, **where) -> dict[str, str]:
@@ -86,10 +78,10 @@ def _one(src: Sources, path: str, **where) -> dict[str, str]:
     return found[0]
 
 
-def _rate(src: Sources, collection: str, route: str, kind: str = "all", stratum: str = "all") -> dict[str, str]:
-    """A route's row of the knowledge experiment's rates, on the half the route is read on."""
-    return _one(src, RATES, collection=collection, route=route, fold=_fold(route), stratum_kind=kind,
-                stratum=stratum)
+def _rate(src: Sources, collection: str, route: str, fold: str, kind: str = "all",
+          stratum: str = "all") -> dict[str, str]:
+    """A route's row of the knowledge experiment's rates on one half."""
+    return _one(src, RATES, collection=collection, route=route, fold=fold, stratum_kind=kind, stratum=stratum)
 
 
 def _width(fig, text) -> float:
@@ -178,37 +170,46 @@ def _labels(fig, ax, ys, routes, *, room: float, subs=None, heads=None) -> None:
 
 OLD = 2019
 """Panel a's title speaks of the lists written before this year (the lists that were years old when read)."""
+FEWEST = 30
+"""The fewest judged units of the held-out half under which a share is not drawn (docs/fold.md, "Which half each
+stated number reads", point 6): a list with fewer is left out of panel a."""
 
 
 def lists(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     routes = (EXACT, COMMITTEE, CAREFUL, CALL)
     try:
-        table = {c: {r[0]: _rate(src, c, r[0], "common") for r in routes} for c, _, _ in LISTS}
+        table = {c: {r[0]: _rate(src, c, r[0], HELD_OUT, "common") for r in routes} for c, _, _ in LISTS}
     except sources.Awaited:
         table = None
-    # the title's words hold where, in every list written before OLD, one call leaves at most half of what exact
-    # matching leaves not read right
-    most = table is not None and all(
+    shown = LISTS if table is None else tuple(
+        x for x in LISTS if all(int(row["judged_units"]) >= FEWEST for row in table[x[0]].values()))
+    # the title's words hold where, in every list shown written before OLD, one call leaves at most half of what
+    # exact matching leaves not read right
+    old = [c for c, _, year in shown if year.isdigit() and int(year) < OLD]
+    most = table is not None and old and all(
         1 - float(table[c][CALL[0]]["right_share"]) <= 0.5 * (1 - float(table[c][EXACT[0]]["right_share"]))
-        for c, _, year in LISTS if year.isdigit() and int(year) < OLD)
+        for c in old)
     title = ("of lists written years ago, one call reads\nmost of what exact matching misses" if most else
              "published lists, by the year they\nwere written")
     y = D.heading(fig, "a", title, left, top,
                   "truth: the committee’s identifier of an approved symbol, else\nthe NCBI gene id written "
-                  "beside it; the entries every route\ndecides; routes of one source over both halves, one "
-                  "call\nheld-out, given no release; orange: one call on another gene")
+                  "beside it; the entries every route\ndecides; held-out half, every route, lists with thirty "
+                  "entries\nor more there; one call given no release; orange: one call\non another gene")
     key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
     _key(fig, key_ax, 0.16, 0.17, routes, right - left - 0.02)
     label_w = 1.12
     plot_top, plot_bottom = y - 0.3, bottom + 0.3
     ax = place(fig, left + label_w, plot_bottom, right - left - label_w - 0.08, plot_top - plot_bottom)
-    _axis(ax, (0, 0.26), (0, 0.1, 0.2), "entries not read right")
-    ax.set_ylim(len(LISTS) - 0.5, -0.6)
+    most_missed = 0.2 if table is None else max(
+        1.0 - float(row["right_share"]) for c, _, _ in shown for row in table[c].values())
+    limit = (int(most_missed / 0.05) + 1) * 0.05 + 0.01  # room past the last mark
+    _axis(ax, (0, limit), tuple(t / 10 for t in range(int(limit * 10) + 1)), "entries not read right")
+    ax.set_ylim(len(shown) - 0.5, -0.6)
     if table is None:
         D.awaiting(ax, "the experiment’s rates")
         return
     t = ax.get_yaxis_transform()
-    for k, (collection, words, year) in enumerate(LISTS):
+    for k, (collection, words, year) in enumerate(shown):
         rows = table[collection]
         values = {r: 1.0 - float(rows[r]["right_share"]) for r in rows}
         ax.plot([0, max(values.values())], [k, k], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
@@ -236,7 +237,7 @@ def markers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         "{knowledge.markers_missed_recent} of those since 2016",
         bare="exact matching misses more marker\nentries of older papers"), left, top,
         "truth: the NCBI gene id beside each marker of CellMarker 2.0,\nUniProt a second vote; entries by the "
-        "year of the paper each\ncites; routes of one source over both halves, one call held-out;\norange: on "
+        "year of the paper each\ncites; held-out half, every route (the title: both halves);\norange: on "
         "another gene")
     label_w, gap = 1.3, 0.1
     width = (right - left - label_w - 2 * gap) / 3
@@ -251,7 +252,7 @@ def markers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         ax.set_ylim(len(routes) - 0.45, -0.75)
         ax.text(0.0, -0.72, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="bottom")
         try:
-            rows = [_rate(src, "cellmarker2", r[0], "year", stratum) for r in routes]
+            rows = [_rate(src, "cellmarker2", r[0], HELD_OUT, "year", stratum) for r in routes]
         except sources.Awaited as e:
             D.awaiting(ax, e.what)
             continue
@@ -272,9 +273,9 @@ CENSUS_KEYS = {"seurat_today": "{knowledge.updater_swapped}", "seurat_2019": "{k
 
 
 def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL, CALL)
+    routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL)
     try:
-        rows = {(c, r[0]): _rate(src, c, r[0]) for c, _ in REWRITTEN for r in routes}
+        rows = {(c, r[0]): _rate(src, c, r[0], BOTH) for c, _ in REWRITTEN for r in routes}
     except sources.Awaited:
         rows = None
     every = rows is not None and all(float(rows[(c, UPDATER[0])]["harm"]) > 0 for c, _ in REWRITTEN)
@@ -285,12 +286,12 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
     y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’"),
                   left, top, src.words(
                       "truth as in a; the share of entries, read right by exact matching or left unanswered by it, "
-                      "that a route answers with another gene;\nroutes of one source over both halves, one call "
-                      "held-out. One call over both halves: {aftk:after.knowledge.approved_another_gene.idtrack} of "
-                      "{aftn:after.knowledge.approved_another_gene.idtrack} approved symbols answered\nwith another "
-                      "gene id than the committee’s column, {aftk:after.knowledge.approved_another_gene.idtrack."
-                      "same_name} of them a symbol that the release gives to two gene records of one\nlocus; an "
-                      "analysis after the held-out half was opened (Supplementary Table 3)"))
+                      "that a route answers with another gene;\nboth halves, every route. One call, over both "
+                      "halves, answers {aftk:after.knowledge.approved_another_gene.idtrack} of "
+                      "{aftn:after.knowledge.approved_another_gene.idtrack} approved symbols with another gene id "
+                      "than the committee’s\ncolumn, {aftk:after.knowledge.approved_another_gene.idtrack."
+                      "same_name} of them a symbol that the release gives to two gene records of one locus; an "
+                      "analysis after the\nheld-out half was opened (Supplementary Table 3)"))
     label_w, gap = 1.62, 0.14
     width = (right - left - label_w - (len(REWRITTEN) - 1) * gap) / len(REWRITTEN)
     plot_top, plot_bottom = y - 0.2, bottom + 0.3
@@ -360,18 +361,24 @@ COHORTS = (("nkis", "NKI cohort"), ("vdxs", "VDX cohort"))
 
 
 def signature(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    routes = (EXACT, UPDATER, UPDATER_2019, CAREFUL, CALL)
-    y = D.heading(fig, "e", "a subtype signature reassigns tumors\nwhen a symbol of it is lost or rewritten",
-                  left, top, "truth: the signature’s own join by NCBI gene id;\nthe classifier held fixed, only "
-                             "the join of its\nsymbols varied; both halves, every route")
+    routes = (EXACT, UPDATER, UPDATER_2019, CAREFUL)
+    try:
+        rows = {c: [_one(src, PAM50, cohort=c, route=r[0], fold=BOTH) for r in routes] for c, _ in COHORTS}
+    except sources.Awaited:
+        rows = None
+    # the title's words hold where a route that loses a symbol of the signature reassigns tumors in a cohort
+    holds = rows is not None and any(
+        rows[c][k]["lost"] and float(rows[c][k]["reassigned_share"]) > 0 for c, _ in COHORTS
+        for k in range(len(routes)))
+    title = ("a subtype signature reassigns tumors\nwhen a symbol of it is lost or rewritten" if holds else
+             "a subtype signature’s calls, by the\njoin of its symbols")
+    y = D.heading(fig, "e", title, left, top,
+                  "truth: the signature’s own join by NCBI gene id;\nthe classifier held fixed, only the join of "
+                  "its\nsymbols varied; both halves, the usual routes")
     label_w, gap = 1.4, 0.12
     width = (right - left - label_w - gap) / 2
     plot_top, plot_bottom = y - 0.2, bottom + 0.3
     ys = list(range(len(routes)))
-    try:
-        rows = {c: [_one(src, PAM50, cohort=c, route=r[0], fold="both") for r in routes] for c, _ in COHORTS}
-    except sources.Awaited:
-        rows = None
     # the symbols of the signature each route does not join, in either cohort, under its label
     subs = None
     if rows is not None:
