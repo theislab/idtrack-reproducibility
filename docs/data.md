@@ -47,26 +47,26 @@ The areas' sizes, summed from their manifests (`manifests/`; the family areas li
 
 | area | files | GB |
 | --- | ---: | ---: |
-| truth | 3,218 | 5.34 |
+| truth | 4,763 | 5.99 |
 | harness/queries | 162 | 0.03 |
 | harness/answers | 90 | 0.64 |
 | harness/runs | 115 | 0.07 |
 | harness/checks | 8 | 0.00 |
 | families/design | 10 | 0.00 |
-| families/f0 | 460 | 0.16 |
-| families/astar | 16,716 | 8.07 |
-| families/a | 22,071 | 12.13 |
-| families/e | 3,170 | 4.33 |
-| families/g | 64,242 | 9.12 |
-| graphs | 4,918 | 10.75 |
+| families/f0 | 726 | 0.32 |
+| families/astar | 32,643 | 15.59 |
+| families/a | 43,825 | 23.32 |
+| families/e | 5,475 | 8.74 |
+| families/g | 64,437 | 9.43 |
+| graphs | 4,937 | 11.44 |
 | hunts | 302 | 3.72 |
 | corpus | 170 | 0.12 |
 | performance | 117 | 0.11 |
-| families/b | 6,908 | 5.70 |
-| families/c | 25,658 | 16.12 |
-| families/f | 1,386 | 0.36 |
-| families/d | 1,949 | 0.80 |
-| **total** | **151,670** | **77.6** |
+| families/b | 11,053 | 9.64 |
+| families/c | 43,978 | 27.41 |
+| families/f | 2,649 | 0.62 |
+| families/d | 2,730 | 0.90 |
+| **total** | **218,190** | **118.1** |
 
 ## Publication
 
@@ -74,11 +74,11 @@ The data root is to be published with the manuscript in a data repository that g
 
 | record | areas | about |
 | --- | --- | --- |
-| truth | `truth` | 5.3 GB: Ensembl's and the authorities' files as fetched (their own licences: Ensembl's data are free to use; the authorities' terms are at the URLs in `SOURCES.tsv`) |
+| truth | `truth` | 6.0 GB: Ensembl's and the authorities' files as fetched (their own licences: Ensembl's data are free to use; the authorities' terms are at the URLs in `SOURCES.tsv`) |
 | harness | `harness/*` | 0.7 GB: the fixed query sets, the reference tree's answers and their scoring |
-| families | `families/*` | 56.8 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
-| graphs | `graphs` | 10.8 GB: the trees' graphs (the reference's and the development trees') and the tables they were built from (equal graphs have equal content digests, so a rebuilt graph is checked against the digest the runs record) |
-| corpus, hunts, performance | `corpus`, `hunts`, `performance` | 4.0 GB: the regression corpus and its references, the hunts' outputs, the performance measurements |
+| families | `families/*` | 96.0 GB: the families' sets, answers, scorings and causes (the answers are most of it; Parquet, compressed) |
+| graphs | `graphs` | 11.4 GB: the trees' graphs (the reference's and the development trees') and the tables they were built from (equal graphs have equal content digests, so a rebuilt graph is checked against the digest the runs record) |
+| corpus, hunts, performance | `corpus`, `hunts`, `performance` | 3.9 GB: the regression corpus and its references, the hunts' outputs, the performance measurements |
 
 The experiments' folders (`experiments/<experiment>/`) go with the data too, with their stores of fetched files ([reproduce.md, fetched files](reproduce.md#fetched-files)) and the records of the sealed half that the opening of the fold keeps in the data root, each with its row of `results/experiments/provenance.tsv` (its path in the data root, size, SHA-256 and the SHA-256 of its content), which `idtrack-repro check` holds against a copy of the data root.
 
