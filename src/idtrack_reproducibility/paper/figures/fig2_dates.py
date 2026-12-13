@@ -55,9 +55,9 @@ LANES = (("references and resources", ("resource", "vendor_reference", "referenc
          ("gene sets and classifiers", ("collection", "classifier")),
          ("model vocabularies", ("model", "model_dictionary", "model_table")))
 """The lanes of panel f: their words and the classes of list (the table's `cls`) each holds."""
-MIXED_LIST = "gf_v1"
-"""The vocabulary that panel f draws as two spans joined by a bracket: the one whose identifiers fit no single
-release (`vocabularies.mixed_*`, the keys' own row of `dating/overlap.tsv`)."""
+MIXED_KEY = "vocabularies.mixed_ids"
+"""The key whose row of `dating/overlap.tsv` panel f draws as two spans joined by a bracket: the vocabulary whose
+identifiers fit no single release. The figure takes the row from the key's own source, so that it names no list."""
 PER_MARK = 100
 """Series per mark of panel b's unit chart."""
 
@@ -539,7 +539,9 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
              if r["dated_range"]]
     for r in table:
         r["low"], r["high"] = _range(r["dated_range"])
-    pair = src.table(K.OVERLAP, list_id=MIXED_LIST, kind="gene_id", basis="all")[0]
+    where = src.values.values[MIXED_KEY].source.path["where"]
+    pair = src.table(K.OVERLAP, **where)[0]
+    mixed = where["list_id"]
     first, last = min(r["low"] for r in table), TARGET
     ax_left, foot = left + 0.16, bottom + 0.17
     ax = place(fig, ax_left, foot, right - ax_left - 0.02, y - 0.05 - foot)
@@ -547,8 +549,8 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     lanes = []
     for words, classes in LANES:
         members = [r for r in table if r["cls"] in classes]
-        alone = [r for r in members if r["list_id"] == MIXED_LIST]
-        lanes.append((words, [[r] for r in alone] + _pack([r for r in members if r["list_id"] != MIXED_LIST], 1)))
+        alone = [r for r in members if r["list_id"] == mixed]
+        lanes.append((words, [[r] for r in alone] + _pack([r for r in members if r["list_id"] != mixed], 1)))
     pitch, head, gap = 1.0, 1.9, 0.5
     total = sum(len(lines) * pitch + head for _, lines in lanes) + gap * (len(lanes) - 1) + 1.6
     ax.set_ylim(-0.7, total)
@@ -580,7 +582,7 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                 color = style.INK if float(r["years_from_target"]) >= 6 else style.MUTED
                 D.span(ax, scale, r["low"], r["high"], here, color=color, weight=1.0)
                 D.mark(ax, scale.x(r["high"]), here, "list", r["stated_kind"] in ("stated", "pin"), 2.3, color=color)
-                if r["list_id"] == MIXED_LIST:
+                if r["list_id"] == mixed:
                     b = max(int(x) for x in pair["union2_pair"].split())
                     D.span(ax, scale, b, b, here, color=color, weight=1.0)
                     xa, xb = scale.x(r["high"]) + 0.7, scale.x(b)
