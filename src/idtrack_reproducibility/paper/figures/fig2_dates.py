@@ -111,10 +111,10 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     reference that is its list id for id."""
     h = top - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
-    style.letter(fig, "a", LEFT, top + 0.012)
-    D.note(fig, src.words("from a release to a public deposit: the medians of {survey.series_dated} dated series",
-                          bare="from a release to a public deposit: the medians of the dated series"),
-           LEFT + 0.16, top - 0.005)
+    D.heading(fig, "a", src.words("a list reaches a public deposit a median of {survey.age_public_months} "
+                                  "months after its release",
+                                  bare="a list reaches a public deposit years after its release"), LEFT,
+              top + 0.012)
     v = src.values.values
     to_sub = v["survey.age_median_months"].raw[0]
     to_public = v["survey.age_public_months"].raw
@@ -169,11 +169,11 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
         x += w + 0.012
     ax.add_patch(Rectangle((left - 0.02, row - 0.015), x - left + 0.033, 0.015, facecolor=style.SPINES[1],
                            edgecolor=style.SECONDARY, linewidth=style.LINE, zorder=2))
-    _text(ax, (left + x) / 2, cap, "the vendor’s\npackaged references;\nwidth: series", "small", color=style.INK,
-          ha="center", va="top")
+    _text(ax, (left + x) / 2, cap, "the vendor’s packaged\nreferences, each by the\nrelease it is made from;\n"
+          "width: series", "small", color=style.INK, ha="center", va="top")
     _arrow(ax, (at(0) + 0.15, row + tall / 2), (left - 0.04, row + tall / 2))
     # an experiment counted on one: a page
-    px = x + 0.42
+    px = x + 0.47
     _arrow(ax, (x + 0.04, row + tall / 2), (px - 0.13, row + tall / 2))
     D.page(ax, px - 0.09, row - 0.01, 0.18, tall + 0.02, corner=0.05)
     for k in range(4):
@@ -184,8 +184,8 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     for months in (to_sub, to_public):
         ax.plot([at(months)] * 2, [axis_y, row + 0.02], color=style.SECONDARY, linewidth=style.LINE,
                 dashes=(1.0, 1.4), zorder=2)
-    D.stamp(ax, at(to_sub) + 0.08, row + 0.14, "submitted", width=0.46, height=0.13, angle=-5)
-    D.stamp(ax, at(to_public) + 0.16, row - 0.02, "public", width=0.33, height=0.13, angle=-5)
+    D.stamp(ax, at(to_sub) + 0.1, row + 0.14, "submitted", width=0.46, height=0.13, angle=0)
+    D.stamp(ax, at(to_public) + 0.1, row - 0.03, "public", width=0.33, height=0.13, angle=0)
 
     # ---- the real case
     try:
@@ -203,8 +203,8 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     for k in range(3):
         ax.plot([cx + 0.05, cx + 0.05 + (0.4, 0.32, 0.44)[k]], [0.91 - k * 0.05] * 2, color=style.MUTED,
                 linewidth=0.6, zorder=4)
-    D.stamp(ax, cx + 0.33, 0.72, src.words("release {fig1.dates.stated}"), "stated", width=0.58, height=0.16,
-            angle=-6)
+    D.stamp(ax, cx + 0.31, 0.71, src.words("release {fig1.dates.stated}"), "stated", width=0.56, height=0.17,
+            angle=0)
     # its list dating itself, under the page
     shown = list(range(record["band_hi"] - 7, record["band_hi"] + 8))
     counts = {int(r): int(n) for r, n in dating["ids_counts"].items()}
@@ -256,11 +256,10 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     follows, and the series with no means to know it: in light grey those that state an assembly only, open the
     rest. Each group named once with its key."""
     y = D.heading(fig, "b", src.words(
-        "{survey.no_means_share} of\n{survey.universe} public single-cell\nseries give no means to know\nthe release "
-        "of their annotation",
+        "{survey.no_means_share} of {survey.universe}\npublic single-cell series give\nno means to know their "
+        "release",
         bare="most public single-cell series give\nno means to know the release\nof their annotation"), left, top)
-    y = D.note(fig, f"every series of the universe, read whole;\none mark for {PER_MARK} series", left + 0.16,
-               y - 0.012)
+    y = D.note(fig, f"one mark for {PER_MARK} series", left + 0.16, y - 0.012)
     ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
     statements_ = src.json(K.CENSUS, "stated")
     n = statements_["series"]
@@ -306,9 +305,9 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         "{survey.age_growth_months} months with every year",
         bare="the lists are years older than their submission,\nand older with every year"), left, top)
     y = D.note(fig, src.words(
-        "{survey.series_dated} series with a dated whole list; age to the submission;\n{survey.packaged_share} of "
-        "dated series carry one of {survey.packaged_references} packaged references",
-        bare="series with a dated whole list; age to the submission"), left + 0.16, y - 0.012)
+        "{survey.series_dated} dated series; {survey.packaged_share} carry one of "
+        "{survey.packaged_references} packaged references",
+        bare="series with a dated whole list"), left + 0.16, y - 0.012)
     rows = src.table(SERIES_TABLE, reads=("pdat", "release", "release_mixed"))
     by_year: dict[int, Counter] = defaultdict(Counter)
     for r in rows:
@@ -350,19 +349,21 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.plot(step_x, step_y, color=style.INK, linewidth=0.9, zorder=4, solid_joinstyle="miter")
     ax.annotate("public in", (scale.span[0], n + 0.15), xytext=(-4, 1.5), textcoords="offset points", ha="right",
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    ax.annotate("the newest release\nby the year’s end", (step_x[2], n - 1.5), xytext=(3, 0),
-                textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
+    # the step's words, over the sheet where the step begins
+    ax.annotate("the newest release\nby the year’s end", (step_x[0], n + 0.15), xytext=(-2, 1.5),
+                textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
                 color=style.SECONDARY, annotation_clip=False, linespacing=1.05)
-    # the age of one row, shown once: from the release most of the last year's lists date to, to its step
-    last_year = years[-1]
-    mode = by_year[last_year].most_common(1)[0][0]
-    a, b, yy = scale.x(mode) + 0.45, scale.x(newest[last_year]) + 0.5, 0.36
+    # the age of one row, shown once on the first row: from the release most of its lists date to, to its step;
+    # its words on the grey ground of the releases not yet published
+    first_year = years[0]
+    mode = by_year[first_year].most_common(1)[0][0]
+    a, b, yy = scale.x(mode) + 0.45, scale.x(newest[first_year]) + 0.5, n - 0.5
     if b - a > 3:
         ax.plot([a, b], [yy, yy], color=style.INK, linewidth=style.LINE, zorder=5, solid_capstyle="butt")
         for x in (a, b):
-            ax.plot([x, x], [yy - 0.1, yy + 0.1], color=style.INK, linewidth=style.LINE, zorder=5)
-        ax.annotate("the age of these lists", ((a + b) / 2, yy), xytext=(0, 0.8), textcoords="offset points",
-                    ha="center", va="bottom", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
+            ax.plot([x, x], [yy - 0.18, yy + 0.18], color=style.INK, linewidth=style.LINE, zorder=5)
+        ax.annotate("the age of these lists", (b, yy), xytext=(3, 0), textcoords="offset points",
+                    ha="left", va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     # the median age at submission, a bar from zero beside each row
     bx = place(fig, right - bars_w, axis_bottom, bars_w, y - 0.2 - axis_bottom)
     bx.set_ylim(0, n + 0.15)
@@ -373,8 +374,6 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     bx.tick_params(axis="y", left=False, labelleft=False)
     bx.set_xticks([0, 24, 48, 72])
     bx.tick_params(axis="x", labelsize=style.SIZE["small"], length=2, pad=1.5, colors=style.SECONDARY)
-    keyed = {_year_of(src.values.values[k]): k for k in ("survey.age_first_year_months", "survey.age_last_year_months")
-             if k in src.values.values}
     for k, year in enumerate(years):
         base = n - 1 - k
         m = medians.get(str(year), {}).get("median")
@@ -382,26 +381,12 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             continue
         bx.add_patch(Rectangle((0, base + 0.22), 72, 0.5, facecolor=style.LANE, edgecolor="none", zorder=1))
         bx.add_patch(Rectangle((0, base + 0.22), m, 0.5, facecolor=style.SECONDARY, edgecolor="none", zorder=2))
-        if year in keyed:
-            bx.annotate(src.words("{valc:" + keyed[year] + "}"), (m, base + 0.47), xytext=(1.5, 0),
-                        textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
-                        color=style.INK, fontweight="bold", annotation_clip=False,
-                        bbox={"facecolor": style.LANE if m < 66 else style.PAPER, "edgecolor": "none", "pad": 0.2})
+        bx.annotate(f"{m:.0f}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
+                    va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
+                    bbox={"facecolor": style.LANE if m < 66 else style.PAPER, "edgecolor": "none", "pad": 0.2})
     bx.annotate("median age at\nsubmission, months", (72, n + 0.15), xytext=(0, 2), textcoords="offset points",
                 ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False,
                 linespacing=1.05)
-
-
-def _year_of(value) -> int | None:
-    """The year of deposit a stated key of the ages by year reads (the field after `to_submission_by_year` in its
-    path)."""
-    path = value.source.path
-    paths = path.get("keys", []) if isinstance(path, dict) else path
-    for keys in paths if paths and isinstance(paths[0], (list, tuple)) else [paths]:
-        keys = list(keys)
-        if "to_submission_by_year" in keys:
-            return int(keys[keys.index("to_submission_by_year") + 1])
-    return None
 
 
 # ---- d: how narrowly a whole list dates ------------------------------------------------------------------------
@@ -415,8 +400,6 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     y = D.heading(fig, "d", src.words(
         "{survey.width_within_two_lists} of {survey.width_dated_lists} whole\nlists date to one or\ntwo releases",
         bare="nearly every whole list dates\nto one or two releases"), left, top)
-    y = D.note(fig, src.words("none dates to {survey.width_wide_releases} releases or more;\na list of a few names "
-                              "does not\ndate so (Fig. 4e)"), left + 0.16, y - 0.012)
     counts = {int(k): int(v) for k, v in src.json(K.CENSUS, "partial", "whole", "width_counts").items()}
     not_dated = src.json(K.CENSUS, "front", "not_dated")
     wide = src.values.values["survey.width_wide_releases"].raw
@@ -438,7 +421,7 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_xticklabels(["1", "5", "10", "15", "20"])
     ax.set_yticks([1, 10, 100, 1000, 10000])
     ax.set_yticklabels(["1", "10", "100", "1,000", "10,000"])
-    ax.set_xlabel("width of the range (releases)", fontsize=style.SIZE["small"], labelpad=1.5,
+    ax.set_xlabel("width (releases)", fontsize=style.SIZE["small"], labelpad=1.5,
                   color=style.SECONDARY)
     ax.set_ylabel("whole lists (log)", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
     side.spines["left"].set_visible(False)
@@ -457,38 +440,37 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 
 
 def statements(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Four strips, each a share as a bar from zero on its track, with its count of its denominator: the stated
-    releases of series with a dated list that the series' own list contradicts; the cases of a list that contradicts
-    a release its deposit states in which the list is, id for id, a packaged reference (a list counts once for each
-    stated release); the series with several dated lists that mix releases; the series deposited with symbols
-    alone."""
+    """Four strips, each a share as a bar from zero on its track, its count of its own denominator printed over it
+    and what the denominator counts under that: the stated releases of series with a dated list that the series' own
+    list contradicts; the cases of a list that contradicts a release its deposit states in which the list is, id for
+    id, a packaged reference (a list counts once for each stated release); the series with several dated lists that
+    mix releases; the series deposited with symbols alone."""
     y = D.heading(fig, "e", src.words(
         "one stated release in {survey.contradicted_in_word} is\ncontradicted by the series’\nown list",
         bare="stated releases are often\ncontradicted by the series’\nown list"), left, top)
-    y = D.note(fig, "a series that states two releases counts\ntwice; a list counts once for each stated\nrelease; "
-                    "the packaged reference, not\nthe dating, says which is right", left + 0.16, y - 0.012)
     v = src.values.values
-    items = (("stated releases with a dated list", "contradicted by the list",
+    items = (("contradicted by the list", "of stated releases with a dated list",
               "survey.contradicted_series", "survey.contradicted_stated"),
-             ("cases of a list that contradicts", "a packaged reference, id for id",
+             ("are a packaged reference", "of lists that contradict a stated release",
               "survey.arbiter_lists", "survey.arbiter_contradicted_lists"),
-             ("series with several dated lists", "the lists mix releases",
+             ("the lists mix releases", "of series with several dated lists",
               "survey.mixed_series_count", "survey.mixed_series_of"),
-             ("series with a list", "deposited with symbols alone",
+             ("with symbols alone", "of series with a deposited list",
               "survey.symbols_only_series", "survey.symbols_only_of"))
     h = y - bottom
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     x0, x1 = 0.16, right - left - 0.02
-    pitch = (h - 0.04) / len(items)
-    for k, (whole, part, num, den) in enumerate(items):
-        yy = h - 0.07 - k * pitch
-        _text(ax, x0, yy, src.words("of {" + den + "} " + whole), "small", color=style.INK)
+    pitch = (h - 0.06) / len(items)
+    for k, (part, whole, num, den) in enumerate(items):
+        yy = h - 0.1 - k * pitch
+        t = _text(ax, x0, yy, src.words("{" + num + "} of {" + den + "}"), "tick", color=style.INK,
+                  fontweight="bold")
+        _text(ax, x0 + D.text_width(t) + 0.035, yy, part, "small", color=style.INK)
         share = v[num].raw / v[den].raw
-        by = yy - 0.115
+        by = yy - 0.105
         ax.add_patch(Rectangle((x0, by), x1 - x0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
         ax.add_patch(Rectangle((x0, by), (x1 - x0) * share, 0.06, facecolor=style.INK, edgecolor="none", zorder=2))
-        t = _text(ax, x0, by - 0.065, src.words("{" + num + "}"), "small", color=style.INK, fontweight="bold")
-        _text(ax, x0 + D.text_width(t) + 0.03, by - 0.065, part, "small", color=style.INK)
+        _text(ax, x0, by - 0.05, whole, "small")
 
 
 # ---- f: the lists that data are joined to ----------------------------------------------------------------------
@@ -514,6 +496,37 @@ def _pack(lists: list[dict], room: int = 2) -> list[list[dict]]:
     return out
 
 
+def _joined_key(fig, x: float, top: float, right: float) -> float:
+    """The key of panel f, from (x, top) in inches: what a span, its stroke, its sheet and the bracket say. Returns
+    the height under it."""
+    pitch = style.LEAD["small"] + 0.01
+    h = 3 * pitch
+    ax = blank(fig, x, top - h, right - x, h, xlim=(0, right - x), ylim=(0, h))
+    rows = h - pitch / 2, h - 1.5 * pitch, h - 2.5 * pitch
+
+    def say(at: float, y: float, text: str):
+        return _text(ax, at, y, text, "small", color=style.INK)
+
+    def sheet(at: float, y: float, color: str, filled: bool) -> None:
+        D.mark(ax, at, y, "list", filled, 2.3, color=color)
+
+    at = 0.0
+    for color, words in ((style.INK, "written six or more years ago"), (style.MUTED, "later")):
+        ax.plot([at, at + 0.16], [rows[0]] * 2, color=color, linewidth=1.0, solid_capstyle="butt")
+        sheet(at + 0.16, rows[0], color, False)
+        t = say(at + 0.22, rows[0], words)
+        at += 0.22 + D.text_width(t) + 0.12
+    at = 0.0
+    for filled, words in ((True, "the release its makers state"), (False, "none stated")):
+        sheet(at + 0.03, rows[1], style.INK, filled)
+        t = say(at + 0.09, rows[1], words)
+        at += 0.09 + D.text_width(t) + 0.12
+    ax.plot([0.0, 0.0, 0.16, 0.16], [rows[2] - 0.02, rows[2] + 0.02, rows[2] + 0.02, rows[2] - 0.02],
+            color=style.INK, linewidth=style.LINE)
+    say(0.22, rows[2], "one vocabulary, read at two releases")
+    return top - h
+
+
 def joined(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The lists that data are joined to: each dated list as the range of releases its identifiers fit, with a
     sheet at the range's newest release (filled where its makers state one), in lanes by kind of list, each lane
@@ -525,10 +538,7 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         "{vocabularies.six_years_or_more} of {vocabularies.lists_dated} references, gene sets\nand model vocabularies "
         "in use were\nwritten six or more years ago",
         bare="references, gene sets and model\nvocabularies in use were written\nyears ago"), left, top)
-    y = D.note(fig, src.words("{vocabularies.lists} lists in use, {vocabularies.lists_dated} dated. Bracketed: "
-                              "{vocabularies.mixed_ids}\nids of one vocabulary at no single release:\n"
-                              "{vocabularies.mixed_best_share} at the best, {vocabularies.mixed_union_share} in a "
-                              "union of two"), left + 0.16, y - 0.012)
+    y = _joined_key(fig, left + 0.16, y - 0.03, right)
     table = [r for r in src.table(K.TABLE, reads=("years_from_target", "cls", "dated_range"), status="read")
              if r["dated_range"]]
     for r in table:
@@ -546,7 +556,7 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         alone = [r for r in members if r["list_id"] == mixed]
         lanes.append((words, [[r] for r in alone] + _pack([r for r in members if r["list_id"] != mixed], 1)))
     pitch, head, gap = 1.0, 1.9, 0.5
-    total = sum(len(lines) * pitch + head for _, lines in lanes) + gap * (len(lanes) - 1) + 1.6
+    total = sum(len(lines) * pitch + head for _, lines in lanes) + gap * (len(lanes) - 1) + 3.4
     ax.set_ylim(-0.7, total)
     scale = D.ground(ax, first, last, y=-0.7, organism=None, labels="none", years=False)
     for r in (r for r in scale.shown if r % 10 == 0):  # every tenth release, as the shelf is labelled
@@ -558,14 +568,21 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     dates = _release_dates()
     six = max(r for r, d in dates.items() if (dates[last].year - d.year) * 12 + dates[last].month - d.month >= 72)
     edge = scale.x(six) + 0.5
-    ax.plot([edge, edge], [-0.7, total - 0.4], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
+    ax.plot([edge, edge], [-0.7, total - 3.0], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
             zorder=1)
-    ax.annotate("six years", (edge, total - 0.4), xytext=(-1.5, 0), textcoords="offset points", ha="right",
-                va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    ax.annotate(src.words("{vocabularies.oldest_years} years"), (scale.x(first) - 0.4, total - 0.4),
-                xytext=(0, 0), textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
-                color=style.INK, fontweight="bold", annotation_clip=False)
-    yy = total - 1.6
+    ax.annotate("six years ago", (edge, total - 3.4 - head / 2), xytext=(2.5, 0), textcoords="offset points",
+                ha="left", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    # the oldest list's age, as a span from its newest release to the release of today
+    oldest = max(table, key=lambda r: float(r["years_from_target"]))
+    a, b, dim = scale.x(oldest["high"]), scale.x(last) + 0.5, total - 2.4
+    ax.plot([a, b], [dim, dim], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
+    for x in (a, b):
+        ax.plot([x, x], [dim - 0.3, dim + 0.3], color=style.INK, linewidth=style.LINE, zorder=4)
+    ax.annotate(src.words("the oldest, {vocabularies.oldest_years} years"), ((a + b) / 2, dim), xytext=(0, 1.2),
+                textcoords="offset points", ha="center", va="bottom", fontsize=style.SIZE["small"],
+                color=style.INK, annotation_clip=False,
+                bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.3})
+    yy = total - 3.4
     for li, (words, lines) in enumerate(lanes):
         ax.annotate(words, (scale.span[0], yy - head / 2), ha="left", va="center", fontsize=style.SIZE["small"],
                     color=style.SECONDARY, annotation_clip=False)
@@ -595,7 +612,7 @@ def draw(repository: Path, data: Path | None = None):
     journey(fig, src, top=HEIGHT - 0.045, bottom=4.25)
     stated(fig, src, top=4.13, bottom=2.0, left=LEFT, right=1.66)
     census(fig, src, top=4.13, bottom=2.0, left=1.76, right=style.WIDTH - 0.04)
-    widths(fig, src, top=1.92, bottom=0.04, left=LEFT, right=1.56)
-    statements(fig, src, top=1.92, bottom=0.04, left=1.64, right=3.14)
-    joined(fig, src, top=1.92, bottom=0.04, left=3.2, right=style.WIDTH - 0.03)
+    widths(fig, src, top=1.92, bottom=0.04, left=LEFT, right=1.5)
+    statements(fig, src, top=1.92, bottom=0.04, left=1.56, right=3.2)
+    joined(fig, src, top=1.92, bottom=0.04, left=3.26, right=style.WIDTH - 0.03)
     return fig
