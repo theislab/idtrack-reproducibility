@@ -190,7 +190,7 @@ KINDS = {
     "uc_lncrna.primers_idtrack_share": ("names printed with primers", "the newest archived table"),
     "authority_record.one_database_idtrack_share": ("names that only one database used", "no careful route"),
     "uc_lists.table_idtrack_dated_share": ("the symbols of a count table",
-                                           "the archived table of the release the deposit dates to"),
+                                           "the deposit’s reference annotation, gene history walked"),
     "table1.ncbi.idtrack_inferred_share": ("NCBI gene ids", "the table of the id’s own release, then Ensembl’s record"),
 }
 """The situations of the scorecard, by the key of IDTrack's share (the scorecard's `idtrack_key`): the situation and
