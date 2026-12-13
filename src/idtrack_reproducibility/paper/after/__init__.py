@@ -32,7 +32,7 @@ COLUMNS = tuple(f.name for f in dataclasses.fields(Row))
 """The table's columns: the fields of a row, in their order."""
 PARTS = {"5.1": "part1_survey", "5.2": "part2_recount_knowledge", "5.3": "part3_tools",
          "5.4": "part4_authority_connected", "5.5": "part5_record_sequence", "5.6": "part6_names",
-         "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models"}
+         "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models", "5.9": "part9_fold_contests"}
 """Each part of the table by the module that computes it."""
 STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv")
 """The tables the parts store under `results/paper/after/` and read (each part's `tables()`), in this repository."""
@@ -209,6 +209,16 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         "8.6": tuple(f"after.uc_lists.instance_same_gene_{m}.gse243981" for m in ("fold", "per_million")),
         "8.7": tuple(f"after.expression_twice.right.{r}" for r in ("sym", "id", "recipe", "walk_tiers", "idtrack"))
         + ("after.expression_twice.idtrack_minus_recipe",),
+    },
+    "5.9": {
+        "9.1": tuple(f"after.record.lineages_{w}_by_development.{h}" for w in ("asked", "named") for h in ("open",
+                                                                                                         "sealed")),
+        "9.2": tuple(f"after.tools.lines_asked_by_development.{h}" for h in ("open", "sealed")),
+        "9.3": ("after.expression_twice.lineages_split_by_fold", "after.expression_twice.genes_in_split_lineages"),
+        "9.4": tuple(f"after.contests.{c}.{w}" for c in ("first_exception.same.idtrack_tie",
+                                                         "first_exception.chain.idtrack_id_itself",
+                                                         "content_as_separator.chain.idtrack_record_tie")
+                     for w in ("lines", "units")),
     },
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""

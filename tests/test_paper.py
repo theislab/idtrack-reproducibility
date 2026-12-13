@@ -1735,3 +1735,28 @@ def test_parts_5_6_to_5_8_read_bands_tables_and_lists():
             dict(record_class="replaced", census_nnz="99", name="C"),
             dict(record_class="merged_into_present", census_nnz="12", name="D")]
     assert P8.largest_merged(rows)["name"] == "D"
+
+
+def test_part_5_9_reads_a_question_a_lineage_split_by_a_fold_and_an_answer_of_a_rule_not_applied():
+    """A question asks a gene id when its asked id is an Ensembl gene id (versions dropped); a text's gene ids; ids
+    taken to their lineages (an id the record does not name is its own unit); the lineages a fold splits; a tie, the
+    id itself, the tie of exactly the record's genes; a unit counts where every line of it holds."""
+    from idtrack_reproducibility.paper.after import part9_fold_contests as P9
+
+    assert P9.asked_gene("a1|ENSG00000211604.3|53|115") == ("ENSG00000211604", "53", "115")
+    assert P9.asked_gene("astar_db|ENSG00000006062|56|115|HGNC Symbol") == ("ENSG00000006062", "56", "115")
+    assert P9.asked_gene("astar_tx|ENST00000000233|80|115") is None
+    assert P9.asked_gene("name_ambiguous_to_set|A2MP1|None|115|None|best") is None
+    assert P9.asked_gene("a1|ENSG00000211604") is None
+    assert P9.named_genes('{"id": "ENSG00000000003.15", "expect": ["ENSG00000000005", "ENST00000000233"]}') == {
+        "ENSG00000000003", "ENSG00000000005"}
+    lineage = {"G1": "G1", "G2": "G1", "G3": "G3"}
+    assert P9.units_of(["G2", "G3", "G9"], lineage) == {"G1", "G3", "G9"}
+    assert P9.lineages_held(["G1", "G4"], {"G1", "G3"}) == 1
+    genes = [("G1", "G1", "open"), ("G2", "G1", "sealed"), ("G3", "G3", "open"), ("G4", "G3", "open")]
+    assert P9.split_lineages(genes) == {"G1": {"G1", "G2"}}
+    assert P9.is_tie(["A", "B"]) and not P9.is_tie(["A"]) and not P9.is_tie([])
+    assert P9.is_id_itself(["G1"], "G1") and not P9.is_id_itself(["G1", "G2"], "G1")
+    assert P9.is_record_tie(["B", "A"], ["A", "B"]) and not P9.is_record_tie(["A"], ["A"])
+    assert not P9.is_record_tie(["A", "B"], ["A", "B", "C"])
+    assert P9.units_whole([("u1", True), ("u1", True), ("u2", True), ("u2", False), ("u3", True)]) == (2, 3)
