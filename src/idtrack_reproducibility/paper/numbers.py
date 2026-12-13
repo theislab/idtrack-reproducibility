@@ -10,11 +10,13 @@ column its path reads) registers nothing, and a figure prints its sentence witho
 in its words takes it from the registry too (its `plain` text), so that the figure and the prose cannot disagree.
 `tables` gives every generated table with its records.
 
-Drafts (keys `draft.*`) are placeholders that prove the chain; they are not results of the paper.
+Drafts (keys `draft.*`) are placeholders that proved the chain before any result existed; they stay on the list,
+which is closed, and are not results of the paper: nothing of the paper prints them.
 """
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 from typing import Any
 
@@ -350,38 +352,36 @@ def define(d: Declare) -> None:
             where=service, reduce="range", note="the lines behind each point of the draft panel")
 
 
-def _band_order(band: str) -> int:
-    return int(band.split("-")[0].rstrip("+"))
-
-
 def tables(repository: Path, data: Path | None = None) -> list[tuple[Table, list[dict[str, str]]]]:
-    """Every generated table of the paper, with its records."""
-    with open(Path(repository) / G_BY_DISTANCE, newline="", encoding="utf-8") as fh:
-        rows = [r for r in csv.DictReader(fh, delimiter="\t") if r["subject"] == SERVICE]
-    rows.sort(key=lambda r: (r["organism"], _band_order(r["distance"])))
-    for r in rows:
-        r["organism_words"] = r["organism"].replace("_", " ").capitalize()
-        r["band"] = r["distance"].replace("+", " or more").replace("-", "--") if r["distance"] != "0-0" else "0"
-        r["rate"] = float(r["rate"]) if r["rate"] else ""
-        r["n"], r["right"] = int(r["n"]), int(r["right"])
-    draft = Table("draft_distance", (Column("organism_words", lambda r: "\\textit{" + r["organism_words"] + "}"),
-                                     Column("band"), Column("n", V.count()), Column("right", V.count()),
-                                     Column("rate", V.percent(1))),
-                  V.Source(G_BY_DISTANCE, {"where": {"subject": SERVICE}, "column": ["organism", "distance", "n",
-                                                                                     "right", "rate"]}))
-    return [(draft, rows)] + _summaries(Path(repository))
+    """Every generated table of the paper, with its records: the halves of every accuracy and the scorecard, once they
+    exist in this repository (`_summaries`)."""
+    return _summaries(Path(repository))
 
 
 def _interval(fields: tuple[str, str, str], inner: V.Format, units: str = ""):
     """A cell of an estimate with its interval from three fields of a record; "--" where they are empty, and the
-    judged units alone where the record's `units` field is under `values.SMALL` (no rate on so few units)."""
+    judged units alone where the record's `units` field is under `values.SMALL` (no rate on so few units). `inner` is
+    a format or a function of the record that gives it (the format of the row's own number)."""
     def cell(r: dict[str, str]) -> str:
         if units and r.get(units) and float(r[units]) < V.SMALL:
             return V.count()(int(float(r[units]))).tex + " units"
         if not all(r.get(f) for f in fields):
             return "--"
-        return V.interval(inner)([float(r[f]) for f in fields]).tex
+        fmt = inner(r) if callable(inner) and not isinstance(inner, V.Format) else inner
+        return V.interval(fmt)([float(r[f]) for f in fields]).tex
     return cell
+
+
+def _inner(listed: dict[str, dict[str, str]], key: str) -> V.Format:
+    """The format of a held number of the list as its estimate prints (a percentage, or points), read from the list's
+    own `format`."""
+    return V.Format.from_spec(json.loads(listed[key]["format"])["inner"])
+
+
+def _as_points(fmt: V.Format) -> V.Format:
+    """A difference of two numbers of `fmt` in percentage points, with its places: of two percentages, the
+    difference times 100; of two numbers already in points, the same."""
+    return V.Format("number", fmt.decimals, scale=100 if fmt.kind == "percent" else fmt.scale)
 
 
 def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
@@ -394,10 +394,22 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
     if (repository / halves.FILE).is_file():
         with open(repository / halves.FILE, newline="", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
-        columns = (Column("key", lambda r: "\\texttt{" + tables_text(r["key"]) + "}"),) + tuple(
-            Column(f"{h}_estimate", _interval((f"{h}_estimate", f"{h}_low", f"{h}_high"), share, f"{h}_units"))
+        with open(repository / S.LIST, newline="", encoding="utf-8") as fh:
+            listed = {r["key"]: r for r in csv.DictReader(fh, delimiter="\t")}
+
+        def own(r: dict[str, str]) -> V.Format:  # the row's number as the list prints it: a percentage, or points
+            return _inner(listed, r["key"])
+
+        def points(r: dict[str, str]) -> V.Format:
+            return _as_points(_inner(listed, r["key"]))
+
+        def key(r: dict[str, str]) -> str:
+            return "\\texttt{" + tables_text(r["key"]).replace(".", ".\\allowbreak{}") + "}"
+
+        columns = (Column("key", key),) + tuple(
+            Column(f"{h}_estimate", _interval((f"{h}_estimate", f"{h}_low", f"{h}_high"), own, f"{h}_units"))
             for h in halves.HALVES) + (
-            Column("difference", _interval(("difference", "difference_low", "difference_high"), share)),)
+            Column("difference", _interval(("difference", "difference_low", "difference_high"), points)),)
         out.append((Table("halves", columns, V.Source(halves.FILE, {"where": {}, "column": list(halves.COLUMNS)})),
                     rows))
     if (repository / scorecard.FILE).is_file():
@@ -406,7 +418,8 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
         columns = (Column("kind"), Column("comparator"),
                    Column("idtrack", _interval(("idtrack", "idtrack_low", "idtrack_high"), share)),
                    Column("careful", _interval(("careful", "careful_low", "careful_high"), share)),
-                   Column("difference", _interval(("difference", "difference_low", "difference_high"), share)),
+                   Column("difference", _interval(("difference", "difference_low", "difference_high"),
+                                                  _as_points(share))),
                    Column("verdict"))
         out.append((Table("scorecard", columns, V.Source(scorecard.FILE, {"where": {},
                                                                           "column": list(scorecard.COLUMNS)})), rows))

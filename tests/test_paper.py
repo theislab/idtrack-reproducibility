@@ -1102,6 +1102,34 @@ def test_the_halves_side_by_side_are_read_from_the_list(tmp_path, monkeypatch):
     assert written.read_text().splitlines()[0].split("\t") == list(H.COLUMNS)
 
 
+def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference_in_points(tmp_path):
+    """A row of the table of the halves prints each half in its key's own format, as the list gives it (a share as a
+    percentage, a difference stated as a key in points), and the held-out half less the open half in points; a cell
+    under 30 judged units gives its units alone; the scorecard's difference is in points."""
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import numbers as N
+    from idtrack_reproducibility.paper import scorecard as SC
+    from idtrack_reproducibility.paper import stated as S
+
+    (tmp_path / "results" / "paper").mkdir(parents=True)
+    fmt = {"a.share": {"kind": "held", "inner": {"kind": "percent", "decimals": 1}},
+           "a.margin": {"kind": "held", "inner": {"kind": "number", "decimals": 1, "scale": 100}}}
+    (tmp_path / S.LIST).write_text("key\tformat\n" + "".join(f"{k}\t{json.dumps(v)}\n" for k, v in fmt.items()))
+    cells = {"a.share": ["0.93", "0.92", "0.94", "500"] * 3 + ["0.0001", "-0.012", "0.012", "0"],
+             "a.margin": ["0.06", "0.05", "0.07", "500"] * 2 + ["0.06", "0.05", "0.07", "12"] + ["", "", "", ""]}
+    lines = ["\t".join(H.COLUMNS)] + ["\t".join([k, "x", "f"] + v) for k, v in cells.items()]
+    (tmp_path / H.FILE).write_text("\n".join(lines) + "\n")
+    sc = dict.fromkeys(SC.COLUMNS, "") | {"kind": "k", "idtrack": "0.95", "idtrack_low": "0.94",
+                                          "idtrack_high": "0.96", "difference": "-0.04", "difference_low": "-0.05",
+                                          "difference_high": "-0.032", "verdict": "behind"}
+    (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(sc[c] for c in SC.COLUMNS) + "\n")
+    (halves, hrows), (card, crows) = N.tables(tmp_path)
+    share, margin = halves.rows(hrows)
+    assert share.endswith("& 93.0\\% (92.0--94.0\\%) & 0.0 ($-$1.2--1.2) \\\\")
+    assert "& 6.0 (5.0--7.0) & 12 units & -- \\\\" in margin
+    assert card.rows(crows)[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+
+
 def test_the_scorecard_s_verdicts_follow_its_margin():
     """A row's verdict comes from its paired difference alone, by the margin fixed before the opening; under 30
     judged units there is none."""
@@ -1551,6 +1579,73 @@ def test_the_stored_after_table_is_checked_against_its_rule_and_its_text(tmp_pat
     written.write_text("{}\n")
     assert A.check_json(written, tmp_path) == [f"{written}: not what `idtrack-repro paper after --to` writes from "
                                                f"{A.FILE}"]
+
+
+def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
+    """What the manuscript prints of a row (`after.printed`): a share as a percentage, points and a mean to one
+    decimal (two significant digits under 0.1, never more places than stored), a count grouped, k and n whole
+    (a weighted k as a decimal), the ends of an interval rounded outwards in the row's unit, words escaped, and the
+    ends of a row of words as the percentages of its share k of n."""
+    from idtrack_reproducibility.paper.after import printed as P
+    from idtrack_reproducibility.paper.after.common import row
+
+    def p(unit, value, **kw):
+        return P.printed(row("5.1", "1.1", "after.x.y", "x", "sealed", unit, value, "d", "s", **kw))
+
+    assert p("share", 0.20515574650912996, k=573, n=2793, low=0.1906, high=0.2205, interval="wilson") == {
+        "text": "20.5\\%", "k": "573", "n": "2,793", "low": "19.0\\%", "high": "22.1\\%"}
+    assert p("share", 0.3, k=3, n=10, low=0.1, high=0.6, interval="wilson")["text"] == "30\\%"
+    assert p("share", 0.8359)["text"] == "83.6\\%" and p("share", 0.0)["text"] == "0\\%"
+    assert p("points", -4.449938195302843, n=809, low=-7.956669393327901, high=-1.0982938318311666,
+             interval="bootstrap over clusters") == {"text": "$-$4.4", "k": "", "n": "809", "low": "$-$8.0",
+                                                     "high": "$-$1.0"}
+    assert p("points", -0.056487, n=10, low=-0.104724, high=-0.015295, interval="bootstrap over seeds") == {
+        "text": "$-$0.056", "k": "", "n": "10", "low": "$-$0.105", "high": "$-$0.015"}
+    assert p("count", 10590, k=10590, n=11500) == {"text": "10,590", "k": "10,590", "n": "11,500", "low": "",
+                                                   "high": ""}
+    assert p("count", 16.03, n=66, low=6.39, high=26.115, interval="bootstrap over datasets")[
+        "text"] == "16.0" and p("count", 2.0, n=48)["text"] == "2.0"
+    assert p("releases", 43.5, n=2652)["text"] == "43.5" and p("releases", 69, n=4247)["text"] == "69"
+    assert p("share", 0.937, k=497.67, n=531)["k"] == "497.7"
+    assert p("text", "small_rna", k=388, n=874)["text"] == "small\\_rna"
+    assert p("text", "short", k=26.0, n=27, low=0.817, high=0.994, interval="wilson") == {
+        "text": "short", "k": "26", "n": "27", "low": "81.7\\%", "high": "99.4\\%"}
+    assert P.places("0.000175") == 5 and P.places("12.5") == 1 and P.places("7") == 0
+
+
+def test_the_after_table_is_written_for_the_text_and_the_supplement_and_checked(tmp_path, monkeypatch):
+    """`paper after --stored --to` writes, from the stored table alone, the JSON, one `\\setaft` line per row and the
+    rows of the supplement's table with and without the definitions; `after.printed.check` and the paper's check of
+    a manuscript name each file that is missing or not what the stored table gives."""
+    from idtrack_reproducibility.paper import after as A
+    from idtrack_reproducibility.paper import cli as P
+    from idtrack_reproducibility.paper.after import printed as PR
+
+    monkeypatch.setattr(A, "DECLARED", AFTER_DECLARED)
+    monkeypatch.setattr(A, "STORED", ())
+    monkeypatch.setattr(P, "ROOT", tmp_path)
+    rows = _after_rows()
+    A.write(rows, tmp_path)
+    ms = tmp_path / "manuscript"
+    assert PR.check(ms, rows) == [f"{ms / 'generated' / name}: not written (`idtrack-repro paper after --to`)"
+                                  for name in (PR.MACROS, PR.ROWS, PR.COMPACT)]
+    assert P.after_stored(ms) == 0
+    generated = ms / "generated"
+    assert sorted(p.name for p in generated.iterdir()) == sorted([A.JSON, PR.MACROS, PR.ROWS, PR.COMPACT])
+    assert PR.check(ms, rows) == [] and A.check_json(generated / A.JSON, tmp_path) == []
+    lines = (generated / PR.MACROS).read_text().splitlines()
+    assert [line for line in lines if not line.startswith("%")] == [
+        "\\setaft{after.s.one}{7}{7}{9}{}{}", "\\setaft{after.s.two}{30\\%}{3}{10}{10\\%}{60\\%}",
+        "\\setaft{after.s.two.part}{3}{3}{10}{}{}", "\\setaft{after.t.ten}{$-$1.3}{}{40}{$-$2.5}{0.2}"]
+    full, compact = (generated / PR.ROWS).read_text(), (generated / PR.COMPACT).read_text()
+    assert full.count("\\idtafterdefinition{") == 4 and "\\idtafterdefinition" not in compact
+    assert "held-out" in full and "\\midrule" in compact
+    assert "& 30\\%; 3 of 10; 95\\,\\% CI 10\\% to 60\\% (Wilson) \\\\" in compact
+    assert "& $-$1.3 points; n = 40; 95\\,\\% CI $-$2.5 to 0.2 points (bootstrap over lineages) \\\\" in compact
+    assert "& open & 7 of 9 \\\\" in compact
+    (generated / PR.MACROS).write_text("\n".join(lines[:-1]) + "\n")
+    assert PR.check(ms, rows) == [f"{generated / PR.MACROS}: not what `idtrack-repro paper after --to` writes from "
+                                  "the stored table"]
 
 
 def test_the_tables_the_parts_store_are_written_checked_and_named_by_the_paper_s_check(tmp_path, monkeypatch):

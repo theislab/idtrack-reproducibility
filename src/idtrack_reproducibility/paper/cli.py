@@ -14,9 +14,12 @@
     idtrack-repro paper scorecard                                the scorecard
     idtrack-repro paper cases --graph <graph file> [--figure <f>] the real cases the illustrations draw, read again
     idtrack-repro paper after [--to <manuscript>] [--check]      the table of analyses made after the opening and
-                                                                 the tables its parts store, and with --to its JSON
-                                                                 for the manuscript; --check computes them again
-                                                                 against the stored ones
+                                                                 the tables its parts store, and with --to its JSON,
+                                                                 its definitions for the text and the rows of its
+                                                                 table for the manuscript; --check computes them
+                                                                 again against the stored ones
+    idtrack-repro paper after --stored --to <manuscript>         the manuscript's files of that table from the
+                                                                 stored table alone
 
 A number or a table read from the data root needs it: `--data <root>`, or the configuration's `[data] root`
 (README, "Configuration") where that folder exists.
@@ -122,16 +125,42 @@ def check(manuscript: Path, data: Path | None) -> list[str]:
         keys = {s.key for s in numbers.declarations()}
         problems += [f"{k}: written, but not declared" for k in sorted(json.loads(written.read_text()))
                      if k not in keys]
-    if (generated / after.JSON).exists():
-        problems += after.check_json(generated / after.JSON, ROOT)
+    from idtrack_reproducibility.paper.after import printed
+
+    if any((generated / name).exists() for name in (after.JSON, *printed.written([]))):
+        problems += after.check_json(generated / after.JSON, ROOT) if (generated / after.JSON).exists() else [
+            f"{generated / after.JSON}: not written (`idtrack-repro paper after --to`)"]
+        stored = Path(ROOT) / after.FILE
+        if stored.exists():
+            problems += printed.check(manuscript, after.parse(stored.read_text(encoding="utf-8")))
     return problems
+
+
+def after_stored(manuscript: Path) -> int:
+    """`paper after --stored --to <manuscript>`: the manuscript's files of the table of analyses made after the
+    opening (its JSON and `after.printed`'s files) written from the stored table alone, which is checked against its
+    rule first; nothing is computed again and the data root is not read (the manuscript's `make`)."""
+    problems = after.check_stored(ROOT)
+    for p in problems:
+        print(p)
+    if problems:
+        print(f"{len(problems)} problems", file=sys.stderr)
+        return 1
+    from idtrack_reproducibility.paper.after import printed
+
+    rows = after.parse((ROOT / after.FILE).read_text(encoding="utf-8"))
+    print(f"generated\t{os.path.relpath(after.write_json(rows, manuscript))}")
+    for path in printed.write(rows, manuscript):
+        print(f"generated\t{os.path.relpath(path)}")
+    return 0
 
 
 def after_table(manuscript: Path | None, check_only: bool) -> int:
     """`paper after`: the tables the parts store (`after.tables`) and then every part's rows (`after.rows`, which
     read them), each read from the configuration's data root, refused where they break the table's rule; written into
-    the stored tables and, with a manuscript, into its `generated/after_opening.json`; with `check_only`, compared
-    with the stored tables and nothing written."""
+    the stored tables and, with a manuscript, into its `generated/after_opening.json` and the files its text and its
+    supplement's table read (`after.printed`); with `check_only`, compared with the stored tables and nothing
+    written."""
     texts = after.tables()
     problems = after.compare_tables(texts, ROOT) if check_only else after.unlisted(texts)
     if not check_only and not problems:
@@ -149,7 +178,11 @@ def after_table(manuscript: Path | None, check_only: bool) -> int:
     if not check_only:
         print(f"after\t{os.path.relpath(after.write(rows, ROOT))}")
         if manuscript is not None:
+            from idtrack_reproducibility.paper.after import printed
+
             print(f"generated\t{os.path.relpath(after.write_json(rows, manuscript))}")
+            for path in printed.write(rows, manuscript):
+                print(f"generated\t{os.path.relpath(path)}")
     return 0
 
 
@@ -174,9 +207,12 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("after", help="write the table of analyses made after the opening (from the configuration's "
                                      "data root)")
     t.add_argument("--to", type=Path, default=None, help="a manuscript's folder: also writes its "
-                                                         "generated/after_opening.json")
+                                                         "generated/after_opening.json, after_opening.tex and the "
+                                                         "rows of its table")
     t.add_argument("--check", action="store_true", help="compute the table and the tables its parts store again "
                                                         "and compare them with the stored ones; write nothing")
+    t.add_argument("--stored", action="store_true", help="with --to: write the manuscript's files from the stored "
+                                                         "table alone, computing nothing and reading no data root")
     for p in (f, v, a, c, k, h, s):
         p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
     args = ap.parse_args(argv)
@@ -185,6 +221,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"list\t{os.path.relpath(path)}\nsha256\t{digest}")
         return 0
     if args.what == "after":
+        if args.stored:
+            if args.to is None or args.check:
+                ap.error("--stored writes a manuscript's files: give --to, and not --check")
+            return after_stored(args.to)
         return after_table(args.to, args.check)
     data = _data(args.data)
     if args.what in ("halves", "scorecard"):
