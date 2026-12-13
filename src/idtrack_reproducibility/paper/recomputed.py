@@ -162,7 +162,10 @@ def write(repository: Path, data: Path | None = None) -> tuple[Path, dict[str, i
 def check(repository: Path, data: Path | None = None) -> list[str]:
     """The stored table against the list and the records: every problem `rows` names, and a stored table that is
     missing or not the text this module writes (a key missing or twice, a stated value that is not the printed one,
-    a hand edit)."""
+    a hand edit). A repository without the list or the records gives one problem that names the file missing."""
+    for needed in (Path(repository) / stated.LIST, Path(repository) / RECORDS):
+        if not needed.exists():
+            return [f"{FILE}: not checked, {needed.relative_to(repository)} missing"]
     table, problems = rows(repository, data)
     path = Path(repository) / FILE
     if not path.exists():

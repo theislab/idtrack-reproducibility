@@ -336,8 +336,8 @@ organisms.rattus_norvegicus.part_share	record	0.1% (95% CI 0.0–0.2%)	[0.0006, 
 organisms.rattus_norvegicus.primary_share	record	86.4% (95% CI 84.4–88.3%)	[0.8642, 0.8459, 0.881, 3308.0, 3080.0, 3564.0, 3080.0, 3564.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
 organisms.rattus_norvegicus.reach	record	30.8% (95% CI 29.8–31.8%)	[0.3077, 0.2984, 0.3171, 9760.0, 3143.0, 10216.0, 3143.0, 10216.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
 organisms.rattus_norvegicus.recorded_agreement	record	78.4%	0.7838 (4015 ids, 657 lineages)	agrees			recomputation/record/calib.py
-portal.case_datasets	usecases	841	841	agrees			recomputation/usecases/portal.py
-portal.case_nonzero_millions	usecases	23.2	23.17	agrees			recomputation/usecases/portal.py
+portal.case_datasets	usecases	841	841	agrees			inline read of the census tables (no script kept)
+portal.case_nonzero_millions	usecases	23.2	23.17	agrees			inline read of the census tables (no script kept)
 portal.idtrack_another_gene	usecases	1	1	agrees			recomputation/usecases/portal.py
 portal.idtrack_minus_rule	usecases	86.5 (95% CI 83.7–89.2)	86.48 points (83.99-89.02), 549 lineages	agrees			recomputation/usecases/portal.py
 portal.idtrack_minus_walk	usecases	0.3 (95% CI 0.0–0.8)	0.30 points (0.00-0.75), 549 lineages	agrees			recomputation/usecases/portal.py
@@ -466,7 +466,7 @@ sequence.only_across_human_share	record	23.4%	0.234 (282 ids, 148 lineages)	agre
 sequence.only_across_mouse_share	record	4.5%	0.0452 (1547 ids, 399 lineages)	agrees			recomputation/record/calib.py
 sequence.only_across_pig_share	record	32.2%	0.3218 (2887 ids, 751 lineages)	agrees			recomputation/record/calib.py
 sequence.only_across_rhesus_share	record	6.3%	0.0627 (1627 ids, 300 lineages)	agrees			recomputation/record/calib.py
-sequence.organisms_word	record	twelve	12	agrees			recomputation/record/seqlines.py
+sequence.organisms_word	record	twelve	12	agrees			inline count of the stored per-line tables (no script kept)
 sequence.place_idtrack_human_share	record	49.7% (95% CI 48.2–50.9%)	[0.4965, 0.4836, 0.5102, 6108.0, 3088.0, 6220.0, 6228.0, 12392.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
 sequence.place_idtrack_mouse_share	record	76.1% (95% CI 74.5–77.8%)	[0.7612, 0.7446, 0.778, 2585.0, 2034.0, 2672.0, 4018.0, 5358.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
 sequence.place_right_human_share	record	94.7% (95% CI 94.0–95.5%)	[0.9474, 0.9397, 0.9546, 6108.0, 5893.0, 6220.0, 11740.0, 12392.0]	agrees			recomputation/record/seqlines.py, recomputation/record/seqsum.py, recomputation/record/compare_seq.py
@@ -480,7 +480,7 @@ sequence.stricter_row	record	97.8% (95% CI 97.0–98.4%)	0.9775 (2,428 of 2,484;
 sequence.tier2_names_human_across_share	record	5%	0.0477 (1,271 of 26,671)	agrees			recomputation/record/seqlines.py
 sequence.tier2_names_human_within_share	record	13%	0.1253 (629 of 5,019)	agrees			recomputation/record/seqlines.py
 sequence.tier2_names_range_share	record	4–14%	[0.0477 human, 0.1369 pig]	agrees			recomputation/record/seqlines.py
-sequence.tier2_right_range_share	record	39–82%	[0.3945 human 475/1204, 0.8103 pig 1333/1645]	agrees			recomputation/record/seqlines.py
+sequence.tier2_right_range_share	record	39–82%	[0.3945 human 475/1204, 0.8103 pig 1333/1645]	agrees			inline reconstruction from the stored per-line tables (no script kept)
 survey.age_early_years_word	survey	three	three (2021: 32 months)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.age_first_year_months	survey	35 (34–36)	35 (34-36) (year of first public date 2019)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 survey.age_growth_months	survey	7.0 (6.8–7.2)	7.03 (6.86-7.17)	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
