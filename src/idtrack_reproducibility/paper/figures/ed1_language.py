@@ -71,7 +71,7 @@ def _tie(ax, x: float, y0: float, y1: float, size: float = 5.0, z: float = 7) ->
 
 
 def _half(ax, x: float, y: float, size: float, color: str = style.INK) -> None:
-    """A tie as one mark of a count (Figs. 4, 6): a square open in its colour, its lower left half filled."""
+    """A tie as one mark of a count (Figs. 4, 6): a square open in its color, its lower left half filled."""
     h = size / 2
     ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=style.PAPER, edgecolor=color, linewidth=0.5,
                            zorder=3))
@@ -107,7 +107,7 @@ def _history(fig, top: float) -> float:
     title = "1 date each list    2 read each row there    3 follow its gene    4 answer, with what it rests on"
     y = D.heading(fig, "a", title, LEFT, top, "a schematic: the genes are letters; the releases, their years and the "
                                              "change of genome assembly are Ensembl’s (human)")
-    height = 1.78
+    height = 1.8
     ax = _canvas(fig, y - 0.01, height)
     years, first_name, changes = D.release_context(ORGANISM, list(range(FIRST, LAST + 1)))
     assemblies, name = {}, first_name
@@ -126,12 +126,12 @@ def _history(fig, top: float) -> float:
     _say(ax, x_end + 0.1, board + 0.14, "in ink, the release asked; drawn out of the\nrow, the releases the list "
                                         "is dated to")
     # 1: the list as a page and the stamp of its date
-    D.listing(ax, 0.04, board, 0.84, "a gene list", None,
-              (("id G", "name g"), ("id E", "name e"), ("id D", "name d")), pitch=0.064, top=0.12, foot=0.025,
+    D.listing(ax, 0.04, board - 0.012, 0.84, "a gene list", None,
+              (("id G", "name g"), ("id E", "name e"), ("id D", "name d")), pitch=0.074, top=0.13, foot=0.02,
               split=0.4)
-    D.stamp(ax, 0.58, board - 0.13, f"release {DATED[0]}–{DATED[1]}",
-            f"{years[DATED[0]]}–{str(years[DATED[1]])[2:]}", width=0.66, height=0.16, angle=-5)
-    D.numeral(ax, 0.17, board - 0.13, 1)
+    D.stamp(ax, 0.58, board - 0.18, f"release {DATED[0]}–{DATED[1]}",
+            f"{years[DATED[0]]}–{str(years[DATED[1]])[2:]}", width=0.78, height=0.19, angle=-5)
+    D.numeral(ax, 0.17, board - 0.18, 1)
     # the list dating itself under the shelf
     strip = board - 0.27
     xs = [at(r) for r in range(FIRST, LAST + 1)]
@@ -142,7 +142,7 @@ def _history(fig, top: float) -> float:
     read = at(DATED[1])
     # the lanes
     lanes = {"A": strip - 0.14, "G": strip - 0.27, "H": strip - 0.39, "E": strip - 0.51, "F": strip - 0.585,
-             "D": strip - 0.72, "X": strip - 0.88}
+             "D": strip - 0.72, "X": strip - 0.9}
     ax.plot([read, read], [lanes["D"], strip], color=style.MUTED, linewidth=0.5, dashes=(1.0, 1.4), zorder=1.5)
     for gene, words in (("A", "one gene, two names"), ("G", "one name, two genes"), ("E", "new id, same name"),
                         ("D", "an id ends"), ("X", "another database")):
@@ -306,10 +306,10 @@ def _objects(fig, top: float) -> float:
                3: ("another", "the crossed orange arrows")}
     width, x1, gap = 0.56, INDENT, 0.36
     x2 = x1 + width + gap
-    page_foot = height - 0.41
+    page_foot = height - 0.44
     ys = []
     for x, column, head in ((x1, 1, "one list"), (x2, 2, "another")):
-        ys = D.listing(ax, x, page_foot, width, head, None, [(r[0], r[column]) for r in rows], pitch=0.062,
+        ys = D.listing(ax, x, page_foot, width, head, None, [(r[0], r[column]) for r in rows], pitch=0.072,
                        top=0.11, foot=0.025, split=0.24, grounds=grounds, bold=list(grounds))
     D.join(ax, x1 + width + 0.02, x2 - 0.02, ys, [r[3] for r in rows], [None, None, 3, 2], size=3.8)
     _say(ax, (x1 + width + x2) / 2, ys[0] + 0.085, "by name", "small", style.INK, ha="center", weight="bold")
@@ -331,14 +331,14 @@ def _objects(fig, top: float) -> float:
     _say(ax, ox - 0.03, caption, _wrap("an answer is an open record: the gene at the release asked, and what the "
                                        "answer rests on", 32), va="top")
     # two cards, the ties between them, and the four statements
-    sx, card = 3.0, 0.28
-    far = sx + 0.98
+    sx, card = 3.0, 0.31
+    far = sx + 1.0
     for x in (sx, far):
         D.entry(ax, x, height - 0.29, card, 0.27)
     D.knot(ax, "read", sx + 0.06, height - 0.07, size=4.4)
     _say(ax, sx + 0.1, height - 0.07, "then", color=style.INK)
     D.knot(ax, "answer", far + 0.06, height - 0.07, size=4.4)
-    _say(ax, far + 0.1, height - 0.07, "asked", color=style.INK)
+    _say(ax, far + 0.095, height - 0.07, "asked", color=style.INK)
     for k, kind in enumerate(D.STATEMENTS):
         D.tie(ax, kind, sx + card + 0.02, far - 0.02, height - 0.085 - k * 0.05)
     words = {"record": "Ensembl’s gene record", "content": "the gene holding its transcripts",
@@ -426,9 +426,9 @@ def _marks(fig, top: float, height: float) -> float:
     D.knot(ax, "retirement", INDENT + 0.02, vy, size=6.0)
     D.knot(ax, "none", INDENT + 0.08, vy, size=4.4)
     _say(ax, INDENT + 0.14, vy, "the record ends", color=style.INK)
-    ax.plot([INDENT + 0.78, INDENT + 0.88], [vy, vy], color=style.MUTED, linewidth=1.0)
-    _say(ax, INDENT + 0.92, vy, "not run", color=style.INK)
-    _say(ax, INDENT + 1.3, vy, f"“{D.NOT_JUDGED}”: nothing could score it", color=style.INK)
+    ax.plot([INDENT + 0.74, INDENT + 0.84], [vy, vy], color=style.MUTED, linewidth=1.0)
+    _say(ax, INDENT + 0.88, vy, "not run", color=style.INK)
+    _say(ax, INDENT + 1.2, vy, f"“{D.NOT_JUDGED}”: nothing scored it", color=style.INK)
     # a count drawn one mark per thing
     uy = vy - 0.11
     groups = (("ink", 7), ("record", 5), ("tie", 3), ("another", 2), ("open", 4), ("light", 9))
@@ -527,8 +527,8 @@ def _forms(fig, top: float, height: float) -> float:
     for x, words in ((sl, "one list"), (sr, "the other")):
         ax.plot([x, x], [floor - 0.04, floor + 0.2], color=style.HAIRLINE, linewidth=0.5, zorder=1)
         ax.text(x, floor - 0.06, words, **tick)
-    for kind, dated, a, b in (("usual", False, 0.17, 0.0), ("careful", True, 0.13, 0.1),
-                              ("idtrack", True, 0.1, 0.085)):
+    for kind, dated, a, b in (("usual", False, 0.2, 0.0), ("careful", True, 0.13, 0.13),
+                              ("idtrack", True, 0.065, 0.075)):
         ax.plot([sl, sr], [floor + a, floor + b], color=style.ROUTE_GREY[kind], linewidth=style.THREAD["focus"],
                 zorder=2)
         D.mark(ax, sl, floor + a, kind, dated, 3.4)
