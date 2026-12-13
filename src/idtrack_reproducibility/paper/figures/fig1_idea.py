@@ -1018,8 +1018,9 @@ def draw(repository: Path, data: Path | None = None):
     split = 3.3
     top = under_a - 0.06
     foot = marks_key(fig, bottom=style.MARGIN) + 0.03
+    # the panels are drawn in the order of their letters, so that a reader of the PDF's text meets them so
     b_foot = instance(fig, src, top=top, left=LEFT, right=split)
-    who_reads(fig, src, top=b_foot - 0.05, bottom=foot, left=LEFT, right=split)
     c_foot = dates(fig, src, top=top, left=split + 0.04, right=RIGHT)
+    who_reads(fig, src, top=b_foot - 0.05, bottom=foot, left=LEFT, right=split)
     one_call(fig, src, top=c_foot - 0.03, bottom=foot, left=split + 0.04, right=RIGHT)
     return fig
