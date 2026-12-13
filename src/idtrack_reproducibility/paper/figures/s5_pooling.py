@@ -7,7 +7,8 @@ not moved by the join.
   datasets pooled (`pairs`);
 - b, the pairs by the releases between their two datasets: the genes each route loses (`distance`);
 - c, the downstream classifier: for each dataset held out in turn, the share of its cells a classifier trained on the
-  others labels as their authors did, and that share in the harmonizer's space less in the join by name's (`classifier`).
+  others labels as their authors did, and that share in the harmonizer's space less in the join by name's
+  (`classifier`).
 
 Sources: the experiment `integration` (docs/experiments/integration.md): its tables `pairs.tsv`, `downstream.tsv` and
 the datasets' releases; it reads the open half only and has no held-out counterpart, so every number this figure prints

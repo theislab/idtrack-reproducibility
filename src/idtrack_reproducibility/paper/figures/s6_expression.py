@@ -144,10 +144,12 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         "own row; one call {aft:after.expression_twice.right.idtrack}"), left, right, top, src.words(
         "GTEx’s samples counted at two releases of the annotation; truth: the later row whose expression across the "
         "same samples is the gene’s own; {aftn:after.expression_twice.right.idtrack} held-out genes with such a "
-        "row; Ensembl’s record walked in both tiers; one call less the sources tried in turn {aft:after.expression_twice.idtrack_minus_recipe} points "
-        "({aftlow:after.expression_twice.idtrack_minus_recipe} to {afthigh:after.expression_twice.idtrack_minus_recipe})"
-        "; orange: in another gene’s row; every number of this panel is an analysis after the held-out half was "
-        "opened (Supplementary Table 3)"))
+        "row; Ensembl’s record walked in both tiers; one call less the sources tried in turn "
+        "{aft:after.expression_twice.idtrack_minus_recipe} points "
+        "({aftlow:after.expression_twice.idtrack_minus_recipe} to "
+        "{afthigh:after.expression_twice.idtrack_minus_recipe}); "
+        "orange: in another gene’s row; every number of this panel is an analysis after the held-out half was opened "
+        "(Supplementary Table 3)"))
     x0 = left + INDENT
     labels = 1.30
     a_left, a_right = x0 + labels, right - 0.62
@@ -259,7 +261,7 @@ def deciles(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     """A series per route over the ten deciles of expression: the share of the decile's genes not joined to their own
     row, on a logarithmic axis."""
     rates = _rates(src)
-    y = _heading(fig, "c", "genes not joined to their own row, by decile of expression", left, right, top,
+    _heading(fig, "c", "genes not joined to their own row, by decile of expression", left, right, top,
                  "held-out genes with their own row, in ten parts of equal size by their mean expression in the "
                  "earlier table")
     tenths = sorted({int(d) for (_, s, d) in rates if s == "all" and d != "all"})
@@ -291,7 +293,7 @@ def truth(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     """Two series over the deciles of expression: the share of the control (genes whose id, version and model are the
     same in both tables) that the truth leaves without its own row, and the share of the genes near a gene (its
     paralogs, antisense, neighbouring and overlapping genes) that it accepts as the gene's row."""
-    y = _heading(fig, "d", "the truth by decile of expression", left, right, top,
+    _heading(fig, "d", "the truth by decile of expression", left, right, top,
                  "both halves; control: genes of the same id, version and model in both tables; nearby: a gene’s "
                  "paralogs, antisense, neighboring and overlapping genes")
     found = {(r["set"], r["group"]): r for r in src.table(INSTRUMENT, by="decile")}
