@@ -322,13 +322,17 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 # ---- b: the fates of the gene ids of the first release ----------------------------------------------------------------
 
 
-def _flow(ax, x0: float, y0a: float, y0b: float, x1: float, y1a: float, y1b: float, **kw) -> None:
-    """A ribbon from the span y0a..y0b at x0 to the span y1a..y1b at x1, its edges smooth curves."""
+def _flow(ax, x0: float, y0a: float, y0b: float, x1: float, y1a: float, y1b: float, says: str = "", **kw) -> None:
+    """A ribbon from the span y0a..y0b at x0 to the span y1a..y1b at x1, its edges smooth curves; a ribbon in a
+    tint carries the words that say the same (`says`), as every ground does."""
     xm = (x0 + x1) / 2
     verts = [(x0, y0a), (xm, y0a), (xm, y1a), (x1, y1a), (x1, y1b), (xm, y1b), (xm, y0b), (x0, y0b), (x0, y0a)]
     codes = [Outline.MOVETO, Outline.CURVE4, Outline.CURVE4, Outline.CURVE4, Outline.LINETO, Outline.CURVE4,
              Outline.CURVE4, Outline.CURVE4, Outline.CLOSEPOLY]
-    ax.add_patch(PathPatch(Outline(verts, codes), **kw))
+    patch = PathPatch(Outline(verts, codes), **kw)
+    if says:
+        patch.set_gid(f"ground:record:{says}")
+    ax.add_patch(patch)
 
 
 def fates(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
@@ -375,7 +379,8 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
             "ended": {"facecolor": style.PAPER, "edgecolor": style.MUTED, "linewidth": 0.5}}
     for name, _ in parts:
         (la, lb), (ra, rb) = left_spans[name], right_spans[name]
-        _flow(ax, xa + bar, lb, la, xb, rb, ra, zorder=2, **look[name])
+        _flow(ax, xa + bar, lb, la, xb, rb, ra, says="carried on by the record" if name == "carried" else "",
+              zorder=2, **look[name])
     ra, rb = right_spans["same"]
     ax.add_patch(Rectangle((xb, ra), bar, rb - ra, facecolor=style.MUTED, edgecolor="none", zorder=4))
     ca, cb = right_spans["carried"]
@@ -400,9 +405,11 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     zt = ly - lead - 0.05
     zb = max(zt - 0.15, ey + 0.06)
     split = zb + (zt - zb) * second / (gene + second)
-    for (a, b), fill in (((zb, split), style.ground("record")), ((split, zt), style.HISTORY)):
-        ax.add_patch(Rectangle((lx, a), 0.035, b - a, facecolor=fill, edgecolor=style.HISTORY, linewidth=0.5,
-                               zorder=4))
+    for (a, b), fill, says in (((zb, split), style.ground("record"), "transcripts"),
+                               ((split, zt), style.HISTORY, "gene record")):
+        part = Rectangle((lx, a), 0.035, b - a, facecolor=fill, edgecolor=style.HISTORY, linewidth=0.5, zorder=4)
+        part.set_gid(f"ground:record:{says}")
+        ax.add_patch(part)
     ax.plot([xb + bar, lx], [cb, zt], color=style.HISTORY, linewidth=0.4, zorder=3)
     ax.plot([xb + bar, lx], [ca, zb], color=style.HISTORY, linewidth=0.4, zorder=3)
     _t(ax, lx + 0.06, (split + zt) / 2, src.words("gene record {record.fates_gene_tier_points}", bare="gene record"),
