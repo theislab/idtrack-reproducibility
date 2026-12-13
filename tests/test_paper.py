@@ -1694,10 +1694,10 @@ def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
     assert P.places("0.000175") == 5 and P.places("12.5") == 1 and P.places("7") == 0
 
 
-def test_the_after_table_is_written_for_the_text_and_the_supplement_and_checked(tmp_path, monkeypatch):
-    """`paper after --stored --to` writes, from the stored table alone, the JSON, one `\\setaft` line per row and the
-    rows of the supplement's table with and without the definitions; `after.printed.check` and the paper's check of
-    a manuscript name each file that is missing or not what the stored table gives."""
+def test_the_after_table_is_written_for_the_text_and_checked(tmp_path, monkeypatch):
+    """`paper after --stored --to` writes, from the stored table alone, the JSON and one `\\setaft` line per row;
+    `after.printed.check` and the paper's check of a manuscript name a file that is missing or not what the stored
+    table gives."""
     from idtrack_reproducibility.paper import after as A
     from idtrack_reproducibility.paper import cli as P
     from idtrack_reproducibility.paper.after import printed as PR
@@ -1708,25 +1708,138 @@ def test_the_after_table_is_written_for_the_text_and_the_supplement_and_checked(
     rows = _after_rows()
     A.write(rows, tmp_path)
     ms = tmp_path / "manuscript"
-    assert PR.check(ms, rows) == [f"{ms / 'generated' / name}: not written (`idtrack-repro paper after --to`)"
-                                  for name in (PR.MACROS, PR.ROWS, PR.COMPACT)]
+    assert PR.check(ms, rows) == [f"{ms / 'generated' / PR.MACROS}: not written (`idtrack-repro paper after --to`)"]
     assert P.after_stored(ms) == 0
     generated = ms / "generated"
-    assert sorted(p.name for p in generated.iterdir()) == sorted([A.JSON, PR.MACROS, PR.ROWS, PR.COMPACT])
+    assert sorted(p.name for p in generated.iterdir()) == sorted([A.JSON, PR.MACROS])
     assert PR.check(ms, rows) == [] and A.check_json(generated / A.JSON, tmp_path) == []
     lines = (generated / PR.MACROS).read_text().splitlines()
     assert [line for line in lines if not line.startswith("%")] == [
         "\\setaft{after.s.one}{7}{7}{9}{}{}", "\\setaft{after.s.two}{30\\%}{3}{10}{10\\%}{60\\%}",
         "\\setaft{after.s.two.part}{3}{3}{10}{}{}", "\\setaft{after.t.ten}{$-$1.3}{}{40}{$-$2.5}{0.2}"]
-    full, compact = (generated / PR.ROWS).read_text(), (generated / PR.COMPACT).read_text()
-    assert full.count("\\idtafterdefinition{") == 4 and "\\idtafterdefinition" not in compact
-    assert "held-out" in full and "\\midrule" in compact
-    assert "& 30\\%; 3 of 10; 95\\,\\% CI 10\\% to 60\\% (Wilson) \\\\" in compact
-    assert "& $-$1.3 points; n = 40; 95\\,\\% CI $-$2.5 to 0.2 points (bootstrap over lineages) \\\\" in compact
-    assert "& open & 7 of 9 \\\\" in compact
     (generated / PR.MACROS).write_text("\n".join(lines[:-1]) + "\n")
     assert PR.check(ms, rows) == [f"{generated / PR.MACROS}: not what `idtrack-repro paper after --to` writes from "
                                   "the stored table"]
+
+
+def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_summaries(tmp_path, monkeypatch):
+    """`paper supplementary`: the list of stated numbers with their printed texts (a key without a value says why),
+    the halves as stored with the held-out half so named, the table after the opening whole with the half in a
+    reader's word, a README of every column, the summaries' rows by experiment and by part; the check names a file
+    edited by hand or missing."""
+    import csv as _csv
+
+    from idtrack_reproducibility.paper import after as A
+    from idtrack_reproducibility.paper import halves as H
+    from idtrack_reproducibility.paper import supplementary as SU
+    from idtrack_reproducibility.paper.stated import LIST
+
+    assert SU.reader("the sealed half; a series is sealed. a.sealed.key, experiments/sealed/x") == (
+        "the held-out half; a series is held out. a.sealed.key, experiments/sealed/x")
+    repo, ms = tmp_path / "repo", tmp_path / "ms"
+    (repo / "results" / "paper").mkdir(parents=True)
+    (ms / "generated").mkdir(parents=True)
+    head = ["key", "file", "filter", "column", "reduce", "half", "kind", "unit", "paired", "judged", "format",
+            "clause", "constant", "waits"]
+    listed = [["a.share", "results/experiments/sealed/aa/t.tsv", "{}", "right", "", "sealed", "accuracy", "a gene",
+               "", "", '{"inner":{"decimals":1,"kind":"percent"},"kind":"held"}', "1", "", ""],
+              ["a.gap", "results/experiments/aa/t.tsv", "{}", "gap", "", "sealed", "comparator", "a gene", "", "",
+               '{"inner":{"decimals":1,"kind":"number","scale":100},"kind":"held"}', "3", "", ""],
+              ["d.bar", "src/x/design.py", "", "BAR", "", "none", "design", "", "", "", '{"kind":"number"}', "", "",
+               ""]]
+    with open(repo / LIST, "w", newline="") as fh:
+        w = _csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerows([head] + listed)
+    cells = dict.fromkeys(H.COLUMNS, "0.5") | {"key": "a.share", "experiment": "aa", "file": "f.tsv", "differs": "1"}
+    (repo / H.FILE).write_text("\t".join(H.COLUMNS) + "\n" + "\t".join(cells[c] for c in H.COLUMNS) + "\n")
+    A.write(_after_rows(), repo)
+    (ms / "generated" / "values.json").write_text(json.dumps({
+        "a.share": {"plain": "93.0% (95% CI 92.0\u201394.0%)", "note": "a share, as a percentage", "root": "repository"},
+        "d.bar": {"plain": "0.9", "note": "a number", "root": "repository"}}))
+    assert SU.check(repo, ms) and all("not written" in p for p in SU.check(repo, ms))
+    SU.write(repo, ms)
+    assert SU.check(repo, ms) == []
+    t1 = list(_csv.reader((ms / SU.FOLDER / SU.FILES[1]).open(), delimiter="\t"))
+    assert t1[0][:4] == ["key", "value", "half", "experiment"] and len(t1) == 4
+    assert t1[1][:4] == ["a.share", "93.0% (95% CI 92.0\u201394.0%)", "held-out", "aa"]
+    assert t1[2][1] == "" and t1[2][6].startswith("not stated: the held-out half has fewer than 30")
+    assert t1[3][2:4] == ["", ""]
+    t2 = list(_csv.reader((ms / SU.FOLDER / SU.FILES[2]).open(), delimiter="\t"))
+    assert "held_out_estimate" in t2[0] and not any("sealed" in c for c in t2[0]) and len(t2[0]) == len(t2[1])
+    t3 = list(_csv.reader((ms / SU.FOLDER / SU.FILES[3]).open(), delimiter="\t"))
+    assert [r[2] for r in t3[1:]] == ["after.s.one", "after.s.two", "after.s.two.part", "after.t.ten"]
+    assert [r[4] for r in t3[1:]] == ["open", "both", "both", "held-out"] and t3[1][12] == "a count"
+    readme = (ms / SU.FOLDER / SU.README).read_text()
+    assert all(f in readme for f in SU.FILES.values()) and "held_out_low" in readme
+    one = (ms / "generated" / SU.SUMMARIES[1]).read_text().splitlines()[2:]
+    assert one == ["aa & 2 & 2 & 0 & 0 & 0 \\\\", "the paper's own files & 1 & 0 & 0 & 0 & 1 \\\\", "\\midrule",
+                   "all & 3 & 2 & 0 & 0 & 1 \\\\"]
+    assert (ms / "generated" / SU.SUMMARIES[2]).read_text().splitlines()[2:] == ["aa & 1 & 1 \\\\", "\\midrule",
+                                                                                "all & 1 & 1 \\\\"]
+    three = (ms / "generated" / SU.SUMMARIES[3]).read_text().splitlines()[2:]
+    assert three[0].startswith("5.1 & the census of public data") and three[0].endswith("& 3 & 0 \\\\")
+    assert three[-1] == " & all & 4 & 1 \\\\"
+    (ms / SU.FOLDER / SU.FILES[3]).write_text("edited")
+    assert SU.check(repo, ms) == [f"{ms / SU.FOLDER / SU.FILES[3]}: not what `idtrack-repro paper supplementary --to` "
+                                  "writes from the stored tables"]
+
+
+def test_the_accessions_are_told_by_pattern_counted_once_and_listed_where_first_named(tmp_path, monkeypatch):
+    """An experiment's accessions come from its table of items and its manifest: a kind told by a pattern (a
+    sample's file names its series too), a vendor's name of an item table told by the manifest's fetch of it, a
+    failed fetch listed and not counted unless another fetch of it succeeded, `listed in` the item table before the
+    manifest; an item table found nowhere is named; the check names a file edited by hand."""
+    from idtrack_reproducibility.paper import accessions as AC
+
+    repo, ms = tmp_path / "repo", tmp_path / "ms"
+    head = "path\tindex\trequest_id\turl\tparams\tfetched\tstatus\tbytes\tsha256\tsource\treproducible\n"
+    geo = "https://ftp.ncbi.nlm.nih.gov/geo/"
+    rows = [("GSE1/GSM10_x.gz", geo + "samples/GSM10nnn/GSM10/suppl/GSM10_x.gz", "200"),
+            ("GSE2/l.html", geo + "series/GSE2nnn/GSE2/suppl/", "404"),
+            ("GSE3/a", geo + "series/GSE3nnn/GSE3/suppl/", "404"),
+            ("GSE3/b", geo + "series/GSE3nnn/GSE3/suppl/b", "206"),
+            ("v/m.tar.gz", "https://cf.10xgenomics.com/samples/cell-exp/1.1.0/pbmc3k/m.tar.gz", "200"),
+            ("e/x", "https://ftp.ensembl.org/pub/release-102/gtf/homo_sapiens/x.gtf.gz", "200"),
+            ("q.json", "https://www.ebi.ac.uk/europepmc/webservices/rest/search", "200"),
+            ("SOURCES.tsv", "", "")]
+    (repo / AC.MANIFESTS / "ex").mkdir(parents=True)
+    (repo / AC.MANIFESTS / "ex" / "fetched.tsv").write_text(head + "".join(
+        f"{path}\t0\t\t{url}\t\t2026-12-01\t{status}\t1\t\tsrc\t\n" for path, url, status in rows))
+    (repo / "results/experiments/ex/t").mkdir(parents=True)
+    (repo / "results/experiments/ex/t/items.tsv").write_text("unit\tpmid\nGSE1\t123\npbmc3k\t\nlist_whole\t\n")
+    monkeypatch.setattr(AC, "ITEMS", (AC.Item("ex", "t/items.tsv", ("unit", "pmid")),
+                                      AC.Item("gone", "t/none.tsv", ("unit",))))
+    monkeypatch.setattr(AC, "ROSTER", AC.Item("vocabularies", "nowhere/roster.tsv", ("address",)))
+    acc = AC.collect(repo)
+    got = {(r["kind"], r["accession"]): (r["listed_in"].rsplit("/", 1)[-1], r["status"]) for r in acc.rows}
+    assert got == {("GEO series", "GSE1"): ("items.tsv:unit", "200"),
+                   ("GEO samples", "GSM10"): ("fetched.tsv:url", "200"),
+                   ("GEO series", "GSE2"): ("fetched.tsv:url", "404"),
+                   ("GEO series", "GSE3"): ("fetched.tsv:url", "206"),
+                   ("PubMed records", "123"): ("items.tsv:pmid", ""),
+                   ("vendor datasets", "pbmc3k"): ("items.tsv:unit", "200"),
+                   ("database releases", "Ensembl 102"): ("fetched.tsv:url", "200")}
+    assert acc.untold == {"ex": 1} and acc.unclassified == {"ex": 1}
+    assert acc.missing == ["gone: t/none.tsv", "vocabularies: nowhere/roster.tsv"]
+    printed = AC.table_text(acc.rows).splitlines()[1:]
+    assert printed[1] == ("ex & GEO series & 2 & \\texttt{fetched.tsv:url}; \\texttt{results/\\allowbreak "
+                          "experiments/\\allowbreak ex/\\allowbreak t/\\allowbreak items.tsv:unit} \\\\")
+    assert [r.split(" & ")[1:3] for r in printed] == [["GEO samples", "1"], ["GEO series", "2"],
+                                                      ["PubMed records", "1"], ["database releases", "1"],
+                                                      ["vendor datasets", "1"]]
+    AC.write(repo, ms)
+    assert AC.check(repo, ms) == []
+    import gzip
+
+    raw = (ms / AC.FILE).read_bytes()
+    assert raw[4:8] == b"\0\0\0\0" and not raw[3] & 0x08  # no time stamp, no file name
+    listed = gzip.decompress(raw).decode().splitlines()
+    assert listed[0].split("\t") == list(AC.COLUMNS) and len(listed) == 8
+    AC.write(repo, ms)
+    assert (ms / AC.FILE).read_bytes() == raw
+    (ms / AC.ROWS).write_text("edited")
+    assert AC.check(repo, ms) == [f"{ms / AC.ROWS}: not what `idtrack-repro paper accessions --to` writes from the "
+                                  "manifests and the item tables"]
 
 
 def test_the_tables_the_parts_store_are_written_checked_and_named_by_the_paper_s_check(tmp_path, monkeypatch):

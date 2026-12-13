@@ -2,7 +2,14 @@
 
     idtrack-repro paper figures [--only <name>] --to <folder>    the figures, as PDF and PNG, into <folder>
     idtrack-repro paper values --to <manuscript>                 the numbers and tables into <manuscript>/generated/
-    idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/
+    idtrack-repro paper all <manuscript>                         both: figures into <manuscript>/figures/, and the
+                                                                 supplementary tables
+    idtrack-repro paper supplementary --to <manuscript>          the three large tables as supplementary files into
+                                                                 <manuscript>/supplementary/ and the rows of their
+                                                                 printed summaries into its generated/
+    idtrack-repro paper accessions --to <manuscript>             the public data of each experiment: the full list of
+                                                                 its accessions into <manuscript>/supplementary/ and
+                                                                 the rows of the supplement's table into generated/
     idtrack-repro paper check <manuscript>                       the written numbers and tables against their files,
                                                                  the declarations against their rule, the list and
                                                                  the other files of results/paper/, every number
@@ -14,10 +21,9 @@
     idtrack-repro paper scorecard                                the scorecard
     idtrack-repro paper cases --graph <graph file> [--figure <f>] the real cases the illustrations draw, read again
     idtrack-repro paper after [--to <manuscript>] [--check]      the table of analyses made after the opening and
-                                                                 the tables its parts store, and with --to its JSON,
-                                                                 its definitions for the text and the rows of its
-                                                                 table for the manuscript; --check computes them
-                                                                 again against the stored ones
+                                                                 the tables its parts store, and with --to its JSON
+                                                                 and its definitions for the text; --check computes
+                                                                 them again against the stored ones
     idtrack-repro paper after --stored --to <manuscript>         the manuscript's files of that table from the
                                                                  stored table alone
     idtrack-repro paper recomputed [--check] [--to <manuscript>] the table of the independent recomputation from its
@@ -141,6 +147,15 @@ def check(manuscript: Path, data: Path | None) -> list[str]:
         stored = Path(ROOT) / after.FILE
         if stored.exists():
             problems += printed.check(manuscript, after.parse(stored.read_text(encoding="utf-8")))
+    from idtrack_reproducibility.paper import supplementary
+
+    if (manuscript / supplementary.FOLDER).exists() or any(
+            (generated / name).exists() for name in supplementary.SUMMARIES.values()):
+        problems += supplementary.check(ROOT, manuscript)
+    from idtrack_reproducibility.paper import accessions
+
+    if (manuscript / accessions.FILE).exists() or (manuscript / accessions.ROWS).exists():
+        problems += accessions.check(ROOT, manuscript, data)
     return problems
 
 
@@ -229,6 +244,12 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--to", required=True, type=Path, help="the manuscript's folder (writes its generated/)")
     a = sub.add_parser("all", help="figures, numbers and tables into a manuscript's folder")
     a.add_argument("manuscript", type=Path)
+    u = sub.add_parser("supplementary", help="write the supplementary tables and their summaries' rows (reads the "
+                                             "manuscript's generated/values.json)")
+    u.add_argument("--to", required=True, type=Path, help="the manuscript's folder")
+    x = sub.add_parser("accessions", help="write the accessions of each experiment's public data and the rows of "
+                                          "their table")
+    x.add_argument("--to", required=True, type=Path, help="the manuscript's folder")
     c = sub.add_parser("check", help="compare the written numbers and tables with their files")
     c.add_argument("manuscript", type=Path)
     sub.add_parser("list", help="write the list of stated numbers and print its SHA-256")
@@ -240,8 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("after", help="write the table of analyses made after the opening (from the configuration's "
                                      "data root)")
     t.add_argument("--to", type=Path, default=None, help="a manuscript's folder: also writes its "
-                                                         "generated/after_opening.json, after_opening.tex and the "
-                                                         "rows of its table")
+                                                         "generated/after_opening.json and after_opening.tex")
     t.add_argument("--check", action="store_true", help="compute the table and the tables its parts store again "
                                                         "and compare them with the stored ones; write nothing")
     t.add_argument("--stored", action="store_true", help="with --to: write the manuscript's files from the stored "
@@ -253,12 +273,18 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--run", action="append", default=None, help="a group whose scripts to run again (repeatable; "
                                                                 "'all' for every group); needs --out")
     r.add_argument("--out", type=Path, default=None, help="with --run: the folder of the run's outputs")
-    for p in (f, v, a, c, k, h, s, r):
+    for p in (f, v, a, c, k, h, s, x, r):
         p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
     args = ap.parse_args(argv)
     if args.what == "list":
         path, digest = stated.write_list(numbers.declarations(), ROOT)
         print(f"list\t{os.path.relpath(path)}\nsha256\t{digest}")
+        return 0
+    if args.what == "supplementary":
+        from idtrack_reproducibility.paper import supplementary
+
+        for path in supplementary.write(ROOT, args.to):
+            print(f"generated\t{os.path.relpath(path)}")
         return 0
     if args.what == "after":
         if args.stored:
@@ -269,6 +295,19 @@ def main(argv: list[str] | None = None) -> int:
     data = _data(args.data)
     if args.what == "recomputed":
         return recomputed_command(args, data, ap)
+    if args.what == "accessions":
+        from idtrack_reproducibility.paper import accessions
+
+        paths, acc = accessions.write(ROOT, args.to, data)
+        for path in paths:
+            print(f"generated\t{os.path.relpath(path)}")
+        for what, counts in (("values of an item table that no pattern tells", acc.untold),
+                             ("fetches whose address and path name no accession", acc.unclassified)):
+            for e, n in sorted(counts.items()):
+                print(f"{e}\t{n} {what}", file=sys.stderr)
+        for item in acc.missing:
+            print(f"{item}\tthe item table is in neither the repository nor the data root", file=sys.stderr)
+        return 0
     if args.what in ("halves", "scorecard"):
         print(f"{args.what}\t{os.path.relpath((halves if args.what == 'halves' else scorecard).write(ROOT, data))}")
         return 0
@@ -286,6 +325,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"figure\t{os.path.relpath(path)}")
     if args.what in ("values", "all"):
         for path in write_values(args.to if args.what == "values" else args.manuscript, data):
+            print(f"generated\t{os.path.relpath(path)}")
+    if args.what == "all":
+        from idtrack_reproducibility.paper import supplementary
+
+        for path in supplementary.write(ROOT, args.manuscript):
             print(f"generated\t{os.path.relpath(path)}")
     if args.what == "check":
         problems = check(args.manuscript, data)
