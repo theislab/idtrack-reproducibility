@@ -41,7 +41,7 @@ PANELS = 4
 """The number of lettered panels (a to d)."""
 HEADLINE = "Symbols against the committees’ records: by year, by class, and the points behind taken apart."
 
-LEFT = style.MARGIN
+LEFT = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
 OPEN = "results/experiments/authority_record/results/summary_symbols_{organism}.tsv"
 SEALED = "results/experiments/sealed/authority_record/results/summary_symbols_{organism}_sealed.tsv"
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"))
@@ -255,7 +255,7 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     base, plot_h = 0.3, h - 0.42
-    cells = ((ORGANISMS[0], 0.55, 2.05), (ORGANISMS[1], 3.0, 2.05))
+    cells = ((ORGANISMS[0], 0.55, 2.03), (ORGANISMS[1], 3.0, 2.0))
     first, last = 2008, 2026
 
     def y_of(share: float) -> float:
@@ -445,7 +445,7 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet’s lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    top = HEIGHT - 0.03
+    top = HEIGHT - 0.045
     a, b, c = 1.6, 1.42, 1.58
     margin(fig, src, top, top - a)
     years(fig, src, top - a - 0.08, top - a - b)

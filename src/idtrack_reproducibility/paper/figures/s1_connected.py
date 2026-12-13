@@ -39,7 +39,7 @@ PANELS = 5
 """The number of lettered panels (a to e)."""
 HEADLINE = "NCBI gene ids and UniProt accessions by the era of the identifier and by what the record says."
 
-LEFT = style.MARGIN
+LEFT = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
 SCORE = "results/experiments/sealed/connected/derived/score/"
 SUMMARY = SCORE + "summary_{organism}_idtrack-{label}_sealed.tsv"
 ERA = SCORE + "summary_by_era_{organism}_idtrack-{label}_sealed.tsv"
@@ -543,7 +543,7 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet’s lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    top = HEIGHT - 0.03
+    top = HEIGHT - 0.045
     a, b, c = 1.72, 1.16, 2.12
     routes(fig, src, top, top - a)
     eras(fig, src, top - a - 0.08, top - a - b)

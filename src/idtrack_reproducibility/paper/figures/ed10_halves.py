@@ -32,7 +32,7 @@ PANELS = 5
 HEADLINE = "The two halves side by side: every accuracy of IDTrack on the open half against the held-out half."
 
 W = style.WIDTH
-LEFT = style.MARGIN
+LEFT = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
 INDENT = LEFT + 0.16
 GAP = 0.1
 """The space between two bands of panels (in)."""
@@ -127,7 +127,7 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
         "interval excludes zero", 120))
     y = D.heading(fig, "d", title, LEFT, top, note)
     height = 0.95
-    left, width = INDENT + 0.3, W - INDENT - 0.32
+    left, width = INDENT + 0.3, W - INDENT - 0.35
     if not rows:
         framed(fig, left, y - 0.06 - height, width, height, "the table of the halves", None, "points")
         return y - 0.06 - height - 0.1
@@ -183,7 +183,7 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     src = Sources(repository, data)
     rows = _records(repository)
-    top = HEIGHT - 0.04
+    top = HEIGHT - 0.055
     top = _row1(fig, rows, top) - GAP
     top = _row2(fig, src, rows, top) - GAP
     _row3(fig, rows, top)

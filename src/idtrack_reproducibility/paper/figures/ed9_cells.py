@@ -637,8 +637,8 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    m = style.MARGIN
-    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.03, bottom=3.70)
+    m = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
+    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.045, bottom=3.70)
     _walked(fig, src, left=m, right=3.12, top=3.62, bottom=1.90)
     _judged(fig, src, left=3.20, right=_W - m, top=3.62, bottom=1.90)
     _rebuilt(fig, src, left=m, right=3.12, top=1.82, bottom=0.04)
