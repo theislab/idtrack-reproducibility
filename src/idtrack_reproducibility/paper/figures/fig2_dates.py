@@ -410,7 +410,8 @@ def _year_of(value) -> int | None:
 def widths(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The widths of the dated ranges of whole lists, in releases, on a logarithmic count (the counts span four
     orders; the point is the first two bars), the one and two releases wide in ink; and apart, on the same scale,
-    the lists read that were partial and not dated, in light grey."""
+    the lists read and not dated (in other databases' identifiers, of other organisms or unreadable), in light
+    grey."""
     y = D.heading(fig, "d", src.words(
         "{survey.width_within_two_lists} of {survey.width_dated_lists} whole\nlists date to one or\ntwo releases",
         bare="nearly every whole list dates\nto one or two releases"), left, top)
@@ -447,7 +448,7 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     side.set_xticklabels(["not\ndated"], linespacing=1.0)
     side.bar(0, not_dated["lists"] - 0.7, width=0.9, bottom=0.7, color=style.SPINES[1], edgecolor=style.SECONDARY,
              linewidth=0.4, zorder=3)
-    side.annotate(src.words("{survey.not_dated_lists}\nof {survey.not_dated_of_lists}\nlists read,\npartial"),
+    side.annotate(src.words("{survey.not_dated_lists}\nof {survey.not_dated_of_lists}\nlists read,\nnot dated"),
                   (0, not_dated["lists"]), xytext=(0, 2), textcoords="offset points", ha="center", va="bottom",
                   fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False, linespacing=1.02)
 
