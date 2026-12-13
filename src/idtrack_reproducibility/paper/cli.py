@@ -20,6 +20,10 @@
                                                                  again against the stored ones
     idtrack-repro paper after --stored --to <manuscript>         the manuscript's files of that table from the
                                                                  stored table alone
+    idtrack-repro paper recomputed [--check] [--to <manuscript>] the table of the independent recomputation from its
+                                                                 records, or its check; with --to the counts the
+                                                                 manuscript prints
+    idtrack-repro paper recomputed --run <group> --out <folder>  the recomputation's scripts of a group, run again
 
 A number or a table read from the data root needs it: `--data <root>`, or the configuration's `[data] root`
 (README, "Configuration") where that folder exists.
@@ -33,6 +37,7 @@ from pathlib import Path
 
 from idtrack_reproducibility.paper import after, halves, numbers, scorecard, stated, tables
 from idtrack_reproducibility.paper import values as V
+from idtrack_reproducibility.paper import recomputed
 
 ROOT = Path(__file__).resolve().parents[3]
 """This repository."""
@@ -76,6 +81,7 @@ def check_declarations(repository: Path = ROOT) -> list[str]:
 WRITTEN = (stated.LIST, halves.FILE, scorecard.FILE, after.FILE) + after.STORED
 """The files of `results/paper/`, each written by one command of the paper (`list`, `halves`, `scorecard`, `after`:
 the table of analyses made after the opening and the tables its parts store and read)."""
+WRITTEN += (recomputed.FILE,)  # `recomputed`: the table of the independent recomputation (docs/recomputation.md)
 
 
 def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[list[str], list[str]]:
@@ -102,6 +108,7 @@ def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[li
             problems.append(f"{module.FILE}: not what `idtrack-repro paper {command}` writes from the stored list "
                             "and results (written before they changed, or edited by hand)")
     problems += after.check_stored(repository)
+    problems += recomputed.check(repository, data)
     return problems, skipped
 
 
@@ -186,6 +193,31 @@ def after_table(manuscript: Path | None, check_only: bool) -> int:
     return 0
 
 
+def recomputed_command(args: argparse.Namespace, data: Path | None, ap: argparse.ArgumentParser) -> int:
+    """`paper recomputed`: the table of the independent recomputation (`recomputed.write`), or with `--check` its
+    check, then its counts; with `--to` the manuscript's files of the counts; with `--run` the groups' scripts run
+    again by `recomputation/run.py`, as a separate process."""
+    if args.run:
+        if args.out is None:
+            ap.error("--run writes the run's outputs: give --out")
+        return recomputed.run(args.run, args.out, ROOT, data)
+    if args.check:
+        problems = recomputed.check(ROOT, data)
+        for p in problems:
+            print(p)
+        if problems:
+            print(f"{len(problems)} problems", file=sys.stderr)
+            return 1
+    else:
+        print(f"recomputed\t{os.path.relpath(recomputed.write(ROOT, data)[0])}")
+    for name, value in recomputed.generated(ROOT, data).items():
+        print(f"{name}\t{value['value']}")
+    if args.to is not None:
+        for path in recomputed.write_generated(args.to, ROOT, data):
+            print(f"generated\t{os.path.relpath(path)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="idtrack-repro paper", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
@@ -213,7 +245,14 @@ def main(argv: list[str] | None = None) -> int:
                                                         "and compare them with the stored ones; write nothing")
     t.add_argument("--stored", action="store_true", help="with --to: write the manuscript's files from the stored "
                                                          "table alone, computing nothing and reading no data root")
-    for p in (f, v, a, c, k, h, s):
+    r = sub.add_parser("recomputed", help="write or check the table of the independent recomputation")
+    r.add_argument("--check", action="store_true", help="write nothing: check the stored table and print its counts")
+    r.add_argument("--to", type=Path, default=None, help="a manuscript's folder: also writes its "
+                                                         "generated/recomputed.tex and recomputed.json")
+    r.add_argument("--run", action="append", default=None, help="a group whose scripts to run again (repeatable; "
+                                                                "'all' for every group); needs --out")
+    r.add_argument("--out", type=Path, default=None, help="with --run: the folder of the run's outputs")
+    for p in (f, v, a, c, k, h, s, r):
         p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
     args = ap.parse_args(argv)
     if args.what == "list":
@@ -227,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
             return after_stored(args.to)
         return after_table(args.to, args.check)
     data = _data(args.data)
+    if args.what == "recomputed":
+        return recomputed_command(args, data, ap)
     if args.what in ("halves", "scorecard"):
         print(f"{args.what}\t{os.path.relpath((halves if args.what == 'halves' else scorecard).write(ROOT, data))}")
         return 0

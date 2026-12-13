@@ -1855,3 +1855,106 @@ def test_part_5_9_reads_a_question_a_lineage_split_by_a_fold_and_an_answer_of_a_
     assert P9.is_record_tie(["B", "A"], ["A", "B"]) and not P9.is_record_tie(["A"], ["A"])
     assert not P9.is_record_tie(["A", "B"], ["A", "B", "C"])
     assert P9.units_whole([("u1", True), ("u1", True), ("u2", True), ("u2", False), ("u3", True)]) == (2, 3)
+
+
+# ---- the independent recomputation (docs/recomputation.md) -------------------------------------------------------
+
+
+def _recomputation_repository(tmp_path, records, notes=""):
+    """A repository with a list of two keys, a record per group (`records`: group -> rows) and notes."""
+    from idtrack_reproducibility.paper import recomputed as RC
+
+    (tmp_path / "results" / "paper").mkdir(parents=True)
+    (tmp_path / "results" / "paper" / "stated.tsv").write_text("key\tfile\na.one\tx\na.two\tx\n")
+    (tmp_path / "recomputation" / "records").mkdir(parents=True)
+    for group in RC.GROUPS:
+        body = "".join("\t".join(r) + "\n" for r in records.get(group, []))
+        (tmp_path / "recomputation" / "records" / f"{group}.tsv").write_text(
+            "key\tstated\trecomputed\tagrees\thow\tscript\n" + body)
+    (tmp_path / "recomputation" / "notes.tsv").write_text("key\tdifference\treason\n" + notes)
+    return tmp_path
+
+
+def test_a_record_s_words_are_read_as_one_of_three_verdicts():
+    from idtrack_reproducibility.paper import recomputed as RC
+
+    assert RC.verdict("yes") == RC.verdict("yes (rounding)") == "agrees"
+    assert RC.verdict("no") == RC.verdict("no (third decimal)") == "differs"
+    assert RC.verdict("not recomputed") == "not recomputed"
+    assert RC.verdict("maybe") is None and RC.verdict("yesterday") is None
+
+
+def test_the_recomputation_s_table_is_one_row_per_key_of_the_list_with_its_size_or_reason(tmp_path):
+    """Every key of the list once, in its order, with the printed stated value; a difference carries its size, a key
+    not recomputed its reason; a key of no record, a key recorded twice, a verdict without its note and a note on a key
+    that agrees are refused; the counts add up."""
+    from idtrack_reproducibility.paper import recomputed as RC
+
+    words = {"a.one": "1,173", "a.two": "56.4%"}
+    repo = _recomputation_repository(
+        tmp_path, {"recount": [("a.two", "56.4%", "0.5641", "no (last digit)", "h", "recomputation/recount/x.py")],
+                   "fold": [("a.one", "1173", "1173", "yes", "h", "recomputation/fold/y.py"),
+                            ("halves.tsv:a.one", "", "", "yes", "", "")]},
+        "a.two\t0.0001\t\n")
+    rows, problems = RC.rows(repo, words=words)
+    assert problems == []
+    assert [r["key"] for r in rows] == ["a.one", "a.two"]
+    assert rows[0]["stated"] == "1,173" and rows[0]["verdict"] == "agrees" and rows[0]["group"] == "fold"
+    assert rows[1]["verdict"] == "differs" and rows[1]["difference"] == "0.0001"
+    assert RC.counts(rows) == {"keys": 2, "recomputed": 2, "agree": 1, "differ": 1, "not_recomputed": 0}
+    assert RC.text(rows).splitlines()[0].split("\t") == list(RC.COLUMNS)
+    bad = _recomputation_repository(
+        tmp_path / "bad", {"recount": [("a.one", "", "", "not recomputed", "", "")],
+                           "fold": [("a.one", "", "", "yes", "", "")]}, "a.three\t\twhy\n")
+    problems = RC.rows(bad, words=words)[1]
+    assert any("recorded by recount and by fold" in p for p in problems)
+    assert any(p.startswith("a.two: on the list, in no record") for p in problems)
+    assert any("not recomputed, and the notes give no reason" in p for p in problems)
+    assert any(p.startswith("a.three: a note on a key") for p in problems)
+
+
+def test_the_stored_recomputation_holds_every_key_of_the_list_once_and_reads_nothing_of_the_package():
+    """The stored table's form: the list's keys in its order, three verdicts, a size for every difference and a
+    reason for every key not recomputed, the counts adding up; and the recomputation's scripts import nothing of this
+    package, which imports nothing of them."""
+    import csv
+    from pathlib import Path
+
+    from idtrack_reproducibility.paper import recomputed as RC
+
+    root = Path(__file__).resolve().parents[1]
+    stored = list(csv.DictReader(open(root / RC.FILE, encoding="utf-8"), delimiter="\t"))
+    keys = [r["key"] for r in csv.DictReader(open(root / "results/paper/stated.tsv", encoding="utf-8"),
+                                               delimiter="\t")]
+    assert [r["key"] for r in stored] == keys
+    assert {r["verdict"] for r in stored} <= set(RC.VERDICTS)
+    assert all(r["difference"] for r in stored if r["verdict"] == "differs")
+    assert all(r["reason"] for r in stored if r["verdict"] == "not recomputed")
+    c = RC.counts(stored)
+    assert c["keys"] == len(keys) == c["recomputed"] + c["not_recomputed"] and c["recomputed"] == c["agree"] + c["differ"]
+    assert RC.rows(root, words={r["key"]: r["stated"] for r in stored})[1] == []
+    for script in (root / RC.FOLDER).rglob("*.py"):
+        assert not re.search(r"^\s*(from|import)\s+idtrack_reproducibility", script.read_text(), re.M), script
+    for module in (root / "src").rglob("*.py"):
+        assert not re.search(r"^\s*(from|import)\s+recomputation\b", module.read_text(), re.M), module
+
+
+def test_the_recomputation_s_counts_are_written_for_the_manuscript(tmp_path):
+    from idtrack_reproducibility.paper import recomputed as RC
+
+    repo = _recomputation_repository(tmp_path / "r", {"fold": [("a.one", "1", "1", "yes", "", ""),
+                                                              ("a.two", "2", "", "not recomputed", "", "")]},
+                                     "a.two\t\tnot read\n")
+    rows, _ = RC.rows(repo, words={"a.one": "1", "a.two": "2"})
+    (repo / RC.FILE).write_text(RC.text(rows))
+    (repo / RC.SPLIT).write_text("experiment\tfiles\tfiles_without_unit_column\trows\trows_half_differs_from_hash\t"
+                                 "units\topen_units\tsealed_units\tunits_in_both_halves\n"
+                                 "e\t1200\t1\t5\t0\t4\t2\t2\t0\nf\t2369\t2\t7\t0\t6\t3\t3\t0\n")
+    written = RC.write_generated(tmp_path / "m", repo)
+    tex = written[0].read_text().splitlines()
+    assert "\\setrecval{split_files}{3,569}" in tex and "\\setrecval{not_recomputed}{1}" in tex
+    assert json.loads(written[1].read_text())["keys"] == {"value": 2, "text": "2"}
+    assert RC.check_generated(tmp_path / "m", repo) == []
+    written[0].write_text("edited\n")
+    assert RC.check_generated(tmp_path / "m", repo) == [f"{written[0]}: not what `idtrack-repro paper recomputed "
+                                                         "--to` writes"]

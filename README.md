@@ -61,6 +61,7 @@ The design of the whole programme (principles, needs, coverage, the parts of F n
 | `results.toml` | the registry of the scored runs whose tables are the results |
 | `manifests/` | one manifest per area of the data root (path, size, sha256, source, time, how to rebuild) and `areas.toml` |
 | `hunts/` | the weakness hunts' findings tables |
+| `recomputation/` | the independent recomputation of the paper's stated numbers: one folder of scripts per group of experiments, run by `run.py`, which import nothing of the package; their records and the split check's summary (`records/`) ([the recomputation](docs/recomputation.md)) |
 | `tests/` | unit tests on small invented cases (no data needed) |
 | `environments/` | the environment of the package (`repro.yml`), of the trees the results were made with (`tree_<tree>.yml`), of family G's tools (`g_*.yml`) and of the paper's machinery (`paper.yml`) |
 | `idtrack-repro.example.toml` | the configuration, commented |
@@ -127,6 +128,7 @@ One TOML file and environment variables; nothing is a path of a particular machi
 | the modest set | `idtrack-repro modest build` once; `idtrack-repro modest run --tree <tree> --out <folder>` (one job per organism); `idtrack-repro modest compare <reference> <tree>` ([docs/modest.md](docs/modest.md)) |
 | an iteration of a tree, in one command | `idtrack-repro iterate <tree> [--dry]`: graph-build, graph-judge against the previous iteration, the modest set (or the families' panels), its comparisons with the previous iteration and the reference, the corpus, one report (`<iterations>/<tree>/iterate_report.md`), as one resumable plan of jobs; called again, it continues; `--complete` records a complete run ([docs/iterate.md](docs/iterate.md)) |
 | the paper's figures, numbers and tables | `idtrack-repro paper all <manuscript>` (or `paper figures --to <folder>`, `paper values --to <manuscript>`, `paper check <manuscript>`); the manuscript's `make` runs them, builds the PDFs and checks them ([docs/paper.md](docs/paper.md)) |
+| the independent recomputation | `python recomputation/run.py <group> --out <folder>` (the scripts again); `idtrack-repro paper recomputed [--check] [--to <manuscript>]` (the table `results/paper/recomputed.tsv` and the counts the Methods print) ([the recomputation](docs/recomputation.md)) |
 | the experiments | `idtrack-repro experiments plan`, `run`, `submit [--dry]`, `fetch [--compare \| --seed]`, `stale`, `publish [--sealed] [--compare]`, `adopt --from <run> [--dry-run]` ([docs/reproduce.md](docs/reproduce.md)) |
 | checks | `idtrack-repro check` |
 

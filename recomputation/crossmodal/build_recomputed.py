@@ -51,7 +51,7 @@ E = {  # key: (recomputed, agrees, how, script)
  'crossmodal.pqtl_idtrack_lost': ('0', 'yes', 'rows IDTrack leaves without a gene', 'recomputation/crossmodal/xm_pqtl_calls.py'),
  'crossmodal.pqtl_label_lost': ('25', 'yes', 'rows label_exact leaves without a gene', 'recomputation/crossmodal/xm_pqtl_calls.py'),
 }
-ed = 'recomputation/crossmodal/xm_edges.py (links >=700 of the stored v11.0 human links file; my classes; link sealed if either protein sealed, seen left out; bootstrap over proteins, link weight = product of draws)'
+ed = 'recomputation/crossmodal/xm_edges.py (links >=700 of the stored v11.0 human links file; classes as the script defines them; link sealed if either protein sealed, seen left out; bootstrap over proteins, link weight = product of draws)'
 E.update({
  'crossmodal.network_idtrack_kept_share': ('[0.98306, 0.97681, 0.98813, 16470, 311486, 316854, 413283, 419661]', 'yes', 'links kept on the right genes / links', ed),
  'crossmodal.network_idtrack_another': ('929', 'yes', 'links kept, not right, both ends decided', ed),
