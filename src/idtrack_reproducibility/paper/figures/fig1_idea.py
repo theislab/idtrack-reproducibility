@@ -731,7 +731,8 @@ def _cases(src: Sources) -> list[dict]:
                 "careful": None, "call": "right" if cross["status"] == "converted" else "lost"})
     ends = [g for g in c["groups"] if g["kind"] == "ends"][0]
     read = ends["reads"][0]
-    out.append({"id": read["gene"], "usual": "lost", "careful": None,
+    held = c["threads"][read["gene"]]["versions"][-1][2] >= c["shelf"][1]  # its id is in the release asked
+    out.append({"id": read["gene"], "usual": "right" if held else "lost", "careful": None,
                 "call": "no gene" if not read["answer"] else "right"})
     return out
 
