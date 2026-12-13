@@ -659,7 +659,7 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, 0.0, h - 0.04, src.words("{crossmodal.withdrawn_probe_sets} probe sets whose gene id NCBI withdrew"),
        fontweight="bold", va="center_baseline")
     _t(ax, 0.0, h - 0.13, src.words("the call answers {aftk:after.crossmodal.withdrawn.idtrack.answered}; the probes "
-                                    "judge {aftk:after.crossmodal.withdrawn.idtrack.judged} of them"),
+                                    "decide {aftk:after.crossmodal.withdrawn.idtrack.judged} of them"),
        va="center_baseline")
     total, right = _raw(src, "crossmodal.withdrawn_probe_sets"), _raw(src, "crossmodal.withdrawn_right")
     answered = src.after("after.crossmodal.withdrawn.idtrack.answered").value
