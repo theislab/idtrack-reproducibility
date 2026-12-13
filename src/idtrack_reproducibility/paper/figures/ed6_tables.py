@@ -240,7 +240,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
     for tasks, head in blocks:
         tasks = tasks if isinstance(tasks, tuple) else (tasks,)
         y -= HEAD
-        _at(ax, lo, y + 0.42, head, -(left - head_left) * 72, "note", color=style.SECONDARY)
+        _at(ax, lo, y + 0.9, head, -(left - head_left) * 72, "note", color=style.SECONDARY)
         mine = sorted((r for r in rows if r["task"] in tasks), key=lambda r: -float(r["right_diff"]))
         siblings = [r["table"] for r in rows if r["task"] in tasks]
         D.tinted(ax, -1, y - len(mine), 2, len(mine), "grey", "within one point", z=0)
@@ -263,7 +263,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
                 _at(ax, hi, yc, src.words(f"{{aft:{name}}}"), 3, "small", fontweight="bold")
 
 
-HEAD = 1.35
+HEAD = 1.6
 """The height of a block's head in panel a, in rows."""
 
 
