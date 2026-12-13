@@ -347,7 +347,7 @@ def _objects(fig, top: float) -> float:
     _say(ax, far + 0.095, height - 0.07, "asked", color=style.INK)
     for k, kind in enumerate(D.STATEMENTS):
         D.tie(ax, kind, sx + card + 0.02, far - 0.02, height - 0.085 - k * 0.05)
-    words = {"record": "Ensembl’s gene record", "content": "the gene holding its transcripts",
+    words = {"record": "Ensembl’s gene history", "content": "the gene holding its transcripts",
              "place": "the gene at its place", "keys": "another database’s own record"}
     for k, kind in enumerate(D.STATEMENTS):
         yy = height - 0.4 - k * 0.1

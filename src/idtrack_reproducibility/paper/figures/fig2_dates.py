@@ -455,7 +455,7 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
               "survey.arbiter_lists", "survey.arbiter_contradicted_lists"),
              ("the lists mix releases", "of series with several dated lists",
               "survey.mixed_series_count", "survey.mixed_series_of"),
-             ("with symbols alone", "of series with a deposited list",
+             ("with names alone", "of series with a deposited list",
               "survey.symbols_only_series", "survey.symbols_only_of"))
     h = y - bottom
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))

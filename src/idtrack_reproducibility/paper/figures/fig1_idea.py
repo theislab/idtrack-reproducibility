@@ -417,9 +417,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
                         bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.6})
         _event_words(ax, f"attached at releases {cross['first_release']}–{cross['last_release']}",
                      x - 0.07 - D.text_width(label) - 0.06, tag_y, ha="right")
-        ax.text(x + 0.07, tag_y, "an accession Ensembl’s tables\nof today no longer attach",
-                fontsize=style.SIZE["tick"], color=style.SECONDARY, ha="left", va="center", zorder=8,
-                linespacing=1.15)
+        _event_words(ax, "an accession no table of today attaches", x + 0.07, tag_y)
         for step in cross["steps"]:
             if step["reason"] == "new_version":
                 D.knot(ax, "version", at.step(step["new_release"]), ly, size=6.6, z=6)
@@ -461,10 +459,10 @@ def illustration(ax, c: dict, src: Sources) -> float:
 
     # ---- the open record of the first answer
     rec = c["record"]
-    bx = x2 + width + 0.11
-    bw = style.WIDTH - bx - 0.07
+    bx = x2 + width + 0.07
+    bw = style.WIDTH - bx - 0.05
     cx, top = D.open_volume(ax, bx, foot - 0.17, bw, page_h + 0.15)
-    lx, ly = bx + 0.05, top - 0.035
+    lx, ly = bx + 0.04, top - 0.035
     name_then = [nm for nm, a_, b_ in threads[P.base_id(rec["gene"])]["names"] if a_ <= rec["read_at"] <= b_][0]
     until = [b_ for nm, a_, b_ in threads[P.base_id(rec["gene"])]["names"] if nm == name_then][0]
     ax.text(lx, ly, f"release {rec['release']} · {years[rec['release']]}", fontsize=style.SIZE["small"],
@@ -493,21 +491,21 @@ def illustration(ax, c: dict, src: Sources) -> float:
     # what and where: the gene, a transcript and a protein of it, in Ensembl (the left page) and in another
     # database (the right page); one line for each: the level, then its identifier
     grid_y = ly - 0.4
-    ids_x = lx + 0.35
+    ids_x = lx + 0.32
     for x_, text in ((lx, "what"), (ids_x, "where: Ensembl"), (rx, "where: another database")):
         ax.text(x_, grid_y, text, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
                 va="baseline", zorder=5, fontstyle="italic")
     ax.plot([lx, cx - 0.045], [grid_y - 0.03] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=5)
     ax.plot([rx, bx + bw - 0.045], [grid_y - 0.03] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=5)
     for k, level in enumerate(rec["levels"]):
-        yy = grid_y - 0.095 - k * 0.082
+        yy = grid_y - 0.095 - k * 0.088
         ax.text(lx, yy, level["level"], fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
                 va="baseline", zorder=5)
         ax.text(ids_x, yy, P.base_id(level["ensembl"]) if level["ensembl"] else D.NOT_JUDGED,
                 fontsize=style.SIZE["small"], color=style.INK, ha="left", va="baseline", zorder=5)
         if level["ids"]:
             D.knot(ax, "answer_external", rx + 0.03, yy + 0.022, size=4.4)
-            ax.text(rx + 0.085, yy, f"{level['database']} {level['ids'][0]}", fontsize=style.SIZE["tick"],
+            ax.text(rx + 0.085, yy, f"{level['database']} {level['ids'][0]}", fontsize=style.SIZE["small"],
                     color=style.INK, ha="left", va="baseline", zorder=5)
     arrow_x = style.WIDTH - 0.11
     ax.annotate("", (arrow_x, foot - 0.13), (arrow_x, lead_y + 0.07),
@@ -646,7 +644,7 @@ def instance(fig, src: Sources, top: float, left: float, right: float) -> float:
     tall = 0.48
     # the slope, left: the named gene under two names and as one gene id
     sl = blank(fig, left, panel_top - tall, 1.12, tall, xlim=(0, 1.12), ylim=(0, tall))
-    sl.text(0.16, tall - 0.005, "molecules", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
+    sl.text(0.0, tall - 0.005, "molecules", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
             va="top")
     _slope(sl, 0.47, 0.83, 0.1, 0.23, fold[old_name]["molecules"]["older"], fold[new_name]["molecules"]["newer"],
            (old_name, new_name), (src.words("{uc_lists.instance_old_name_molecules}"),
@@ -802,7 +800,7 @@ CASE_ROWS = (
     ("one gene under two names", "a join by gene id"),
     ("a symbol of a table without ids", "the table of the list’s own release"),
     ("a clone-based name in papers", "every archived table, by hand"),
-    ("an NCBI id of a tumor matrix", "NCBI, the committee’s file,\nEnsembl’s table of its release"),
+    ("an NCBI id of a tumor matrix", "NCBI, HGNC’s file,\nEnsembl’s table of its release"),
     ("a probe set of an array, by its\nplatform’s NCBI id", "the same three sources"),
     ("a UniProt accession Ensembl’s\ntables no longer attach", None),
     ("a gene id that ends", None))
@@ -946,7 +944,6 @@ def one_call(fig, src: Sources, top: float, bottom: float, left: float, right: f
     y = D.heading(fig, "e", src.words(
         "a whole list of {cost.strings} gene ids\nagainst {cost.releases} releases: {cost.seconds} seconds\non one "
         "core", bare="a whole list against every release,\nin seconds on one core"), left, top)
-    y = D.note(fig, "timed with no release given", left + 0.16, y - 0.01)
     x0, w = left + 0.16, right - left - 0.16
     words_pitch, code_pitch, gap = 0.082, 0.094, 0.02
     box_h = len(CODE) * words_pitch + sum(len(code) for _, code in CODE) * code_pitch + (len(CODE) - 1) * gap + 0.06

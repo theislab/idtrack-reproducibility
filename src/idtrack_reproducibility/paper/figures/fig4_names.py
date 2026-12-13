@@ -212,7 +212,7 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     routes = (  # words, sub, kind, dated, route, the counts printed (right, another gene: a stated key, a row of the
         # table of analyses made after the opening marked †, or the count of the route's row), what the answers rest on
         ("Ensembl’s table", "of today", "usual", False, "exact_target", ("{valk:fig3.primers.today}", None), None),
-        ("the committee’s", "table", "usual", False, "hgnc", ("{uc_lncrna.primers_committee_right}", None), None),
+        ("HGNC’s table", None, "usual", False, "hgnc", ("{uc_lncrna.primers_committee_right}", None), None),
         ("newest archive", "listing the name", "careful", True, "newest",
          ("{uc_lncrna.primers_newest_right}", "{uc_lncrna.primers_newest_wrong}"), "record"),
         ("by hand", "in the archives", "other", True, "by_hand",
@@ -251,12 +251,10 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     committee's checker (with its fitted slope), the recipe of five sources and IDTrack; under it the three shares
     over every year, with the names each of the two reads far from the variant where the other does not."""
     y = D.heading(fig, "c", src.words(
-        "IDTrack reads {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol,\nthe committee’s "
-        "checker {valc:uc_gwas.committee_share}%",
-        bare="IDTrack reads more names that\nare no approved symbol than\nthe committee’s checker"),
-        left, top, src.words(
-            "IDTrack less the recipe: {valc:uc_gwas.margin_points} points\n(95% CI "
-            "{vallow:uc_gwas.margin_points} to {valhigh:uc_gwas.margin_points})", bare=""))
+        "IDTrack reads {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol,\nHGNC’s table "
+        "{valc:uc_gwas.committee_share}%",
+        bare="IDTrack reads more names that\nare no approved symbol than\nHGNC’s table"),
+        left, top)
     rows_h = 0.6
     plot_left = left + 0.27
     series_bottom = bottom + rows_h + 0.25
@@ -295,7 +293,7 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         return
     # ---- over every year: the three shares with their intervals; under the two that read beyond the committee,
     # the names each reads to a gene far from the variant where the other reads the right gene or none
-    over = (("the committee’s\nchecker", "usual", False, "committee", "uc_gwas.committee_share", None),
+    over = (("HGNC’s table", "usual", False, "committee", "uc_gwas.committee_share", None),
             ("a recipe of five sources", "careful", True, "composite", "uc_gwas.recipe_share",
              "{uc_gwas.recipe_far}"),
             ("IDTrack", "idtrack", True, "idtrack_date", "uc_gwas.idtrack_share", "{uc_gwas.idtrack_far}"))
@@ -363,7 +361,7 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
     groups = (
         (CLONE, "{uc_lncrna.signatures} with a clone-based name", "with a clone-based name", (
             ("the matrix’s names", "usual", "exact_v36", "{uc_lncrna.signatures_usual}", None),
-            ("the committee’s table", "usual", "hgnc", "{uc_lncrna.signatures_committee}",
+            ("HGNC’s table", "usual", "hgnc", "{uc_lncrna.signatures_committee}",
              "{uc_lncrna.signatures_committee_reproduced}"),
             ("newest archive", "careful", "newest", "{uc_lncrna.signatures_newest}",
              "{uc_lncrna.signatures_newest_reproduced}"),
@@ -475,7 +473,7 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     span = int(median) + 5  # the releases drawn: the median band, the gap and a whole list's two releases
     x0 = 0.03
     unit = (right - left - x0 - 0.01) / span
-    ry = 0.12
+    ry = max(0.12, yy - 0.17)  # under the blocks it belongs to, with room for its words above it
     ax.plot([x0, x0 + span * unit], [ry, ry], color=style.SECONDARY, linewidth=style.LINE)
     for k in range(span + 1):
         tall = k % 10 == 0
@@ -508,11 +506,11 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     printed = [float(src.words(f"{{aft:{n}}}").rstrip("%")) / 100 for n in
                ("after.uc_gwas.clone.idtrack_date", "after.uc_gwas.accession.idtrack_date")]
     words = "are read nine times in ten" if all(p >= NINE_IN_TEN for p in printed) else "are read by IDTrack"
-    y = D.heading(fig, "f", "clone-based names and accessions, which the committee’s table\ndoes not hold, "
+    y = D.heading(fig, "f", "clone-based names and accessions, which HGNC’s table\ndoes not hold, "
                   + words + "†", left, top)
     multiples = (("clone-based", "clone"), ("accessions", "accession"), ("cDNA names", "cdna"),
                  ("NCBI placeholders", "loc"))
-    routes = (("the committee’s", "checker", "usual", False, "committee"),
+    routes = (("HGNC’s table", None, "usual", False, "committee"),
               ("the recipe of", "five sources", "careful", True, "composite"),
               ("IDTrack", None, "idtrack", True, "idtrack_date"))
     label_w, gap = 0.5, 0.05
@@ -570,7 +568,7 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     try:
         papers = int(src.table(path, route="idtrack_date", scope="sealed", subset="changed_kind_clone")[0]["papers"])
         rows = (("IDTrack", "idtrack", True, "idtrack_date", "{uc_gwas.papers_all_read_idtrack}"),
-                ("the committee’s checker", "usual", False, "committee", "{uc_gwas.papers_all_read_today}"))
+                ("HGNC’s table", "usual", False, "committee", "{uc_gwas.papers_all_read_today}"))
         bar_x = 0.16 + D.measure(fig, rows[1][0], "small") + 0.17
         bar_w = (right - left) - bar_x - 0.62
         for i, (words, kind, dated, route, text) in enumerate(rows):

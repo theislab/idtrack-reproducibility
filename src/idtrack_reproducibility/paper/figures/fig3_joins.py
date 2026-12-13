@@ -35,8 +35,8 @@ __all__ = ["HEADLINE", "HEIGHT", "apart", "counted", "draw", "marks_key", "one_t
 
 HEIGHT = 6.25
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-HEADLINE = ("Two lists that share gene ids and an assembly join safely by gene id; a join by symbol loses genes, and "
-            "IDTrack reads the symbols back.")
+HEADLINE = ("Two lists that share gene ids and an assembly join safely by gene id; a join by name loses genes, and "
+            "IDTrack reads the names back.")
 LEFT = style.MARGIN
 
 SAFETY = "results/experiments/record/homo_sapiens/facts_{label}_joins_safety.tsv"
@@ -69,7 +69,7 @@ def _one(src: Sources, path: str, **where) -> dict[str, str]:
 WHAT = {"renamed": ("renamed, the same id", "external"), "new_id": ("a new id, the same name", "history")}
 """What happened to a gene between the two releases, as its card says it: its words and the meaning of the hue of
 its ground (a symbol is a name; a new id is a step of Ensembl's record)."""
-ROUTES = (("exact_id", "by gene id", "other", False), ("exact_symbol", "by symbol", "usual", False),
+ROUTES = (("exact_id", "by gene id", "other", False), ("exact_symbol", "by name", "usual", False),
           ("idtrack", "IDTrack", "idtrack", True), ("overlap", "by gene models", "careful", True))
 """The joins whose verdict stands under each locus: the stored case's route, its words, its kind, its reading."""
 PER = 100
@@ -133,7 +133,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     genes drawn at both releases with their molecules (one renamed, one given a new id), with what each join makes
     of those molecules (`paper.cases`, read from the experiment `recount`)."""
     cases = C.load("fig2")
-    y = D.heading(fig, "a", "the same reads counted at a new release: a renamed gene is lost by symbol, a new id by "
+    y = D.heading(fig, "a", "the same reads counted at a new release: a renamed gene is lost by name, a new id by "
                   "gene id", LEFT, top, f"boxes, a gene’s exons merged over its transcripts; a bead, {PER} molecules")
     height = y - 0.02 - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
@@ -175,7 +175,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 # ---- b: two lists some years apart ------------------------------------------------------------------------------
 
-SERIES = (("symbol", "usual", False, "by symbol"), ("id", "other", False, "by gene id"),
+SERIES = (("symbol", "usual", False, "by name"), ("id", "other", False, "by gene id"),
           ("idtrack", "idtrack", True, "IDTrack"))
 """The joins of panel b: the route as the record's tables name it, its kind, its fill and its words: the join by
 symbol the usual route's open diamond, the join by gene id the open triangle of a join by gene id, IDTrack, given
@@ -190,10 +190,10 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     genes a join by symbol puts in a wrong row."""
     y = D.heading(fig, "b", src.words(
         "five years apart, a join by\ngene id keeps {joins.id_kept_share} of\nprotein-coding genes and a\njoin "
-        "by symbol {joins.symbol_kept_share}",
-        bare="five years apart, a join by gene\nid keeps more protein-coding\ngenes than a join by symbol"),
-        left, top, src.words("{record.symbols_passed} symbols have passed from one\ngene to another since 2007",
-                             bare="symbols pass from one gene to another"))
+        "by name {joins.symbol_kept_share}",
+        bare="five years apart, a join by gene\nid keeps more protein-coding\ngenes than a join by name"),
+        left, top, src.words("{record.symbols_passed} names have passed from one\ngene to another since 2007",
+                             bare="names pass from one gene to another"))
     x_in, w_in = left + 0.36, 0.55
     x_ac = x_in + w_in + 0.08
     strip_h, gap = 0.22, 0.07
@@ -282,12 +282,12 @@ def _recount_row(src: Sources, path: str, library: str, a: str, route: str) -> d
 
 def counted(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "c", src.words(
-        "by symbol {valc:recount.within_symbol}% of molecules\nreach the right gene, by IDTrack\n"
+        "joined by name, {valc:recount.within_symbol}% of\nmolecules reach the right gene;\nread by IDTrack, "
         "{valc:recount.within_idtrack}%",
-        bare="by symbol fewer molecules reach the\nright gene than by IDTrack"), left, top)
+        bare="joined by name, fewer molecules\nreach the right gene than read\nby IDTrack"), left, top)
     label_w, columns_w = 0.9, 0.78
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.52)
-    pilot = (("exact_symbol", "by symbol", "usual", False, "recount.within_symbol", None),
+    pilot = (("exact_symbol", "by name", "usual", False, "recount.within_symbol", None),
              ("hgnchelper", "a symbol updater", "usual", False, None, None),
              ("exact_id", "by gene id", "other", False, "recount.within_exact_id", None),
              ("release_aware_tiers", "Ensembl’s record", "careful", True, "recount.within_record_tiers",
@@ -367,9 +367,9 @@ def units(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     single gene at the release of today), and the detected genes a join by symbol and a join by gene id lose, as
     counts with their marks."""
     y = D.heading(fig, "d", src.words(
-        "a join by symbol loses\n{recount.symbol_lost_markers} of {recount.cluster_markers} cluster markers\nand "
+        "a join by name loses\n{recount.symbol_lost_markers} of {recount.cluster_markers} cluster markers\nand "
         "{recount.symbol_lost_genes} of {recount.detected_genes} genes",
-        bare="a join by symbol loses\ncluster markers and\ndetected genes"), left, top)
+        bare="a join by name loses\ncluster markers and\ndetected genes"), left, top)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:
@@ -382,7 +382,7 @@ def units(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     if kept + lost + nowhere != n:
         raise ValueError("the markers' verdicts do not add up to the markers")
     x0, yy = 0.16, h - 0.12
-    ax.text(x0, yy, "cluster markers, by symbol", fontsize=style.SIZE["small"], ha="left", va="center",
+    ax.text(x0, yy, "cluster markers, by name", fontsize=style.SIZE["small"], ha="left", va="center",
             color=style.SECONDARY)
     _, foot = D.units(ax, x0, yy - 0.1, [(kept, "ink", ""), (lost, "open", ""), (nowhere, "light", "")],
                       columns=14, pitch=0.068, size=0.054, key=None)
@@ -393,7 +393,7 @@ def units(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     yy = foot - 0.45
     ax.text(x0, yy, src.words("detected genes lost, of {recount.detected_genes}", bare="detected genes lost"),
             fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
-    for k, (kind, words, key) in enumerate((("usual", "by symbol", "recount.symbol_lost_genes"),
+    for k, (kind, words, key) in enumerate((("usual", "by name", "recount.symbol_lost_genes"),
                                             ("other", "by gene id", "recount.id_lost_genes"))):
         ry = yy - 0.16 - k * 0.17
         D.mark(ax, x0 + 0.04, ry, kind, False, 3.6)
@@ -479,7 +479,7 @@ def repair(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 # ---- f: a count table gets its gene ids back ------------------------------------------------------------------
 
 def table_back(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    y = D.heading(fig, "f", "IDTrack gives a count table deposited\nwith symbols alone its gene ids back",
+    y = D.heading(fig, "f", "IDTrack gives a count table deposited\nwith names alone its gene ids back",
                   left, top)
     label_w, columns_w = 0.88, 0.68
     plot_bottom = bottom + 0.42
@@ -574,7 +574,8 @@ def one_table(fig, src: Sources, top: float, bottom: float, left: float, right: 
     # the molecules: not on the right gene, by name and by IDTrack, on a logarithmic axis
     total = float(name["molecules"])
     off = {"name": 1 - float(name["molecules_right"]) / total, "call": 1 - float(call["molecules_right"]) / total}
-    lax = place(fig, left + 0.2, bottom + 0.3, w - 0.36, 0.12)
+    # under the markers, with room for the routes' names above the ruler
+    lax = place(fig, left + 0.2, bottom + max(0.3, foot - 0.42), w - 0.36, 0.12)
     lax.set_xscale("log")
     lax.set_xlim(0.001, 0.1)
     lax.set_ylim(0, 1)
@@ -592,10 +593,6 @@ def one_table(fig, src: Sources, top: float, bottom: float, left: float, right: 
         lax.annotate(words, (off[key], 0.35), xytext=(0, 4.0), textcoords="offset points", ha="center",
                      va="bottom", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
                      fontweight="bold" if kind == "idtrack" else "normal")
-    ax.text(x0, foot - 0.05, src.words("of {uc_lists.portal_molecules} molecules on the\nright gene: by name "
-                                "{uc_lists.portal_name_molecules_right},\nby IDTrack "
-                                "{uc_lists.portal_idtrack_molecules_right}", bare="molecules on the right gene"),
-            fontsize=style.SIZE["small"], ha="left", va="top", color=style.INK, linespacing=1.1)
 
 
 def marks_key(fig, bottom: float) -> float:
