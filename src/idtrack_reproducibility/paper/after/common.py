@@ -1,10 +1,13 @@
-"""What the parts of the table of analyses made after the opening share: the data root, a number as the table stores
-it, and one row built from numbers."""
+"""What the parts of the table of analyses made after the opening share: the data root, the reading of a stored table,
+a number as the table stores it, and one row built from numbers."""
 
 from __future__ import annotations
 
+import csv
+import gzip
 import math
 import numbers
+import re
 from pathlib import Path
 
 from idtrack_reproducibility.paper.after.base import Row
@@ -30,6 +33,34 @@ def rel(path) -> str:
         except ValueError:
             continue
     return str(path)
+
+
+def iter_tsv(path):
+    """The rows of a stored table separated by tabs (gzipped where its name ends in `.gz`), one dict by the head at a
+    time."""
+    p = Path(path)
+    with (gzip.open(p, "rt", encoding="utf-8", newline="") if p.suffix == ".gz" else
+          open(p, encoding="utf-8", newline="")) as fh:
+        yield from csv.DictReader(fh, delimiter="\t")
+
+
+def read_tsv(path) -> list[dict]:
+    """Every row of a stored table separated by tabs (`iter_tsv`)."""
+    return list(iter_tsv(path))
+
+
+def one(rows: list[dict], **where) -> dict:
+    """The one row of `rows` whose columns equal `where`; none or several is an error."""
+    hit = [r for r in rows if all(r[c] == v for c, v in where.items())]
+    if len(hit) != 1:
+        raise ValueError(f"{len(hit)} rows for {where}")
+    return hit[0]
+
+
+def slug(word: str) -> str:
+    """A word of a stored table (a table's or a series' name) as a part of a row's name: lower case, every run of
+    other characters than letters and digits one underscore."""
+    return re.sub(r"[^a-z0-9]+", "_", word.lower()).strip("_")
 
 
 def text(x) -> str:
@@ -58,6 +89,11 @@ def row(part: str, row_: str, name: str, experiment: str, half: str, unit: str, 
     return Row(part=part, row=row_, name=name, experiment=experiment, half=half, unit=unit, value=text(value),
                k=text(k), n=text(n), low=text(low), high=text(high), interval=interval, definition=definition,
                source=source)
+
+
+def count(part: str, row_: str, name: str, experiment: str, half: str, k, n, definition: str, source: str) -> Row:
+    """One row that counts `k` of a population of `n`."""
+    return row(part, row_, name, experiment, half, "count", k, definition, source, k=k, n=n)
 
 
 def points(x):

@@ -20,19 +20,17 @@ need the truth of sequence, read once by `tier2_reliability` and stored as `TIER
 from __future__ import annotations
 
 import collections
-import csv
 import functools
 import gzip
 import json
-import os
 from pathlib import Path
 
 from idtrack_reproducibility import config as CFG
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.paper.after.base import Row
+from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, read_tsv, rel, row
+from idtrack_reproducibility.paper.sources import LABEL
 
-REPOSITORY = Path(__file__).resolve().parents[4]
-LABEL = "0.2.0"
 PART = "5.5"
 SEQ = "experiments/sequence/products/full"
 """The sequence experiment's products, relative to the data root."""
@@ -41,7 +39,7 @@ SUMMARY = "results/experiments/sequence/products/full/summary_0.2.0"
 CONTESTS = "results/experiments/sealed/contests/0.2.0/outcomes"
 RELIABILITY = "results/experiments/sealed/reliability/0.2.0/tables/reliability_by_kind_sealed.tsv"
 TIES = "results/paper/after/engine_ties.tsv"
-"""The ties of the engine's two rows of ties, unit by unit (`engine_ties`), as `write_ties` stores them."""
+"""The ties of the engine's two rows of ties, unit by unit (`engine_ties`), as `ties_text` writes them."""
 DEVELOPED = ("homo_sapiens", "mus_musculus")
 """The development organisms whose answers by kind of evidence the note reads (rows 5.1, 5.2)."""
 HELD_OUT = ("rattus_norvegicus", "callithrix_jacchus", "pan_troglodytes", "gorilla_gorilla", "oryctolagus_cuniculus",
@@ -69,16 +67,11 @@ def _seq(org: str, *parts: str) -> str:
     return "/".join((SEQ, org) + parts)
 
 
-def _data(rel: str) -> Path:
-    """A path relative to the data root, made absolute."""
-    return _experiments().parent / rel
-
-
 @functools.cache
 def decided(org: str) -> dict[tuple[str, str], str]:
     """{(gene id, release): what decided IDTrack's answer} of the stored answers asked with inferred links allowed."""
     out = {}
-    with gzip.open(_data(_seq(org, f"answers_{LABEL}.jsonl.gz")), "rt", encoding="utf-8") as fh:
+    with gzip.open(data_root() / _seq(org, f"answers_{LABEL}.jsonl.gz"), "rt", encoding="utf-8") as fh:
         for line in fh:
             a = json.loads(line)
             if a["bridges_allowed"]:
@@ -92,14 +85,13 @@ def lines(org: str) -> tuple[dict, ...]:
     IDTrack's answer (`decided_by`) and its counts of genes as integers."""
     by = decided(org)
     out = []
-    with open(_data(_seq(org, f"scores_{LABEL}", "answers.tsv")), encoding="utf-8", newline="") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            if r["region"] != "primary":
-                continue
-            for k in ("idtrack_n", "walk_n", "tier2_n"):
-                r[k] = int(r[k] or 0)
-            r["decided_by"] = by.get((r["gene_id"], r["release"]), "")
-            out.append(r)
+    for r in read_tsv(data_root() / _seq(org, f"scores_{LABEL}", "answers.tsv")):
+        if r["region"] != "primary":
+            continue
+        for k in ("idtrack_n", "walk_n", "tier2_n"):
+            r[k] = int(r[k] or 0)
+        r["decided_by"] = by.get((r["gene_id"], r["release"]), "")
+        out.append(r)
     return tuple(out)
 
 
@@ -159,31 +151,11 @@ def wilson(k: float, n: int) -> tuple[float, float]:
 # --- the rows -----------------------------------------------------------------------------------------------------
 
 
-def _num(x) -> str:
-    if isinstance(x, int):
-        return str(x)
-    return f"{x:.6f}".rstrip("0").rstrip(".") if x != "" else ""
-
-
-def _end(x) -> str:
-    return "" if x in ("", None) else _num(float(x))
-
-
-def _row(row: str, name: str, experiment: str, half: str, unit: str, value, k="", n="", low="", high="",
-         interval="", definition="", source="") -> Row:
-    return Row(PART, row, name, experiment, half, unit, value if isinstance(value, str) else _num(value),
-               _num(k) if k != "" else "", _num(n) if n != "" else "", _end(low), _end(high), interval, definition,
-               source)
-
-
-def _share(row, name, experiment, half, rows, hit, definition, source) -> Row:
+def _share(row_, name, experiment, half, rows, hit, definition, source) -> Row:
+    """One row of a share of the scored lines, with the sequence experiment's bootstrap over lineages (`boot`)."""
     k, n, rate, lo, hi = boot(rows, hit)
-    return _row(row, name, experiment, half, "share", k / n if n else "", k, n, lo, hi, "bootstrap over lineages",
-                definition, source)
-
-
-def _count(row, name, experiment, half, k, n, definition, source) -> Row:
-    return _row(row, name, experiment, half, "count", k, k, n, definition=definition, source=source)
+    return row(PART, row_, name, experiment, half, "share", k / n if n else "", definition, source, k=k, n=n, low=lo,
+               high=hi, interval="bootstrap over lineages")
 
 
 def _answers_source(org: str) -> str:
@@ -199,11 +171,11 @@ def by_evidence(org: str) -> list[Row]:
     where = ("held-out inferred answers of IDTrack where neither tier of the record names a successor and the "
              "sequence names one gene")
     out = [
-        _count("5.1", f"after.sequence.place_answers.{org}", "sequence", half, len(place), len(rows),
-               f"{where}: those decided by the identical place, of all such answers", src),
-        _count("5.1", f"after.sequence.place_answers_across.{org}", "sequence", half,
-               sum(r["change"] == "across" for r in place), len(place),
-               "of those decided by the identical place, the answers across a change of assembly", src),
+        count(PART, "5.1", f"after.sequence.place_answers.{org}", "sequence", half, len(place), len(rows),
+              f"{where}: those decided by the identical place, of all such answers", src),
+        count(PART, "5.1", f"after.sequence.place_answers_across.{org}", "sequence", half,
+              sum(r["change"] == "across" for r in place), len(place),
+              "of those decided by the identical place, the answers across a change of assembly", src),
         _share("5.1", f"after.sequence.place_exact.{org}", "sequence", half, place, lambda r: outcome(r) == "exact",
                "of those decided by the identical place, the share that is exactly the gene the sequence names "
                "(agreement: across a change of assembly the sequence does not judge independently of the place)", src),
@@ -212,11 +184,12 @@ def by_evidence(org: str) -> list[Row]:
     if cell is not None:
         k, n = cell
         lo, hi = wilson(k, n)
-        out.append(_row("5.1", f"after.reliability.place_committees.{org}", "reliability", "sealed", "share", k / n,
-                        k, n, lo, hi, "wilson",
-                        "held-out answers decided by the identical place through a change of assembly, judged by the "
-                        "committees' records where the committee still pairs the id's symbol with a living gene: the "
-                        "share named exactly the committee's gene", RELIABILITY))
+        out.append(row(PART, "5.1", f"after.reliability.place_committees.{org}", "reliability", "sealed", "share",
+                       k / n,
+                       "held-out answers decided by the identical place through a change of assembly, judged by the "
+                       "committees' records where the committee still pairs the id's symbol with a living gene: the "
+                       "share named exactly the committee's gene", RELIABILITY, k=k, n=n, low=lo, high=hi,
+                       interval="wilson"))
     out.append(_share("5.2", f"after.sequence.shared_identifier_exact.{org}", "sequence", half, shared,
                       lambda r: outcome(r) == "exact",
                       f"{where}, decided by an identifier of another database shared by the old and the new gene: the "
@@ -226,11 +199,10 @@ def by_evidence(org: str) -> list[Row]:
 
 def _reliability(org: str, decided_by: str, relation: str, truth: str) -> tuple[int, int] | None:
     """(units named exactly the truth's gene, judged units) of a cell of the reliability by kind, the sealed half."""
-    with open(REPOSITORY / RELIABILITY, encoding="utf-8", newline="") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            if (r["organism"], r["decided_by"], r["relation"], r["truth"], r["half"]) == (
-                    org, decided_by, relation, truth, "sealed") and r["judged"]:
-                return int(r["right_exact"]), int(r["judged"])
+    for r in read_tsv(REPOSITORY / RELIABILITY):
+        if (r["organism"], r["decided_by"], r["relation"], r["truth"], r["half"]) == (
+                org, decided_by, relation, truth, "sealed") and r["judged"]:
+            return int(r["right_exact"]), int(r["judged"])
     return None
 
 
@@ -245,9 +217,9 @@ def organisms_rows(org: str) -> list[Row]:
     return [
         _share("5.3", f"after.sequence.ties.{org}", "sequence", half, rows, lambda r: r["idtrack_n"] > 1,
                f"{pop}: the share that is a tie of several genes", src),
-        _count("5.3", f"after.sequence.ties_hold_gene.{org}", "sequence", half,
-               sum(outcome(r) == "tie" for r in ties), len(ties),
-               "of those ties, the ties that hold the gene the sequence names", src),
+        count(PART, "5.3", f"after.sequence.ties_hold_gene.{org}", "sequence", half,
+              sum(outcome(r) == "tie" for r in ties), len(ties),
+              "of those ties, the ties that hold the gene the sequence names", src),
         _share("5.3", f"after.sequence.holds_gene.{org}", "sequence", half, rows,
                lambda r: outcome(r) in ("exact", "tie"),
                f"{pop}: the share that holds the gene the sequence names, alone or in a tie", src),
@@ -292,12 +264,6 @@ def misses_by_group(rows: list[dict]) -> list[tuple[str, int, int]]:
     return sorted(out, key=lambda x: (-x[1], x[0]))
 
 
-def _read(path: Path) -> list[dict]:
-    with (gzip.open(path, "rt", encoding="utf-8", newline="") if path.suffix == ".gz" else
-          open(path, encoding="utf-8", newline="")) as fh:
-        return list(csv.DictReader(fh, delimiter="\t"))
-
-
 def controls_rows() -> list[Row]:
     """Row 5.5: for each organism on which nothing was developed whose lowest sensitivity of the controls is under
     the gate, the pair of releases of that control, its value and the group of genes missed most; for a pair where no
@@ -306,7 +272,7 @@ def controls_rows() -> list[Row]:
     from idtrack_reproducibility.experiments.sequence import summary as SU
 
     bar = SU.GATES["gate1"]["sens_same"]
-    table = _read(REPOSITORY / SUMMARY / "item4_controls.tsv")
+    table = read_tsv(REPOSITORY / SUMMARY / "item4_controls.tsv")
     out = []
     for org in HELD_OUT:
         low = lowest_control([r for r in table if r["organism"] == org])
@@ -314,40 +280,40 @@ def controls_rows() -> list[Row]:
             continue
         pair = f"{low['release']} to {low['target']}"
         src = f"{SUMMARY}/item4_controls.tsv"
-        out.append(_row("5.5", f"after.sequence.control_lowest_pair.{org}", "sequence", "both", "text", pair,
-                        definition="the pair of releases of the instrument's control with the lowest sensitivity on "
-                                   "the control's own gene", source=src))
-        out.append(_row("5.5", f"after.sequence.control_lowest_sensitivity.{org}", "sequence", "both", "share",
-                        float(low["sens_same"]), definition="that control's sensitivity on its own gene (gate 1: at "
-                                                            f"least {bar})", source=src))
+        out.append(row(PART, "5.5", f"after.sequence.control_lowest_pair.{org}", "sequence", "both", "text", pair,
+                       "the pair of releases of the instrument's control with the lowest sensitivity on "
+                                   "the control's own gene", src))
+        out.append(row(PART, "5.5", f"after.sequence.control_lowest_sensitivity.{org}", "sequence", "both", "share",
+                       float(low["sens_same"]), "that control's sensitivity on its own gene (gate 1: at "
+                                                            f"least {bar})", src))
         own = _seq(org, f"scores_{LABEL}", "controls.tsv")
-        groups = misses_by_group([r for r in _read(_data(own)) if (r["release"], r["target"]) ==
+        groups = misses_by_group([r for r in read_tsv(data_root() / own) if (r["release"], r["target"]) ==
                                   (low["release"], low["target"])])
         missed = sum(m for _, m, _ in groups)
         if groups and missed:
             g, m, j = groups[0]
-            out.append(_row("5.5", f"after.sequence.control_missed_group.{org}", "sequence", "both", "text", g,
-                            k=m, n=missed, definition="at that control, the group of genes with the most controls whose "
+            out.append(row(PART, "5.5", f"after.sequence.control_missed_group.{org}", "sequence", "both", "text", g,
+                           "at that control, the group of genes with the most controls whose "
                                                       "own gene the instrument does not name (k of all such controls)",
-                            source=own))
+                           own, k=m, n=missed))
         if float(low["sens_same"]) == 0.0:
             out.extend(_foreign_rows(org, int(low["release"]), int(low["target"]), own))
     return out
 
 
 def _foreign_rows(org: str, release: int, target: int, own: str) -> list[Row]:
-    rows = [r for r in _read(_data(own)) if (int(r["release"]), int(r["target"])) == (release, target)
+    rows = [r for r in read_tsv(data_root() / own) if (int(r["release"]), int(r["target"])) == (release, target)
             and r["kind"] == "all" and r["group"] == "all"]
     out = []
     if rows:
         r = rows[0]
-        out.append(_count("5.5", f"after.sequence.control_no_gene.{org}", "sequence", "both", int(r["pos_no_gene"]),
-                          int(r["judged"]), f"at the control {release} to {target}, the judged controls the instrument "
-                                            "places where the later release has no gene", own))
+        out.append(count(PART, "5.5", f"after.sequence.control_no_gene.{org}", "sequence", "both",
+                         int(r["pos_no_gene"]), int(r["judged"]), f"at the control {release} to {target}, the judged "
+                         "controls the instrument places where the later release has no gene", own))
     k, n, genome, genes = foreign_models(org, target)
-    out.append(_count("5.5", f"after.sequence.models_off_genome.{org}", "sequence", "both", k, n,
-                      f"the gene models of release {target} whose sequence name is no sequence of the genome file the "
-                      "instrument aligns to for that release's assembly", f"{genes}; {genome}"))
+    out.append(count(PART, "5.5", f"after.sequence.models_off_genome.{org}", "sequence", "both", k, n,
+                     f"the gene models of release {target} whose sequence name is no sequence of the genome file the "
+                     "instrument aligns to for that release's assembly", f"{genes}; {genome}"))
     return out
 
 
@@ -362,16 +328,8 @@ def foreign_models(org: str, release: int) -> tuple[int, int, str, str]:
     names = fasta_names(genome)
     genes = H.gtf_genes(org, release) or {}
     k = sum(1 for g in genes.values() if g["seqname"] not in names)
-    root = _experiments().parent
     table = Path(H.truth_dir(org)) / "gtf" / f"genes_{release}.tsv.gz"
-    return k, len(genes), _relative(genome, root), _relative(table, root)
-
-
-def _relative(p: Path, root: Path) -> str:
-    try:
-        return str(p.resolve().relative_to(root.resolve()))
-    except ValueError:
-        return str(p)
+    return k, len(genes), rel(genome), rel(table)
 
 
 def fasta_names(path: Path) -> set[str]:
@@ -405,7 +363,7 @@ def holder_rows() -> list[Row]:
     out, verdicts = [], collections.Counter()
     for relation, word in (("same", "within"), ("chain", "across")):
         rel = f"{CONTESTS}/content_where_record_silent_{relation}_sealed.tsv"
-        rows = [r for r in _read(REPOSITORY / rel) if r["truth"] == "committees" and r["half"] == "sealed"]
+        rows = [r for r in read_tsv(REPOSITORY / rel) if r["truth"] == "committees" and r["half"] == "sealed"]
         for org in DEVELOPED:
             mine = [r for r in rows if r["organism"] == org and r["cls"] in ANSWERED and int(r["judged"] or 0)]
             for r in mine:
@@ -413,30 +371,31 @@ def holder_rows() -> list[Row]:
                 lo, hi = wilson(k, n)
                 name = f"after.contests.holder.{org}.{word}.{r['cls']}"
                 what = (f"held-out units of the contest of the holder of the transcripts where the record is silent, "
-                        f"{word} one assembly, the holder at the class of place '{r['cls']}', judged by the committees: "
-                        "the share right")
-                out.append(_row("5.6", name, "contests", "sealed", "share", k / n, k, n, lo, hi, "wilson", what, rel))
+                        f"{word} one assembly, the holder at the class of place '{r['cls']}', judged by the "
+                        "committees: the share right")
+                out.append(row(PART, "5.6", name, "contests", "sealed", "share", k / n, what, rel, k=k, n=n, low=lo,
+                               high=hi, interval="wilson"))
                 if n >= MIN_UNITS:
                     v = bar_verdict(k, n)
                     verdicts[v] += 1
-                    out.append(_row("5.6", name + ".verdict", "contests", "sealed", "text", v,
-                                    definition=f"the verdict at the bar of {BAR}: holds where Wilson's lower end is at "
-                                               "least the bar, fails where the upper end is below it, else short",
-                                    source=rel))
+                    out.append(row(PART, "5.6", name + ".verdict", "contests", "sealed", "text", v,
+                                   f"the verdict at the bar of {BAR}: holds where Wilson's lower end is at "
+                                               "least the bar, fails where the upper end is below it, else short", rel))
             if mine:
                 k, n = sum(float(r["right"]) for r in mine), sum(int(r["judged"]) for r in mine)
                 lo, hi = wilson(k, n)
-                out.append(_row("5.6", f"after.contests.holder.{org}.{word}", "contests", "sealed", "share", k / n, k,
-                                n, lo, hi, "wilson",
-                                f"the same, {word} one assembly, pooled over the classes of place where IDTrack "
-                                "answers by the holder", rel))
-    src = f"{CONTESTS}/content_where_record_silent_same_sealed.tsv; {CONTESTS}/content_where_record_silent_chain_sealed.tsv"
+                out.append(row(PART, "5.6", f"after.contests.holder.{org}.{word}", "contests", "sealed", "share",
+                               k / n,
+                               f"the same, {word} one assembly, pooled over the classes of place where IDTrack "
+                               "answers by the holder", rel, k=k, n=n, low=lo, high=hi, interval="wilson"))
+    src = (f"{CONTESTS}/content_where_record_silent_same_sealed.tsv; "
+           f"{CONTESTS}/content_where_record_silent_chain_sealed.tsv")
     cells = sum(verdicts.values())
     out.extend(situations_rows())
     for v in ("holds", "short", "fails"):
-        out.append(_count("5.6", f"after.contests.holder_cells_{v}", "contests", "sealed", verdicts[v], cells,
-                          f"of the cells of human and mouse with at least {MIN_UNITS} judged units, those whose "
-                          f"verdict at the bar is '{v}'", src))
+        out.append(count(PART, "5.6", f"after.contests.holder_cells_{v}", "contests", "sealed", verdicts[v], cells,
+                         f"of the cells of human and mouse with at least {MIN_UNITS} judged units, those whose "
+                         f"verdict at the bar is '{v}'", src))
     return out
 
 
@@ -468,27 +427,29 @@ def situations_rows() -> list[Row]:
         for relation in ("same", "chain"):
             rel = f"{CONTESTS}/{contest}_{relation}_sealed.tsv"
             srcs.append(rel)
-            for r in situation_cells(_read(REPOSITORY / rel)):
+            for r in situation_cells(read_tsv(REPOSITORY / rel)):
                 k, n = float(r["right"]), int(r["judged"])
                 lo, hi = wilson(k, n)
                 v = bar_verdict(k, n)
                 verdicts[v] += 1
-                out.append(_row("5.6", f"after.contests.situations.{short}.{relation}.{r['cls']}.{r['organism']}."
-                                f"{r['truth']}", "contests", "sealed", "text", v, k, n, lo, hi, "wilson",
-                                f"the situation '{words}' ({contest}), "
-                                f"{'within one assembly' if relation == 'same' else 'through a change of assembly'}, "
-                                f"class '{r['cls']}', {r['organism']}, judged by the {r['truth']} "
-                                f"({r['judged_units']} judged units): the verdict at the bar of {BAR} (holds where "
-                                "Wilson's lower end is at least the bar, fails where the upper end is below it, else "
-                                "short), with the answers right (k) of those judged (n)", rel))
+                out.append(row(PART, "5.6",
+                               f"after.contests.situations.{short}.{relation}.{r['cls']}.{r['organism']}."
+                               f"{r['truth']}", "contests", "sealed", "text", v,
+                               f"the situation '{words}' ({contest}), "
+                               f"{'within one assembly' if relation == 'same' else 'through a change of assembly'}, "
+                               f"class '{r['cls']}', {r['organism']}, judged by the {r['truth']} "
+                               f"({r['judged_units']} judged units): the verdict at the bar of {BAR} (holds where "
+                               "Wilson's lower end is at least the bar, fails where the upper end is below it, else "
+                               "short), with the answers right (k) of those judged (n)", rel, k=k, n=n, low=lo,
+                               high=hi, interval="wilson"))
     cells = sum(verdicts.values())
     for v in ("holds", "short", "fails"):
-        out.append(_count("5.6", f"after.contests.situations_cells_{v}", "contests", "sealed", verdicts[v], cells,
-                          "of the cells of the sealed half of the two situations IDTrack itself answers (content: the "
-                          "holder of the transcripts where the record is silent; ends: the identical place where the "
-                          "record ends), every declared class but 'apart', judged by the committees or the molecules, "
-                          f"human and mouse, both relations, with at least {MIN_UNITS} judged units: those whose "
-                          f"verdict at the bar of {BAR} is '{v}'", "; ".join(srcs)))
+        out.append(count(PART, "5.6", f"after.contests.situations_cells_{v}", "contests", "sealed", verdicts[v], cells,
+                         "of the cells of the sealed half of the two situations IDTrack itself answers (content: the "
+                         "holder of the transcripts where the record is silent; ends: the identical place where the "
+                         "record ends), every declared class but 'apart', judged by the committees or the molecules, "
+                         f"human and mouse, both relations, with at least {MIN_UNITS} judged units: those whose "
+                         f"verdict at the bar of {BAR} is '{v}'", "; ".join(srcs)))
     return out
 
 
@@ -547,50 +508,48 @@ def engine_ties(org: str = "homo_sapiens") -> list[dict]:
         judged = sum(1 for o in out if o["row"] == key)
         stored = _reliability_right(org, "tie", "same", truth)
         if stored != (round(right, 2), judged):
-            raise SystemExit(f"{key}: {round(right, 2)} right of {judged} judged, the stored table {stored}")
+            raise ValueError(f"{key}: {round(right, 2)} right of {judged} judged, the stored table {stored}")
     return out
 
 
 def _reliability_right(org, decided_by, relation, truth):
-    with open(REPOSITORY / RELIABILITY, encoding="utf-8", newline="") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            if (r["organism"], r["decided_by"], r["relation"], r["truth"], r["half"]) == (
-                    org, decided_by, relation, truth, "sealed"):
-                return float(r["right"]), int(r["judged"])
+    for r in read_tsv(REPOSITORY / RELIABILITY):
+        if (r["organism"], r["decided_by"], r["relation"], r["truth"], r["half"]) == (
+                org, decided_by, relation, truth, "sealed"):
+            return float(r["right"]), int(r["judged"])
     return None
 
 
-def write_ties(path: Path | None = None) -> Path:
-    """Store `engine_ties` at `TIES` (or `path`)."""
-    path = path or REPOSITORY / TIES
-    rows = engine_ties()
-    os.makedirs(path.parent, exist_ok=True)
-    cols = ["row", "truth", "gene_id", "read", "unit", "genes", "holds", "exact"]
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        fh.write("\t".join(cols) + "\n")
-        for r in sorted(rows, key=lambda r: (r["row"], r["gene_id"], int(r["read"]))):
-            fh.write("\t".join(str(r[c]) for c in cols) + "\n")
-    return path
+TIES_COLUMNS = ("row", "truth", "gene_id", "read", "unit", "genes", "holds", "exact")
+
+
+def _table_text(columns, rows, key) -> str:
+    """A stored table's text: its columns, then one line per row sorted by `key`."""
+    lines = [columns] + [[r[c] for c in columns] for r in sorted(rows, key=key)]
+    return "".join("\t".join(map(str, x)) + "\n" for x in lines)
+
+
+def ties_text() -> str:
+    """The text of `TIES`: `engine_ties`, one unit per line."""
+    return _table_text(TIES_COLUMNS, engine_ties(), lambda r: (r["row"], r["gene_id"], int(r["read"])))
 
 
 def ties_rows() -> list[Row]:
     """Row 5.7, from the stored table of the engine's ties (`TIES`)."""
-    p = REPOSITORY / TIES
-    if not p.is_file():
-        return []
-    rows = _read(p)
+    rows = read_tsv(REPOSITORY / TIES)
     out = []
     for key, truth in TIE_CELLS:
         mine = [r for r in rows if r["row"] == key]
         ties = [r for r in mine if int(r["genes"]) > 1]
-        what = f"the judged held-out units of engine.{key} (human answers decided by a tie within one assembly, judged by {truth})"
-        out.append(_count("5.7", f"after.reliability.{key}.ties_hold_gene", "reliability", "sealed",
-                          sum(int(r["holds"]) for r in ties), len(mine),
-                          f"{what}: the answers that are a tie holding the truth's gene", TIES))
+        what = (f"the judged held-out units of engine.{key} (human answers decided by a tie within one assembly, "
+                f"judged by {truth})")
+        out.append(count(PART, "5.7", f"after.reliability.{key}.ties_hold_gene", "reliability", "sealed",
+                         sum(int(r["holds"]) for r in ties), len(mine),
+                         f"{what}: the answers that are a tie holding the truth's gene", TIES))
         if ties:
-            out.append(_row("5.7", f"after.reliability.{key}.tie_genes", "reliability", "sealed", "count",
-                            sum(int(r["genes"]) for r in ties) / len(ties), n=len(ties),
-                            definition=f"{what}: the mean number of genes of a tie", source=TIES))
+            out.append(row(PART, "5.7", f"after.reliability.{key}.tie_genes", "reliability", "sealed", "count",
+                           sum(int(r["genes"]) for r in ties) / len(ties),
+                           f"{what}: the mean number of genes of a tie", TIES, n=len(ties)))
     return out
 
 
@@ -627,21 +586,21 @@ def tier2_rows(org: str = "homo_sapiens") -> list[Row]:
     sealed_holder = held(org, holder)
     one = [r for r in sealed_holder if one_gene(r)]
     return [
-        _row("5.8", "after.sequence.tier2_walk_right.homo_sapiens", "sequence", "both", "share", k / n, k, n, lo, hi,
-             "bootstrap over lineages", f"{pop}: the share whose successors include the gene the sequence names "
-             f"(its verdict `same`). {TIERS_RULE}", src),
-        _count("5.8", "after.sequence.tier2_walk_no_gene.homo_sapiens", "sequence", "both",
-               sum(1 for r in rows if r["seq_class"] == "none"), n,
-               f"{pop}: the ids whose old sequence lies in no gene of the target (the instrument's class 'none')", src),
-        _count("5.8", "after.sequence.tier2_walk_idtrack_answers.homo_sapiens", "sequence", "both",
-               sum(1 for r in rows if r["idtrack_n"]), n, f"{pop}: the ids IDTrack answers (any route)",
-               _answers_source(org)),
-        _count("5.8", "after.sequence.tier2_walk_idtrack_holder.homo_sapiens", "sequence", "both", len(holder), n,
-               f"{pop}: the ids IDTrack answers by the holder of the transcripts (recorded, decided by content)",
-               _answers_source(org)),
-        _count("5.8", "after.sequence.tier2_walk_idtrack_equal.homo_sapiens", "sequence", "both",
-               sum(1 for r in rows if r["idtrack_n"] and r["idtrack_best"] == r["tier2"]), n,
-               f"{pop}: the ids IDTrack answers with exactly the walk's successors", _answers_source(org)),
+        row(PART, "5.8", "after.sequence.tier2_walk_right.homo_sapiens", "sequence", "both", "share", k / n,
+            f"{pop}: the share whose successors include the gene the sequence names "
+            f"(its verdict `same`). {TIERS_RULE}", src, k=k, n=n, low=lo, high=hi, interval="bootstrap over lineages"),
+        count(PART, "5.8", "after.sequence.tier2_walk_no_gene.homo_sapiens", "sequence", "both",
+              sum(1 for r in rows if r["seq_class"] == "none"), n,
+              f"{pop}: the ids whose old sequence lies in no gene of the target (the instrument's class 'none')", src),
+        count(PART, "5.8", "after.sequence.tier2_walk_idtrack_answers.homo_sapiens", "sequence", "both",
+              sum(1 for r in rows if r["idtrack_n"]), n, f"{pop}: the ids IDTrack answers (any route)",
+              _answers_source(org)),
+        count(PART, "5.8", "after.sequence.tier2_walk_idtrack_holder.homo_sapiens", "sequence", "both", len(holder), n,
+              f"{pop}: the ids IDTrack answers by the holder of the transcripts (recorded, decided by content)",
+              _answers_source(org)),
+        count(PART, "5.8", "after.sequence.tier2_walk_idtrack_equal.homo_sapiens", "sequence", "both",
+              sum(1 for r in rows if r["idtrack_n"] and r["idtrack_best"] == r["tier2"]), n,
+              f"{pop}: the ids IDTrack answers with exactly the walk's successors", _answers_source(org)),
         _share("5.8", "after.sequence.tier2_holder_exact.homo_sapiens", "sequence", "sealed", one,
                lambda r: outcome(r) == "exact",
                f"{pop}, held out, answered by IDTrack by the holder of the transcripts, the sequence naming one gene: "
@@ -651,7 +610,8 @@ def tier2_rows(org: str = "homo_sapiens") -> list[Row]:
 
 CALL = ("IDTrack's stored answer of the run that the scored line reads: the default call, inferred links allowed "
         "(`answers_<label>.jsonl.gz`, `bridges_allowed` true; the call with recorded links alone is stored beside it "
-        "in the same table, columns `history_*`, and not read here), judged by the same sequence instrument (`idtrack_verdict`)")
+        "in the same table, columns `history_*`, and not read here), judged by the same sequence instrument "
+        "(`idtrack_verdict`)")
 TIERS_RULE = ("The sequence experiment's rule of the second tier (`summary.tiers`, table `item4_b_tiers.tsv`, whose "
               "column `second_tier_exact` the stated key `sequence.tier2_right_range_share` reads) judges every line "
               "of these classes (same, part, touch, elsewhere, no_gene; an equal copy is not judged) and counts only "
@@ -714,10 +674,11 @@ def _judged_wrong(name: str, mine: list[dict], split, what: str, desc: str, src:
         return []
     cls = [r for r in mine if split(r) == what]
     stem, org = name.rsplit(".", 1)
-    return [_count("5.8", f"{stem}_judged_wrong.{org}", "sequence", "both", sum(1 for r in cls if r["seq_class"] in NAMED),
-                   len(cls), f"{desc}: of the lines of the class `{what}`, those where the sequence names one gene "
-                   "(the instrument's classes one and dominant), which the rule of the reliability of answers judges "
-                   "wrong; it leaves the others out as `no_truth_one_gene`", src)]
+    return [count(PART, "5.8", f"{stem}_judged_wrong.{org}", "sequence", "both",
+                  sum(1 for r in cls if r["seq_class"] in NAMED), len(cls), f"{desc}: of the lines of the class "
+                  f"`{what}`, those where the sequence names one gene (the instrument's classes one and dominant), "
+                  "which the rule of the reliability of answers judges "
+                  "wrong; it leaves the others out as `no_truth_one_gene`", src)]
 
 
 def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
@@ -728,15 +689,14 @@ def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
     src = _answers_source(org)
     gene = [r for r in rows if r["seq_class"] != "none"]
     k, n, rate, lo, hi = boot(gene, lambda r: walk_split(r) == "right")
-    out = [_row("5.8", f"after.sequence.tier2_walk_right_where_gene.{org}", "sequence", "both", "share", k / n, k, n,
-                lo, hi, "bootstrap over lineages",
-                f"{pop}, the old sequence lying in a gene of the target: the share whose successors include the gene "
-                "the sequence names", src)]
+    out = [row(PART, "5.8", f"after.sequence.tier2_walk_right_where_gene.{org}", "sequence", "both", "share", k / n,
+               f"{pop}, the old sequence lying in a gene of the target: the share whose successors include the gene "
+               "the sequence names", src, k=k, n=n, low=lo, high=hi, interval="bootstrap over lineages")]
     walk = ("part", "touch", "elsewhere")
     for what in walk:
-        out.append(_count("5.8", f"after.sequence.tier2_walk_{what}.{org}", "sequence", "both",
-                          sum(1 for r in rows if walk_split(r) == what), len(rows),
-                          f"{pop}: the lines where the walk names {_class_words(what)}", src))
+        out.append(count(PART, "5.8", f"after.sequence.tier2_walk_{what}.{org}", "sequence", "both",
+                         sum(1 for r in rows if walk_split(r) == what), len(rows),
+                         f"{pop}: the lines where the walk names {_class_words(what)}", src))
         out += _judged_wrong(f"after.sequence.tier2_walk_{what}.{org}", rows, walk_split, what, pop, src)
     answered = [r for r in rows if r["idtrack_n"]]
     groups = (("answered", "answered by IDTrack (any route)", answered),
@@ -747,23 +707,23 @@ def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
     for tag, desc, mine in groups:
         for what in ("exact", "tie", "copy", "part", "touch", "elsewhere", "no_gene"):
             c = sum(1 for r in mine if idtrack_split(r) == what)
-            out.append(_count("5.8", f"after.sequence.tier2_idtrack_{tag}_{what}.{org}", "sequence", "both", c,
-                              len(mine), f"{pop}, {desc}: IDTrack's answers that are {_class_words(what)}. {CALL}",
-                              src))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_idtrack_{tag}_{what}.{org}", "sequence", "both", c,
+                             len(mine), f"{pop}, {desc}: IDTrack's answers that are {_class_words(what)}. {CALL}",
+                             src))
             out += _judged_wrong(f"after.sequence.tier2_idtrack_{tag}_{what}.{org}", mine, idtrack_split, what,
                                  f"{pop}, {desc}, IDTrack's answers", src)
         for what in ("right",) + walk + ("no_gene",):
             c = sum(1 for r in mine if walk_split(r) == what)
-            out.append(_count("5.8", f"after.sequence.tier2_walk_on_{tag}_{what}.{org}", "sequence", "both", c,
-                              len(mine), f"{pop}, {desc}: the lines where the walk names {_class_words(what)}", src))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_walk_on_{tag}_{what}.{org}", "sequence", "both", c,
+                             len(mine), f"{pop}, {desc}: the lines where the walk names {_class_words(what)}", src))
             out += _judged_wrong(f"after.sequence.tier2_walk_on_{tag}_{what}.{org}", mine, walk_split, what,
                                  f"{pop}, {desc}, the walk", src)
     silent = [r for r in rows if not r["idtrack_n"]]
     for what in ("right",) + walk + ("no_gene",):
         c = sum(1 for r in silent if walk_split(r) == what)
-        out.append(_count("5.8", f"after.sequence.tier2_idtrack_silent_walk_{what}.{org}", "sequence", "both", c,
-                          len(silent), f"{pop}, IDTrack giving no answer: the lines where the walk names "
-                          f"{_class_words(what)}. {CALL}", src))
+        out.append(count(PART, "5.8", f"after.sequence.tier2_idtrack_silent_walk_{what}.{org}", "sequence", "both", c,
+                         len(silent), f"{pop}, IDTrack giving no answer: the lines where the walk names "
+                         f"{_class_words(what)}. {CALL}", src))
         out += _judged_wrong(f"after.sequence.tier2_idtrack_silent_walk_{what}.{org}", silent, walk_split, what,
                              f"{pop}, IDTrack giving no answer, the walk", src)
     return out
@@ -774,7 +734,7 @@ def _tier2_like_for_like(org: str, rows: list[dict], pop: str) -> list[Row]:
 
 TIER2_RELIABILITY = "results/paper/after/tier2_reliability.tsv"
 """The lines of row 5.8 and the units of the reliability of answers' cell of human answers decided by content through
-a chain, judged by sequence, one row each (`tier2_reliability`), as `write_tier2_reliability` stores them."""
+a chain, judged by sequence, one row each (`tier2_reliability`), as `tier2_reliability_text` writes them."""
 TIER2_COLUMNS = ("gene_id", "read", "target", "half", "in_cell", "in_lines", "holder", "decided_by", "relation",
                  "genes", "walk", "truth_kind", "truth_class", "truth_gene", "region", "record", "tier2_verdict",
                  "seq_class", "idtrack_verdict")
@@ -804,7 +764,7 @@ def cell_counts(units: list[dict]) -> dict:
 
 def _stored_cell(org: str, half: str) -> dict | None:
     path = REPOSITORY / (RELIABILITY_OPEN if half == "open" else RELIABILITY)
-    for r in _read(path):
+    for r in read_tsv(path):
         if (r["organism"], r["decided_by"], r["relation"], r["truth"], r["half"]) == (org,) + CELL + (half,):
             return dict(units=int(r["units"]), no_truth_one_gene=int(r["no_truth_one_gene"]),
                         judged=int(r["judged"]), right=float(r["right"]), right_exact=int(r["right_exact"]))
@@ -812,8 +772,8 @@ def _stored_cell(org: str, half: str) -> dict | None:
 
 
 def _scored_every_region(org: str) -> dict:
-    with open(_data(_seq(org, f"scores_{LABEL}", "answers.tsv")), encoding="utf-8", newline="") as fh:
-        return {(r["gene_id"], r["release"]): r for r in csv.DictReader(fh, delimiter="\t")}
+    return {(r["gene_id"], r["release"]): r for r in read_tsv(data_root() / _seq(org, f"scores_{LABEL}",
+                                                                                     "answers.tsv"))}
 
 
 def tier2_reliability(org: str = "homo_sapiens") -> list[dict]:
@@ -836,7 +796,7 @@ def tier2_reliability(org: str = "homo_sapiens") -> list[dict]:
         a = by.get(k)
         if a is None or sorted(g for g in a["genes"].split(";") if g) != sorted(
                 g for g in r["idtrack_best"].split(";") if g):
-            raise SystemExit(f"{k}: the reliability of answers' answer differs from the scored line's")
+            raise ValueError(f"{k}: the reliability of answers' answer differs from the scored line's")
     (target,) = {int(r["target"]) for r in answers}
     t = TR.sequence(str(E / "sequence" / "products" / "full" / org / "sequence.tsv.gz"), target, TR.Regions(org))
     lineage = TR.lineages(str(E / "sequence" / "products" / "full" / org / "queries.tsv.gz"))
@@ -868,33 +828,29 @@ def tier2_reliability(org: str = "homo_sapiens") -> list[dict]:
         line = mine[(u["gene_id"], u["read"])]
         if (u["truth_kind"] == "one") != (line["seq_class"] in NAMED) or (
                 u["truth_kind"] == "one" and u["truth_gene"] != line["seq_named"]):
-            raise SystemExit(f"{u['gene_id']}: the truth differs from the scored line's class")
+            raise ValueError(f"{u['gene_id']}: the truth differs from the scored line's class")
         if u["truth_kind"] == "one" and (
                 (u["truth_gene"] in line["tier2"].split(";")) != (line["tier2_verdict"] == "same")
                 or (u["truth_gene"] in u["genes"].split(";")) != (line["idtrack_verdict"] == "same")):
-            raise SystemExit(f"{u['gene_id']}: the truth's gene and the instrument's verdict disagree")
+            raise ValueError(f"{u['gene_id']}: the truth's gene and the instrument's verdict disagree")
     cell = [u for u in out if u["in_cell"]]
-    checked = []
     for half in ("open", "sealed", "both"):
         got = cell_counts([u for u in cell if u["half"] == half or (half == "both" and u["half"])])
         stored = _stored_cell(org, half)
         if stored != got:
-            raise SystemExit(f"{half}: {got}, the stored table {stored}")
-        checked.append(half)
-    print("cell checked against the stored tables:", ", ".join(checked))
+            raise ValueError(f"{half}: {got}, the stored table {stored}")
     return out
 
 
-def write_tier2_reliability(path: Path | None = None) -> Path:
-    """Store `tier2_reliability` at `TIER2_RELIABILITY` (or `path`)."""
-    path = path or REPOSITORY / TIER2_RELIABILITY
-    rows = tier2_reliability()
-    os.makedirs(path.parent, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        fh.write("\t".join(TIER2_COLUMNS) + "\n")
-        for r in sorted(rows, key=lambda r: (r["gene_id"], int(r["read"]))):
-            fh.write("\t".join(str(r[c]) for c in TIER2_COLUMNS) + "\n")
-    return path
+def tier2_reliability_text() -> str:
+    """The text of `TIER2_RELIABILITY`: `tier2_reliability`, one line or unit per line."""
+    return _table_text(TIER2_COLUMNS, tier2_reliability(), lambda r: (r["gene_id"], int(r["read"])))
+
+
+def tables() -> dict[str, str]:
+    """{path in the repository: text} of the tables this part stores under `results/paper/after/` and reads: each
+    computed again from the data root, and checked there against the published counts it rests on."""
+    return {TIES: ties_text(), TIER2_RELIABILITY: tier2_reliability_text()}
 
 
 def in_half(u: dict, half: str) -> bool:
@@ -937,27 +893,24 @@ def _tier2_reconcile(org: str) -> list[Row]:
     """Row 5.8 beside the reliability of answers' cell (`CELL`), from `TIER2_RELIABILITY`: the cell's units by what
     the scored lines say of them, and, for the cell, its units that are the holder's lines of row 5.8 and its other
     units, how many are judged, right and right exactly, half by half; the units left out by the truth's kind."""
-    p = REPOSITORY / TIER2_RELIABILITY
-    if not p.is_file():
-        return []
-    rows = _read(p)
+    rows = read_tsv(REPOSITORY / TIER2_RELIABILITY)
     cell = [u for u in rows if u["in_cell"] == "1"]
     what = ("the units of the reliability of answers' cell of human retired ids decided by content through a chain, "
             "judged by sequence (`reliability_by_kind`, `content`/`chain`/`sequence`), read again unit by unit "
             f"and equal to the stored table in its counts. {RELIABILITY_RULE}")
     out = []
     holder = [u for u in rows if u["holder"] == "1"]
-    out.append(_count("5.8", f"after.sequence.tier2_reliability.both.holder_in_cell.{org}", "reliability", "both",
-                      sum(1 for u in holder if u["in_cell"] == "1"), len(holder),
-                      "the lines of row 5.8 that IDTrack answers by the holder of the transcripts: those that are "
-                      f"units of the cell; {what}", TIER2_RELIABILITY))
+    out.append(count(PART, "5.8", f"after.sequence.tier2_reliability.both.holder_in_cell.{org}", "reliability", "both",
+                     sum(1 for u in holder if u["in_cell"] == "1"), len(holder),
+                     "the lines of row 5.8 that IDTrack answers by the holder of the transcripts: those that are "
+                     f"units of the cell; {what}", TIER2_RELIABILITY))
     for half in ("both", "sealed"):
         units = [u for u in cell if in_half(u, half)]
         c = collections.Counter(cell_line(u) for u in units)
         for line in sorted(c, key=lambda x: (x != "lines", x)):
-            out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.cell_{line}.{org}", "reliability",
-                              half, c[line], len(units), f"{what}: the units that are {_cell_line_words(line)}",
-                              TIER2_RELIABILITY))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_reliability.{half}.cell_{line}.{org}", "reliability",
+                             half, c[line], len(units), f"{what}: the units that are {_cell_line_words(line)}",
+                             TIER2_RELIABILITY))
         for tag, desc, pop in (("cell", "every unit", units),
                                ("holder", "the units that are lines of row 5.8 (all answered by the holder of the "
                                           "transcripts)", [u for u in units if u["holder"] == "1"]),
@@ -966,9 +919,9 @@ def _tier2_reconcile(org: str) -> list[Row]:
             cc = cell_counts(pop)
             n = cc["judged"]
             base = f"{what}; {desc}"
-            out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_judged.{org}", "reliability",
-                              half, n, cc["units"], f"{base}: the units judged (the sequence names one gene)",
-                              TIER2_RELIABILITY))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_reliability.{half}.{tag}_judged.{org}", "reliability",
+                             half, n, cc["units"], f"{base}: the units judged (the sequence names one gene)",
+                             TIER2_RELIABILITY))
             kinds = collections.Counter(u["truth_kind"] or "no_row" for u in pop if u["truth_kind"] != "one")
             for kind in ("several", "none", "no_row"):
                 words = dict(several="the sequence names several genes or equal copies (classes several, "
@@ -976,18 +929,20 @@ def _tier2_reconcile(org: str) -> list[Row]:
                              none="the old sequence lies in no gene (class none)",
                              no_row="the truth has no row on the primary assembly (a patch or a haplotype, or the "
                                     "instrument abstaining)")[kind]
-                out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_left_out_{kind}.{org}",
-                                  "reliability", half, kinds[kind], cc["units"],
-                                  f"{base}: the units left out as `no_truth_one_gene` because {words}",
-                                  TIER2_RELIABILITY))
-            out.append(_count("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_right_exact.{org}",
-                              "reliability", half, cc["right_exact"], n,
-                              f"{base}: the judged units answered with exactly the truth's gene alone", TIER2_RELIABILITY))
+                out.append(count(PART, "5.8", f"after.sequence.tier2_reliability.{half}.{tag}_left_out_{kind}.{org}",
+                                 "reliability", half, kinds[kind], cc["units"],
+                                 f"{base}: the units left out as `no_truth_one_gene` because {words}",
+                                 TIER2_RELIABILITY))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_reliability.{half}.{tag}_right_exact.{org}",
+                             "reliability", half, cc["right_exact"], n,
+                             f"{base}: the judged units answered with exactly the truth's gene alone",
+                             TIER2_RELIABILITY))
             if n:
                 lo, hi = wilson(cc["right"], n)
-                out.append(_row("5.8", f"after.sequence.tier2_reliability.{half}.{tag}_right.{org}", "reliability",
-                                half, "share", cc["right"] / n, cc["right"], n, lo, hi, "Wilson",
-                                f"{base}: the expected share right of the judged units", TIER2_RELIABILITY))
+                out.append(row(PART, "5.8", f"after.sequence.tier2_reliability.{half}.{tag}_right.{org}",
+                               "reliability", half, "share", cc["right"] / n,
+                               f"{base}: the expected share right of the judged units", TIER2_RELIABILITY,
+                               k=cc["right"], n=n, low=lo, high=hi, interval="wilson"))
     return out
 
 
@@ -995,10 +950,7 @@ def _tier2_rule(org: str, pop: str) -> list[Row]:
     """Row 5.8 judged by the rule of the reliability of answers, from `TIER2_RELIABILITY`: on the lines that rule
     judges, the walk's share right and its count right exactly, and IDTrack's beside it, for all its answers, those
     of the holder of the transcripts and those equal to the walk; both halves and the sealed half."""
-    p = REPOSITORY / TIER2_RELIABILITY
-    if not p.is_file():
-        return []
-    rows = [u for u in _read(p) if u["in_lines"] == "1"]
+    rows = [u for u in read_tsv(REPOSITORY / TIER2_RELIABILITY) if u["in_lines"] == "1"]
     out = []
     groups = (("lines", "every line", lambda u: True),
               ("answered", "the lines IDTrack answers (any route)", lambda u: bool(u["decided_by"])),
@@ -1008,29 +960,30 @@ def _tier2_rule(org: str, pop: str) -> list[Row]:
     for half in ("both", "sealed"):
         kept = [u for u in rows if in_half(u, half)]
         if half == "both":
-            out.append(_count("5.8", f"after.sequence.tier2_rule.both.lines_in_a_half.{org}", "reliability", "both",
-                              len(kept), len(rows), f"{pop}: the lines whose truth's unit lies in a half of the fold "
-                              "(the open half or the sealed half without the units seen)", TIER2_RELIABILITY))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_rule.both.lines_in_a_half.{org}", "reliability",
+                             "both", len(kept), len(rows), f"{pop}: the lines whose truth's unit lies in a half of "
+                             "the fold (the open half or the sealed half without the units seen)", TIER2_RELIABILITY))
         for tag, desc, keep in groups:
             mine = [u for u in kept if keep(u)]
             judged = [u for u in mine if u["truth_kind"] == "one"]
             base = f"{pop}, {desc}, judged by the rule of the reliability of answers. {RELIABILITY_RULE}"
-            out.append(_count("5.8", f"after.sequence.tier2_rule.{half}.{tag}_judged.{org}", "reliability", half,
-                              len(judged), len(mine), f"{base}: the lines judged", TIER2_RELIABILITY))
+            out.append(count(PART, "5.8", f"after.sequence.tier2_rule.{half}.{tag}_judged.{org}", "reliability", half,
+                             len(judged), len(mine), f"{base}: the lines judged", TIER2_RELIABILITY))
             whos = (("walk", "the walk's successors", "walk"),) + (
                 (("idtrack", f"IDTrack's answer ({CALL})", "genes"),) if tag != "lines" else ())
             for who, words, col in whos:
                 s = [rule_score(u[col].split(";"), u["truth_gene"]) for u in judged]
                 right, exact = sum(x[0] for x in s), sum(x[1] for x in s)
-                out.append(_count("5.8", f"after.sequence.tier2_rule.{half}.{tag}_{who}_exact.{org}", "reliability",
-                                  half, exact, len(judged), f"{base}: the judged lines where {words} is exactly the "
-                                  "truth's gene alone", TIER2_RELIABILITY))
+                out.append(count(PART, "5.8", f"after.sequence.tier2_rule.{half}.{tag}_{who}_exact.{org}",
+                                 "reliability", half, exact, len(judged), f"{base}: the judged lines where {words} "
+                                 "is exactly the truth's gene alone", TIER2_RELIABILITY))
                 if judged:
                     lo, hi = wilson(right, len(judged))
-                    out.append(_row("5.8", f"after.sequence.tier2_rule.{half}.{tag}_{who}_right.{org}",
-                                    "reliability", half, "share", right / len(judged), round(right, 2), len(judged),
-                                    lo, hi, "Wilson", f"{base}: the expected share right of the judged lines, "
-                                    f"{words}", TIER2_RELIABILITY))
+                    out.append(row(PART, "5.8", f"after.sequence.tier2_rule.{half}.{tag}_{who}_right.{org}",
+                                   "reliability", half, "share", right / len(judged),
+                                   f"{base}: the expected share right of the judged lines, "
+                                   f"{words}", TIER2_RELIABILITY, k=round(right, 2), n=len(judged), low=lo, high=hi,
+                                   interval="wilson"))
     return out
 
 

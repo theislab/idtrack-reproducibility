@@ -40,8 +40,9 @@ Fails (exit 1) on any of:
   declarations (a key added, removed or declared otherwise, or a text edited by hand) or whose SHA-256 is not the one
   the fold's log lists last; a row `listed` after the opening; a file there that no command of the paper writes; a
   table of the halves or a scorecard that is not what its command writes from the stored list and results (when the
-  data root is present); a table of the analyses made after the opening that is missing, lacks a declared row, holds
-  a row not declared or a key of the list, or is not the text its command writes.
+  data root is present); a table of the analyses made after the opening, or a table its parts store, that is
+  missing; a table of the analyses that lacks a declared row, holds a row not declared or a key of the list, or is not
+  the text its command writes.
 
 Without the data root (e.g. in CI) the data checks are reported as skipped, never as passed.
 """

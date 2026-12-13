@@ -131,7 +131,8 @@ def connected() -> list:
             x = (genes[a] == "right").to_numpy(int)
             y = (genes[b] == "right").to_numpy(int)
             lo, hi = PA.paired_boot(x - y, clusters, np.random.default_rng(SC.SEED))
-            name = "idtrack_minus_history_first" if a.startswith("idtrack") else "history_then_idtrack_minus_history_first"
+            name = ("idtrack_minus_history_first" if a.startswith("idtrack") else
+                    "history_then_idtrack_minus_history_first")
             words = "IDTrack's default call" if a.startswith("idtrack") else "route B"
             out.append(row(PART, row_, f"after.connected.{word}.{name}", "connected", "sealed", "points",
                            points(share(int(x.sum() - y.sum()), n)), f"on {population}, the share {words} reads right "

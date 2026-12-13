@@ -2,13 +2,16 @@
 after the opening").
 
 Each part of the table is one module with one public function, `rows()`, which reads the stored records of its
-experiments from the data root of the configuration and returns its rows (`base.Row`). This module holds the parts
-(`PARTS`), the declaration of the rows each part must yield (`DECLARED`, by the row of the paper's note), and what
-`idtrack-repro paper after` and `paper check` do with them: the rule a table must meet (`problems`), its text
-(`text`, one line per row, sorted by part, row and name, the same rows giving the same bytes), its reading back
-(`parse`), the JSON the manuscript reads (`as_json`), and the check of the stored table (`check_stored`). No number of
-the table is a stated number: no name is a key of the list (`results/paper/stated.tsv`), and the table never writes
-`generated/values.json`.
+experiments from the data root of the configuration and returns its rows (`base.Row`). A part whose rows rest on a
+reading that needs the truths again, unit by unit, also has `tables()`: the text of each table it stores under
+`results/paper/after/` (`STORED`), computed from the data root and checked there against the published counts it rests
+on; its rows read the stored table, so that the table of analyses is written again from stored files. This module
+holds the parts (`PARTS`), the declaration of the rows each part must yield (`DECLARED`, by the row of the paper's
+note), and what `idtrack-repro paper after` and `paper check` do with them: the rule a table must meet (`problems`),
+its text (`text`, one line per row, sorted by part, row and name, the same rows giving the same bytes), its reading
+back (`parse`), the JSON the manuscript reads (`as_json`), and the check of the stored files (`check_stored`). No
+number of the table is a stated number: no name is a key of the list (`results/paper/stated.tsv`), and the table never
+writes `generated/values.json`.
 """
 
 from __future__ import annotations
@@ -28,14 +31,23 @@ JSON = "after_opening.json"
 COLUMNS = tuple(f.name for f in dataclasses.fields(Row))
 """The table's columns: the fields of a row, in their order."""
 PARTS = {"5.1": "part1_survey", "5.2": "part2_recount_knowledge", "5.3": "part3_tools",
-         "5.4": "part4_authority_connected"}
+         "5.4": "part4_authority_connected", "5.5": "part5_record_sequence", "5.6": "part6_names",
+         "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models"}
 """Each part of the table by the module that computes it."""
+STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv")
+"""The tables the parts store under `results/paper/after/` and read (each part's `tables()`), in this repository."""
 HALVES = ("sealed", "open", "both")
 UNITS = ("count", "percent", "points", "releases", "months", "share", "text")
 NAME = re.compile(r"^after(\.[a-z0-9_]+){2,}$")
 """A row's name: `after.`, its experiment and what it is, in lower case, digits, dots and underscores."""
 NUMBER = re.compile(r"^-?(\d+|\d+\.\d*(e[-+]?\d+)?|\d+e[-+]?\d+|inf)$")
 """A number as the table writes it (`common.text`): an integer, or a decimal in Python's shortest form."""
+
+_DEVELOPED = ("homo_sapiens", "mus_musculus")
+_HELD_OUT = ("rattus_norvegicus", "callithrix_jacchus", "pan_troglodytes", "gorilla_gorilla", "oryctolagus_cuniculus",
+             "microcebus_murinus", "danio_rerio")
+_GROUPS = ("answered", "holder", "equal")
+_WRONG = ("part", "touch", "elsewhere")
 
 DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
     "5.1": {
@@ -101,6 +113,103 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
             "exact", "release_walk", "ncbi_table", "committee", "idtrack", "files", "files_then_idtrack"))
         + ("after.authority_record.changed.files_then_idtrack_minus_files",),
     },
+    "5.5": {
+        "5.1": tuple(f"after.{w}.{o}" for o in _DEVELOPED for w in (
+            "sequence.place_answers", "sequence.place_answers_across", "sequence.place_exact",
+            "reliability.place_committees")),
+        "5.2": tuple(f"after.sequence.shared_identifier_exact.{o}" for o in _DEVELOPED),
+        "5.3": tuple(f"after.sequence.{w}.{o}" for o in _HELD_OUT for w in ("ties", "ties_hold_gene", "holds_gene")),
+        "5.4": tuple(f"after.sequence.shared_identifier_exact.{o}" for o in _HELD_OUT),
+        "5.5": tuple(f"after.sequence.{w}.{o}" for o in ("rattus_norvegicus", "callithrix_jacchus",
+                                                          "oryctolagus_cuniculus")
+                     for w in ("control_lowest_pair", "control_lowest_sensitivity", "control_missed_group"))
+        + ("after.sequence.control_no_gene.oryctolagus_cuniculus",
+           "after.sequence.models_off_genome.oryctolagus_cuniculus"),
+        "5.6": tuple(f"after.contests.holder.homo_sapiens.{r}{c}" for r in ("within", "across") for c in (
+            "", ".identical", ".identical.verdict", ".half", ".half.verdict", ".overlap", ".overlap.verdict"))
+        + ("after.contests.holder.homo_sapiens.across.not_comparable",)
+        + tuple(f"after.contests.holder.mus_musculus.across{c}" for c in (
+            "", ".identical", ".half", ".half.verdict", ".overlap", ".overlap.verdict", ".not_comparable"))
+        + tuple(f"after.contests.{w}_cells_{v}" for w in ("holder", "situations") for v in ("holds", "short", "fails"))
+        + tuple(f"after.contests.situations.content.{c}" for c in (
+            "same.identical.homo_sapiens.committees", "same.half.homo_sapiens.committees",
+            "same.overlap.homo_sapiens.committees", "same.overlap.homo_sapiens.molecules",
+            "chain.identical.homo_sapiens.committees", "chain.half.homo_sapiens.committees",
+            "chain.half.mus_musculus.committees", "chain.overlap.homo_sapiens.committees",
+            "chain.overlap.homo_sapiens.molecules", "chain.overlap.mus_musculus.committees"))
+        + tuple(f"after.contests.situations.ends.chain.place_where_record_silent.{o}.committees" for o in _DEVELOPED),
+        "5.7": tuple(f"after.reliability.{c}.{w}" for c in ("kept_id_moved", "right_copy")
+                     for w in ("ties_hold_gene", "tie_genes")),
+        "5.8": tuple(f"after.sequence.{w}.homo_sapiens" for w in (
+            ("tier2_walk_right", "tier2_walk_no_gene", "tier2_walk_idtrack_answers", "tier2_walk_idtrack_holder",
+             "tier2_walk_idtrack_equal", "tier2_holder_exact", "tier2_walk_right_where_gene")
+            + tuple(f"tier2_walk_{c}{j}" for c in _WRONG for j in ("", "_judged_wrong"))
+            + tuple(f"tier2_idtrack_{g}_{c}" for g in _GROUPS for c in ("exact", "tie", "copy", "no_gene"))
+            + tuple(f"tier2_idtrack_{g}_{c}{j}" for g in _GROUPS for c in _WRONG for j in ("", "_judged_wrong"))
+            + tuple(f"tier2_walk_on_{g}_{c}" for g in _GROUPS for c in ("right", "no_gene"))
+            + tuple(f"tier2_walk_on_{g}_{c}{j}" for g in _GROUPS for c in _WRONG for j in ("", "_judged_wrong"))
+            + tuple(f"tier2_idtrack_silent_walk_{c}" for c in ("right", "no_gene"))
+            + tuple(f"tier2_idtrack_silent_walk_{c}{j}" for c in _WRONG for j in ("", "_judged_wrong"))
+            + ("tier2_reliability.both.holder_in_cell", "tier2_rule.both.lines_in_a_half")
+            + tuple(f"tier2_reliability.{h}.cell_{c}" for h, cs in (
+                ("both", ("lines", "not_primary", "record_none", "tier2_copy", "tier2_unaligned")),
+                ("sealed", ("lines", "not_primary", "record_none", "tier2_copy"))) for c in cs)
+            + tuple(f"tier2_reliability.{h}.{t}_{c}" for h in ("both", "sealed") for t in ("cell", "holder", "other")
+                    for c in ("judged", "left_out_several", "left_out_none", "left_out_no_row", "right_exact",
+                              "right"))
+            + tuple(f"tier2_rule.{h}.{g}_{c}" for h in ("both", "sealed") for g in ("lines",) + _GROUPS
+                    for c in ("judged", "walk_exact", "walk_right")
+                    + (("idtrack_exact", "idtrack_right") if g != "lines" else ())))),
+        "5.9": tuple(f"after.sequence.user_{w}.{o}" for o in ("callithrix_jacchus", "gorilla_gorilla")
+                     for w in ("exact", "tie", "another", "nothing")),
+    },
+    "5.6": {
+        "6.1": tuple(f"after.uc_lncrna.{w}" for w in ("by_hand_right", "dated_right", "dated_tie", "dated_another",
+                                                      "dated_none")),
+        "6.2": tuple(f"after.uc_gwas.{k}.{r}" for k in ("clone", "accession", "loc", "cdna")
+                     for r in ("idtrack_date", "composite", "committee")),
+        "6.3": tuple(f"after.uc_lncrna.reused_{d}_{w}" for d in ("dated", "undated") for w in ("right", "tie",
+                                                                                               "another")),
+        "6.4": tuple(f"after.uc_lncrna.signatures_both.{r}.{w}" for r in ("idtrack_undated", "newest", "by_hand")
+                     for w in ("whole", "found_again"))
+        + tuple(f"after.uc_lncrna.signatures_sealed.by_hand.{w}" for w in ("whole", "found_again")),
+        "6.5": tuple(f"after.{e}.{w}" for e in ("uc_lncrna", "uc_gwas") for w in ("band_width_median",
+                                                                                  "band_within_three")),
+    },
+    "5.7": {
+        "7.1": tuple(f"after.crossmodal.withdrawn.{r}.{w}" for r in ("idtrack", "coalesced")
+                     for w in ("answered", "judged", "right", "another")),
+        "7.2": ("after.crossmodal.tables_within_1", "after.crossmodal.tables_within_2",
+                "after.crossmodal.tasks_at_or_above_best_single"),
+        "7.3": ("after.crossmodal.tables_below_zero", "after.crossmodal.tables_below_zero_by_more_than_one_point")
+        + tuple(f"after.crossmodal.behind.{t}" for t in (
+            "network.v11_5_macaca_fascicularis", "arrays.gpl1261", "mutations.brca_tcga_pub2015",
+            "chromatin.geneannomm10", "mutations.luad_broad", "mutations.prad_p1000", "network.v11_0_mus_musculus",
+            "network.v11_5_mus_musculus", "guides.avana")),
+        "7.4": ("after.crossmodal.network_shared_proteins.v11_0_homo_sapiens",),
+        "7.5": ("after.crossmodal.mutations_paired_over_studies",)
+        + tuple(f"after.crossmodal.{w}.{k}" for k in ("symbol_only", "ncbi_id")
+                for w in ("mutations_rows", "mutations_studies"))
+        + tuple(f"after.crossmodal.mutations_right.{k}.{r}" for k in ("symbol_only", "ncbi_id")
+                for r in ("idtrack", "coalesced")),
+    },
+    "5.8": {
+        "8.1": ("after.uc_lists.held_out_human_lists", "after.uc_lists.dated_fewer_another")
+        + tuple(f"after.uc_lists.another_rows.{o}.{d}" for o in ("human", "mouse") for d in ("dated", "undated")),
+        "8.2": tuple(f"after.portal.case_{w}" for w in ("symbol", "merged_into", "nonzero", "datasets")),
+        "8.3": ("after.uc_models.labels_idtrack_minus_reference",)
+        + tuple(f"after.uc_models.reach_models_{w}" for w in ("more", "fewer", "level")),
+        "8.4": ("after.uc_models.tutorial_conditions_lower", "after.uc_models.tutorial_difference_pooled_conditions")
+        + tuple(f"after.uc_models.tutorial_difference_seed_{s}" for s in ("1", "2", "3", "lowest", "highest"))
+        + tuple(f"after.uc_models.{w}{e}" for w in ("tutorial_difference_mean_of_seeds",
+                                                    "tutorial_fed_both_difference") for e in ("", "_t_low", "_t_high")),
+        "8.5": tuple(f"after.integration.{s}.{r}.{w}" for s in ("all_twelve", "pairs")
+                     for r in ("name", "id", "release_aware", "idtrack", "idtrack_names") for w in ("lost", "wrong"))
+        + ("after.integration.classifier_harmonizer_minus_name",),
+        "8.6": tuple(f"after.uc_lists.instance_same_gene_{m}.gse243981" for m in ("fold", "per_million")),
+        "8.7": tuple(f"after.expression_twice.right.{r}" for r in ("sym", "id", "recipe", "walk_tiers", "idtrack"))
+        + ("after.expression_twice.idtrack_minus_recipe",),
+    },
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""
 
@@ -117,6 +226,49 @@ def rows(parts: dict | None = None) -> list[Row]:
     out = []
     for module in (PARTS if parts is None else parts).values():
         out.extend(importlib.import_module(f"{__name__}.{module}").rows())
+    return out
+
+
+def tables(parts: dict | None = None) -> dict[str, str]:
+    """{path in this repository: text} of every table the parts (default `PARTS`) store, each computed from the data
+    root of the configuration (a part's `tables()`)."""
+    out = {}
+    for module in (PARTS if parts is None else parts).values():
+        m = importlib.import_module(f"{__name__}.{module}")
+        if hasattr(m, "tables"):
+            out.update(m.tables())
+    return out
+
+
+def write_tables(texts: dict[str, str], repository: Path) -> list[Path]:
+    """The stored tables (`tables`), written into the repository."""
+    out = []
+    for rel, content in sorted(texts.items()):
+        path = Path(repository) / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        out.append(path)
+    return out
+
+
+def unlisted(texts: dict[str, str], stored: tuple | None = None) -> list[str]:
+    """Each table computed (`tables`) that is not one of the stored tables (default `STORED`), and each of them that
+    no part computes."""
+    stored = STORED if stored is None else stored
+    return ([f"{rel}: computed, but not one of the stored tables (`after.STORED`)" for rel in sorted(texts)
+             if rel not in stored] + [f"{rel}: stored, but no part computes it" for rel in stored if rel not in texts])
+
+
+def compare_tables(texts: dict[str, str], repository: Path, stored: tuple | None = None) -> list[str]:
+    """What `unlisted` names, and each table computed again that differs from the one stored or is not stored."""
+    stored = STORED if stored is None else stored
+    out = unlisted(texts, stored)
+    for rel in sorted(set(texts) & set(stored)):
+        path = Path(repository) / rel
+        if not path.exists():
+            out.append(f"{rel}: computed, not stored")
+        elif path.read_text(encoding="utf-8") != texts[rel]:
+            out.append(f"{rel}: computed otherwise than stored")
     return out
 
 
@@ -242,19 +394,23 @@ def stated_keys(repository: Path) -> frozenset:
         return frozenset(r["key"] for r in csv.DictReader(fh, delimiter="\t"))
 
 
-def check_stored(repository: Path, declared: dict | None = None) -> list[str]:
-    """The stored table against the rule (`problems`, with the list's keys) and against its own text: a table edited
-    by hand (rows out of order, a cell written otherwise than `text` writes it) is named."""
+def check_stored(repository: Path, declared: dict | None = None, stored: tuple | None = None) -> list[str]:
+    """The stored tables the parts read (`STORED`), each present; the stored table against the rule (`problems`, with
+    the list's keys) and against its own text: a table edited by hand (rows out of order, a cell written otherwise
+    than `text` writes it) is named. That the stored tables are what their parts compute is checked where the data
+    root is at hand (`idtrack-repro paper after --check`)."""
+    out = [f"{rel}: not written (`idtrack-repro paper after`)" for rel in (STORED if stored is None else stored)
+           if not (Path(repository) / rel).exists()]
     path = Path(repository) / FILE
     if not path.exists():
-        return [f"{FILE}: not written (`idtrack-repro paper after`)"]
+        return out + [f"{FILE}: not written (`idtrack-repro paper after`)"]
     content = path.read_text(encoding="utf-8")
     try:
-        stored = parse(content)
+        rows_ = parse(content)
     except ValueError as e:
-        return [f"{FILE}: {e}"]
-    out = [f"{FILE}: {p}" for p in problems(stored, stated_keys(repository), declared)]
-    if text(stored) != content:
+        return out + [f"{FILE}: {e}"]
+    out += [f"{FILE}: {p}" for p in problems(rows_, stated_keys(repository), declared)]
+    if text(rows_) != content:
         out.append(f"{FILE}: not the text `idtrack-repro paper after` writes from its rows (edited by hand)")
     return out
 

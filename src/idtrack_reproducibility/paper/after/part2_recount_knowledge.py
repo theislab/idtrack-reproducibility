@@ -16,10 +16,8 @@
 from __future__ import annotations
 
 import collections
-import csv
-import gzip
 
-from idtrack_reproducibility.paper.after.common import data_root, rel, row, share
+from idtrack_reproducibility.paper.after.common import data_root, read_tsv, rel, row, share
 
 PART = "5.2"
 CATEGORIES = ("right", "tie_with_gene", "tie_without_gene", "another_gene", "nothing")
@@ -159,8 +157,7 @@ def _gene_table_of_target():
     from idtrack_reproducibility.target import TARGET
 
     rel = f"truth/homo_sapiens/gtf/genes_{TARGET}.tsv.gz"
-    with gzip.open(data_root() / rel, "rt", encoding="utf-8", newline="") as fh:
-        return {r["gene_id"]: r for r in csv.DictReader(fh, delimiter="\t")}, rel
+    return {r["gene_id"]: r for r in read_tsv(data_root() / rel)}, rel
 
 
 def _attached_committee_ids():
@@ -169,10 +166,9 @@ def _attached_committee_ids():
 
     rel = f"truth/homo_sapiens/core_display/{TARGET}.tsv.gz"
     out = collections.defaultdict(set)
-    with gzip.open(data_root() / rel, "rt", encoding="utf-8", newline="") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            if r["db_name"] == "HGNC":
-                out[r["gene_id"].split(".")[0]].add(r["acc"])
+    for r in read_tsv(data_root() / rel):
+        if r["db_name"] == "HGNC":
+            out[r["gene_id"].split(".")[0]].add(r["acc"])
     return out, rel
 
 
@@ -263,8 +259,7 @@ def knowledge() -> list:
 
 def gene_table_classes():
     """{gene of release 93: its row} of the pilot library's table of molecules per gene (`classes.tsv`)."""
-    with open(data_root() / _pair(PILOT) / "classes.tsv", encoding="utf-8", newline="") as fh:
-        return {r["a_gene"]: r for r in csv.DictReader(fh, delimiter="\t")}
+    return {r["a_gene"]: r for r in read_tsv(data_root() / _pair(PILOT) / "classes.tsv")}
 
 
 def rows() -> list:

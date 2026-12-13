@@ -1529,6 +1529,7 @@ def test_the_stored_after_table_is_checked_against_its_rule_and_its_text(tmp_pat
     from idtrack_reproducibility.paper import cli as P
 
     monkeypatch.setattr(A, "DECLARED", AFTER_DECLARED)
+    monkeypatch.setattr(A, "STORED", ())
     assert A.check_stored(tmp_path) == [f"{A.FILE}: not written (`idtrack-repro paper after`)"]
     rows = _after_rows()
     path = A.write(rows, tmp_path)
@@ -1550,3 +1551,187 @@ def test_the_stored_after_table_is_checked_against_its_rule_and_its_text(tmp_pat
     written.write_text("{}\n")
     assert A.check_json(written, tmp_path) == [f"{written}: not what `idtrack-repro paper after --to` writes from "
                                                f"{A.FILE}"]
+
+
+def test_the_tables_the_parts_store_are_written_checked_and_named_by_the_paper_s_check(tmp_path, monkeypatch):
+    """A stored table of a part is one the paper writes (`cli.WRITTEN`); one missing is named; one computed again is
+    compared with the stored text, and one that no part computes, or that is not declared stored, is named."""
+    from idtrack_reproducibility.paper import after as A
+    from idtrack_reproducibility.paper import cli as P
+
+    assert set(A.STORED) <= set(P.WRITTEN)
+    assert all(rel.startswith("results/paper/after/") for rel in A.STORED)
+    stored = ("results/paper/after/a.tsv", "results/paper/after/b.tsv")
+    texts = {stored[0]: "x\n1\n", stored[1]: "y\n2\n"}
+    assert A.check_stored(tmp_path, AFTER_DECLARED, stored)[:2] == [
+        f"{rel}: not written (`idtrack-repro paper after`)" for rel in stored]
+    assert A.compare_tables(texts, tmp_path, stored) == [f"{rel}: computed, not stored" for rel in stored]
+    A.write_tables(texts, tmp_path)
+    assert A.compare_tables(texts, tmp_path, stored) == []
+    (tmp_path / stored[1]).write_text("y\n3\n")
+    assert A.compare_tables(texts, tmp_path, stored) == [f"{stored[1]}: computed otherwise than stored"]
+    assert A.unlisted({stored[0]: "", "results/paper/after/c.tsv": ""}, stored) == [
+        "results/paper/after/c.tsv: computed, but not one of the stored tables (`after.STORED`)",
+        f"{stored[1]}: stored, but no part computes it"]
+    assert not [p for p in A.check_stored(tmp_path, AFTER_DECLARED, stored) if "a.tsv" in p or "b.tsv" in p]
+
+
+def test_the_parts_share_one_reading_of_a_stored_table_and_one_word_for_a_name(tmp_path):
+    """A table separated by tabs is read alike gzipped or not; `one` refuses none or several rows; a table's or a
+    series' name enters a row's name in lower case with underscores; a count's row counts k of n."""
+    import gzip
+
+    from idtrack_reproducibility.paper.after import common as C
+
+    (tmp_path / "t.tsv").write_text("a\tb\n1\tx\n1\ty\n")
+    with gzip.open(tmp_path / "t.tsv.gz", "wt") as fh:
+        fh.write("a\tb\n1\tx\n1\ty\n")
+    rows = C.read_tsv(tmp_path / "t.tsv")
+    assert rows == C.read_tsv(tmp_path / "t.tsv.gz") == list(C.iter_tsv(tmp_path / "t.tsv")) == [
+        {"a": "1", "b": "x"}, {"a": "1", "b": "y"}]
+    assert C.one(rows, a="1", b="y") == rows[1]
+    with pytest.raises(ValueError):
+        C.one(rows, a="1")
+    with pytest.raises(ValueError):
+        C.one(rows, a="2")
+    assert [C.slug(w) for w in ("v11.5:macaca_fascicularis", "GPL1261", "geneAnnoMm10", "GSE243981")] == [
+        "v11_5_macaca_fascicularis", "gpl1261", "geneannomm10", "gse243981"]
+    r = C.count("5.6", "6.1", "after.x.y", "x", "sealed", 3, 10, "a count", "x.tsv")
+    assert (r.unit, r.value, r.k, r.n, r.low, r.interval) == ("count", "3", "3", "10", "", "")
+
+
+def _seq_line(**kw):
+    base = dict(idtrack_n=1, idtrack_verdict="same", seq_class="one", seq_named="G1", record="none",
+                idtrack_route="inferred")
+    base.update(kw)
+    return base
+
+
+def test_part_5_5_reads_an_answer_by_the_sequence_instrument():
+    """IDTrack's answer on a scored line: exact, a tie, another or nothing; the instrument names one gene; the
+    inferred answers where the record ends; the verdict at the contests' bar from Wilson's ends."""
+    from idtrack_reproducibility.paper.after import part5_record_sequence as P5
+
+    line = _seq_line
+    assert P5.outcome(line()) == "exact"
+    assert P5.outcome(line(idtrack_n=3)) == "tie"
+    assert P5.outcome(line(idtrack_verdict="part")) == "another"
+    assert P5.outcome(line(idtrack_verdict="elsewhere", idtrack_n=2)) == "another"
+    assert P5.outcome(line(idtrack_n=0, idtrack_verdict="")) == "nothing"
+    assert P5.outcome(line(idtrack_verdict="no_answer")) == "nothing"
+    assert P5.one_gene(line()) and P5.one_gene(line(seq_class="dominant"))
+    assert not P5.one_gene(line(seq_class="several"))
+    assert not P5.one_gene(line(seq_named="G1;G2"))
+    assert not P5.one_gene(line(seq_named=""))
+    rows = [line(), line(record="gene"), line(idtrack_route="recorded"), line(idtrack_n=0), line(seq_class="none")]
+    assert P5.inferred_answers(rows) == [rows[0]]
+    assert P5.bar_verdict(135, 138) == "holds"
+    assert P5.bar_verdict(29, 31) == "short"
+    assert P5.bar_verdict(28, 35) == "fails"
+
+
+def test_part_5_5_reads_the_instrument_s_controls_and_its_genome(tmp_path):
+    """The lowest control skips a pair without a value; the groups missed most come first, the total left out; the
+    names of a genome file are the first words of its headers."""
+    import gzip
+
+    from idtrack_reproducibility.paper.after import part5_record_sequence as P5
+
+    rows = [dict(release="1", sens_same="0.9"), dict(release="2", sens_same=""), dict(release="3", sens_same="0.5")]
+    assert P5.lowest_control(rows)["release"] == "3"
+    assert P5.lowest_control([dict(sens_same="")]) is None
+    rows = [dict(kind="all", group="all", judged="10", pos_same="5"),
+            dict(kind="all", group="lncrna", judged="6", pos_same="2"),
+            dict(kind="all", group="protein_coding", judged="4", pos_same="3"),
+            dict(kind="all", group="pseudogene", judged="0", pos_same="0"),
+            dict(kind="one", group="lncrna", judged="6", pos_same="0")]
+    assert P5.misses_by_group(rows) == [("lncrna", 4, 6), ("protein_coding", 1, 4)]
+    p = tmp_path / "g.fa.gz"
+    with gzip.open(p, "wt") as fh:
+        fh.write(">1 dna:chromosome chromosome:oryCun2:1:1:100:1 REF\nACGT\n>GL018700 dna:scaffold\nAC\n")
+    assert P5.fasta_names(p) == {"1", "GL018700"}
+
+
+def test_part_5_5_counts_the_cells_of_the_situations_and_splits_the_second_tier_s_lines():
+    """The second population of row 5.6 keeps the sealed half's cells of human and mouse, judged by the committees or
+    the molecules, of a class IDTrack answers, with at least 30 judged units; the lines of row 5.8 split IDTrack's
+    answer and the walk's by the instrument, a line without a gene first."""
+    from idtrack_reproducibility.paper.after import part5_record_sequence as P5
+
+    base = dict(half="sealed", organism="homo_sapiens", truth="committees", cls="half", judged_units="31", judged="31")
+    rows = [base, dict(base, half="both"), dict(base, organism="all"), dict(base, truth="sequence"),
+            dict(base, cls="apart"), dict(base, judged_units="29"), dict(base, truth="molecules", organism="mus_musculus")]
+    assert P5.situation_cells(rows) == [rows[0], rows[-1]]
+    line = _seq_line
+    assert P5.idtrack_split(line(seq_class="none", idtrack_verdict="same")) == "no_gene"
+    assert P5.idtrack_split(line()) == "exact"
+    assert P5.idtrack_split(line(idtrack_n=2)) == "tie"
+    assert P5.idtrack_split(line(idtrack_verdict="copy")) == "copy"
+    assert P5.idtrack_split(line(idtrack_verdict="part")) == "part"
+    assert P5.idtrack_split(line(idtrack_verdict="elsewhere")) == "elsewhere"
+    assert P5.walk_split(dict(seq_class="none", tier2_verdict="same")) == "no_gene"
+    assert P5.walk_split(dict(seq_class="one", tier2_verdict="same")) == "right"
+    assert P5.walk_split(dict(seq_class="several", tier2_verdict="touch")) == "touch"
+    assert set(P5.CLASSES) >= {"exact", "tie", "right", "copy", "part", "touch", "elsewhere", "no_gene"}
+
+
+def _cell_unit(**kw):
+    base = dict(gene_id="G", read="100", half="sealed", in_cell="1", in_lines="0", holder="0", genes="A",
+                truth_kind="one", truth_gene="A", region="primary", record="none", tier2_verdict="no_answer")
+    base.update(kw)
+    return base
+
+
+def test_part_5_5_scores_a_unit_by_the_reliability_of_answers_rule():
+    """An answer scores 1/k where the truth's gene is among its k genes and is exact where it is that gene alone; a
+    cell's counts leave out the units without a truth of one gene; a unit's half and what the scored lines say of
+    it."""
+    from idtrack_reproducibility.paper.after import part5_record_sequence as P5
+
+    unit = _cell_unit
+    assert P5.rule_score(["A"], "A") == (1.0, 1)
+    assert P5.rule_score(["A", "B"], "A") == (0.5, 0)
+    assert P5.rule_score(["B"], "A") == (0.0, 0)
+    assert P5.rule_score([""], "A") == (0.0, 0)
+    units = [unit(), unit(genes="A;B"), unit(genes="B"), unit(truth_kind="several", truth_gene=""),
+             unit(truth_kind="", truth_gene="")]
+    assert P5.cell_counts(units) == dict(units=5, no_truth_one_gene=2, judged=3, right=1.5, right_exact=1)
+    assert P5.in_half(unit(), "sealed") and P5.in_half(unit(), "both") and not P5.in_half(unit(), "open")
+    assert not P5.in_half(unit(half=""), "both")
+    assert P5.cell_line(unit(in_lines="1")) == "lines"
+    assert P5.cell_line(unit(region="patch")) == "not_primary"
+    assert P5.cell_line(unit()) == "record_none"
+    assert P5.cell_line(unit(record="gene")) == "record_gene"
+    assert P5.cell_line(unit(record="transcript_or_translation", tier2_verdict="copy")) == "tier2_copy"
+
+
+def test_parts_5_6_to_5_8_read_bands_tables_and_lists():
+    """A band's width in releases; the papers without a band left out; tables within a number of points and wholly
+    below zero; a mutation row's NCBI gene id; the best route of one existing source; an interval written as text;
+    lists equal id for id counted once; the largest merged id with a count."""
+    from idtrack_reproducibility.paper.after import part6_names as P6
+    from idtrack_reproducibility.paper.after import part7_crossmodal as P7
+    from idtrack_reproducibility.paper.after import part8_lists_portal_models as P8
+
+    assert P6.width("55-103") == 49 and P6.width("87") == 1
+    assert P6.band_widths([dict(band="48|49|50"), dict(band=""), dict(band="|"), dict(band="110")]) == [3, 1]
+    assert P7.within([0.01, -0.01, 0.0101, -0.02, 0.0], 1) == 3
+    assert P7.within([0.01, -0.01, 0.0101, -0.02, 0.0], 2) == 5
+    rows = [dict(right_diff_high_unit="-0.001"), dict(right_diff_high_unit="0.0"), dict(right_diff_high_unit="nan"),
+            dict(right_diff_high_unit="")]
+    assert P7.below_zero(rows) == rows[:1]
+    assert P7.has_ncbi_id("TP53|7157")
+    assert not P7.has_ncbi_id("AGMO|") and not P7.has_ncbi_id("X|0") and not P7.has_ncbi_id("Y")
+    rows = [dict(route="idtrack", role="idtrack", right_share="0.99"),
+            dict(route="coalesced", role="coalesced", right_share="0.98"),
+            dict(route="committee", role="source", right_share="0.9"),
+            dict(route="alias", role="own_key", right_share="0.95"),
+            dict(route="seq", role="ceiling", right_share="1.0")]
+    assert P7.best_single(rows)["route"] == "alias"
+    assert P8.ci("(-0.00261, 0.00236)") == (-0.00261, 0.00236)
+    assert P8.distinct_lists({"a": ["G1", "G2"], "b": ["G1", "G2"], "c": ["G2", "G1"]}) == 2
+    rows = [dict(record_class="merged_into_present", census_nnz="10", name="A"),
+            dict(record_class="merged_into_present", census_nnz="absent", name="B"),
+            dict(record_class="replaced", census_nnz="99", name="C"),
+            dict(record_class="merged_into_present", census_nnz="12", name="D")]
+    assert P8.largest_merged(rows)["name"] == "D"

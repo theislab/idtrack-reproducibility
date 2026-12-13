@@ -13,9 +13,10 @@
     idtrack-repro paper halves                                   the halves of every accuracy, side by side
     idtrack-repro paper scorecard                                the scorecard
     idtrack-repro paper cases --graph <graph file> [--figure <f>] the real cases the illustrations draw, read again
-    idtrack-repro paper after [--to <manuscript>] [--check]      the table of analyses made after the opening, and
-                                                                 with --to its JSON for the manuscript; --check
-                                                                 computes it again against the stored table
+    idtrack-repro paper after [--to <manuscript>] [--check]      the table of analyses made after the opening and
+                                                                 the tables its parts store, and with --to its JSON
+                                                                 for the manuscript; --check computes them again
+                                                                 against the stored ones
 
 A number or a table read from the data root needs it: `--data <root>`, or the configuration's `[data] root`
 (README, "Configuration") where that folder exists.
@@ -69,9 +70,9 @@ def check_declarations(repository: Path = ROOT) -> list[str]:
     return stated.problems(declared) + stated.check_list(declared, repository)
 
 
-WRITTEN = (stated.LIST, halves.FILE, scorecard.FILE, after.FILE)
-"""The files of `results/paper/`, each written by one command of the paper (`list`, `halves`, `scorecard`,
-`after`)."""
+WRITTEN = (stated.LIST, halves.FILE, scorecard.FILE, after.FILE) + after.STORED
+"""The files of `results/paper/`, each written by one command of the paper (`list`, `halves`, `scorecard`, `after`:
+the table of analyses made after the opening and the tables its parts store and read)."""
 
 
 def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[list[str], list[str]]:
@@ -79,8 +80,9 @@ def check_written(repository: Path = ROOT, data: Path | None = None) -> tuple[li
     against the declarations and the fold's log (`check_declarations`); a file there that no command of the paper
     writes; a table of the halves or a scorecard that is not what its command writes from the stored list and the
     stored results (read again where the data root is present, since a number may be read from it); a table of the
-    analyses made after the opening that is missing, breaks its rule or is not the text its command writes
-    (`after.check_stored`). The results' own check passes over this folder and `idtrack-repro check` runs this one
+    analyses made after the opening, or a table its parts store, that is missing, or a table that breaks its rule or
+    is not the text its command writes (`after.check_stored`). The results' own check passes over this folder and
+    `idtrack-repro check` runs this one
     (its section `paper`)."""
     problems, skipped = check_declarations(repository), []
     folder = Path(repository) / "results" / "paper"
@@ -126,11 +128,17 @@ def check(manuscript: Path, data: Path | None) -> list[str]:
 
 
 def after_table(manuscript: Path | None, check_only: bool) -> int:
-    """`paper after`: every part's rows (`after.rows`, read from the configuration's data root), refused where they
-    break the table's rule; written into the stored table and, with a manuscript, into its
-    `generated/after_opening.json`; with `check_only`, compared with the stored table and nothing written."""
+    """`paper after`: the tables the parts store (`after.tables`) and then every part's rows (`after.rows`, which
+    read them), each read from the configuration's data root, refused where they break the table's rule; written into
+    the stored tables and, with a manuscript, into its `generated/after_opening.json`; with `check_only`, compared
+    with the stored tables and nothing written."""
+    texts = after.tables()
+    problems = after.compare_tables(texts, ROOT) if check_only else after.unlisted(texts)
+    if not check_only and not problems:
+        for path in after.write_tables(texts, ROOT):
+            print(f"stored\t{os.path.relpath(path)}")
     rows = after.rows()
-    problems = after.problems(rows, after.stated_keys(ROOT))
+    problems += after.problems(rows, after.stated_keys(ROOT))
     if check_only and not problems:
         problems = after.compare(rows, ROOT)
     for p in problems:
@@ -167,8 +175,8 @@ def main(argv: list[str] | None = None) -> int:
                                      "data root)")
     t.add_argument("--to", type=Path, default=None, help="a manuscript's folder: also writes its "
                                                          "generated/after_opening.json")
-    t.add_argument("--check", action="store_true", help="compute the table again and compare it with the stored "
-                                                        "one; write nothing")
+    t.add_argument("--check", action="store_true", help="compute the table and the tables its parts store again "
+                                                        "and compare them with the stored ones; write nothing")
     for p in (f, v, a, c, k, h, s):
         p.add_argument("--data", default=None, help="the data root (default: the configuration's, where it exists)")
     args = ap.parse_args(argv)
