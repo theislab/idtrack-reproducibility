@@ -1,26 +1,28 @@
 """Extended Data Figure 1 of the paper: how to read the figures. One sheet teaches the language the eight main
-figures are drawn in, and only that: every glyph, hue, mark, object and form of a panel that they use, drawn by the
-functions that draw it there (`draw`, `panels`), and nothing they do not use.
+figures are drawn in, and only that: the glyphs of what happens to an identifier, the four hues, the objects, the
+marks of the routes and the forms of a panel, each drawn by the function that draws it there (`draw`, `panels`).
 
 Everything on the sheet is a schematic: its genes are letters and its bars, points and lines are made for the
-drawing; it prints no result. The releases and years of the shelf are the human releases as IDTrack's own table
-dates them (`idtrack.releases`), with the change of genome assembly that IDTrack's organism table gives
-(`draw.release_context`).
+drawing; it prints no result. The releases, their years and the change of genome assembly of panel a are the human
+releases as IDTrack's own tables give them (`draw.release_context`).
 
-Panels: a, an identifier's history drawn on the shelf of releases (the glyphs of what happens to an identifier, the
-lanes and ribbons, a list dating itself, the release asked); b, the four hues and the greys with the forms each takes
-in a drawing and in a panel of data; c, the objects (a page and its join, a stamp, a volume, the open record, a card,
-the four statements and their ties, a gene model with its molecules, the mark of a list); d, the marks of the
-routes, the fill of a bar, the verdicts and the units; e, the forms of a panel; f, how a panel's words are read.
+Panels: a, the method's four steps drawn on the shelf of releases and the lanes of the gene ids (the glyphs of what
+happens to an identifier, a list dating itself, the release asked, the answers); b, the four hues and the greys, each
+in a drawing and in a panel of data; c, the objects (two pages joined, the open record, two cards and the four
+statements an answer can rest on, a source's tables, a gene model with its molecules); d, the marks of the routes,
+the bars and what fills them, the verdicts, the ties and the marks of a count; e, the forms of a panel; f, how a
+panel's words are read.
 """
 from __future__ import annotations
 
+import textwrap
 from pathlib import Path
 
 from matplotlib.patches import Polygon, Rectangle
 
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.panels import Columns
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
@@ -32,527 +34,565 @@ HEADLINE = "How to read the figures: the hues, the marks, the objects and the fo
 
 W = style.WIDTH
 LEFT = style.MARGIN
+INDENT = LEFT + 0.16
+"""Where a panel's title and its drawing begin (the letter stands in the margin before it)."""
+GAP = 0.075
+"""The space between two bands of panels (in)."""
 ORGANISM = "homo_sapiens"
 FIRST, LAST = 74, 95
 """The releases of the shelf of panel a: a stretch of the human releases that crosses a change of assembly."""
 DATED = (78, 79)
 """The releases the schematic list of panel a is dated to (drawn out of the shelf)."""
-TEXT = {"ha": "left", "va": "center", "linespacing": 1.12}
+SPLIT = 2.56
+"""Where panel e begins, beside panel d (in)."""
 
 
 def _say(ax, x: float, y: float, text: str, size: str = "small", color: str = style.SECONDARY, z: float = 8,
          **kw) -> None:
-    """Words on a blank axis in inches."""
-    opts = {**TEXT, **kw}
+    """Words on a blank axis whose units are inches."""
+    opts = {"ha": "left", "va": "center", "linespacing": 1.1, **kw}
     ax.text(x, y, text, fontsize=style.SIZE[size], color=color, zorder=z, **opts)
 
 
-def _canvas(fig, top: float, height: float):
-    """A blank axis in inches, the sheet's width, from `top` down `height`."""
-    return blank(fig, 0.0, top - height, W, height, xlim=(0, W), ylim=(0, height))
+def _wrap(text: str, width: int) -> str:
+    return "\n".join(textwrap.wrap(text, width))
+
+
+def _canvas(fig, top: float, height: float, left: float = 0.0, width: float = W):
+    """A blank axis whose units are inches from its lower left corner, from `top` down `height`."""
+    return blank(fig, left, top - height, width, height, xlim=(0, width), ylim=(0, height))
 
 
 def _tie(ax, x: float, y0: float, y1: float, size: float = 5.0, z: float = 7) -> None:
-    """A tie in a drawing (Fig. 1): the squares of the genes it names, joined by a line in ink."""
+    """A tie at the end of two paths (Fig. 1): the squares of the two genes it names, joined by a line in ink."""
     ax.plot([x, x], [y0, y1], color=style.INK, linewidth=0.9, zorder=z - 0.5, solid_capstyle="butt")
     for y in (y0, y1):
         D.knot(ax, "answer", x, y, size=size, z=z)
 
 
-def _half(ax, x: float, y: float, size: float, fill: str = style.INK) -> None:
-    """A tie as a unit or the end of a bar (Figs. 4e, 6e, 6h): a square open in ink, its lower left half filled."""
+def _half(ax, x: float, y: float, size: float, color: str = style.INK) -> None:
+    """A tie as one mark of a count (Figs. 4, 6): a square open in its colour, its lower left half filled."""
     h = size / 2
-    ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=style.PAPER, edgecolor=fill, linewidth=0.5,
+    ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=style.PAPER, edgecolor=color, linewidth=0.5,
                            zorder=3))
-    ax.add_patch(Polygon([(x - h, y - h), (x + h, y - h), (x - h, y + h)], closed=True, facecolor=fill,
+    ax.add_patch(Polygon([(x - h, y - h), (x + h, y - h), (x - h, y + h)], closed=True, facecolor=color,
                          edgecolor="none", zorder=3.1))
 
 
-def _unit(ax, x: float, y: float, size: float, face: str, edge: str | None = None) -> None:
+def _square(ax, x: float, y: float, size: float, face: str, edge: str | None = None) -> None:
     ax.add_patch(Rectangle((x - size / 2, y - size / 2), size, size, facecolor=face, edgecolor=edge or face,
                            linewidth=0.5 if edge else 0.0, zorder=3))
 
 
-# ---- a: the shelf and the lanes -----------------------------------------------------------------------------------
+def _arrow(ax, start: tuple[float, float], end: tuple[float, float], bend: float = -0.25) -> None:
+    """The arrow of a name that passes to another gene, in the hue of another gene."""
+    ax.annotate("", end, start, arrowprops={"arrowstyle": "-|>", "color": style.EVENT, "lw": 0.9,
+                                            "mutation_scale": 5, "shrinkA": 0, "shrinkB": 0,
+                                            "connectionstyle": f"arc3,rad={bend}"}, zorder=7)
+
+
+def _bar(ax, x: float, y: float, length: float, share: float, height: float, fill: str, hatch: bool = False) -> None:
+    """A bar on its track, from zero (`x`) to `share` of `length`."""
+    ax.add_patch(Rectangle((x, y - height / 2), length, height, facecolor=style.LANE, edgecolor="none", zorder=2))
+    ax.add_patch(Rectangle((x, y - height / 2), share * length, height, facecolor=fill,
+                           edgecolor=style.EXTERNAL if hatch else "none", hatch="//////" if hatch else None,
+                           linewidth=0.5 if hatch else 0.0, zorder=3))
+
+
+
+# ---- a: the four steps on the shelf and the lanes --------------------------------------------------------------------
 
 
 def _history(fig, top: float) -> float:
-    title = "an identifier’s history is a ribbon on its lane, along the shelf of Ensembl’s releases"
-    y = D.heading(fig, "a", title, LEFT, top, "a schematic: genes are letters; the releases and years are Ensembl’s")
-    height = 1.62
-    ax = _canvas(fig, y - 0.02, height)
+    title = "1 date each list    2 read each row there    3 follow its gene    4 answer, with what it rests on"
+    y = D.heading(fig, "a", title, LEFT, top, "a schematic: the genes are letters; the releases, their years and the "
+                                             "change of genome assembly are Ensembl’s (human)")
+    height = 1.78
+    ax = _canvas(fig, y - 0.01, height)
     years, first_name, changes = D.release_context(ORGANISM, list(range(FIRST, LAST + 1)))
-    assemblies = {}
-    name = first_name
+    assemblies, name = {}, first_name
     for r in range(FIRST, LAST + 1):
-        for at_release, new in changes:
-            if r == at_release:
-                name = new
+        name = dict(changes).get(r, name)
         assemblies[r] = name
-    left, right = 1.02, 3.52
-    board = height - 0.36
-    centre = D.shelf(ax, left, right, board, FIRST, LAST, years, assemblies, height=0.23,
-                     raised={r: 0.04 for r in DATED}, asked=LAST)
-    from idtrack_reproducibility.paper.figures.panels import Columns
-
-    at = Columns(centre)
+    left, right = 1.04, 3.3
+    board = height - 0.37
+    at = Columns(D.shelf(ax, left, right, board, FIRST, LAST, years, assemblies, height=0.25,
+                         raised={r: 0.04 for r in DATED}, asked=LAST))
     x_end = at.end(LAST)
-    _say(ax, x_end + 0.08, board + 0.17, "the release asked, in ink;\ndrawn out: the releases\nthe list is dated to")
-    plate = at.plates[changes[0][0]] if changes else None
-    # the list as a page, its stamp, and its dating strip under the shelf
-    rows = (("id 1", "name 1"), ("id 2", "name 2"), ("id 3", "name 3"))
-    D.listing(ax, 0.06, board - 0.06, 0.66, "a gene list", None, rows, pitch=0.058, top=0.12, foot=0.03,
-              split=0.34)
-    D.stamp(ax, 0.66, board - 0.05, f"release {DATED[0]}–{DATED[1]}", str(years[DATED[1]]), width=0.6, height=0.16,
-            angle=-5)
-    D.numeral(ax, 0.32, board - 0.05, 1)
-    strip = board - 0.205
+    plate = at.plates.get(changes[0][0]) if changes else None
+    if plate is not None:
+        _say(ax, plate - 0.06, board + 0.32, first_name, ha="right")
+        _say(ax, plate + 0.06, board + 0.32, changes[0][1])
+    _say(ax, x_end + 0.1, board + 0.14, "in ink, the release asked; drawn out of the\nrow, the releases the list "
+                                        "is dated to")
+    # 1: the list as a page and the stamp of its date
+    D.listing(ax, 0.04, board, 0.84, "a gene list", None,
+              (("id G", "name g"), ("id E", "name e"), ("id D", "name d")), pitch=0.064, top=0.12, foot=0.025,
+              split=0.4)
+    D.stamp(ax, 0.58, board - 0.13, f"release {DATED[0]}–{DATED[1]}",
+            f"{years[DATED[0]]}–{str(years[DATED[1]])[2:]}", width=0.66, height=0.16, angle=-5)
+    D.numeral(ax, 0.17, board - 0.13, 1)
+    # the list dating itself under the shelf
+    strip = board - 0.27
     xs = [at(r) for r in range(FIRST, LAST + 1)]
-    profile = {r: 0 for r in DATED}
-    values = [profile.get(r, 10 ** (0.9 + 0.22 * abs(r - 78.5))) for r in range(FIRST, LAST + 1)]
-    D.dating_strip(ax, xs, values, strip, 0.075, max(values), 0.62 * at.half * 2)
-    _say(ax, x_end + 0.08, strip + 0.035, "the list dates itself: at the gap\nevery id is found (bars: ids not\n"
-         "found, logarithmic)")
+    values = [0 if r in DATED else 10 ** (1.0 + 0.2 * abs(r - 78.5)) for r in range(FIRST, LAST + 1)]
+    D.dating_strip(ax, xs, values, strip, 0.075, max(values), 1.2 * at.half)
+    _say(ax, x_end + 0.1, strip + 0.035, "the list dates itself: bars, its ids a release\nlacks (log); at the gap, "
+                                         "every id is found")
+    read = at(DATED[1])
     # the lanes
-    pitch = 0.098
-    y0 = strip - 0.1
-    lanes = {k: y0 - i * pitch for i, k in enumerate("ABDEFGHX")}
-    spans = {"A": (FIRST, LAST), "B": (FIRST, 87), "D": (FIRST, 83), "E": (FIRST, 86), "F": (87, LAST),
-             "G": (FIRST, LAST), "H": (77, LAST), "X": (FIRST, LAST)}
+    lanes = {"A": strip - 0.14, "G": strip - 0.27, "H": strip - 0.39, "E": strip - 0.51, "F": strip - 0.585,
+             "D": strip - 0.72, "X": strip - 0.88}
+    ax.plot([read, read], [lanes["D"], strip], color=style.MUTED, linewidth=0.5, dashes=(1.0, 1.4), zorder=1.5)
+    for gene, words in (("A", "one gene, two names"), ("G", "one name, two genes"), ("E", "new id, same name"),
+                        ("D", "an id ends"), ("X", "another database")):
+        _say(ax, 0.98, lanes[gene], words, "note", style.INK, ha="right")
+    spans = {"A": (FIRST, LAST), "G": (FIRST, LAST), "H": (FIRST, LAST), "E": (FIRST, 92), "F": (93, LAST),
+             "D": (FIRST, 84), "X": (FIRST, LAST)}
     for gene, (a, b) in spans.items():
         D.lane(ax, at(a) - at.half, at.end(b), lanes[gene], joints=[at.step(85)] if gene == "A" else (),
                born=a > FIRST, ended=b < LAST)
-    read = at(DATED[1])
-    words = {"A": "one gene, two names", "B": "two ids merge", "D": "an id ends", "E": "a new id, same name",
-             "G": "one name, two genes", "X": "another database"}
-    for gene, text in words.items():
-        _say(ax, 0.97, lanes[gene], text, "note", style.INK, ha="right")
-    # A: read by its name at the list's release, a new version, carried to the release asked (the lead)
+    # A: read by its name, a new version on the way, answered by its gene under its new name
     D.ribbon(ax, [read, x_end], [lanes["A"]] * 2, "record", "lead", z=4)
     D.ribbon(ax, [read, read], [lanes["A"] + 0.012, lanes["A"] + 0.072], "inferred", "lane", z=5)
     D.knot(ax, "inferred", read, lanes["A"] + 0.072, size=4.4, z=8)
-    D.knot(ax, "read", read, lanes["A"], size=6.6, z=9)
+    _say(ax, read - 0.05, lanes["A"] + 0.072, "name a", "small", style.INK, ha="right", weight="bold")
+    D.knot(ax, "read", read, lanes["A"], size=6.8, z=9)
+    D.numeral(ax, read, lanes["A"], 2, dx=10)
     D.knot(ax, "version", at.step(85), lanes["A"], size=8.0, z=6)
-    _say(ax, read + 0.045, lanes["A"] + 0.07, "read by its name")
-    _say(ax, at.step(85) + 0.04, lanes["A"] + 0.055, "a new version")
-    D.numeral(ax, read, lanes["A"], 2, dx=-9.5)
+    _say(ax, at.step(85) + 0.04, lanes["A"] + 0.065, "a new version")
     D.numeral(ax, at(91), lanes["A"], 3)
-    # B: read by its id, carried by the record into A: a merge
-    D.ribbon(ax, [read, at.step(88) - 2.2 * at.half], [lanes["B"]] * 2, "record", "path", z=4)
-    D.bend(ax, at.step(88) - 2.2 * at.half, lanes["B"], at.step(88) + at.half, lanes["A"], "record", "path", z=4.2)
-    D.knot(ax, "merge", at.step(88) + at.half, lanes["A"], size=6.6, z=7)
-    D.knot(ax, "read", read, lanes["B"], size=6.0, z=9)
-    _say(ax, at.step(88) + 0.1, lanes["B"] - 0.005, "merged into A: the record carries the id to another gene")
-    # D: the record ends
-    stop = at.end(83)
-    D.ribbon(ax, [read, stop], [lanes["D"]] * 2, "record", "path", z=4)
-    D.knot(ax, "read", read, lanes["D"], size=6.0, z=9)
-    D.knot(ax, "retirement", stop, lanes["D"], size=7.0, z=7)
-    _say(ax, stop + 0.06, lanes["D"], "ends: no successor recorded")
-    # E to F: an inferred link through the name, to a new id
-    hop_at = at(87)
-    D.ribbon(ax, [read, hop_at - 2.6 * at.half], [lanes["E"]] * 2, "record", "path", z=4)
-    D.hop(ax, hop_at - 2.6 * at.half, lanes["E"], hop_at + 0.6 * at.half, lanes["F"], "path")
-    D.ribbon(ax, [hop_at + 0.6 * at.half, x_end], [lanes["F"]] * 2, "record", "path", z=4)
-    D.knot(ax, "read", read, lanes["E"], size=6.0, z=9)
-    _say(ax, hop_at + 0.12, lanes["E"] + 0.005, "an inferred link through the name: a dashed green ribbon")
-    # G and H: one name on two genes; the name passes from G to H; the answer is a tie
-    swap = at.step(90)
+    D.answer(ax, x_end, lanes["A"], "a2", "id A", size=6.6)
+    D.numeral(ax, x_end + 0.6, lanes["A"], 4)
+    # G and H: one name on two genes; the name passes from G to H; both are answers: a tie
     D.ribbon(ax, [read, x_end], [lanes["G"]] * 2, "record", "path", z=4)
-    D.ribbon(ax, [swap + 0.05, x_end], [lanes["H"]] * 2, "record", "path", z=4)
-    D.ribbon(ax, [read, read], [lanes["G"] + 0.012, lanes["G"] + 0.066], "inferred", "lane", z=5)
-    D.knot(ax, "inferred", read, lanes["G"] + 0.066, size=4.4, z=8)
+    D.ribbon(ax, [read, read], [lanes["G"] + 0.012, lanes["G"] + 0.064], "inferred", "lane", z=5)
+    D.knot(ax, "inferred", read, lanes["G"] + 0.064, size=4.4, z=8)
+    _say(ax, read - 0.05, lanes["G"] + 0.064, "name g", "small", style.INK, ha="right", weight="bold")
     D.knot(ax, "read", read, lanes["G"], size=6.0, z=9)
-    ax.annotate("", (swap + 0.05, lanes["H"] + 0.012), (swap - 0.12, lanes["G"] - 0.012),
-                arrowprops={"arrowstyle": "-|>", "color": style.EVENT, "lw": 0.9, "mutation_scale": 5,
-                            "shrinkA": 0, "shrinkB": 0, "connectionstyle": "arc3,rad=-0.25"}, zorder=7)
-    _say(ax, swap - 0.16, lanes["G"] - 0.05, "the name passes to another gene", ha="right")
-    # X: an identifier of another database, read through its protein and transcript to its gene
-    attach = at(84)
-    ax.plot([at(FIRST) - at.half, attach], [lanes["X"] + 0.05] * 2, color=style.EXTERNAL, linewidth=0.7,
-            zorder=4, solid_capstyle="butt")
-    D.knot(ax, "answer_external", attach, lanes["X"] + 0.05, size=4.6, z=8)
-    ax.plot([attach, attach], [lanes["X"] + 0.05, lanes["X"]], color=style.EXTERNAL, linewidth=0.6, zorder=4)
-    D.ribbon(ax, [attach, x_end], [lanes["X"]] * 2, "record", "path", z=4)
-    D.knot(ax, "read", attach, lanes["X"], size=6.0, z=9)
-    _say(ax, attach + 0.05, lanes["X"] + 0.05, "an accession, attached until 84 and in no table of 95")
-    # the seam of the change of assembly down the lanes
-    if plate is not None:
-        ax.plot([plate, plate], [lanes["X"] - 0.05, board], color=style.HANDOFF, linewidth=0.6, zorder=3.5,
-                dashes=(0.8, 1.2))
-    # the answers at the release asked
-    D.answer(ax, x_end, lanes["A"], "gene A", "its id", size=6.4)
-    D.numeral(ax, x_end, lanes["A"], 4, dx=60)
+    passes = at(88)
+    D.ribbon(ax, [passes, x_end], [lanes["H"]] * 2, "record", "path", z=4)
+    D.knot(ax, "inferred", passes, lanes["H"] + 0.05, size=4.4, z=8)
+    ax.plot([passes, passes], [lanes["H"], lanes["H"] + 0.05], color=style.EXTERNAL, linewidth=0.6, zorder=5)
+    _arrow(ax, (passes - 0.24, lanes["G"] - 0.033), (passes - 0.05, lanes["H"] + 0.045))
+    _say(ax, passes - 0.27, lanes["H"], "the name passes to another gene", ha="right")
+    _tie(ax, x_end, lanes["H"], lanes["G"], size=6.0)
+    D.answer(ax, x_end, lanes["G"], "g2", "id G", size=0.1)
+    D.answer(ax, x_end, lanes["H"], "g", "id H", size=0.1)
+    _say(ax, x_end + 0.6, (lanes["G"] + lanes["H"]) / 2, "joined: a tie, both genes kept")
+    # E: the id ends where a new id takes its name: an inferred link through the name
+    hop = at(93)
+    D.knot(ax, "read", read, lanes["E"], size=6.0, z=9)
+    D.ribbon(ax, [read, hop - 2.6 * at.half], [lanes["E"]] * 2, "record", "path", z=4)
+    D.hop(ax, hop - 2.6 * at.half, lanes["E"], hop - 0.2 * at.half, lanes["F"], "path")
+    D.ribbon(ax, [hop - 0.2 * at.half, x_end], [lanes["F"]] * 2, "record", "path", z=4)
+    _say(ax, hop - 2.6 * at.half - 0.06, lanes["F"] - 0.01, "an inferred link through the name", ha="right")
+    D.answer(ax, x_end, lanes["F"], "e", "id F", size=6.0)
+    # D: the record ends
+    stop = at.end(84)
+    D.knot(ax, "read", read, lanes["D"], size=6.0, z=9)
+    D.ribbon(ax, [read, stop], [lanes["D"]] * 2, "record", "path", z=4)
+    D.knot(ax, "retirement", stop, lanes["D"], size=7.0, z=7)
+    _say(ax, stop + 0.07, lanes["D"], "ends: no successor recorded")
     D.answer(ax, x_end, lanes["D"], None, size=6.0)
-    D.answer(ax, x_end, lanes["F"], "gene F", "a new id", size=6.0)
-    _tie(ax, x_end + 0.001, lanes["H"], lanes["G"], size=6.0)
-    _say(ax, x_end + 0.08, (lanes["G"] + lanes["H"]) / 2, "a tie: genes G and H, both kept", "tick", style.INK)
-    D.answer(ax, x_end, lanes["X"], "gene X", "its id", size=6.0)
-    # the two guides: what exists, and what neither does
-    column = at(92)
-    ax.add_patch(Rectangle((column - at.half, lanes["X"] - 0.06), 2 * at.half, strip - 0.01 - lanes["X"] + 0.06,
-                           facecolor=style.BAND, edgecolor="none", zorder=1))
-    base = lanes["X"] - 0.11
-    _say(ax, at(FIRST) - at.half, base, "an identifier history: one database through its releases", style="italic")
-    _say(ax, column + at.half + 0.04, base, "a conversion table: two databases at one release", style="italic")
-    _say(ax, 0.06, base - 0.1, "steps:  1 date the list   2 read each row at that date   3 follow its gene   "
-         "4 answer, with what the answer rests on", "small", style.INK)
-    return y - 0.02 - height
+    # X: an accession of another database, read at one release through its protein and transcript
+    conversion = at(89)
+    tag = lanes["X"] + 0.072
+    ax.plot([at(FIRST) - at.half, conversion], [tag, tag], color=style.EXTERNAL, linewidth=0.7, zorder=4,
+            solid_capstyle="butt")
+    _say(ax, at(FIRST) + 0.02, tag, f"attached {FIRST}–91, in no table of {LAST}", z=6,
+         bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.6})
+    D.knot(ax, "answer_external", conversion, tag, size=4.8, z=8)
+    ax.plot([conversion, conversion], [lanes["X"], tag], color=style.EXTERNAL, linewidth=0.6, zorder=5)
+    _say(ax, conversion + 0.06, tag, "accession x, through its protein and transcript")
+    D.knot(ax, "read", conversion, lanes["X"], size=6.0, z=9)
+    D.ribbon(ax, [conversion, x_end], [lanes["X"]] * 2, "record", "path", z=4)
+    D.answer(ax, x_end, lanes["X"], "x", "id X", size=6.0)
+    # the two sources that exist, and what neither does
+    ax.add_patch(Rectangle((conversion - at.half, lanes["X"] - 0.05), 2 * at.half,
+                           strip - lanes["X"] + 0.05, facecolor=style.BAND, edgecolor="none", zorder=1))
+    guide = lanes["X"] - 0.1
+    _say(ax, INDENT, guide, "an identifier history: one database through its releases", style="italic")
+    _say(ax, conversion - at.half, guide, "a conversion table: two databases at one release", style="italic")
+    D.carried_key(ax, 0.04, guide - 0.11, (("record", "Ensembl’s record"), ("inferred", "an inferred link"),
+                                           ("another", "another gene"), ("assembly", "a change of assembly")),
+                  (0.0, 1.2, 1.15, 0.95))
+    return y - 0.01 - height
 
 
-# ---- b: the hues ---------------------------------------------------------------------------------------------------
+# ---- b: the hues -------------------------------------------------------------------------------------------------------
 
 
 def _hues(fig, top: float) -> float:
-    y = D.heading(fig, "b", "four hues, each with one meaning, on greys; text is never coloured", LEFT, top)
-    pitch = 0.16
-    height = 5 * pitch + 0.02
+    y = D.heading(fig, "b", "four hues, each with one meaning; all else is grey", LEFT, top)
+    pitch = 0.125
+    height = 0.1 + 5 * pitch
     ax = _canvas(fig, y - 0.01, height)
-    rows = (
-        ("blue", style.HISTORY, "Ensembl’s record: a recorded link, a path the\nrecord carries, an answer that rests on it"),
-        ("green", style.EXTERNAL, "another database’s identifier or a name (solid);\na link inferred through one "
-                                  "(dashed, hatched)"),
-        ("orange", style.EVENT, "another gene: where an identifier or a name\nmeets one; an answer on another gene"),
-        ("magenta", style.HANDOFF, "a change of genome assembly"),
-        ("greys", style.SECONDARY, "no hue: text; a route that reads no history;\nwhat a route does not place"),
-    )
-    x_draw = 2.72
+    draw_x, data_x = 2.46, 3.86
+    head = height - 0.045
+    _say(ax, 0.9, head, "what it means")
+    _say(ax, draw_x, head, "in a drawing")
+    _say(ax, data_x, head, "in a panel of data")
+    rows = (("blue", style.HISTORY, "Ensembl’s record, and what rests on it"),
+            ("green", style.EXTERNAL, "another database; a name; an inferred link"),
+            ("orange", style.EVENT, "another gene"),
+            ("magenta", style.HANDOFF, "a change of genome assembly"),
+            ("greys", style.SECONDARY, "the routes, the lanes and tracks, the words"))
     for k, (word, colour, meaning) in enumerate(rows):
-        yc = height - (k + 0.5) * pitch
+        yc = height - 0.1 - (k + 0.5) * pitch
         if word == "greys":
             for j, g in enumerate((style.INK, style.SECONDARY, style.MUTED, style.LANE)):
-                ax.add_patch(Rectangle((0.1 + j * 0.045, yc - 0.03), 0.04, 0.06, facecolor=g, edgecolor="none"))
+                ax.add_patch(Rectangle((INDENT + j * 0.042, yc - 0.028), 0.036, 0.056, facecolor=g,
+                                       edgecolor="none"))
         else:
-            ax.add_patch(Rectangle((0.1, yc - 0.03), 0.17, 0.06, facecolor=colour, edgecolor="none"))
-        _say(ax, 0.33, yc, word, "label", style.INK)
-        _say(ax, 0.86, yc, meaning, "note")
-        x = x_draw
+            ax.add_patch(Rectangle((INDENT, yc - 0.028), 0.16, 0.056, facecolor=colour, edgecolor="none"))
+        _say(ax, INDENT + 0.22, yc, word, "label", style.INK)
+        _say(ax, 0.9, yc, meaning, "note", style.INK)
+        x, d = draw_x, data_x
         if word == "blue":
             D.ribbon(ax, [x, x + 0.3], [yc, yc], "record", "path")
             D.knot(ax, "version", x + 0.15, yc, size=6.2, z=7)
-            _say(ax, x + 0.34, yc, "a ribbon, a new version")
-            x += 1.03
-            ax.add_patch(Rectangle((x, yc - 0.028), 0.28, 0.056, facecolor=style.LANE, edgecolor="none"))
-            ax.add_patch(Rectangle((x, yc - 0.028), 0.2, 0.056, facecolor=style.HISTORY, edgecolor="none"))
-            _say(ax, x + 0.32, yc, "a bar")
-            x += 0.56
-            D.tinted(ax, x, yc - 0.045, 0.6, 0.09, "record", "a new id", rounding=0.02)
-            _say(ax, x + 0.04, yc, "a new id", color=style.INK)
+            _say(ax, x + 0.36, yc, "a path, a new version")
+            _bar(ax, d, yc, 0.3, 0.7, 0.056, style.HISTORY)
+            D.tinted(ax, d + 0.38, yc - 0.042, 0.86, 0.084, "record", "a recorded id", rounding=0.02)
+            _say(ax, d + 0.42, yc, "a recorded id", color=style.INK)
         elif word == "green":
             D.knot(ax, "answer_external", x + 0.03, yc, size=4.8)
-            _say(ax, x + 0.08, yc, "an id")
-            D.knot(ax, "inferred", x + 0.3, yc, size=4.8)
-            _say(ax, x + 0.35, yc, "a name")
-            x += 0.62
-            D.hop(ax, x, yc + 0.025, x + 0.3, yc - 0.025, "path", size=4.2)
-            _say(ax, x + 0.36, yc, "an inferred link")
-            x += 0.97
-            ax.add_patch(Rectangle((x, yc - 0.028), 0.28, 0.056, facecolor=style.LANE, edgecolor="none"))
-            ax.add_patch(Rectangle((x, yc - 0.028), 0.2, 0.056, facecolor=style.ground("inferred"),
-                                   edgecolor=style.EXTERNAL, hatch="//////", linewidth=0.5))
-            _say(ax, x + 0.32, yc, "a bar")
-            x += 0.56
-            D.tinted(ax, x, yc - 0.045, 0.6, 0.09, "inferred", "a name", rounding=0.02)
-            _say(ax, x + 0.04, yc, "a name", color=style.INK)
+            D.knot(ax, "inferred", x + 0.13, yc, size=4.8)
+            _say(ax, x + 0.19, yc, "an id; a name")
+            D.hop(ax, x + 0.74, yc + 0.025, x + 1.0, yc - 0.025, "path", size=4.2)
+            _bar(ax, d, yc, 0.3, 0.7, 0.056, style.ground("inferred"), hatch=True)
+            D.tinted(ax, d + 0.38, yc - 0.042, 0.86, 0.084, "inferred", "read by a name", rounding=0.02)
+            _say(ax, d + 0.42, yc, "read by a name", color=style.INK)
         elif word == "orange":
             D.knot(ax, "merge", x + 0.03, yc, size=6.0)
-            ax.annotate("", (x + 0.3, yc - 0.03), (x + 0.12, yc + 0.03),
-                        arrowprops={"arrowstyle": "-|>", "color": style.EVENT, "lw": 0.9, "mutation_scale": 5,
-                                    "shrinkA": 0, "shrinkB": 0, "connectionstyle": "arc3,rad=-0.3"})
-            _say(ax, x + 0.35, yc, "a merge; a name passed on")
-            x += 1.03
-            ax.add_patch(Rectangle((x, yc - 0.006), 0.28, 0.046, facecolor=style.LANE, edgecolor="none"))
-            ax.add_patch(Rectangle((x, yc - 0.006), 0.2, 0.046, facecolor=style.SECONDARY, edgecolor="none"))
-            ax.add_patch(Rectangle((x, yc - 0.035), 0.06, 0.022, facecolor=style.HARM, edgecolor="none"))
-            _say(ax, x + 0.32, yc, "beneath")
-            x += 0.56
-            D.tinted(ax, x, yc - 0.045, 0.6, 0.09, "another", "another gene", rounding=0.02)
-            _say(ax, x + 0.04, yc, "another gene", color=style.INK)
+            _say(ax, x + 0.09, yc, "a merge")
+            _arrow(ax, (x + 0.47, yc + 0.03), (x + 0.68, yc - 0.03), bend=-0.3)
+            _say(ax, x + 0.72, yc, "a name passed on")
+            _bar(ax, d, yc + 0.012, 0.3, 0.7, 0.036, style.MUTED)
+            ax.add_patch(Rectangle((d, yc - 0.028), 0.07, 0.016, facecolor=style.HARM, edgecolor="none", zorder=3))
+            D.tinted(ax, d + 0.38, yc - 0.042, 0.86, 0.084, "another", "on another gene", rounding=0.02)
+            _say(ax, d + 0.42, yc, "on another gene", color=style.INK)
         elif word == "magenta":
             ax.plot([x + 0.03, x + 0.03], [yc - 0.05, yc + 0.05], color=style.HANDOFF, linewidth=0.6,
-                    dashes=(0.8, 1.2))
-            D.knot(ax, "assembly", x + 0.03, yc, size=5.0)
-            _say(ax, x + 0.1, yc, "a change of assembly, on an axis or a lane")
-            x += 1.59
-            D.tinted(ax, x, yc - 0.045, 0.6, 0.09, "assembly", "another assembly", rounding=0.02)
-            _say(ax, x + 0.04, yc, "another\nassembly", color=style.INK, linespacing=0.95)
+                    dashes=(2.0, 1.6))
+            D.knot(ax, "assembly", x + 0.03, yc, size=4.8)
+            _say(ax, x + 0.1, yc, "on an axis, a shelf or a lane")
+            D.tinted(ax, d + 0.38, yc - 0.042, 0.86, 0.084, "assembly", "another assembly", rounding=0.02)
+            _say(ax, d + 0.42, yc, "another assembly", color=style.INK)
         else:
-            for j, (kind, words) in enumerate((("idtrack", "one call"), ("careful", "the careful route"),
-                                               ("usual", "the usual route"))):
-                xx = x + j * 0.62
-                ax.add_patch(Rectangle((xx, yc - 0.028), 0.16, 0.056, facecolor=style.ROUTE_GREY[kind],
+            D.lane(ax, x, x + 0.3, yc)
+            D.knot(ax, "read", x + 0.1, yc, size=5.6, z=7)
+            _say(ax, x + 0.36, yc, "a lane; a ring, read there")
+            for j, (kind, words) in enumerate((("idtrack", "one call"), ("careful", "careful"), ("usual", "usual"))):
+                ax.add_patch(Rectangle((d + j * 0.42, yc - 0.028), 0.09, 0.056, facecolor=style.ROUTE_GREY[kind],
                                        edgecolor="none"))
-                _say(ax, xx + 0.19, yc, words.replace(" route", "\nroute") if j else words,
-                     color=style.INK if kind == "idtrack" else style.SECONDARY, linespacing=0.95)
-            xx = x + 1.87
-            ax.add_patch(Rectangle((xx, yc - 0.028), 0.16, 0.056, facecolor=style.LANE, edgecolor="none"))
-            _say(ax, xx + 0.19, yc, "a track, a lane", )
+                _say(ax, d + j * 0.42 + 0.12, yc, words, color=style.INK)
     return y - 0.01 - height
 
 
-# ---- c: the objects ------------------------------------------------------------------------------------------------
+# ---- c: the objects ------------------------------------------------------------------------------------------------------
 
 
 def _objects(fig, top: float) -> float:
-    title = "things are objects: a list is a page, a release a volume, an answer an open record"
-    y = D.heading(fig, "c", title, LEFT, top)
-    height = 1.12
+    y = D.heading(fig, "c", "things are objects: a list is a page, a release or a source a volume, an answer an "
+                            "open record", LEFT, top)
+    height = 0.94
     ax = _canvas(fig, y - 0.01, height)
-    # two pages joined row by row, and a stamp
+    # two pages joined by name
     rows = (("id 1", "name 1", "name 1", "right"), ("id 2", "name 2", "name 2b", "lost"),
             ("id 3", "name 3", "name 4", "another"), ("id 4", "name 4", "name 3", "another"))
-    grounds = {1: ("external", "the name in bold"), 2: ("another", "the crossed arrows"),
-               3: ("another", "the crossed arrows")}
-    width, x1, gap, foot = 0.6, 0.06, 0.3, 0.42
+    grounds = {1: ("inferred", "the names that differ, in bold"), 2: ("another", "the crossed orange arrows"),
+               3: ("another", "the crossed orange arrows")}
+    width, x1, gap = 0.56, INDENT, 0.36
     x2 = x1 + width + gap
+    page_foot = height - 0.41
     ys = []
-    for x, column, head in ((x1, 1, "a list"), (x2, 2, "another")):
-        ys = D.listing(ax, x, foot, width, head, None, [(r[0], r[column]) for r in rows], pitch=0.07, top=0.12,
-                       foot=0.03, split=0.27, grounds=grounds, bold=list(grounds))
+    for x, column, head in ((x1, 1, "one list"), (x2, 2, "another")):
+        ys = D.listing(ax, x, page_foot, width, head, None, [(r[0], r[column]) for r in rows], pitch=0.062,
+                       top=0.11, foot=0.025, split=0.24, grounds=grounds, bold=list(grounds))
     D.join(ax, x1 + width + 0.02, x2 - 0.02, ys, [r[3] for r in rows], [None, None, 3, 2], size=3.8)
     _say(ax, (x1 + width + x2) / 2, ys[0] + 0.085, "by name", "small", style.INK, ha="center", weight="bold")
-    D.stamp(ax, x2 + width - 0.12, foot - 0.03, "release 98", "2019", width=0.5, height=0.15, angle=-5)
-    _say(ax, x1, 0.2, "a page and its rows; two pages joined: met (■),\nlost (dashed square), another gene’s row "
-                      "(orange\narrows); a ground says the same as its words;\na stamp: the release a list is "
-                      "dated to", va="top")
-    # volumes: a release, a source's table
-    vx = 1.72
-    for k, (label, fill, edge, text) in enumerate((("98", style.SPINES[0], style.SECONDARY, style.INK),
-                                                   ("99", style.SPINES[1], style.SECONDARY, style.INK),
-                                                   ("100", style.INK, style.INK, style.PAPER))):
-        D.volume(ax, vx + k * 0.115, 0.6, 0.1, 0.36, label, fill=fill, edge=edge, text=text, bold=k == 2)
-    D.sheet(ax, vx + 0.46, 0.73, width=10.0, height=13.0)
-    D.sheet(ax, vx + 0.58, 0.73, width=10.0, height=13.0, marked=(1,), color=style.INK)
-    _say(ax, vx, 0.47, "a volume: a release, or\na source’s table; in ink\nthe release asked; the mark\nof a "
-                       "list: an upright sheet", va="top")
+    caption = page_foot - 0.06
+    _say(ax, x1, caption, _wrap("a list is a page; joined by name, a row meets its partner, finds none (dashed) or "
+                                "meets another gene’s row (orange)", 42), va="top")
     # the open record
-    ox = 2.65
-    cx, page_top = D.open_volume(ax, ox, 0.52, 1.0, 0.5)
-    _say(ax, ox + 0.04, page_top - 0.05, "release asked", "small")
-    _say(ax, ox + 0.04, page_top - 0.15, "gene A", "label", style.INK, weight="bold")
-    _say(ax, ox + 0.04, page_top - 0.26, "gene, transcript,\nprotein: their ids", "small")
+    ox = 1.82
+    cx, page_top = D.open_volume(ax, ox, page_foot + 0.02, 1.02, 0.36)
+    _say(ax, ox + 0.04, page_top - 0.045, "release asked", "small")
+    _say(ax, ox + 0.04, page_top - 0.135, "gene A", "label", style.INK, weight="bold")
+    _say(ax, ox + 0.04, page_top - 0.225, "its ids", "small")
     for k, (rests, words) in enumerate((("record", "the record"), ("inferred", "a name"))):
-        yy = page_top - 0.08 - k * 0.09
-        D.ribbon(ax, [cx + 0.04, cx + 0.15], [yy, yy], rests, "path", z=5)
-        _say(ax, cx + 0.19, yy, words, color=style.INK)
-    D.knot(ax, "answer_external", cx + 0.07, page_top - 0.3, size=4.4)
-    _say(ax, cx + 0.13, page_top - 0.3, "in another\ndatabase", color=style.INK)
-    _say(ax, ox, 0.47, "an answer: an open record of\nthe gene at the release asked\nand what the answer rests "
-                       "on:\na path, a tie or nothing", va="top")
-    # a card, the four statements and their ties
-    sx = 3.83
-    D.entry(ax, sx, 0.72, 0.36, 0.3)
-    D.entry(ax, sx + 0.9, 0.72, 0.36, 0.3)
-    D.knot(ax, "read", sx + 0.06, 0.96, size=4.4)
-    _say(ax, sx + 0.1, 0.96, "old", color=style.INK)
-    D.knot(ax, "answer", sx + 0.96, 0.96, size=4.4)
-    _say(ax, sx + 1.0, 0.96, "asked", color=style.INK)
+        yy = page_top - 0.05 - k * 0.085
+        D.ribbon(ax, [cx + 0.05, cx + 0.15], [yy, yy], rests, "path", z=5)
+        _say(ax, cx + 0.18, yy, words, color=style.INK)
+    D.knot(ax, "answer_external", cx + 0.1, page_top - 0.22, size=4.4)
+    _say(ax, cx + 0.18, page_top - 0.22, "other ids", color=style.INK)
+    _say(ax, ox - 0.03, caption, _wrap("an answer is an open record: the gene at the release asked, and what the "
+                                       "answer rests on", 32), va="top")
+    # two cards, the ties between them, and the four statements
+    sx, card = 3.0, 0.28
+    far = sx + 0.98
+    for x in (sx, far):
+        D.entry(ax, x, height - 0.29, card, 0.27)
+    D.knot(ax, "read", sx + 0.06, height - 0.07, size=4.4)
+    _say(ax, sx + 0.1, height - 0.07, "then", color=style.INK)
+    D.knot(ax, "answer", far + 0.06, height - 0.07, size=4.4)
+    _say(ax, far + 0.1, height - 0.07, "asked", color=style.INK)
     for k, kind in enumerate(D.STATEMENTS):
-        yy = 0.88 - k * 0.055
-        D.tie(ax, kind, sx + 0.38, sx + 0.88, yy)
-    _say(ax, sx + 1.3, 0.97, "a gene at one\nrelease: a card", va="top")
-    for k, (kind, (words, _)) in enumerate(D.STATEMENTS.items()):
-        yy = 0.55 - k * 0.11
-        D.statement(ax, kind, sx + 0.12, yy, size=0.62)
-        _say(ax, sx + 0.27, yy, words, color=style.INK)
-    _say(ax, sx - 0.04, 0.12, "what an answer can rest on: four statements,\nas glyphs and as ties between two "
-                              "cards", va="top")
+        D.tie(ax, kind, sx + card + 0.02, far - 0.02, height - 0.085 - k * 0.05)
+    words = {"record": "Ensembl’s gene record", "content": "the gene holding its transcripts",
+             "place": "the gene at its place", "keys": "another database’s own record"}
+    for k, kind in enumerate(D.STATEMENTS):
+        yy = height - 0.4 - k * 0.1
+        D.statement(ax, kind, sx + 0.08, yy, size=0.5)
+        _say(ax, sx + 0.2, yy, words[kind], color=style.INK)
+    _say(ax, sx - 0.02, height - 0.82, "what an answer can rest on")
+    # a source's tables, and a gene model with its molecules
+    vx = 4.46
+    for k in range(3):
+        D.volume(ax, vx + k * 0.1, height - 0.32, 0.085, 0.3, fill=style.SPINES[k % 2])
+    _say(ax, vx + 0.33, height - 0.17, "a source’s\ntables")
+    D.gene_model(ax, vx, W - 0.04, 0.42, 100, 900, ((100, 180), (380, 430), (640, 900)), "+", (60, 940))
+    D.molecules(ax, vx + 0.34, 0.46, 24, 1, columns=8)
+    _say(ax, vx, 0.34, "a gene model and\nthe molecules\ncounted on it", va="top")
     return y - 0.01 - height
 
 
-# ---- d: marks, bars, verdicts, units ------------------------------------------------------------------------------
+# ---- d: marks, bars, verdicts, ties and counts ------------------------------------------------------------------------
 
 
-def _marks(fig, top: float, right: float) -> float:
-    y = D.heading(fig, "d", "a route is a mark; a bar is filled by what\nits answers rest on", LEFT, top)
-    height = 1.92
-    ax = blank(fig, 0.0, y - 0.01 - height, right, height, xlim=(0, right), ylim=(0, height))
-    # the marks of the routes, filled and open
-    routes = (("usual", "the usual route: exact matching, today’s table, an updater"),
-              ("careful", "the careful route: the sources an expert tries in turn"),
-              ("idtrack", "one call of IDTrack: its row in bold"),
-              ("other", "another route (by hand, a recipe)"))
-    for k, (kind, words) in enumerate(routes):
-        yy = height - 0.06 - k * 0.1
-        D.mark(ax, 0.12, yy, kind, True, 3.6)
-        D.mark(ax, 0.24, yy, kind, False, 3.6)
-        _say(ax, 0.32, yy, words, "small", style.INK, weight="bold" if kind == "idtrack" else "normal")
-    yy = height - 0.06 - 4 * 0.1
-    _say(ax, 0.06, yy, "filled: the route reads the list at its date; open: no release given", "small")
-    return_rows = yy - 0.13
-    # a panel of rows: bars on their track, filled by what the answers rest on, orange beneath
-    rax = place(fig, 0.82, y - 0.01 - height + return_rows - 0.38, 0.8, 0.36)
-    items = [D.Row("usual", "usual", 0.55, None, dated=False, text=" "),
-             D.Row("careful", "careful", 0.82, 0.02, dated=True, rests="record", text=" ", harm_text=" "),
-             D.Row("one call", "idtrack", 0.86, 0.03, low=0.82, high=0.9, dated=False, bold=True, text=" ",
-                   harm_text=" ", parts=((0.74, "record"), (0.12, "inferred")))]
-    D.rows(rax, items, limits=(0, 1), axis=False, label_width=52, ceiling=(0.93, "the best any route can reach"),
-           columns={"value": (4, ""), "harm": (6, "")})
-    D.fills(fig, 1.72, y - 0.01 - height + return_rows + 0.0, (
-        ("record", "rests on Ensembl’s record"), ("inferred", "on an inferred link"),
-        ("none", "reads no history"), ("harm", "an answer on another gene")), pitch=0.0)
-    # verdicts and ties
-    vy = return_rows - 0.52
-    cells = (("right", "the right gene"), ("lost", "lost; no gene"), ("another", "another gene"))
-    x = 0.08
-    for kind, words in cells:
-        D.verdict(ax, kind, x, vy, size=4.8)
-        _say(ax, x + 0.06, vy, words, color=style.INK)
-        x += 0.12 + 0.042 * len(words)
-    _tie(ax, x, vy - 0.025, vy + 0.025, size=3.6)
-    _half(ax, x + 0.09, vy, 0.06)
-    _say(ax, x + 0.15, vy, "a tie that holds it", color=style.INK)
-    vy -= 0.11
-    ax.plot([0.08, 0.08], [vy - 0.035, vy + 0.035], color=style.HISTORY, linewidth=1.3)
-    D.knot(ax, "none", 0.12, vy, size=4.4)
-    _say(ax, 0.17, vy, "the record ends", color=style.INK)
-    ax.plot([0.66, 0.74], [vy, vy], color=style.MUTED, linewidth=1.0)
-    _say(ax, 0.78, vy, "not run", color=style.INK)
-    _say(ax, 1.12, vy, D.NOT_JUDGED + ": nothing could judge it (never a blank)", color=style.SECONDARY)
-    # a unit chart
-    uy = vy - 0.13
-    groups = ((7, "ink"), (5, "record"), (3, "tie"), (2, "another"), (4, "open"), (9, "grey"))
+def _marks(fig, top: float, height: float) -> float:
+    y = D.heading(fig, "d", "the marks, the bars, the verdicts", LEFT, top)
+    width = SPLIT - 0.06
+    ax = _canvas(fig, y - 0.01, height, width=width)
+    bottom = y - 0.01 - height
+    routes = (("usual", "the usual route: exact matching, today’s table"),
+              ("careful", "the careful route: an expert’s sources in turn"),
+              ("idtrack", "one call of IDTrack, its row in bold"),
+              ("other", "another route (by hand, a recipe)"),
+              ("list", "a gene list (a deposit, a portal, a model)"))
+    yy = height - 0.05
+    for kind, words in routes:
+        D.mark(ax, INDENT + 0.02, yy, kind, True, 3.6)
+        D.mark(ax, INDENT + 0.13, yy, kind, False, 3.6)
+        _say(ax, INDENT + 0.22, yy, words, "small", style.INK, weight="bold" if kind == "idtrack" else "normal")
+        yy -= 0.086
+    _say(ax, INDENT, yy + 0.005, "filled, the list is read at its date; open, no release given")
+    # bars on their tracks, filled by what their answers rest on; orange beneath; an interval; a dashed ceiling
+    track, length = 0.66, 0.8
+    bars = (("usual", "usual", 0.52, None, None, None), ("careful", "careful", 0.8, "record", 0.05, None),
+            ("one call", "idtrack", 0.9, "parts", 0.02, (0.86, 0.93)))
+    base = yy - 0.14
+    for k, (label, kind, share, rests, harm, interval) in enumerate(bars):
+        by = base - k * 0.14
+        _say(ax, track - 0.12, by, label, "tick", style.INK, ha="right",
+             weight="bold" if kind == "idtrack" else "normal")
+        D.mark(ax, track - 0.06, by, kind, kind != "usual", 3.4)
+        _bar(ax, track, by, length, share, 0.055, style.ROUTE_GREY[kind] if rests is None else style.HISTORY)
+        if rests == "parts":
+            ax.add_patch(Rectangle((track + 0.76 * length, by - 0.0275), (share - 0.76) * length, 0.055,
+                                   facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL, hatch="//////",
+                                   linewidth=0.5, zorder=3.2))
+        if harm:
+            ax.add_patch(Rectangle((track, by - 0.052), harm * length, 0.016, facecolor=style.HARM,
+                                   edgecolor="none", zorder=3))
+        if interval:
+            a, b = (track + v * length for v in interval)
+            ax.plot([a, b], [by, by], color=style.INK, linewidth=0.6, zorder=4)
+            for v in (a, b):
+                ax.plot([v, v], [by - 0.018, by + 0.018], color=style.INK, linewidth=0.6, zorder=4)
+    ceiling = track + 0.96 * length
+    ax.plot([ceiling, ceiling], [base - 0.32, base + 0.05], color=style.INK, linewidth=0.6, dashes=(2.0, 1.6),
+            zorder=4)
+    D.fills(fig, track + length + 0.1, bottom + base + 0.075, (("record", "Ensembl’s record"),
+                                                              ("inferred", "an inferred link"),
+                                                              ("none", "reads no history"),
+                                                              ("harm", "another gene")))
+    note = base - 0.43
+    _say(ax, INDENT, note, "a bar starts at zero on its track; a whisker, its 95% interval;\ndashed, a ceiling or "
+                           "a bar to clear, named where it is drawn", va="top")
+    # what a route makes of a case; a tie; what was not run or could not be scored
+    vy = note - 0.25
+    x = INDENT
+    for kind, words in (("right", "the right gene"), ("lost", "lost: no gene"), ("another", "another gene")):
+        D.verdict(ax, kind, x + 0.02, vy, size=4.8)
+        _say(ax, x + 0.08, vy, words, color=style.INK)
+        x += 0.13 + 0.037 * len(words)
+    _tie(ax, x + 0.02, vy - 0.028, vy + 0.028, size=3.6)
+    _half(ax, x + 0.11, vy, 0.06)
+    _say(ax, x + 0.17, vy, "a tie", color=style.INK)
+    vy -= 0.1
+    D.knot(ax, "retirement", INDENT + 0.02, vy, size=6.0)
+    D.knot(ax, "none", INDENT + 0.08, vy, size=4.4)
+    _say(ax, INDENT + 0.14, vy, "the record ends", color=style.INK)
+    ax.plot([INDENT + 0.78, INDENT + 0.88], [vy, vy], color=style.MUTED, linewidth=1.0)
+    _say(ax, INDENT + 0.92, vy, "not run", color=style.INK)
+    _say(ax, INDENT + 1.3, vy, f"“{D.NOT_JUDGED}”: nothing could score it", color=style.INK)
+    # a count drawn one mark per thing
+    uy = vy - 0.11
+    groups = (("ink", 7), ("record", 5), ("tie", 3), ("another", 2), ("open", 4), ("light", 9))
     k = 0
-    for count, how in groups:
+    for how, count in groups:
         for _ in range(count):
             row, col = divmod(k, 10)
-            ux, yy = 0.1 + col * 0.05, uy - row * 0.05
+            ux, py = INDENT + 0.02 + col * 0.05, uy - row * 0.05
             if how == "tie":
-                _half(ax, ux, yy, 0.036, style.HISTORY)
+                _half(ax, ux, py, 0.036)
             else:
                 face, edge = {"ink": (style.INK, None), "record": (style.HISTORY, None),
-                              "another": (style.EVENT, None), "open": (style.PAPER, style.SECONDARY),
-                              "grey": (style.SPINES[1], None)}[how]
-                _unit(ax, ux, yy, 0.036, face, edge)
+                              "another": (style.HARM, None), "open": (style.PAPER, style.INK),
+                              "light": (style.SPINES[1], None)}[how]
+                _square(ax, ux, py, 0.036, face, edge)
             k += 1
-    _say(ax, 0.66, uy - 0.05, "a unit chart: one mark per thing, the counted in ink or\nin the hue of what "
-                              "it rests on, half filled a tie, open\nlooked at and not of the count, grey the rest",
-         "small")
-    return y - 0.01 - height
+    _say(ax, INDENT + 0.56, uy - 0.05, "a count drawn one mark per thing: in ink, or in the hue\nof what it rests "
+                                       "on; half filled, a tie; open, one that\nfails what the others hold; grey, "
+                                       "the rest")
+    return bottom
 
 
-# ---- e: the forms of a panel ------------------------------------------------------------------------------------
+# ---- e: the forms of a panel ------------------------------------------------------------------------------------------
 
 
-def _forms(fig, top: float, left: float) -> float:
-    y = D.heading(fig, "e", "the forms of a panel (schematics, no data)", left, top)
+def _forms(fig, top: float, height: float) -> float:
+    left = SPLIT + 0.03
+    y = D.heading(fig, "e", "the forms of a panel", left, top)
     x0 = left + 0.16
-    # paired rows on a logarithmic axis
-    ax = place(fig, x0 + 0.62, y - 0.42, 1.2, 0.3)
-    ax.set_xscale("log")
-    ax.set_xlim(0.0008, 1.0)
-    ax.set_ylim(0, 2)
-    ax.set_xticks([0.001, 0.01, 0.1, 1.0])
-    ax.set_xticklabels(["0.1%", "1%", "10%", "100%"])
-    ax.minorticks_off()
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    style.quiet(ax)
-    for yc, (u, c, i) in ((1.5, (0.4, 0.03, 0.012)), (0.5, (0.12, 0.004, 0.0008))):
-        ax.plot([0.0008, 1.0], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
-        ax.plot([i, u], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=2)
-        D.mark(ax, u, yc, "usual", False, 4.0)
-        D.mark(ax, c, yc, "careful", True, 3.4)
-        D.mark(ax, i, yc, "idtrack", True, 3.8)
-    D._break_mark(ax, 0.00095, 0.5, style.SECONDARY)
-    _paired_words = "rows, each in its own unit, on\na logarithmic axis; a zero stands\nat its foot, past //"
-    fig.text(left / W + 0.0, (y - 0.12) / HEIGHT, _paired_words, fontsize=style.SIZE["small"], va="top",
-             ha="left", color=style.SECONDARY, transform=fig.transFigure, linespacing=1.1)
-    # a difference with its interval against a margin fixed beforehand
-    ax = place(fig, x0 + 0.62, y - 0.85, 1.2, 0.26)
-    ax.set_xlim(-6, 6)
-    ax.set_ylim(0, 3)
-    ax.add_patch(Rectangle((-2, 0), 4, 3, facecolor=style.BAND, edgecolor="none", zorder=0))
-    ax.axvline(0, color=style.SECONDARY, linewidth=style.LINE, zorder=1)
-    for yc, (est, lo, hi) in ((2.4, (1.5, 1.0, 2.0)), (1.5, (-0.6, -1.4, 0.1)), (0.6, (-4.0, -5.0, -3.2))):
-        ax.plot([lo, hi], [yc, yc], color=style.INK, linewidth=0.7, zorder=3)
-        D.mark(ax, est, yc, "idtrack", True, 3.4)
-    ax.set_xticks([-4, 0, 4])
-    ax.set_xticklabels(["−4", "0", "+4"])
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    style.quiet(ax)
-    fig.text(left / W, (y - 0.55) / HEIGHT, "a difference in points with its\ninterval; grey band: the margin\n"
-                                           "fixed beforehand", fontsize=style.SIZE["small"], va="top", ha="left",
-             color=style.SECONDARY, linespacing=1.1)
-    # a series and a paired slope
-    ax = place(fig, left + 0.12, y - 1.36, 0.62, 0.3)
-    D.series(ax, [0, 1, 2, 3, 4], [0.45, 0.42, 0.36, 0.33, 0.28], "usual", False, size=2.8)
-    D.series(ax, [0, 1, 2, 3, 4], [0.8, 0.82, 0.79, 0.83, 0.81], "idtrack", True, size=2.8)
-    ax.set_ylim(0, 1)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    style.quiet(ax)
-    fig.text((left + 0.12) / W, (y - 1.4) / HEIGHT, "a series", fontsize=style.SIZE["small"], va="top",
-             ha="left", color=style.SECONDARY)
-    ax = place(fig, left + 1.0, y - 1.36, 0.5, 0.3)
-    ax.set_ylim(0, 1)
-    D.slope(ax, (("", 0.85, 0.2), ("", 0.2, 0.82)), heads=("older", "newer"), kinds=("usual", "usual"),
-            dated=(False, False), lead=())
-    ax.set_yticks([])
-    ax.spines["left"].set_visible(False)
-    fig.text((left + 0.95) / W, (y - 1.46) / HEIGHT, "a paired slope", fontsize=style.SIZE["small"], va="top",
-             ha="left", color=style.SECONDARY)
-    # the ground: releases as a strip of volumes under an axis whose x is time
-    ax = place(fig, left + 1.7, y - 1.3, 0.85, 0.22)
-    ax.set_ylim(0, 1)
-    ax.set_axis_off()
-    scale = D.ground(ax, 88, 95, y=0.0, organism=ORGANISM, labels="all", marked={90: "dated", 93: "stated"})
-    D.span(ax, scale, 89, 91, 0.6, color=style.SECONDARY)
-    D.mark(ax, scale.x(90), 0.6, "list", True, 3.0)
-    fig.text((left + 1.7) / W, (y - 1.58) / HEIGHT, "x is time: the releases as volumes,\nthe years under "
-                                                     "them; drawn out:\ndated (ink), stated (open)",
-             fontsize=style.SIZE["small"], va="top", ha="left", color=style.SECONDARY, linespacing=1.1)
-    return y - 1.85
+    width = W - x0
+    ax = _canvas(fig, y - 0.01, height, left=x0, width=width)
+    bottom = y - 0.01 - height
+    gap = 0.12
+    cw = (width - gap) / 2
+    c2 = cw + gap
+    tick = {"fontsize": style.SIZE["small"], "color": style.SECONDARY, "ha": "center", "va": "top"}
+
+    def axis_line(xa: float, xb: float, yb: float) -> None:
+        ax.plot([xa, xb], [yb, yb], color=style.SECONDARY, linewidth=style.LINE, zorder=2)
+
+    def caption(x: float, yt: float, text: str) -> None:
+        _say(ax, x, yt, text, va="top")
+
+    # 1. paired rows on a logarithmic axis, a zero at the foot past a break
+    yb = height - 0.3
+    lo, hi = 0.24, cw - 0.06
+
+    def lx(v: float) -> float:
+        return lo + (v + 3) / 3 * (hi - lo)  # log10 from -3 to 0
+
+    axis_line(0.0, cw, yb)
+    for v, words in ((-3, "0.1%"), (-2, "1%"), (-1, "10%"), (0, "100%")):
+        ax.plot([lx(v)] * 2, [yb, yb - 0.025], color=style.SECONDARY, linewidth=style.LINE)
+        ax.text(lx(v), yb - 0.035, words, **tick)
+    ax.plot([0.04] * 2, [yb, yb - 0.025], color=style.SECONDARY, linewidth=style.LINE)
+    ax.text(0.04, yb - 0.035, "0", **tick)
+    D._break_mark(ax, 0.12, yb, style.SECONDARY)
+    for ry, (u, c, i) in ((yb + 0.2, (-0.3, -1.4, -1.9)), (yb + 0.09, (-0.9, -2.4, None))):
+        ax.plot([0.0, cw], [ry, ry], color=style.HAIRLINE, linewidth=0.4, zorder=1)
+        xi = lx(i) if i is not None else 0.04
+        ax.plot([xi, lx(u)], [ry, ry], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=2)
+        D.mark(ax, lx(u), ry, "usual", False, 3.8)
+        D.mark(ax, lx(c), ry, "careful", True, 3.4)
+        D.mark(ax, xi, ry, "idtrack", True, 3.8)
+    row1 = yb - 0.12
+    caption(0.0, row1, "paired rows on a logarithmic axis;\na zero stands at its foot, past //")
+
+    # 2. a difference in points with its interval, against a margin fixed beforehand
+    def fx(v: float) -> float:
+        return c2 + (v + 6) / 12 * cw
+
+    ax.add_patch(Rectangle((fx(-2), yb), fx(2) - fx(-2), 0.26, facecolor=style.BAND, edgecolor="none", zorder=0))
+    ax.plot([fx(0)] * 2, [yb, yb + 0.26], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    axis_line(c2, c2 + cw, yb)
+    for v, words in ((0, "0"),):
+        ax.plot([fx(v)] * 2, [yb, yb - 0.025], color=style.SECONDARY, linewidth=style.LINE)
+        ax.text(fx(v), yb - 0.035, words, **tick)
+    for ry, (est, a, b) in ((yb + 0.21, (1.5, 0.9, 2.2)), (yb + 0.13, (-0.5, -1.3, 0.2)),
+                            (yb + 0.05, (-4.0, -5.0, -3.1))):
+        ax.plot([fx(a), fx(b)], [ry, ry], color=style.INK, linewidth=0.7, zorder=3)
+        D.mark(ax, fx(est), ry, "idtrack", True, 3.4)
+    caption(c2, row1, "a difference in points, 95% interval;\ngrey, the margin fixed beforehand")
+    # 3. a series on the releases: x is time, the releases a strip of volumes with their years
+    floor = row1 - 0.47
+    sax = place(fig, x0 + 0.04, bottom + floor, cw - 0.08, 0.15)
+    sax.set_axis_off()
+    sax.set_ylim(0, 1)
+    scale = D.ground(sax, 88, 95, y=0.0, organism=ORGANISM, labels="all", marked={90: "dated", 93: "stated"})
+    xs = [scale.x(r) for r in range(88, 96)]
+    D.series(sax, xs, [0.9, 0.86, 0.88, 0.84, 0.87, 0.85, 0.88, 0.86], "idtrack", True, size=2.6)
+    D.series(sax, xs, [0.62, 0.56, 0.5, 0.45, 0.4, 0.35, 0.3, 0.26], "usual", False, size=2.6)
+    row2 = floor - 0.25
+    caption(0.0, row2, "x is time: the releases as volumes;\nin ink a list’s date, open the stated")
+    # 4. a paired slope: one line per route, from one list to the other
+    sl, sr = c2 + 0.24, c2 + cw - 0.24
+    for x, words in ((sl, "one list"), (sr, "the other")):
+        ax.plot([x, x], [floor - 0.04, floor + 0.2], color=style.HAIRLINE, linewidth=0.5, zorder=1)
+        ax.text(x, floor - 0.06, words, **tick)
+    for kind, dated, a, b in (("usual", False, 0.17, 0.0), ("careful", True, 0.13, 0.1),
+                              ("idtrack", True, 0.1, 0.085)):
+        ax.plot([sl, sr], [floor + a, floor + b], color=style.ROUTE_GREY[kind], linewidth=style.THREAD["focus"],
+                zorder=2)
+        D.mark(ax, sl, floor + a, kind, dated, 3.4)
+        D.mark(ax, sr, floor + b, kind, dated, 3.4)
+    caption(c2, row2, "a paired slope: one line per route,\nfrom one list to the other")
+    # 5. small multiples: one frame per organism, on shared axes
+    base3 = row2 - 0.46
+    frame = (cw - 0.1) / 3
+    for k, organism in enumerate(("human", "mouse", "zebrafish")):
+        f0 = k * (frame + 0.05)
+        ax.plot([f0, f0, f0 + frame], [base3 + 0.17, base3, base3], color=style.SECONDARY, linewidth=style.LINE)
+        ax.text(f0 + frame / 2, base3 + 0.22, organism, fontsize=style.SIZE["small"], color=style.INK,
+                ha="center", va="center")
+        for px, py in ((0.15, 0.08 + 0.02 * k), (0.5, 0.1 + 0.01 * k), (0.85, 0.13 - 0.03 * k)):
+            D.mark(ax, f0 + px * frame, base3 + py, "idtrack", True, 2.8)
+    caption(0.0, base3 - 0.04, "small multiples: one frame per\norganism or kind, on shared axes")
+    # 6. an axis that does not start at zero says where it starts
+    ax.plot([c2 + 0.2, c2 + cw], [base3, base3], color=style.SECONDARY, linewidth=style.LINE)
+    ax.plot([c2 + 0.2, c2 + 0.2], [base3, base3 + 0.2], color=style.SECONDARY, linewidth=style.LINE)
+    D._break_mark(ax, c2 + 0.2, base3 + 0.03, style.SECONDARY)
+    for k, share in enumerate((0.45, 0.7, 0.9)):
+        y_bar = base3 + 0.16 - k * 0.05
+        ax.add_patch(Rectangle((c2 + 0.2, y_bar - 0.0175), (cw - 0.2) * share, 0.035, facecolor=style.HISTORY,
+                               edgecolor="none", zorder=3))
+    ax.text(c2 + 0.17, base3 + 0.03, "50%", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="right",
+            va="center")
+    caption(c2, base3 - 0.04, "an axis that starts above zero\nbreaks (//) and says where it starts")
+    return bottom
 
 
-# ---- f: how a panel's words are read --------------------------------------------------------------------------------
+# ---- f: how a panel's words are read ------------------------------------------------------------------------------------
 
 
 def _reading(fig, top: float) -> float:
-    y = D.heading(fig, "f", "how a panel is read: its heading, its numbers, its halves", LEFT, top)
-    left, mid = LEFT + 0.16, 2.62
-    lines_left = (
-        ("the title", "states the finding; each number in it is read from the paper’s list of stated numbers"),
-        ("the grey note", "names the truth (by recounting, by sequence, by place, by the primers, by the "
-                          "committees’ records), n and how the units were chosen"),
-        ("held-out", "the half of an experiment’s units scored once, on the frozen package; open half: the "
-                     "half its rules were chosen on"),
+    y = D.heading(fig, "f", "how a panel is read: its title, its note, its two halves", LEFT, top)
+    items = (
+        (("the title", "states what the panel shows; a gene or series it names is a case chosen by a rule, not "
+                       "a rate"),
+         ("the note", "in grey under the title: the truth an answer is scored against, how many, and which half")),
+        (("the halves", "each experiment’s rules were fixed on its open half; its held-out half was scored once"),
+         ("†, “after”", "a number computed after the held-out half was opened (Supplementary Table 3)")),
     )
-    lines_right = (
-        ("after the opening", "a number the note marks so was computed after the held-out half was opened; it "
-                              "is in Supplementary Table 3"),
-        ("scales", "a bar starts at zero; an axis that does not says where it starts (//); a logarithmic axis "
-                   "says so"),
-        ("cases", "a named gene or series is a case chosen by its experiment’s rule, not a rate"),
-    )
-    for x, lines in ((left, lines_left), (mid, lines_right)):
-        yy = y - 0.02
-        for head, words in lines:
+    yy = y - 0.01
+    for pair in items:
+        lowest = yy
+        for k, (head, words) in enumerate(pair):
+            x = INDENT + k * 2.5
             fig.text(x / W, yy / HEIGHT, head, fontsize=style.SIZE["small"], fontweight="bold", va="top",
                      ha="left", color=style.INK)
-            body = _wrap(words, 58)
-            fig.text((x + 0.62) / W, yy / HEIGHT, body, fontsize=style.SIZE["small"], va="top", ha="left",
+            body = _wrap(words, 54)
+            fig.text((x + 0.5) / W, yy / HEIGHT, body, fontsize=style.SIZE["small"], va="top", ha="left",
                      color=style.SECONDARY, linespacing=1.1)
-            yy -= style.LEAD["small"] * (body.count("\n") + 1) + 0.025
+            lowest = min(lowest, yy - style.LEAD["small"] * (body.count("\n") + 1))
+        yy = lowest - 0.02
     return yy
 
 
-def _wrap(text: str, width: int) -> str:
-    import textwrap
-
-    return "\n".join(textwrap.wrap(text, width))
-
-
 def draw(repository: Path, data: Path | None = None):
-    """The sheet: panels placed by hand, in inches from the sheet's top."""
+    """The sheet: panels placed by hand, in inches from the sheet's foot."""
     fig = style.figure(HEIGHT)
-    top = HEIGHT - 0.03
-    top = _history(fig, top) - 0.06
-    top = _hues(fig, top) - 0.06
-    top = _objects(fig, top) - 0.05
-    split = 2.5
-    bottom_d = _marks(fig, top, split)
-    bottom_e = _forms(fig, top, split + 0.05)
-    _reading(fig, min(bottom_d, bottom_e) - 0.05)
+    top = HEIGHT - 0.04
+    top = _history(fig, top) - GAP
+    top = _hues(fig, top) - GAP
+    top = _objects(fig, top) - GAP
+    bottom = min(_marks(fig, top, 1.66), _forms(fig, top, 1.66))
+    _reading(fig, bottom - 1.6 * GAP)
     return fig
