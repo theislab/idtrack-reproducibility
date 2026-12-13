@@ -252,6 +252,13 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     called(at(vocabulary_at), lower, target["read"])
     pin(vocabulary_at, upper + 0.03)
 
+    # where the portal's case comes from
+    start = at(vocabulary_at) + 0.5
+    _text(ax, start, y, _wrap(fig, "the case of the portal: of the removed ids the record merged into a gene still "
+                                   "present, the one with most non-zero values; an analysis after the held-out half "
+                                   "was opened (Supplementary Table 3)", RIGHT - start - 0.06, "small"), "small",
+          style.SECONDARY)
+
 
 # ---- b. a portal's change of pinned release -----------------------------------------------------------------------
 
@@ -324,7 +331,7 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
               **ends("idtrack_inferred")),
     ]
     labels = 1.08
-    rows_top, rows_bottom = y - 0.56, bottom + 0.26
+    rows_top, rows_bottom = y - 0.52, bottom + 0.26
     ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.6, rows_top - rows_bottom)
     D.rows(ax, items, limits=(0, judged), as_percent=False, ticks=(0, 300, 600), label_width=labels * 72 - 4,
            columns={"value": (20, src.words("restored,\nof {portal.judged}")), "harm": (40, "another\ngene")})
@@ -395,7 +402,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         under.plot([a - 0.3, a - 0.3, b + 0.3, b + 0.3], [0.19, 0.17, 0.17, 0.19], color=style.MUTED,
                    linewidth=0.4)
         _text(under, (a + b) / 2, 0.16, str(release), "small", style.SECONDARY, ha="center", va="top")
-    _text(under, 0.5 - 0.06, 0.25, "release", "small", style.SECONDARY, ha="right")
+    _text(under, 0.5 - 0.3, 0.16, "release", "small", style.SECONDARY, ha="right", va="top")
     _text(under, 0.5, 0.03, "datasets pooled, in order of their release", "small", style.SECONDARY)
 
     # one pair of datasets: the harmonizer against the join by gene id
@@ -497,8 +504,8 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     cx.add_patch(Rectangle((0, 0.12), 1 - cells_padded / cells, 0.05, facecolor=style.INK, edgecolor="none"))
     cx.add_patch(Rectangle((1 - cells_padded / cells, 0.12), cells_padded / cells, 0.05, facecolor=style.PAPER,
                            edgecolor=style.SECONDARY, linewidth=0.5))
-    _text(cx, 0, 0.05, src.words("perturbed cells: {uc_models.tutorial_cells_padded} of "
-                                 "{uc_models.tutorial_cells} with a padded target"), "small", style.SECONDARY)
+    _text(cx, 0, 0.05, src.words("perturbed cells; open: {uc_models.tutorial_cells_padded} of "
+                                 "{uc_models.tutorial_cells}"), "small", style.SECONDARY)
     total = float(_raw(src, "uc_models.tutorial_targets"))
     items = [
         D.Row("a two-line recipe", "careful", float(_raw(src, "uc_models.tutorial_restored_recipe")),
@@ -512,7 +519,7 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     D.rows(ax, items, limits=(0, total), as_percent=False, axis=False, label_width=labels * 72 - 3,
            columns={"value": (20, "read")})
     # the model's output on the conditions concerned, with the targets read and with the padding, on one axis
-    out = place(fig, x0 + 0.1, rows_top - 0.47, right - x0 - 0.4, 0.1)
+    out = place(fig, x0 + 0.1, rows_top - 0.47, right - x0 - 0.72, 0.1)
     out.set_xlim(0, 1)
     out.set_ylim(0, 1)
     out.spines["left"].set_visible(False)
@@ -520,9 +527,9 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     out.set_xticks([0, 0.5, 1])
     out.set_xticklabels(["0", "0.5", "1"])
     style.quiet(out)
-    out.set_xlabel(src.words("the model’s output: the correlation of the predicted\nchange, "
+    out.set_xlabel(src.words("the model’s output: the correlation of\nthe predicted change, "
                              "{uc_models.tutorial_output_conditions} conditions"), fontsize=style.SIZE["small"],
-                   labelpad=1)
+                   labelpad=1, loc="left")
     for key, kind, dated, words, side in (("uc_models.tutorial_output_read", "idtrack", True, "targets read", -1),
                                           ("uc_models.tutorial_output_exact", "usual", False, "padded", 1)):
         value = float(_raw(src, key))
