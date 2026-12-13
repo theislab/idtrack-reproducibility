@@ -75,12 +75,12 @@ def _checkout(data: Path | None) -> Path:
     """IDTrack's checkout that the experiments read, holding its tables of costs; `sources.Awaited` without the data
     root or where the configuration names none."""
     if data is None:
-        raise sources.Awaited("IDTrack's tables of its costs (its checkout, in the data root)")
+        raise sources.Awaited("IDTrack's own tables of its costs")
     from idtrack_reproducibility.experiments import spine
 
     found = spine.idtrack_source(required=False)
     if not found or not (Path(found) / PERFORMANCE / "organisms.csv").is_file():
-        raise sources.Awaited("IDTrack's tables of its costs (`[experiments] idtrack_source`)")
+        raise sources.Awaited("IDTrack's own tables of its costs ([experiments] idtrack_source)")
     version = re.search(r'^version = "([^"]+)"', (Path(found) / "pyproject.toml").read_text(), re.M)
     if not version or version.group(1) != sources.LABEL:
         raise ValueError(f"{found} is not IDTrack {sources.LABEL}, the version the paper states")
@@ -425,22 +425,23 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
 
 def range_(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Panel d: the seconds of one call on one batch read at ranges of releases of growing width, and its peak
-    memory, from IDTrack's table. The title's words are chosen from the table: the time "grows with the releases"
-    where it rises with every wider range, and the memory "stays" where its largest and smallest peaks lie within a
-    tenth of each other."""
+    memory, from IDTrack's table. The title's words are chosen from the table: "more time" where the time rises
+    with every wider range, and "no more memory" where the largest and smallest peaks lie within a tenth of each
+    other."""
     try:
         rows = _range(src.data)
         items = _range_items(src.data)
     except sources.Awaited as e:
         D.heading(fig, "d", "a list read at a range of releases", left, top)
-        framed(fig, left + 0.3, bottom + 0.3, right - left - 0.4, top - bottom - 0.8, e.what)
+        framed(fig, left + 0.3, bottom + 0.3, right - left - 0.4, top - bottom - 0.8,
+               e.what.replace(" of ", "\nof ", 1))
         return
     rows = sorted(rows, key=lambda r: r["releases"])
     grows = all(b["seconds"] > a["seconds"] for a, b in zip(rows, rows[1:]))
     flat = max(r["gb"] for r in rows) <= 1.1 * min(r["gb"] for r in rows)
-    title = ("read at a range of releases, a list\ntakes time " +
-             ("that grows with the releases,\nand no more memory" if grows and flat else
-              "that grows with\nthe releases" if grows else "by the releases\nit is read at"))
+    title = ("read at more releases, a list takes\n" +
+             ("more time and no more memory" if grows and flat else
+              "more time" if grows else "time by the releases it is read at"))
     y = D.heading(fig, "d", title, left, top)
     y = D.note(fig, f"one call on {items} seeded human\nidentifiers, read at every release of a\n"
                     "range that ends at the last; a new process", left + 0.16, y - 0.012)

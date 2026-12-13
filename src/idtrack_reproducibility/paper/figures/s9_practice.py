@@ -146,7 +146,8 @@ def matched(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     every = [a for a in arts if "not_stated" not in a["match"]]
     some = [a for a in arts if "not_stated" in a["match"] and len(a["match"]) > 1]
     silent = [a for a in arts if a["match"] == ["not_stated"]]
-    told = [a for a in silent if a["match_implied"] != "not_stated" or a["code_match"] not in ("not_read", "not_stated")]
+    told = [a for a in silent
+            if a["match_implied"] != "not_stated" or a["code_match"] not in ("not_read", "not_stated")]
     _check("match: not_stated", len(some) + len(silent), counts["match: not_stated"])
     by = {c: sum(c in a["match"] for a in every) for c in ("recount", "orthologs", "symbol", "gene_id", "converted")}
     if sum(by.values()) != len(every):
