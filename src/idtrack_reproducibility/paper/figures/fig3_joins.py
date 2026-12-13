@@ -10,7 +10,8 @@
 - d, in the reader's units: the cluster markers and detected genes a join by symbol loses (`units`);
 - e, the usual repair: approved symbols a symbol updater turns into other genes' (`repair`);
 - f, a count table deposited with symbols alone gets its gene ids back (`table_back`);
-- g, one deposit joined to a portal's genes (`one_table`).
+- g, one deposit joined to a portal's genes (`one_table`);
+- across the foot, the key of the routes' marks (`marks_key`).
 
 Sources: the experiments `record` (joins of every pair of human releases), `recount` (truth: by recounting),
 `knowledge` (truth: by the committee's record) and `uc_lists` (truth: the row's own gene id), docs/experiments.
@@ -29,8 +30,8 @@ from idtrack_reproducibility.paper.figures import panels
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "apart", "counted", "draw", "one_table", "opening", "repair", "table_back",
-           "units"]
+__all__ = ["HEADLINE", "HEIGHT", "apart", "counted", "draw", "marks_key", "one_table", "opening", "repair",
+           "table_back", "units"]
 
 HEIGHT = 6.25
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
