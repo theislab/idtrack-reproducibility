@@ -152,12 +152,12 @@ engine.kept_id_moved	record	49.0% (95% CI 35.4–62.7%)	not recomputed from the 
 engine.record_ends.place	record	21 of 23 (both halves: 39 of 42)	21 of 23 sealed (expected share 0.913); 39 of 42 both	agrees			recomputation/record/engine_place.py
 engine.record_ends.shared_identifier	record	96.3% (95% CI 92.5–100.0%)	0.9625 (77 of 80 exact, 80 lineages; CI by lineage 0.9125–1.0)	agrees			recomputation/record/engine.py
 engine.right_copy	record	0 of 24 (both halves: 0 of 39)	0 of 24 exact; expected share 0.2854 (CI by lineage 0.198–0.458), 10 lineages	agrees			recomputation/record/engine.py
-fig1.a.crossing.kind	survey	98,545	98,545 distinct accessions (97,482 TrEMBL rows, 1,597 Swiss-Prot rows; 3,773 accessions in both families)	agrees			inline awk (see RETURN.md)
-fig1.a.crossing.releases	survey	49	49 (Q49AI9, 48-104; the most of the 37 open, right units last seen at 102-104)	agrees			inline (see RETURN.md)
+fig1.a.crossing.kind	survey	98,545	98,545 distinct accessions (97,482 TrEMBL rows, 1,597 Swiss-Prot rows; 3,773 accessions in both families)	agrees			inline awk (no script kept)
+fig1.a.crossing.releases	survey	49	49 (Q49AI9, 48-104; the most of the 37 open, right units last seen at 102-104)	agrees			inline (no script kept)
 fig1.a.join.another	survey	0	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
 fig1.a.join.meet	survey	114	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
 fig1.a.join.not_judged	survey	114	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
-fig1.a.join.own	survey	16,573	16,573 (open rows whose own id the newer list holds; that IDTrack lands each on it read from the stored page, not rerun)	agrees			inline (see RETURN.md)
+fig1.a.join.own	survey	16,573	16,573 (open rows whose own id the newer list holds; that IDTrack lands each on it read from the stored page, not rerun)	agrees			inline (no script kept)
 fig1.a.kind.another_id	survey	563	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
 fig1.a.kind.inferred	survey	35	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
 fig1.a.kind.none	survey	155	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
@@ -167,7 +167,7 @@ fig1.a.read.gene	survey	190	-	not recomputed		IDTrack's readings of the open hal
 fig1.a.read.inferred	survey	19	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
 fig1.a.read.none	survey	87	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
 fig1.a.read.record	survey	171	-	not recomputed		IDTrack's readings of the open half of the opening instance were not asked again; the stored counts were checked for consistency only (327 rows without a partner = 190 read to a gene + 87 to none + 50 undecided)	-
-fig1.a.read.rows	survey	16,900	16,900	agrees			inline (see RETURN.md)
+fig1.a.read.rows	survey	16,900	16,900	agrees			inline (no script kept)
 fig1.a.series.same	survey	9,123	9,123	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 fig1.a.series.several	survey	9,586	9,586	agrees			recomputation/survey/census.py; recomputation/survey/redate.py
 fig1.a.whole.by_id	survey	32,991	32,991	agrees			recomputation/survey/case_joins.py

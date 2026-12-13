@@ -31,7 +31,7 @@ M = {}
 def m(k, val, agree, how, script):
     M[k] = (val, agree, how, script)
 # --- uc_gwas / fig3.places / names (sealed changed units, within 1 Mb)
-gw = "per-unit place recomputed from units.tsv.gz positions, route answers, IDTrack answers and genes_116 spans; my bootstrap over papers (2,000 draws, seed 7771)"
+gw = "per-unit place recomputed from units.tsv.gz positions, route answers, IDTrack answers and genes_116 spans; a bootstrap over papers (2,000 draws, seed 7771)"
 for pre in ("uc_gwas", "fig3.places"):
     m(f"{pre}.names", "9325", "yes", "sealed changed units counted", G)
     m(f"{pre}.papers", "1258", "yes", "their papers", G)
@@ -94,7 +94,7 @@ m("uc_lists.instance_old_name_molecules", "11579", "yes", "GNB2L1 molecules in t
 m("uc_lists.instance_new_name_molecules", "11838", "yes", "RACK1 molecules in the newer sample", I)
 m("uc_lists.instance_top", "50", "yes", "constant TOP read in survey/instance.py", "read")
 # --- uc_lncrna primers
-lp = "scored from questions.tsv primer truth (sealed, class pair), routes/answers.tsv and answers/0.2.0/answers.tsv; my bootstrap over papers (2,000, seed 4242)"
+lp = "scored from questions.tsv primer truth (sealed, class pair), routes/answers.tsv and answers/0.2.0/answers.tsv; a bootstrap over papers (2,000, seed 4242)"
 m("uc_lncrna.primers_names", "189", "yes", lp, N); m("fig3.primers.names", "189", "yes", lp, N)
 m("uc_lncrna.primers_papers", "112", "yes", lp, N)
 m("uc_lncrna.primers_committee_right", "43", "yes", lp, N)
@@ -119,7 +119,7 @@ m("uc_lncrna.primers_idtrack_dated_right", "119", "yes", lp, N)
 m("uc_lncrna.primers_idtrack_undated_right", "154", "yes", lp, N)
 m("uc_lncrna.case_papers", "20", "yes", "open papers whose title/abstract names AL031985.3 (abstract_names.tsv)", "inline")
 # --- signatures (sealed)
-sg = "every signature recomputed from the hub's matrices and survival tables (my log-rank and Cox), every route's genes; every HR and p equal to the stored to 3 digits"
+sg = "every signature recomputed from the hub's matrices and survival tables (an independent log-rank test and Cox model), every route's genes; every HR and p equal to the stored to 3 digits"
 for k, val in (("uc_lncrna.signatures", "8"), ("fig3.signatures.n", "8"), ("uc_lncrna.signatures_idtrack", "7"),
                ("fig3.signatures.idtrack", "7"), ("uc_lncrna.signatures_newest", "6"), ("fig3.signatures.newest", "6"),
                ("uc_lncrna.signatures_committee", "0"), ("uc_lncrna.signatures_usual", "0"),
@@ -145,13 +145,13 @@ m("portal.idtrack_minus_walk", "0.30 points (0.00-0.75), 549 lineages", "yes", p
 m("portal.case_nonzero_millions", "23.17", "yes", "census_genes_2025-01-30 nnz of ENSG00000148362, the rule's top id (checked)", "inline read of the census tables (no script kept)")
 m("portal.case_datasets", "841", "yes", "presence rows of the id in census_presence_2025-01-30", "inline read of the census tables (no script kept)")
 m("uc_lists.instance_remain_by_id", "16", "yes", "top 50 by log2 ratio whose by-id difference is at least half the by-name difference", I)
-m("uc_lists.instance_names_alone_rows", "16932", "yes", "rows of the older list whose gene id is of the open half (my fold hash)", I)
+m("uc_lists.instance_names_alone_rows", "16932", "yes", "rows of the older list whose gene id is of the open half (the recomputed fold hash)", I)
 m("uc_lists.instance_names_alone_name_rows", "11032", "yes", "of them, rows whose name meets a newer row carrying the same id", I)
 m("uc_lncrna.primers_reused_latest", "4", "yes", "reused sealed primer questions whose undated answer is the latest reading and not the primers' gene (readings.tsv)", "inline")
 m("uc_lncrna.primers_reused_latest_dated_right", "1", "yes", "of them, self-dated right", "inline")
-m("uc_lncrna.signatures_other", "22", "yes", "both halves, cited stratum, my recomputation of both halves", S + f" + {P_}signatures_open.py")
-m("uc_lncrna.signatures_other_usual", "14", "yes", "of them computed whole by exact_v36 (my recomputation)", S + f" + {P_}signatures_open.py")
-m("uc_lists.instance_names_alone_another", "133", "yes", "my own IDTrack 0.2.0 calls: each list dated by date_list (84, 93), convert_many to 116 base_ensembl_gene; older open rows meeting another gene's row", f"{P_}instance_idtrack.py")
+m("uc_lncrna.signatures_other", "22", "yes", "both halves, cited stratum, the recomputation of both halves", S + f" + {P_}signatures_open.py")
+m("uc_lncrna.signatures_other_usual", "14", "yes", "of them computed whole by exact_v36 (the recomputation)", S + f" + {P_}signatures_open.py")
+m("uc_lists.instance_names_alone_another", "133", "yes", "independent IDTrack 0.2.0 calls: each list dated by date_list (84, 93), convert_many to 116 base_ensembl_gene; older open rows meeting another gene's row", f"{P_}instance_idtrack.py")
 m("uc_lists.instance_names_alone_own_rows", "16461", "yes", "same calls; rows meeting their own gene (single answer)", f"{P_}instance_idtrack.py")
 rows = []
 for k in keys:

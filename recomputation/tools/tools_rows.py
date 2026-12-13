@@ -47,24 +47,24 @@ for key, (route, kind) in spec.items():
     if p:
         g = s[(s.route == route)]
         own = int((g.verdict == kind).sum())
-        how += f"; {own} by my own place rule, the other {mine - own} of {p} lines whose place needs a projection through the assembly exceptions take the stored verdict"
+        how += f"; {own} by an independent place rule, the other {mine - own} of {p} lines whose place needs a projection through the assembly exceptions take the stored verdict"
     rows.append((key, st.loc[key, 'plain'], str(mine), 'yes' if str(mine) == str(st.loc[key, 'raw']) else 'no', how, script))
 for key, route in (('tools.idtrack_recorded_right_lenient', R), ('tools.service_followed_right_lenient', F)):
     mine = int((s[s.route == route].lenient == 'right').sum())
     rows.append((key, st.loc[key, 'plain'], str(mine), 'yes' if mine == int(st.loc[key, 'raw']) else 'no', 'own lenient test (a non-empty part of the truth, or nothing where the truth is nothing) on the same answers', script))
 n = len(s[s.route == F])
 rows.append(('tools.old_ids', st.loc['tools.old_ids', 'plain'], str(n), 'yes' if n == int(st.loc['tools.old_ids', 'raw']) else 'no',
-             f"G's web id lines of task a kept by the rule of equal truth (stored, and equal to my own walk at 115 and 116 on every line), sealed by my own lineages and hash; {s.x.nunique()} distinct ids", script))
+             f"G's web id lines of task a kept by the rule of equal truth (stored, and equal to an independent walk at 115 and 116 on every line), sealed by an independent lineages and hash; {s.x.nunique()} distinct ids", script))
 for key in iv.index:
     r = iv.loc[key]
     ok = bool(r.exact) and r.off <= 0.006 and int(r.units) == int(r.stated_units)
     rows.append((key, st.loc[key, 'plain'], f"{r.mine:.6f} ({r.my_low_min:.4f} to {r.my_low_max:.4f}; {r.my_high_min:.4f} to {r.my_high_max:.4f} over three seeds); {int(r.units)} lineages", 'yes' if ok else 'no',
-                 'point estimate exact; interval by my own bootstrap over lineages (seeds 7919, 104729, 15485863; 2,000 draws), within 0.006 of the stated bounds', 'code/tools_recompute.py; code/tools_intervals.py'))
+                 'point estimate exact; interval by an independent bootstrap over lineages (seeds 7919, 104729, 15485863; 2,000 draws), within 0.006 of the stated bounds', 'code/tools_recompute.py; code/tools_intervals.py'))
 h = m[(m.task == 'a') & m.kept & (m.route.isin(['walk', 'rest_followed']))].pivot(index='qid', columns='route', values='got')
 rows.append(('fig4.readings.lines', st.loc['fig4.readings.lines', 'plain'], str(len(h)), 'yes' if len(h) == int(st.loc['fig4.readings.lines', 'raw']) else 'no', "G's kept web lines of old ids, both halves", script))
 eq = int((h.walk == h.rest_followed).sum())
 rows.append(('fig4.readings.service', st.loc['fig4.readings.service', 'plain'], f"{eq} of {len(h)} = {eq / len(h):.6f}", 'yes' if eq == len(h) else 'no',
-             "my own chase of the stored REST records against my own strict walk of core 116's gene events, both halves", script))
+             "an independent chase of the stored REST records against an independent strict walk of core 116's gene events, both halves", script))
 out = pd.DataFrame(rows, columns=['key', 'stated', 'recomputed', 'agrees', 'how', 'script']).sort_values('key')
 out.to_csv(OUT / 'recomputed_tools.tsv', sep='\t', index=False)
 pd.set_option('display.width', 300); pd.set_option('display.max_colwidth', 90)

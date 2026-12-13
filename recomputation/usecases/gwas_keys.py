@@ -64,7 +64,7 @@ for key, r in (("committee", "committee"), ("idtrack", "idtrack_date"), ("recipe
     lo, hi = boot_share(ch.pmid.to_numpy(), f)
     fb = chB[r].isin(RIGHT).to_numpy()
     put(f"uc_gwas.{key}_share", [round(f.mean(), 6), round(lo, 4), round(hi, 4), ch.pmid.nunique(), int(f.sum()), len(f), int(fb.sum()), len(fb)],
-        "share within 1 Mb, my bootstrap 2000 over papers seed 7771")
+        "share within 1 Mb, a bootstrap 2000 over papers seed 7771")
     fo = chO[r].isin(RIGHT).to_numpy()
     put(f"open:{key}_share", [round(fo.mean(), 6), int(fo.sum()), len(fo), chO.pmid.nunique()], "open half, same")
 # paired

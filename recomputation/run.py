@@ -10,16 +10,20 @@ version, `<data>/experiments/idtrack/graphs/`, made in the run's output folder s
 beside the stored files) filled in. A step runs in the group's output folder, so that what a
 script writes by a relative path stays there; it writes nothing into the data root or this repository.
 
-The environments are named, never located here: `base` is the Python of the benchmark machinery's jobs (the
-configuration's `[jobs] python`, environments/tree_71690ab.yml: numpy, pandas, pyarrow, scipy); `idtrack` is the Python with IDTrack's version installed
-(`[experiments.python] idtrack`); `rscript` is `[experiments] rscript`; any other name is looked up in
-`[experiments.python]`. `--python <name>=<path>` overrides one. Without a configuration every Python is the one
-running this script.
+The environments are named, never located here: a step names one of this repository's environment files under
+`environments/` by its stem, and the configuration says where its Python is. `tree_71690ab` (environments/
+tree_71690ab.yml: numpy, pandas, pyarrow, scipy) is the Python of the benchmark machinery's jobs, the configuration's
+`[jobs] python`; `tree_f37b9dd` (environments/tree_f37b9dd.yml, IDTrack 0.2.0 installed) is the Python of the
+experiments' IDTrack, `[experiments.python] idtrack`; any other environment file's stem is looked up in
+`[experiments.python]` (the experiments' own environments, `exp_<name>`). A name that is not an environment file
+stops the run. `--python <name>=<path>` overrides one. Without a configuration every Python is the one running this
+script.
 
 Before the first step the stated values are printed once by the repository's own reader (`idtrack-repro paper values
---to <out>/values`, in the environment `base`): the scripts compare their numbers with them; nothing else of the
+--to <out>/values`, in the environment `tree_71690ab`): the scripts compare their numbers with them; nothing else of the
 benchmark's code runs. A group whose last step writes `recomputed.tsv` has it compared with the record of the
-original run, `recomputation/records/<group>.tsv`, and the rows that differ are written beside it.
+original run, `recomputation/records/<group>.tsv`, on the columns that carry content (key, stated value, recomputed
+value, verdict), and the rows that differ are written beside it.
 """
 from __future__ import annotations
 
@@ -45,13 +49,18 @@ def configuration() -> tuple[dict, Path | None]:
     return {}, None
 
 
+FROM_CONFIGURATION = {"tree_71690ab": ("jobs", "python"), "tree_f37b9dd": ("experiments", "python", "idtrack")}
+
+
 def environments(cfg: dict, overrides: list[str]) -> dict[str, str]:
-    exp = cfg.get("experiments", {})
-    envs = dict(exp.get("python", {}))
-    envs["base"] = cfg.get("jobs", {}).get("python") or sys.executable
-    envs.setdefault("idtrack", sys.executable)
-    if exp.get("rscript"):
-        envs["rscript"] = exp["rscript"]
+    """environment file stem -> its Python: every file of environments/, from the configuration."""
+    envs = {}
+    for path in sorted((REPO / "environments").glob("*.yml")):
+        where = FROM_CONFIGURATION.get(path.stem, ("experiments", "python", path.stem))
+        value = cfg
+        for part in where:
+            value = value.get(part, {}) if isinstance(value, dict) else {}
+        envs[path.stem] = value if isinstance(value, str) and value else sys.executable
     for item in overrides:
         name, _, path = item.partition("=")
         envs[name] = path
@@ -96,24 +105,38 @@ def graph_links(data: Path, out: Path) -> Path:
     return links
 
 
+CONTENT = ("key", "stated", "recomputed", "agrees")
+
+
 def compare(group: str, folder: Path) -> str:
-    """The run's table against the record: identical, or the rows that differ (written to `recomputed_diff.tsv`)."""
+    """The run's table against the record on the columns that carry content (key, stated value, recomputed value,
+    verdict): equal, or the rows that differ (written to `recomputed_diff.tsv`). The columns that describe (`how`,
+    `script`) are compared too and reported, not required to be equal."""
     made, record = folder / "recomputed.tsv", HERE / "records" / f"{group}.tsv"
     if not made.exists():
         return "no table written by this group's steps: compare its outputs with the record by hand"
-    read = lambda p: {r[0]: r for r in csv.reader(open(p, encoding="utf-8", newline=""), delimiter="\t")}
-    a, b = read(made), read(record)
+
+    def read(path: Path) -> tuple[list[str], dict[str, list[str]]]:
+        lines = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines() if line]
+        return lines[0], {r[0]: r for r in lines[1:]}
+
+    (ha, a), (hb, b) = read(made), read(record)
+    pick = lambda header, row: tuple(row[header.index(c)] if c in header and header.index(c) < len(row) else None
+                                     for c in CONTENT)
     keys = sorted(set(a) | set(b))
-    differ = [k for k in keys if a.get(k) != b.get(k)]
+    differ = [k for k in keys if k not in a or k not in b or pick(ha, a[k]) != pick(hb, b[k])]
+    words = sum(1 for k in keys if k in a and k in b and a[k] != b[k] and k not in differ)
     if not differ:
-        return f"the table reproduces the record exactly ({len(b) - 1} rows)"
+        return (f"the table reproduces the record on key, stated, recomputed and verdict ({len(b)} rows); "
+                + ("its descriptions are identical too" if not words and ha == hb else
+                   f"{words} rows differ in their descriptions (how, script) alone"))
     with open(folder / "recomputed_diff.tsv", "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(["key", "side", "row"])
         for k in differ:
             w.writerow([k, "record", "\t".join(b.get(k, []))])
             w.writerow([k, "run", "\t".join(a.get(k, []))])
-    return f"{len(differ)} of {len(keys)} rows differ from the record: {folder / 'recomputed_diff.tsv'}"
+    return f"{len(differ)} of {len(keys)} rows differ from the record in content: {folder / 'recomputed_diff.tsv'}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -141,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     base = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     if not values.exists():
         env = {**base, "PYTHONPATH": str(REPO / "src")}
-        cmd = [envs["base"], "-B", "-m", "idtrack_reproducibility.cli", "paper", "values", "--to",
+        cmd = [envs["tree_71690ab"], "-B", "-m", "idtrack_reproducibility.cli", "paper", "values", "--to",
                str(out / "values"), "--data", str(data)]
         if run(cmd, env, REPO, out / "values" / "values.log"):
             return 1
@@ -158,9 +181,9 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             python = envs.get(name)
             if python is None:
-                print(f"{group} step {i}: no environment '{name}' (give --python {name}=<path>)", file=sys.stderr)
+                print(f"{group} step {i}: '{name}' is not an environment file of environments/", file=sys.stderr)
                 return 1
-            cmd = [python] + (["-B"] if name != "rscript" else []) + [str(HERE / group / script)]
+            cmd = [python, "-B", str(HERE / group / script)]
             cmd += [x.format(**fill) for x in shlex.split(a)]
             if run(cmd, env, gout, gout / "logs" / f"{i:02d}_{Path(script).stem}.log"):
                 print(f"{group}: step {i} ({script}) failed", file=sys.stderr)

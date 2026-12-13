@@ -72,13 +72,13 @@ for r in stated:
                 if isinstance(w.get('table'), list):
                     rows = match(t, w, skip=('per', 'task'))
                     mine = rows['right'].sum() / rows['units'].sum()
-            how = 'my verdicts from units+routes+answers, counted'
+            how = 'recomputed verdicts from units+routes+answers, counted'
         elif '/paired' in f:
             t = tab(w['task'], 'paired')
             s = match(t, w, skip=('task',)).iloc[0]
             stem = col[0].replace('_diff', '')
             mine = [s[stem + '_diff'], s[stem + '_low'], s[stem + '_high'], s['judged_units']]
-            how = 'my verdicts; paired difference; my bootstrap over units (1000, seed 777013)'
+            how = 'recomputed verdicts; paired difference; a bootstrap over units (1000, seed 777013)'
         elif 'graph_only_summary' in f:
             t = tab(w['task'], 'graph_only')
             s = match(t, w, skip=('task',)).iloc[0]
@@ -91,12 +91,12 @@ for r in stated:
                         s['table_rows'], b['rows'], b['table_rows']]
             else:
                 mine = int(s[col])
-            how = 'my verdicts; rows the call answers and the coalesced route does not; my bootstrap'
+            how = 'recomputed verdicts; rows the call answers and the coalesced route does not; a bootstrap'
         elif 'withdrawn' in f:
             t = tab(w['task'], 'withdrawn')
             s = match(t, {'half': w['half'], 'id_status': w['id_status']}).iloc[0]
             mine = int(s['rows']) if col == 'units' else int(s['right'])
-            how = 'my verdicts; id_status from units; rows (all, answered or not) / right'
+            how = 'recomputed verdicts; id_status from units; rows (all, answered or not) / right'
     except Exception as e:  # noqa
         how = f'not recomputed here ({type(e).__name__}: {e})'
     out.append(dict(key=key, stated=json.dumps(raw), mine=json.dumps(mine, default=float), how=how))

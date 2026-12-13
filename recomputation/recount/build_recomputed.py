@@ -88,7 +88,7 @@ for key, route in (("recount.within_idtrack", "idtrack_0.2.0"), ("recount.within
                    ("fig2.within.exact_id", "exact_id"), ("fig2.within.symbol", "exact_symbol"),
                    ("fig2.within.best", "oracle")):
     add(key, held(S93, route, "right_share", "right_low", "right_high"),
-        f"pbmc_1k_v3 93->116 sealed main, {route}, molecules right; my bootstrap over genes", SP, ends=True)
+        f"pbmc_1k_v3 93->116 sealed main, {route}, molecules right; a bootstrap over genes", SP, ends=True)
 add("recount.within_another_gene", held(S93, "idtrack_0.2.0", "another_gene_share", "another_low", "another_high"),
     "pbmc_1k_v3 93->116 sealed main, IDTrack, molecules on another gene", SP, ends=True)
 add("recount.within_record_another_gene",
@@ -170,13 +170,13 @@ add("recount.recount_core_hours", round(sum(x["seconds"] * x["threads"] for x in
 meta = json.load(open(f"{DR}/routes/homo_sapiens/93_116/idtrack_meta_0.2.0.json"))
 add("recount.relabel_seconds", float(meta["idtrack_seconds"]),
     "the conversion's own record (routes/homo_sapiens/93_116/idtrack_meta_0.2.0.json); a measured time, checked "
-    "for plausibility by my own timing (out/idtrack_check.json)", "recomputation/recount/build_recomputed.py")
+    "for plausibility by an independent timing (out/idtrack_check.json)", "recomputation/recount/build_recomputed.py")
 u = pd.read_csv(f"{DR}/undated_call/0.2.0.tsv", sep="\t").iloc[0]
 add("cost.strings", int(len(pd.read_csv(f"{DR}/routes/homo_sapiens/93_116/a_genes.tsv", sep="\t"))),
     "ids of release 93's gene table (a_genes.tsv) asked", "recomputation/recount/build_recomputed.py")
-add("cost.releases", 116 - 48 + 1, "releases 48..116 of the graph (its file name); my own load counts them too",
+add("cost.releases", 116 - 48 + 1, "releases 48..116 of the graph (its file name); an independent load counts them too",
     "recomputation/recount/build_recomputed.py")
-add("cost.seconds", float(u["seconds"]), "the step's own record; re-timed by me (out/idtrack_check.json)",
+add("cost.seconds", float(u["seconds"]), "the step's own record; timed again (out/idtrack_check.json)",
     "recomputation/recount/build_recomputed.py")
 # knowledge: the outputs of knowledge_census.py, knowledge_markers.py and knowledge_case.py
 K = json.load(open(f"{D}/out/knowledge_census.json"))
@@ -201,12 +201,12 @@ raw = V["recount.across_place_molecules_share"]["raw"]
 rows.append(("recount.across_place_molecules_share", json.dumps(raw),
              f"{pl['rule_right']} of {pl['rule_judged']} sealed (both halves {pl['both_right']} of {pl['both_judged']})",
              "yes" if (pl["rule_right"], pl["rule_judged"], pl["both_right"], pl["both_judged"]) == (raw[4], raw[3], raw[6], raw[7]) else "no",
-             "distinct sealed genes, the rule's gene against my truth: every library with >= 20 molecules classes "
-             "the gene one_gene with the same top gene (my truth tables 75->116)", "recomputation/recount/place_recount.py"))
+             "distinct sealed genes, the rule's gene against the recomputed truth: every library with >= 20 molecules classes "
+             "the gene one_gene with the same top gene (the recomputed truth tables 75->116)", "recomputation/recount/place_recount.py"))
 out = pd.DataFrame(rows, columns=["key", "stated", "recomputed", "agrees", "how", "script"])
 fix = {
     "recount.recount_core_hours": ("yes (as stated: 3.5)", " The repository sums the steps' core hours each rounded to 3 decimals (0.659 + 2.375 + 0.420 + 0.032 = 3.486); unrounded, 12,552.6 core seconds = 3.4868 h; stated 3.5 either way."),
-    "recount.pooled.across_margin": ("yes (point exact; interval: Monte Carlo)", " The stated ends lie just outside my 13 seeds' range (low 0.000641-0.000685, high 0.002150-0.002206); replaying the repository's documented seed scheme on MY per-gene table gives the stated ends exactly (0.00069849, 0.00225752; recomputation/recount/their_seed.py): same data, a seed in the upper tail."),
+    "recount.pooled.across_margin": ("yes (point exact; interval: Monte Carlo)", " The stated ends lie just outside the range over 13 seeds (low 0.000641-0.000685, high 0.002150-0.002206); replaying the repository's documented seed scheme on the recomputed per-gene table gives the stated ends exactly (0.00069849, 0.00225752; recomputation/recount/their_seed.py): same data, a seed in the upper tail."),
 }
 for k, (verdict, extra) in fix.items():
     i = out.index[out.key == k][0]
