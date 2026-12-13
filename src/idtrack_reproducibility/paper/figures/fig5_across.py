@@ -117,7 +117,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     """The opener: one row of the legacy tumor matrix, the row the experiment's rule picks (IDTrack right where the
     sources in turn name another gene; `cases.tsv`, task `legacy`, rule `idtrack_right_coalesced_another`, of the
     open half), read by the three routes to the release the matrix was quantified again at: a join by symbol, which
-    ends; the sources tried in turn (NCBI's record of the id, Ensembl's table of that release, the committee's file),
+    ends; the sources tried in turn (NCBI's record of the id, Ensembl's table of that release, HGNC's file),
     which end on another gene; IDTrack, which enters the graph at the id, at the releases the matrix dates to, and
     is carried to the release asked. Under the page, the correlation of the row's tumors with the two genes
     answered; at the right, four tables dating themselves (`dating.tsv`, through their stated keys)."""
@@ -201,7 +201,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     # the sources tried in turn: three volumes, each tried where the one before names no gene
     y = lanes["careful"]
     ax.plot([x_lane + 0.05, x_end - 0.03], [y, y], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=3)
-    tried = ("NCBI", "Ensembl", "the committee")
+    tried = ("NCBI", "Ensembl", "HGNC")
     for k, words_ in enumerate(tried):
         vx_ = x_lane + 0.3 + k * 0.5
         D.volume(ax, vx_ - 0.035, y - 0.06, 0.07, 0.12, fill=style.SPINES[0], z=4)
@@ -507,9 +507,9 @@ def _forest(ax, rows, limits, margin, says):
 def forest(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """IDTrack less the sources tried in turn, in points of rows read right, per table, each with its interval;
     the scorecard's margin tinted; under a rule, three of the tables where IDTrack is behind, the farthest among them
-    (†). The title is true of every row: the tables of every task within the margin (`WITHIN`, †) and the largest
-    gap of any table behind, named only where that table is drawn and the seven stated tables all lie within the
-    margin; else a title without a claim."""
+    (†). The title counts the tables of every task within the margin (`WITHIN`, †), and stands only where the seven
+    stated tables all lie within it and the farthest table behind is among those drawn (its gap is drawn in the
+    panel); else a title without a claim."""
     keys = [f"crossmodal.paired.{task}.coalesced.right" for _, task in FOREST]
     central = [_central(src, k) for k in keys]
     margin = src.raw("scorecard.margin_points")
@@ -520,9 +520,8 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     within = src.after(WITHIN)
     if (margin == 2 and all(c is not None and abs(c) <= margin for c in central) and worst is not None
             and within.k is not None and worst in {name for _, name in BEHIND}):
-        gap = src.words(f"{{aft:{worst}}}").lstrip("−-")
-        title = src.words(f"within the margin of the sources in turn on {{aftk:{WITHIN}}}† of {{aftn:{WITHIN}}} "
-                          f"tables; at most {gap}† behind")
+        title = src.words(f"IDTrack is within the margin of the sources tried in turn on {{aftk:{WITHIN}}}† of "
+                          f"{{aftn:{WITHIN}}} tables")
     else:
         title = "against an expert’s sources tried in turn, table by table"
     y = D.heading(fig, "d", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
