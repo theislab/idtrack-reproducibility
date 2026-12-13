@@ -165,7 +165,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
                     va="center", color=style.SECONDARY)
         ax.plot([x, x], [g["guides"] - 0.03, board - 0.03], color=style.HANDOFF, linewidth=style.LINE,
                 dashes=(2.0, 1.6), zorder=1.5)  # the seam: one change of assembly across everything under it
-    ax.text(SHELF_X[0] - 0.14, board + 0.115, "when: Ensembl’s\nreleases, each\nan edition of\nthe catalog",
+    ax.text(SHELF_X[0] - 0.17, board + 0.1, "when: Ensembl’s\nreleases, each\nan edition of\nthe catalog",
             linespacing=1.1, fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK)
     ax.text(x_end + 0.07, board + 0.13, f"the release asked:\n{last}, {years[last]}", fontsize=style.SIZE["tick"],
             ha="left", va="center", color=style.INK, linespacing=1.1)
@@ -606,10 +606,13 @@ def dates(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         "a whole list tells its own date: all {fig1.dates.ids} gene ids\nof one deposit exist at release "
         "{survey.case_best}, {survey.case_fewer} fewer\nat the stated {fig1.dates.stated}",
         bare="a whole list tells its own date: its gene ids\nall exist at one release"), left, top)
-    y = D.note(fig, src.words("one mouse series; below, agreement with stated releases, one in\n"
-                              "{survey.contradicted_in_word} of which the list contradicts (Fig. 2e); not an "
-                              "accuracy", bare="one mouse series; below, agreement with what deposits state;\n"
-                                               "not an accuracy"), left + 0.16, y - 0.012)
+    note = src.words("one mouse series; below, agreement with stated releases, not an accuracy; in one series in "
+                     "{survey.contradicted_in_word} a list contradicts them (Fig. 2e)",
+                     bare="one mouse series; below, agreement with stated releases, not an accuracy")
+    lines = _wrap(fig, note, right - left - 0.18, style.SIZE["note"])
+    if len(lines) > 2:
+        raise ValueError(f"the note of panel c takes {len(lines)} lines")
+    y = D.note(fig, "\n".join(lines), left + 0.16, y - 0.012)
     ax0 = left + 0.55
     plot_top, plot_bottom = y - 0.13, y - 0.63
     ax = place(fig, ax0, plot_bottom, right - ax0 - 0.04, plot_top - plot_bottom)
