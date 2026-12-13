@@ -379,7 +379,9 @@ def _vendor_release(name: str, organism: str) -> int | None:
 def references(fig, src: Sources, top: float, bottom: float) -> None:
     """The packaged references in the order they cover the dated series (`coverage.top`): each with the name its
     deposits give it most often, its organism and release, the series that carry it, the share of dated series that
-    it and the references above it cover, and the age of the series whose dated list it is. A reference is filled
+    it and the references above it cover, and the age of the series whose dated list it is; a reference the table of
+    deposits' names (`front.packaged_references.top`, the largest by series) does not hold is not drawn. A reference
+    is filled
     where its deposits name it most often as the vendor's package of its own organism and release (the census's
     arbiter's rule), open otherwise."""
     cover = src.json(K.CENSUS, "coverage")
@@ -396,7 +398,9 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
     for ref in cover["top"]:
         same = [p for p in named if p["organism"] == ref["organism"] and p["band"] == ref["band"]
                 and p["genes"] == ref["genes"] and p["series"] == ref["series"]]
-        name = same[0]["named_by_deposits"][0][0] if len(same) == 1 and same[0]["named_by_deposits"] else None
+        if len(same) != 1:  # the table of names holds the largest references by series, not by cover
+            continue
+        name = same[0]["named_by_deposits"][0][0] if same[0]["named_by_deposits"] else None
         if name:  # the vendor's folder of a package (refdata-gex-GRCh38-2020-A) is the package (GRCh38-2020-A)
             name = re.sub(r"^refdata-(?:cellranger-|gex-)", "", name)
         band = ref["band"]
