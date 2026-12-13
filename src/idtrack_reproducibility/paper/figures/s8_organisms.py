@@ -7,7 +7,7 @@ beside one call is read on the same held-out units, docs/fold.md, "Which half ea
 - a, within one assembly: the genes each key does not keep, by the years between the two releases (`within`);
 - b, the same across a change of assembly (`across`);
 - c, the genes each key puts in a wrong row by the record, within one assembly and across a change of it (`wrong`);
-- d, across a change of assembly, the genes one call keeps beyond a join by gene id, by what carries them
+- d, across a change of assembly, the genes IDTrack keeps beyond a join by gene id, by what carries them
   (`beyond`).
 
 Panels a and b read IDTrack's margins pair by pair (`facts_<label>_joins_margin_sealed.tsv`: one call and every
@@ -30,12 +30,12 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "across", "beyond", "draw", "within", "wrong"]
 
-HEIGHT = 6.3
+HEIGHT = 5.58
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels (a to d)."""
 HEADLINE = ("Joins of two releases in five organisms: a join by gene id keeps genes within one assembly and loses "
-            "them across a change of it; a join by symbol loses more and puts genes in wrong rows.")
+            "them across a change of it; a join by name loses more and puts genes in wrong rows.")
 
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa", "pig"),
              ("macaca_mulatta", "rhesus macaque"), ("macaca_fascicularis", "cynomolgus macaque"))
@@ -49,21 +49,26 @@ GENES = "protein_coding"
 """The genes of the lists: protein-coding genes, as Figure 3b."""
 
 # The keys, as the record's tables name them: (route, words, kind of mark, dated, bold). The marks are Figure 3b's:
-# the join by symbol a diamond, the join by gene id a square, one call a filled circle (it reads each list at its
-# release); the symbol after an updater a triangle.
-SYMBOL = ("symbol", "by symbol", "usual", False, False)
-UPDATED = ("upd_limma", "by symbol, updated", "other", False, False)
-GENE_ID = ("id", "by gene id", "careful", None, False)
-CALL = ("idtrack", "one call", "idtrack", True, True)
+# the join by symbol the usual route's open diamond, the join by gene id the open triangle of a join by gene id,
+# IDTrack a filled circle (it reads each list from its older release); the symbol after an updater, a usual route
+# too, the open diamond with a dot (`UPDATED_MARK`).
+SYMBOL = ("symbol", "by name", "usual", False, False)
+UPDATED = ("upd_limma", "updated by limma", "updated", False, False)
+GENE_ID = ("id", "by gene id", "other", False, False)
+CALL = ("idtrack", "IDTrack", "idtrack", True, True)
+UPDATED_MARK = "updated"
+"""The mark of the symbol after an updater: the usual route's open diamond with a dot at its centre, so that it is
+told from the plain join by symbol by its form as well as by its place."""
 
 STEP = 3
 """Panels a and b pool the pairs of releases in bins of this many years apart."""
 FEWEST = 5
 """A bin of panels a and b is drawn where it holds at least this many pairs of releases."""
-YEARS = 18
-"""The x axis of panels a and b, in years apart."""
-TOP = 0.6
-"""The y axis of panels a and b: genes not kept, from zero."""
+YEARS = {False: 12, True: 18}
+"""The x axis of panels a (within one assembly, where no bin lies past twelve years) and b, in years apart."""
+TOP = {False: 0.45, True: 0.6}
+"""The y axis of panels a and b: genes not kept, from zero; panel a's plots are as much shorter as its axis, so that
+a share takes the same height in both."""
 
 
 def _table(src: Sources, path: str, organism: str, **where) -> list[dict[str, str]]:
@@ -85,7 +90,7 @@ def _width(fig, text) -> float:
 
 def _key(fig, ax, x: float, y: float, entries, right: float, pitch: float = 0.105) -> float:
     """A key on a blank axis in inches, from (x, y), wrapped before `right`: each entry a route's mark (or a short
-    line of a colour, for an entry whose kind is a colour) and its words, bold for one call."""
+    line of a colour, for an entry whose kind is a colour) and its words, bold for IDTrack."""
     at = x
     for _, words, kind, dated, bold in entries:
         probe = ax.text(0, -10, words, fontsize=style.SIZE["small"], fontweight="bold" if bold else "normal")
@@ -93,14 +98,38 @@ def _key(fig, ax, x: float, y: float, entries, right: float, pitch: float = 0.10
         probe.remove()
         if at > x and at + 0.08 + wide > right:
             at, y = x, y - pitch
-        if kind in style.MARKS:
+        if kind == UPDATED_MARK:
+            _updated(ax, at + 0.03, y, 3.0)
+        elif kind in style.MARKS:
             D.mark(ax, at + 0.03, y, kind, dated, 3.0)
         else:
-            ax.add_patch(Rectangle((at, y - 0.022), 0.06, 0.044, facecolor=kind, edgecolor="none"))
+            _part(ax, at, y - 0.024, 0.06, 0.048, kind)
         ax.text(at + 0.085, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK,
                 fontweight="bold" if bold else "normal")
         at += 0.085 + wide + 0.12
     return y
+
+
+def _updated(ax, x: float, y: float, size: float) -> None:
+    """The mark of the symbol after an updater (`UPDATED_MARK`) at (x, y)."""
+    D.mark(ax, x, y, "usual", False, size)
+    ax.plot([x], [y], marker="o", markersize=size * 0.3, linestyle="none", color=style.ROUTE_GREY["usual"],
+            markeredgewidth=0.0, zorder=7, clip_on=False)
+
+
+def _part(ax, x: float, y: float, width: float, height: float, rests: str, z: float = 2) -> None:
+    """A part of a bar of genes kept, filled by what carries them: Ensembl's gene record solid blue, its record of
+    transcripts blue with thin white strokes (the three strokes of the transcripts' statement), an identical place
+    with no record hatched green on its tint (an inferred link)."""
+    if rests == "record":
+        ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor=style.PAPER, linewidth=0.3,
+                               zorder=z))
+    elif rests == "transcripts":
+        ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor=style.PAPER, linewidth=0.3,
+                               hatch="-----", zorder=z))
+    else:
+        ax.add_patch(Rectangle((x, y), width, height, facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL,
+                               linewidth=0.5, hatch="//////", zorder=z))
 
 
 def _percent_axis(axis, ticks, labels: bool = True) -> None:
@@ -155,10 +184,10 @@ def _small(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     for k, (organism, words) in enumerate(ORGANISMS):
         ax = place(fig, left + y_room + k * (width + gap), bottom + 0.3, width, top - bottom - 0.3)
         style.quiet(ax)
-        ax.set_xlim(0, YEARS)
-        ax.set_ylim(0, TOP)
-        ax.set_xticks([0, 5, 10, 15])
-        _percent_axis(ax.yaxis, (0, 0.2, 0.4, 0.6), labels=k == 0)
+        ax.set_xlim(0, YEARS[changed])
+        ax.set_ylim(0, TOP[changed])
+        ax.set_xticks([t for t in (0, 5, 10, 15) if t <= YEARS[changed]])
+        _percent_axis(ax.yaxis, [t for t in (0, 0.2, 0.4, 0.6) if t <= TOP[changed]], labels=k == 0)
         if k == 0:
             ax.set_ylabel("genes not kept", labelpad=1.5)
         else:
@@ -166,8 +195,8 @@ def _small(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         if k == 2:
             ax.set_xlabel("years apart", labelpad=1.5)
         if changed:
-            D.tinted(ax, 0, 0, YEARS, TOP, "assembly", "across a change of assembly", z=0)
-        ax.text(0.0, TOP * 1.03, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left",
+            D.tinted(ax, 0, 0, YEARS[changed], TOP[changed], "assembly", "across a change of assembly", z=0)
+        ax.text(0.0, TOP[changed] * 1.03, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left",
                 va="bottom", clip_on=False)
         if read is None:
             D.awaiting(ax, "the joins’ margins")
@@ -186,22 +215,15 @@ def _read_years(src: Sources):
         return None
 
 
-def _note(changed: bool) -> str:
-    where = "across a change of assembly" if changed else "within one assembly"
-    return (f"pairs of releases {where} that IDTrack was asked, every key on the same protein-coding genes of "
-            "the held-out half;\nthe median over the pairs in bins of three years apart (bins of five pairs or more; "
-            "pairs whose releases both carry a date in the record)")
-
-
 # ---- a: within one assembly -------------------------------------------------------------------------------------
 
 def within(fig, src: Sources, top: float, bottom: float, left: float, right: float, read=None) -> None:
     holds = read is not None and all(
         dict(read[o][False][GENE_ID[0]])[x] < dict(read[o][False][SYMBOL[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][False][GENE_ID[0]])
-    title = ("within one assembly, a join by gene id loses fewer genes than a join by symbol\nat every distance, "
+    title = ("within one assembly, a join by gene id loses fewer genes than a join by name\nat every distance, "
              "in all five organisms" if holds else "within one assembly: genes not kept, by years apart")
-    y = D.heading(fig, "a", title, left, top, _note(False))
+    y = D.heading(fig, "a", title, left, top)
     key_ax = blank(fig, left, y - 0.13, right - left, 0.13, xlim=(0, right - left), ylim=(0, 0.13))
     _key(fig, key_ax, 0.36, 0.065, (SYMBOL, GENE_ID, CALL), right - left)
     _small(fig, src, y - 0.27, bottom, left, right, False, read)
@@ -213,7 +235,7 @@ def across(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     holds = read is not None and all(
         dict(read[o][True][CALL[0]])[x] < dict(read[o][True][GENE_ID[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][True][CALL[0]])
-    title = ("across a change of assembly, a join by gene id loses genes in every organism;\none call keeps more of "
+    title = ("across a change of assembly, a join by gene id loses genes in every organism;\nIDTrack keeps more of "
              "them at every distance" if holds else "across a change of assembly: genes not kept, by years apart")
     y = D.heading(fig, "b", title, left, top, None)
     _small(fig, src, y - 0.15, bottom, left, right, True, read)
@@ -244,11 +266,9 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         share(o, c, SYMBOL[0]) > share(o, c, CALL[0])
         and (share(o, c, UPDATED[0]) is None or share(o, c, UPDATED[0]) > share(o, c, SYMBOL[0]))
         for o, _ in ORGANISMS for c in (False, True))
-    title = ("a join by symbol puts genes in a\nwrong row; an updated symbol puts\nmore there, one call fewer" if holds
+    title = ("a join by name puts genes in a\nwrong row; an updated name puts\nmore there, IDTrack fewer" if holds
              else "genes in a wrong row, by key")
-    y = D.heading(fig, "c", title, left, top,
-                  "wrong by the record, pooled over the pairs IDTrack\nwas asked; held-out half, every key; the "
-                  "updater:\nlimma’s table of aliases (none for cynomolgus)")
+    y = D.heading(fig, "c", title, left, top)
     key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
     _key(fig, key_ax, 0.02, 0.17, keys, right - left - 0.02)
     label_w, gap = 0.62, 0.1
@@ -277,21 +297,25 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
             values = [(v, r) for v, r in values if v is not None]
             ax.plot([0, max(v for v, _ in values)], [k, k], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
             for v, (_, _, kind, dated, _) in values:
-                D.mark(ax, v, k, kind, dated, 3.3 if kind == "usual" else 3.0)
+                if kind == UPDATED_MARK:
+                    _updated(ax, v, k, 3.3)
+                else:
+                    D.mark(ax, v, k, kind, dated, 3.3 if kind == "usual" else 3.0)
             if b == 0:
                 ax.annotate(name.replace(" macaque", "\nmacaque"), (0, k), xycoords=t, xytext=(-4, 0),
                             textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["note"],
                             color=style.INK, annotation_clip=False, linespacing=0.95)
 
 
-# ---- d: what one call keeps beyond a join by gene id ------------------------------------------------------------
+# ---- d: what IDTrack keeps beyond a join by gene id --------------------------------------------------------------
 
-CARRIED = (("gene", "the gene’s record, walked", style.INK),
-           ("kept_transcript_record_share", "its transcripts’ record", style.SECONDARY),
-           ("matched_without_record_same_place_share", "its place, no record", style.MUTED))
-"""What carries a gene one call keeps and a join by gene id does not: the gene-level record walked past the id a
-join by gene id reads (one call's genes kept by the gene-level record beyond the join's), the transcript- and
-translation-level record, and the gene's place where no record names a partner."""
+CARRIED = (("gene", "the gene history", "record"),
+           ("kept_transcript_record_share", "its transcripts’ record", "transcripts"),
+           ("matched_without_record_same_place_share", "its place alone", "inferred"))
+"""What carries a gene IDTrack keeps and a join by gene id does not, with its fill (`_part`): the gene-level record
+walked past the id a join by gene id reads (IDTrack's genes kept by the gene-level record beyond the join's), the
+transcript- and translation-level record (both Ensembl's record: blue), and the gene's place where no record names a
+partner (an inferred link: hatched green)."""
 
 
 def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -306,11 +330,9 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         return [gene] + [float(call[c]) for c, _, _ in CARRIED[1:]]
 
     holds = table is not None and all(min(parts(o)) >= 0 and sum(parts(o)) > 0 for o, _ in ORGANISMS)
-    title = ("across a change of assembly, one call\nkeeps genes a join by gene id loses,\nin all five organisms"
-             if holds else "across a change of assembly: what one\ncall keeps beyond a join by gene id")
-    y = D.heading(fig, "d", title, left, top,
-                  "genes kept by one call and not by gene id, by what\ncarries them; pooled over the pairs IDTrack "
-                  "was\nasked; held-out half")
+    title = ("across a change of assembly, IDTrack\nkeeps genes a join by gene id loses,\nin all five organisms"
+             if holds else "across a change of assembly: what\nIDTrack keeps beyond a join by gene id")
+    y = D.heading(fig, "d", title, left, top)
     key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
     _key(fig, key_ax, 0.02, 0.17, [(None, words, colour, None, False) for _, words, colour in CARRIED],
          right - left - 0.02)
@@ -331,9 +353,9 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     t = ax.get_yaxis_transform()
     for k, (organism, name) in enumerate(ORGANISMS):
         at = 0.0
-        for value, (_, _, colour) in zip(parts(organism), CARRIED):
-            ax.add_patch(Rectangle((at, k - 0.22), value, 0.44, facecolor=colour, edgecolor=style.PAPER,
-                                   linewidth=0.3, zorder=2))
+        for value, (_, _, rests) in zip(parts(organism), CARRIED):
+            if value > 0:
+                _part(ax, at, k - 0.22, value, 0.44, rests)
             at += value
         ax.annotate(name.replace(" macaque", "\nmacaque"), (0, k), xycoords=t, xytext=(-4, 0),
                     textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["note"],
@@ -344,10 +366,10 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    left, right, middle = style.MARGIN, style.WIDTH - 0.02, 2.5
+    left, right, middle = 0.045, style.WIDTH - 0.05, 2.5
     read = _read_years(src)
-    within(fig, src, top=HEIGHT - 0.03, bottom=HEIGHT - 2.2, left=left, right=right, read=read)
-    across(fig, src, top=HEIGHT - 2.3, bottom=HEIGHT - 3.85, left=left, right=right, read=read)
-    wrong(fig, src, top=HEIGHT - 3.95, bottom=0.0, left=left, right=middle - 0.06)
-    beyond(fig, src, top=HEIGHT - 3.95, bottom=0.0, left=middle + 0.04, right=right)
+    within(fig, src, top=HEIGHT - 0.06, bottom=HEIGHT - 1.48, left=left, right=right, read=read)
+    across(fig, src, top=HEIGHT - 1.58, bottom=HEIGHT - 3.13, left=left, right=right, read=read)
+    wrong(fig, src, top=HEIGHT - 3.23, bottom=0.0, left=left, right=middle - 0.06)
+    beyond(fig, src, top=HEIGHT - 3.23, bottom=0.0, left=middle + 0.04, right=right)
     return fig

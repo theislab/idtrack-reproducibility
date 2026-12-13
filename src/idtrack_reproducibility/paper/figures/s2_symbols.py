@@ -35,25 +35,24 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.4
+HEIGHT = 6.28
 """The sheet’s height in inches; the width is the text’s (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels (a to d)."""
-HEADLINE = "Symbols against the committees’ records: by year, by class, and the points behind taken apart."
+HEADLINE = "Symbols against the authorities’ records: by year, by class, and the points behind taken apart."
 
-LEFT = style.MARGIN
+LEFT = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
 OPEN = "results/experiments/authority_record/results/summary_symbols_{organism}.tsv"
 SEALED = "results/experiments/sealed/authority_record/results/summary_symbols_{organism}_sealed.tsv"
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"))
 CALL = "idtrack_inferred"
-ROUTES = (("updater", "careful", True, "the committee’s own checker"),
-          (CALL, "idtrack", True, "one call"),
+ROUTES = (("updater", "careful", True, "the authority’s own table"),
+          (CALL, "idtrack", True, "IDTrack"),
           ("release_aware", "other", True, "the release’s table, then Ensembl’s record"),
           ("exact_symbol", "usual", False, "exact matching of the symbol today"))
 """The routes of panels a to c: the route of the summaries, the kind of its mark, whether it reads the symbol at its
 date (a filled mark) and its words. The committee’s checker reads its current file and exact matching the target’s
 table, both of today; the checker is filled as the careful route of the kind is everywhere in the paper."""
-AFTER = "an analysis after the held-out half was opened (Supplementary Table 3)"
 LEAST = 30
 """(Written "thirty" in the panel’s note.) The fewest lines of a class of symbols whose truth is no gene that panel c draws (the scorecard’s least number of
 judged units)."""
@@ -123,9 +122,9 @@ def _routes_key(ax, x: float, y: float, gap: float = 0.16) -> None:
     """The key of the routes’ marks on one line from (x, y)."""
     for _, kind, dated, words in ROUTES:
         D.mark(ax, x + 0.03, y, kind, dated, 3.9 if kind == "usual" else 3.4)
-        t = ax.text(x + 0.08, y, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+        t = ax.text(x + 0.09, y, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                     color=style.INK, fontweight="bold" if kind == "idtrack" else "normal")
-        x += 0.08 + _width(ax.figure, t) + gap
+        x += 0.09 + _width(ax.figure, t) + gap
 
 
 def _width(fig, text) -> float:
@@ -145,13 +144,12 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     points = [100.0 * v for v in src.values.values["authority_record.committee_margin_points"].raw[:3]]
     ahead = points[1] > 0
     ties = src.after("after.authority_record.committee_margin.ties").value
-    title = ("on the symbols it knows, the committee’s own checker is ahead of one call" if ahead
-             else "on the symbols the committee knows, its own checker beside one call")
+    title = src.words("on the symbols the nomenclature authority knows, IDTrack reads {valc:authority_record.idtrack_share}%",
+                      bare="on the symbols the nomenclature authority knows, IDTrack beside the authority’s own table")
     if ahead and 0.4 <= ties / points[0] <= 0.6:
-        title += ";\nabout half of the points are ties that hold the committee’s gene"
-    y = D.heading(fig, "a", title, LEFT, top,
-                  "held-out changed symbols that the committee’s current file reads to a gene; truth: the committee’s "
-                  f"gene at the target;\n† {AFTER}")
+        title += (";\nabout half of what it leaves to the authority’s own table is ties that hold the "
+                  "authority’s gene")
+    y = D.heading(fig, "a", title, LEFT, top, "changed symbols that the authority’s current file reads to a gene")
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16
@@ -162,7 +160,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     head = yy - 0.17
     ax.text(share.x1 + 0.36, head, "on another gene", fontsize=style.SIZE["small"], ha="left", va="center_baseline",
             color=style.SECONDARY)
-    ax.text(pts.x0, head, "the checker less one call, points (95% CI)", fontsize=style.SIZE["small"], ha="left",
+    ax.text(pts.x0, head, "the table less IDTrack, points (95% CI)", fontsize=style.SIZE["small"], ha="left",
             va="center_baseline", color=style.SECONDARY)
     yy = head - 0.21
     parts = (("ties", "ties that hold its gene", style.MUTED),
@@ -185,7 +183,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
                     src.words("{valc:authority_record.committee_share}%"), fontsize=style.SIZE["small"],
                     ha="left", va="baseline", color=style.INK)
             ax.text(share.x1 + 0.36, yy, src.words(
-                "one call {valc:table1.symbols.idtrack_wrong_share}%,\nthe checker "
+                "IDTrack {valc:table1.symbols.idtrack_wrong_share}%,\nthe table "
                 "{valc:table1.symbols.committee_wrong_share}%"), fontsize=style.SIZE["small"], ha="left",
                 va="center", color=style.INK, linespacing=1.1)
             x = pts(0.0)
@@ -204,6 +202,19 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
             v, lo, hi = (-100.0 * float(r[c]) for c in ("difference", "difference_hi", "difference_lo"))
             _whisker(ax, pts(lo), pts(hi), yy, style.ROUTE_GREY["careful"], z=5)
             D.mark(ax, pts(v), yy, "careful", True, 3.8, z=7)
+            # the mouse row's values as the stored summary gives them (no stated key holds them)
+            ax.text(pts(hi), yy + 0.065, f"{v:.1f} ({lo:.1f} to {hi:.1f})", fontsize=style.SIZE["small"], ha="right",
+                    va="center_baseline", color=style.INK)
+            mine = {route: float(_row(src, organism, "committee_knows", "all", route)["right"])
+                    for route in (CALL, "updater")}
+            ax.text(share(mine[CALL]) - 0.03, yy + 0.075, D.percent(mine[CALL], 1), fontsize=style.SIZE["small"],
+                    ha="right", va="baseline", color=style.INK, fontweight="bold")
+            ax.text(share(mine["updater"]) + 0.01, yy + 0.075, D.percent(mine["updater"], 1),
+                    fontsize=style.SIZE["small"], ha="left", va="baseline", color=style.INK)
+            wrong = {route: 100.0 * float(_row(src, organism, "committee_knows", "all", route)["wrong"])
+                     for route in (CALL, "updater")}
+            ax.text(share.x1 + 0.36, yy, f"IDTrack {wrong[CALL]:.1f}%,\nthe table {wrong['updater']:.1f}%",
+                    fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK, linespacing=1.1)
         rows.append(yy)
         yy -= 0.24
     low = _axis(ax, share, yy + 0.1, (0.0, 0.25, 0.5, 0.75, 1.0), "share read right")
@@ -212,7 +223,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     x = pts.x0 - 1.2
     for part, words, colour in parts:
         ax.add_patch(Rectangle((x, yk - 0.022), 0.08, 0.044, facecolor=colour, edgecolor="none"))
-        t = ax.text(x + 0.11, yk, f"† {words} " + src.words(f"{{aft:after.authority_record.committee_margin.{part}}}"),
+        t = ax.text(x + 0.11, yk, f"{words} " + src.words(f"{{aft:after.authority_record.committee_margin.{part}}}†"),
                     fontsize=style.SIZE["small"], ha="left", va="center_baseline", color=style.INK)
         x += 0.11 + _width(fig, t) + 0.08
 
@@ -224,14 +235,27 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel b: the held-out changed symbols by the year of the dated file that gave them (its first file of the
     year), each route’s share right as a line of marks, human and mouse; the truth’s source changes for human in 2020
     (HGNC’s archive from 2020-07-01, NCBI’s packaged table before), drawn as a hairline."""
-    y = D.heading(fig, "b", "changed symbols by the year of the file that gave them", LEFT, top,
-                  "held-out symbols whose gene’s symbol today differs, names only one database used among them; truth: "
-                  "the committee’s gene\n(human: NCBI’s table before 2020, HGNC’s archive from 2020; mouse: NCBI’s "
-                  "table)")
+    series = {}
+    for organism, _ in ORGANISMS:
+        for route, *_ in ROUTES:
+            rows = [r for r in src.table(_path(SEALED if route == CALL else OPEN, organism), table="year",
+                                         route=route, half="sealed", reading="truth") if r["group"].isdigit()]
+            series[organism, route] = sorted(rows, key=lambda r: int(r["group"]))
+    # the title's claims, each checked on the drawn series: IDTrack's least share in any year, and the first year in
+    # which exact matching of today's symbols reads a fifth or more in either organism
+    least = min(float(r["right"]) for (_, route), rows in series.items() if route == CALL for r in rows)
+    fifth = min((int(r["group"]) for (_, route), rows in series.items() if route == "exact_symbol" for r in rows
+                 if float(r["right"]) >= 0.2), default=None)
+    title = "changed symbols by the year of the file that gave them"
+    if least >= 0.5 and fifth is not None:
+        title = (f"IDTrack reads half or more of the changed symbols of every year’s files; exact\nmatching "
+                 f"today reads under a fifth of those of any file before {fifth}")
+    y = D.heading(fig, "b", title, LEFT, top,
+                  "hairline: the truth turns from NCBI’s table to HGNC’s archive (human)")
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     base, plot_h = 0.3, h - 0.42
-    cells = ((ORGANISMS[0], 0.55, 2.05), (ORGANISMS[1], 3.0, 2.05))
+    cells = ((ORGANISMS[0], 0.55, 2.03), (ORGANISMS[1], 3.0, 2.0))
     first, last = 2008, 2026
 
     def y_of(share: float) -> float:
@@ -255,9 +279,7 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
         if organism == "homo_sapiens":
             ax.plot([x_of(2019.5)] * 2, [base, y_of(1.0)], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
         for route, kind, dated, _ in ROUTES:
-            rows = [r for r in src.table(_path(SEALED if route == CALL else OPEN, organism), table="year",
-                                         route=route, half="sealed", reading="truth") if r["group"].isdigit()]
-            rows.sort(key=lambda r: int(r["group"]))
+            rows = series[organism, route]
             xs = [x_of(int(r["group"])) for r in rows]
             ys = [y_of(float(r["right"])) for r in rows]
             ax.plot(xs, ys, color=style.ROUTE_GREY[kind], linewidth=0.9 if kind == "idtrack" else 0.6,
@@ -280,8 +302,8 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
 
 CLASSES = (
     ("stratum", "unchanged", "unchanged"),
-    ("committee_knows", "hgnc_archive", "changed; the committee knows it, HGNC’s archive"),
-    ("committee_knows", "ncbi_bioc", "changed; the committee knows it, NCBI’s table"),
+    ("committee_knows", "hgnc_archive", "changed; the authority knows it, HGNC’s archive"),
+    ("committee_knows", "ncbi_bioc", "changed; the authority knows it, NCBI’s table"),
     ("one_database", "all", "changed; only one database used it"),
 )
 """The rows of panel c’s left half: the summary’s table and group, and the words."""
@@ -301,14 +323,12 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
     least = min(human, key=human.get) == CLASSES[-1][2]
     title = ("by class: the names only one database used are read least" if least else
              "by class of symbol")
-    ax_note = "left: share read right; right: symbols whose truth is no gene, share answered with a gene"
-    y = D.heading(fig, "c", title, LEFT, top,
-                  f"held-out symbols; {ax_note} (classes of thirty or more)")
+    y = D.heading(fig, "c", title, LEFT, top, "right: the symbols whose truth is no gene")
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16
     share = Scale(2.0, 1.0)
-    answered = Scale(4.12, 0.92)
+    answered = Scale(4.04, 0.86)
     yy = h - 0.07
     pitch = 0.112
     low_left = low_right = yy
@@ -364,10 +384,10 @@ def _row_none(src: Sources, organism: str, cls: str, route: str) -> tuple[int, i
 CHANGED = (("exact", "usual", False, "exact matching of the symbol today"),
            ("release_walk", "other", True, "the release’s table, then Ensembl’s record"),
            ("ncbi_table", "other", False, "NCBI’s gene table as a checker"),
-           ("committee", "careful", True, "the committee’s own checker"),
-           ("idtrack", "idtrack", True, "one call"),
-           ("files", "other", True, "the files in turn: the checker, NCBI’s files and table"),
-           ("files_then_idtrack", "other", True, "the files in turn, then one call where they give none"))
+           ("committee", "careful", True, "the authority’s own table"),
+           ("idtrack", "idtrack", True, "IDTrack"),
+           ("files", "other", True, "the files in turn: the authority’s table, NCBI’s files and table"),
+           ("files_then_idtrack", "other", True, "the files in turn, then IDTrack where they give none"))
 """The routes of panel d: the name of their row of the table of analyses made after the opening
 (`after.authority_record.changed.<name>_right`), the kind of mark, whether filled, and the words."""
 
@@ -380,38 +400,39 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
     shares = {name: src.after(f"after.authority_record.changed.{name}_right").value for name, *_ in CHANGED}
     over = src.after("after.authority_record.changed.files_then_idtrack_minus_files")
     most = max(shares, key=shares.get) == "files_then_idtrack" and over.low is not None and over.low > 0
-    title = ("changed symbols of every kind: the files in turn, then one call where they give none, read the most"
+    title = ("changed symbols of every kind: the files in turn, then IDTrack where they give none, read the most"
              if most else "changed symbols of every kind, by route")
     y = D.heading(fig, "d", title, LEFT, top,
-                  src.words("held-out questions on changed symbols, the committee’s, NCBI’s and others’ "
-                            "({aftn:after.authority_record.changed.idtrack_right} questions); truth: the committee’s gene;"
-                            f"\nevery bar: {AFTER}"))
+                  src.words("{aftn:after.authority_record.changed.idtrack_right}† questions on changed symbols, the "
+                            "authorities’, NCBI’s and others’",
+                            bare="questions on changed symbols, the authorities’, NCBI’s and others’"))
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16
     at = Scale(2.75, 1.8)
-    yy = h - 0.06
+    yy = h - 0.09
     for name, kind, dated, words in CHANGED:
         bold = kind == "idtrack"
         D.mark(ax, label_x + 0.025, yy, kind, dated, 3.9 if kind == "usual" else 3.4)
-        ax.text(label_x + 0.07, yy, words, fontsize=style.SIZE["tick"], ha="left", va="center_baseline",
+        ax.text(label_x + 0.085, yy, words, fontsize=style.SIZE["tick"], ha="left", va="center_baseline",
                 color=style.INK, fontweight="bold" if bold else "normal")
         ax.add_patch(Rectangle((at.x0, yy - 0.032), at.width, 0.064, facecolor=style.LANE, edgecolor="none",
                                zorder=1))
         ax.add_patch(Rectangle((at.x0, yy - 0.032), at(shares[name]) - at.x0, 0.064,
-                               facecolor=style.ROUTE_GREY[kind], edgecolor="none", zorder=2))
-        ax.text(at.x1 + 0.05, yy, src.words(f"{{aft:after.authority_record.changed.{name}_right}}"),
+                               facecolor=style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind],
+                               edgecolor="none", zorder=2))
+        ax.text(at.x1 + 0.05, yy, src.words(f"{{aft:after.authority_record.changed.{name}_right}}†"),
                 fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK,
                 fontweight="bold" if bold else "normal")
         if name == "files_then_idtrack":
             xf = at(shares["files"])
             ax.plot([xf, xf], [yy - 0.05, yy + 0.05], color=style.INK, linewidth=style.LINE, zorder=3)
             yy -= 0.11
-            ax.text(label_x + 0.07, yy, src.words(
-                "{aft:after.authority_record.changed.files_then_idtrack_minus_files} "
+            ax.text(label_x + 0.085, yy, src.words(
+                "+{aft:after.authority_record.changed.files_then_idtrack_minus_files}† "
                 "({aftlow:after.authority_record.changed.files_then_idtrack_minus_files} to "
                 "{afthigh:after.authority_record.changed.files_then_idtrack_minus_files}) points over the files "
-                "in turn (the tick), paired"), fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+                "in turn (the tick)"), fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                 color=style.SECONDARY)
         yy -= 0.122
     _axis(ax, at, yy + 0.07, (0.0, 0.25, 0.5, 0.75, 1.0), "share read right")
@@ -424,7 +445,7 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet’s lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    top = HEIGHT - 0.03
+    top = HEIGHT - 0.045
     a, b, c = 1.6, 1.42, 1.58
     margin(fig, src, top, top - a)
     years(fig, src, top - a - 0.08, top - a - b)

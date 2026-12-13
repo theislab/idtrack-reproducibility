@@ -2,7 +2,7 @@
 against the gene lists of a portal and of the model itself.
 
 - a, the weight of each of the classifier's models on the features a portal's names cannot find (`weights`);
-- b, per held-out human model, the absent features one call finds a portal's name for, less the tables of every
+- b, per held-out human model, the absent features IDTrack finds a portal's name for, less the tables of every
   release (`reach`);
 - c, per deposit, the share of cells the classifier labels as their authors did, each route less the route under the
   release the deposit states (`labels`);
@@ -27,17 +27,18 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.9
+HEIGHT = 6.52
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The lettered panels a to d."""
 HEADLINE = ("Models: the absent weight of each model of the classifier, the labels per deposit and route, the "
             "tutorial's seeds and conditions.")
-LEFT = style.MARGIN
-RIGHT = style.WIDTH - style.MARGIN
+LEFT = style.MARGIN + 0.012
+"""The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
+the trim."""
+RIGHT = style.WIDTH - style.MARGIN - 0.012
 INDENT = 0.16
 """Where a panel's title stands right of its letter (`draw.heading`)."""
-AFTER = "analysis after the held-out half was opened (Supplementary Table 3)"
 
 TABLES = "results/experiments/uc_models/derived/tables/{label}/"
 SEALED = "results/experiments/sealed/uc_models/derived/tables/{label}/"
@@ -54,7 +55,7 @@ EVERY_RELEASE = "release_latest"
 naming kept): the comparison of the after-opening rows `after.uc_models.reach_models_*`."""
 ONE_CALL = "idtrack_inferred:given"
 LABEL_ROUTES = (("exact", "usual", False, "exact matching"), ("updater", "other", False, "an updater"),
-                (ONE_CALL, "idtrack", True, "one call"))
+                (ONE_CALL, "idtrack", True, "IDTrack"))
 """The routes of panel c beside its reference: (route, kind of mark, dated, words)."""
 METRIC = "pearson_de_delta"
 """The tutorial's endpoint fixed before the run: the correlation of the predicted change of the most changed genes."""
@@ -159,8 +160,7 @@ def weights(fig, src: Sources, top: float) -> float:
         "the features a portal’s names cannot find carry a median {uc_models.classifier_median_weight_share} of the "
         "weight of a classifier’s {uc_models.classifier_models} human models, up to "
         "{uc_models.classifier_max_weight_share}"), LEFT, RIGHT, top, src.words(
-        "both halves; each model of the classifier, the share of its weight on the features the portal’s names "
-        "cannot find; the default model cannot find {uc_models.classifier_absent} of its "
+        "the default model cannot find {uc_models.classifier_absent} of its "
         "{uc_models.classifier_genes} genes, {uc_models.classifier_weight_share} of its weight, "
         "{uc_models.classifier_clone_based} of them clone-based names"))
     models = {organism: sorted(src.table(MODELS, organism=organism), key=lambda r: -float(r["absent_weight_share"]))
@@ -215,17 +215,14 @@ def weights(fig, src: Sources, top: float) -> float:
     return plot_top - height - 0.14
 
 
-# ---- b. what one call finds beyond the tables of every release, per held-out model -------------------------------
+# ---- b. what IDTrack finds beyond the tables of every release, per held-out model -------------------------------
 
 
 def _reach_words(src: Sources) -> tuple[str, str]:
     return src.words(
-        "one call finds a portal’s name for more absent features than the tables of every release in "
-        "{aftk:after.uc_models.reach_models_more} of {aftn:after.uc_models.reach_models_more} held-out human "
-        "models"), src.words(
-        "per model, absent features with a name found by one call less by the tables of every release; fewer in "
-        "{aftk:after.uc_models.reach_models_fewer}, as many in {aftk:after.uc_models.reach_models_level}; a name "
-        f"found is not a gene judged right; {AFTER}")
+        "IDTrack finds a portal’s name for more absent features than the tables of every release in "
+        "{aftk:after.uc_models.reach_models_more}† of {aftn:after.uc_models.reach_models_more} human models"), src.words(
+        "fewer in {aftk:after.uc_models.reach_models_fewer}†, as many in {aftk:after.uc_models.reach_models_level}†")
 
 
 def reach(fig, src: Sources, top: float, left: float, right: float, start: float) -> float:
@@ -244,7 +241,7 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
     order = sorted(diff, key=lambda m: (diff[m], m))
     labels = 1.02
     x0 = left + INDENT + labels
-    pitch = 0.07
+    pitch = 0.087
     plot_top = y
     height = pitch * len(order)
     ax = place(fig, x0, plot_top - height, right - x0 - 0.06, height)
@@ -264,7 +261,7 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
         D.mark(ax, d, yc, "idtrack", True, 2.6)
         ax.annotate(_name(model), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    ax.set_xlabel("absent features, one call less every release", fontsize=style.SIZE["small"], labelpad=1)
+    ax.set_xlabel("absent features named, IDTrack less every release", fontsize=style.SIZE["small"], labelpad=1)
     return plot_top - height - 0.3
 
 
@@ -273,14 +270,14 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
 
 def _labels_words(src: Sources) -> tuple[str, str]:
     return src.words(
-        "read under the release a deposit states, the classifier labels {valc:uc_models.accuracy_careful_minus_exact}"
-        " points more cells as their authors did than with exact matching"), src.words(
-        "({vallow:uc_models.accuracy_careful_minus_exact} to {valhigh:uc_models.accuracy_careful_minus_exact}, "
-        "{uc_models.accuracy_careful_deposits} deposits); per deposit, each route less the route under the release "
-        "it states, else under its dated release (line); one call {aft:after.uc_models.labels_idtrack_minus_reference}"
-        " points ({aftlow:after.uc_models.labels_idtrack_minus_reference} to "
-        "{afthigh:after.uc_models.labels_idtrack_minus_reference}), {aftn:after.uc_models.labels_idtrack_minus_reference}"
-        f" deposits; those trained on and one of gene ids alone left out; {AFTER}")
+        "IDTrack labels cells as well as reading under the release a deposit states, which labels "
+        "{valc:uc_models.accuracy_careful_minus_exact} points more as their authors did than exact matching"), src.words(
+        
+        "IDTrack less the line {aft:after.uc_models.labels_idtrack_minus_reference}† "
+        "({aftlow:after.uc_models.labels_idtrack_minus_reference} to "
+        "{afthigh:after.uc_models.labels_idtrack_minus_reference}); the line less exact matching "
+        "{valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
+        "{valhigh:uc_models.accuracy_careful_minus_exact})")
 
 
 def labels(fig, src: Sources, top: float, left: float, right: float, start: float) -> float:
@@ -298,8 +295,7 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
     if len(drawn) != after.n:
         raise ValueError(f"{len(drawn)} deposits drawn, the after-opening row counts {after.n}")
     half = {u: found[(u, ONE_CALL)]["fold"] for u in drawn}
-    groups = (("open half", [u for u in drawn if half[u] == "open"]),
-              ("held-out", [u for u in drawn if half[u] == "sealed"]))
+    groups = ((None, [u for u in drawn if half[u] == "open"] + [u for u in drawn if half[u] == "sealed"]),)
     points = {}
     for u in drawn:
         reference = float(found[(u, found[(u, ONE_CALL)]["reference"])]["share_right"])
@@ -307,11 +303,10 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
                      for route, *_ in LABEL_ROUTES if (u, route) in found}
     width_labels = 0.72
     x0 = left + INDENT + width_labels
-    head = 0.11
-    pitch = 0.105
+    pitch = 0.135
     plot_top = y
     rows_n = sum(len(g) for _, g in groups)
-    height = pitch * rows_n + head * len(groups)
+    height = pitch * rows_n + 0.03
     ax = place(fig, x0, plot_top - height, right - x0 - 0.04, height)
     values = [v for p in points.values() for v in p.values()]
     span = (min(-8, min(values) - 0.5), max(6, max(values) + 0.5))
@@ -322,10 +317,8 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
     _axis(ax)
     ax.axvline(0, color=style.INK, linewidth=style.LINE, zorder=1)
     yy = height
-    for words, members in groups:
-        yy -= head
-        ax.annotate(words, (span[0], yy + head * 0.35), xytext=(-3, 0), textcoords="offset points", ha="right",
-                    va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    yy -= 0.015
+    for _, members in groups:
         for u in members:
             yy -= pitch
             yc = yy + pitch / 2
@@ -381,23 +374,18 @@ def tutorial(fig, src: Sources, top: float) -> float:
     drawn_lower = sum(b < a for items in pairs.values() for _, a, b in items)
     if drawn_lower != lower.k or sum(len(v) for v in pairs.values()) != lower.n:
         raise ValueError(f"{drawn_lower} conditions drawn lower, the after-opening row {lower.k} of {lower.n}")
-    title = ("reading the model’s padded targets did not improve its output: lower in "
-             "{aftk:after.uc_models.tutorial_conditions_lower} of {aftn:after.uc_models.tutorial_conditions_lower} "
-             "conditions" + (", and on average in each seed" if every_seed else ""))
+    title = "the tutorial’s padded targets, read by IDTrack: the model’s output per condition and seed"
     y = _heading(fig, "d", src.words(title), LEFT, RIGHT, top, src.words(
-        "open half; a foundation model fine-tuned by its own tutorial, once per seed with the targets padded as "
-        "exact matching leaves them and once with them read by one call; each condition whose target exact matching "
-        "pads; output: the correlation of the predicted change of the most changed genes, the axis from 0.7; mean of "
-        "the seeds’ differences {uc_models.tutorial_output_difference}; right: read less padded, pooled over the "
-        "conditions (interval over targets) and, as a control, over the conditions whose target both arms feed "
-        f"(t interval over seeds); {AFTER}"))
+        "output: the correlation of the predicted change of the most changed genes; lower once read in "
+        "{aftk:after.uc_models.tutorial_conditions_lower}† of {aftn:after.uc_models.tutorial_conditions_lower}"
+        + (", and on average in each seed" if every_seed else "")))
     seeds = sorted(pairs)
     x0 = LEFT + INDENT + 0.24
     forest_w = 1.95
     forest_labels = 1.02
     gap = 0.12
     col_w = (RIGHT - x0 - forest_w - 0.3 - gap * (len(seeds) - 1)) / len(seeds)
-    height = 1.02
+    height = 1.22
     plot_top = y - 0.22
     bottom = plot_top - height
     lowest = min(min(a, b) for items in pairs.values() for _, a, b in items)
@@ -410,7 +398,7 @@ def tutorial(fig, src: Sources, top: float) -> float:
         ax.set_yticks([0.7, 0.8, 0.9, 1.0])
         ax.set_yticklabels(["0.7", "0.8", "0.9", "1"] if c == 0 else [])
         ax.set_xticks([0, 1])
-        ax.set_xticklabels(["padded", "read"], fontsize=style.SIZE["small"])
+        ax.set_xticklabels(["padded", "IDTrack"], fontsize=style.SIZE["small"])
         ax.spines["bottom"].set_visible(False)
         ax.patch.set_visible(False)
         style.quiet(ax)
@@ -424,13 +412,13 @@ def tutorial(fig, src: Sources, top: float) -> float:
                     linewidth=style.THREAD["context"], zorder=3, solid_capstyle="round")
             D.mark(ax, 0, a, "usual", False, 2.8)
             D.mark(ax, 1, b, "idtrack", True, 2.8)
-        placed = _spread([b for _, _, b in items], 0.024)
+        placed = _spread([b for _, _, b in items], 0.3 * 0.092 / height)
         for (target, _, b), yl in zip(items, placed):
             ax.annotate(target, (1, b), xytext=(1.12, yl), textcoords="data", ha="left", va="center",
                         fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
                         arrowprops=dict(arrowstyle="-", color=style.HAIRLINE, linewidth=0.4, shrinkA=0,
                                         shrinkB=1.5) if abs(yl - b) > 0.004 else None)
-        _text(ax, -0.25, 1.0, src.words(f"seed {seed}: {{aft:after.uc_models.tutorial_difference_seed_{seed}}}"),
+        _text(ax, -0.25, 1.0, src.words(f"seed {seed}: {{aft:after.uc_models.tutorial_difference_seed_{seed}}}†"),
               "small", style.INK, va="bottom")
     D.note(fig, "output", LEFT + INDENT - 0.02, plot_top + 0.14, "small")
     # the differences pooled, and the control
@@ -442,18 +430,18 @@ def tutorial(fig, src: Sources, top: float) -> float:
     forest.set_xticklabels(["−0.1", "0"])
     _axis(forest)
     forest.axvline(0, color=style.INK, linewidth=style.LINE, zorder=1)
-    _text(forest, -0.15, 2.15, "read less padded", "small", style.SECONDARY, va="bottom")
+    _text(forest, -0.15, 2.15, "IDTrack less padded", "small", style.SECONDARY, va="bottom")
     pooled = src.after("after.uc_models.tutorial_difference_pooled_conditions")
     control = src.after("after.uc_models.tutorial_fed_both_difference")
     c_low = src.after("after.uc_models.tutorial_fed_both_difference_t_low")
     c_high = src.after("after.uc_models.tutorial_fed_both_difference_t_high")
     for yc, value, low, high, words in (
             (1.45, pooled.value, pooled.low, pooled.high, src.words(
-                "the conditions drawn\n{aft:after.uc_models.tutorial_difference_pooled_conditions} "
+                "the conditions drawn\n{aft:after.uc_models.tutorial_difference_pooled_conditions}† "
                 "({aftlow:after.uc_models.tutorial_difference_pooled_conditions} to "
                 "{afthigh:after.uc_models.tutorial_difference_pooled_conditions})")),
             (0.45, control.value, c_low.value, c_high.value, src.words(
-                "targets both arms feed\n{aft:after.uc_models.tutorial_fed_both_difference} "
+                "targets both arms feed\n" + _decimals(control.value, 3) + "† "
                 "({aft:after.uc_models.tutorial_fed_both_difference_t_low} to "
                 "{aft:after.uc_models.tutorial_fed_both_difference_t_high})"))):
         forest.plot([low, high], [yc, yc], color=style.INK, linewidth=style.THREAD["focus"], zorder=3,
@@ -462,6 +450,14 @@ def tutorial(fig, src: Sources, top: float) -> float:
         forest.annotate(words, (-0.15, yc), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
                         fontsize=style.SIZE["small"], color=style.INK, linespacing=1.1, annotation_clip=False)
     return bottom - 0.2
+
+
+def _decimals(value: float, places: int) -> str:
+    """A value at the decimals of its neighbours, with a typographic minus; a value that rounds to zero is 0."""
+    text = f"{value:.{places}f}"
+    if float(text) == 0:
+        text = f"{0:.{places}f}"
+    return text.replace("-", "−")
 
 
 # ---- the sheet ----------------------------------------------------------------------------------------------------
@@ -500,7 +496,7 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    top = HEIGHT - 0.03
+    top = HEIGHT - 0.045
     top = _or_awaited(fig, "a", (LEFT, RIGHT, top, top - NOMINAL[0]), "the models’ absent weight", weights, src,
                       top) - GAP
     try:

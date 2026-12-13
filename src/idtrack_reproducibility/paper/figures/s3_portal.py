@@ -6,7 +6,7 @@ gene ids were by Ensembl's record, what every policy makes of them, and the ids 
 - b, every policy on the held-out removed ids of each change and organism: the ids restored to the gene at their
   place, and those put on another gene (`policies`);
 - c, the cases the experiment's rule names, in the open half: the removed ids with the most non-zero values, and
-  what the portal, Ensembl's record walked and one call made of each (`cases`).
+  what the portal, Ensembl’s record walked and IDTrack made of each (`cases`).
 
 Sources: the experiment `portal` (docs/experiments/portal.md): `derived/classes.tsv` (both halves; it holds no
 answer of IDTrack), the held-out twin of the policies' table, and the open half's named cases. Only the change the
@@ -27,13 +27,15 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.52
+HEIGHT = 6.12
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 3
 """The lettered panels a to c."""
 HEADLINE = "The portal: both changes of release, both organisms, every policy, the classes of the removed ids."
-LEFT = style.MARGIN
-RIGHT = style.WIDTH - style.MARGIN
+LEFT = style.MARGIN + 0.012
+"""The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
+the trim."""
+RIGHT = style.WIDTH - style.MARGIN - 0.012
 INDENT = 0.16
 """Where a panel's title stands right of its letter (`draw.heading`)."""
 
@@ -48,7 +50,7 @@ ORGANISM = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 
 CLASS_GROUPS = (
     ("merged", "merged into a gene still present", ("merged_into_present",)),
-    ("successor", "another successor in the gene record", ("replaced", "split", "successor_not_in_pin")),
+    ("successor", "another successor in the gene history", ("replaced", "split", "successor_not_in_pin")),
     ("second", "a successor only by its transcripts or proteins",
      ("tx_merged_into_present", "tx_replaced", "tx_split", "tx_successor_not_in_pin")),
     ("place_one", "no successor; one gene at its place", ("no_successor_place_one",)),
@@ -64,21 +66,21 @@ POLICY_ROWS = (
     ("remove", "every id removed", "other", None, False),
     ("two_file", "its rule as stated, computed here", "other", None, False),
     ("two_file_any", "the same, the gene need not be new", "other", None, False),
-    ("symbol_exact", "gene id, then exact symbol", "other", None, False),
-    ("sum_recorded", "Ensembl’s gene record walked", "other", "record", False),
+    ("symbol_exact", "gene id, then exact name", "other", None, False),
+    ("sum_recorded", "Ensembl’s gene history walked", "other", "record", False),
     ("sum_recorded_tiers", "Ensembl’s record walked, all tiers", "careful", "record", False),
     ("idtrack_recorded", "IDTrack, recorded links only", "idtrack", "record", False),
-    ("idtrack_inferred", "one call of IDTrack", "idtrack", None, True),
+    ("idtrack_inferred", "IDTrack", "idtrack", None, True),
 )
 """The policies of the experiment (`score`), in the order drawn: (policy, words, kind of route, what its answers
 rest on, bold). One call's bar is split into its recorded and inferred parts (`idtrack_recorded` is the recorded
 part)."""
 
 CASE_ROUTES = (("portal", "usual", False, "the\nportal"), ("sum_recorded_tiers", "careful", True, "the\nrecord"),
-               ("idtrack_inferred", "idtrack", True, "one\ncall"))
-"""The routes of panel c: what the portal did, Ensembl's record walked in both tiers from the pin, one call."""
-RULES = (("most_cells_successor_in_pin", "a successor of the gene record in the new pin"),
-         ("most_cells_no_successor", "no successor of the gene record in the new pin"))
+               ("idtrack_inferred", "idtrack", True, "IDTrack"))
+"""The routes of panel c: what the portal did, Ensembl's record walked in both tiers from the pin, IDTrack."""
+RULES = (("most_cells_successor_in_pin", "a successor of the gene history in the new pin"),
+         ("most_cells_no_successor", "no successor of the gene history in the new pin"))
 """The experiment's two rules of named cases (`named_cases.tsv`, `rule`), each the five ids with the most non-zero
 values among its kind."""
 
@@ -151,7 +153,7 @@ def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> 
     solid blue, its other successors on the blue tint, a successor by transcripts or proteins open with a blue edge,
     one gene at the place in the muted grey, none or several in the light grey of a track."""
     if group == "successor":
-        D.tinted(ax, x, y, width, height, "record", "another successor in the gene record", z=3)
+        D.tinted(ax, x, y, width, height, "record", "another successor in the gene history", z=3)
         return
     face, edge = {"merged": (style.HISTORY, "none"), "second": (style.PAPER, style.HISTORY),
                   "place_one": (style.MUTED, "none"), "place_other": (style.SPINES[1], "none")}[group]
@@ -205,13 +207,11 @@ def _fill(kind: str):
 def classes(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "a", src.words(
-        f"of {{portal.removed}} human gene ids a portal’s change of pinned release to Ensembl "
-        f"{releases['schema_7_0'][1]} removed, Ensembl’s record had merged {{portal.merged}} into genes still "
-        "present"), LEFT, RIGHT, top,
-        "both halves; each removed id by what Ensembl’s record, walked from the old pin to the new, says of it (its "
-        "gene record first, then the record of its transcripts and proteins) and, where it names no successor, by "
-        "the genes of the new pin at the old id’s place; right: the same classes weighted by the non-zero values "
-        "the ids held in the portal’s data before the change")
+        f"a portal’s change of pinned release to Ensembl {releases['schema_7_0'][1]} removed {{portal.removed}} "
+        "human gene ids; Ensembl’s record had merged {portal.merged} of them into genes still present"),
+        LEFT, RIGHT, top,
+        "each removed id by what Ensembl’s record says of it; right: weighted by the non-zero values the ids held in "
+        "the portal’s data")
     rows = {change: [r for r in src.table(CLASSES, migration=change[0], organism=change[1], region="primary",
                                           half="both")] for change in CHANGES}
     labels = 1.02
@@ -312,16 +312,12 @@ def _bars(ax, items, track: tuple[float, float] = (0.0, 1.0)) -> None:
 def policies(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "b", src.words(
-        f"on the held-out ids of the change to {releases['schema_7_0'][1]}, Ensembl’s record walked restores "
-        "{portal.walk_restored} of {portal.judged} human ids to the gene at their place, and one call "
-        "{portal.idtrack_restored}"), LEFT, RIGHT, top, src.words(
-        "held-out removed ids of the primary assembly; truth: by place, the old gene model against the genes of the "
-        "new pin; all tiers: genes, then transcripts and proteins; bar: ids restored to the gene at their place, "
-        "with its interval over lineages; orange: on another gene; human, to {new}: the portal’s own rule restores "
-        "{{portal.rule_restored}}; on another gene, one call {{portal.idtrack_another_gene}} and the record walked "
-        "{{portal.walk_another_gene}}; one call less the record walked {{valc:portal.idtrack_minus_walk}} points "
-        "({{vallow:portal.idtrack_minus_walk}} to {{valhigh:portal.idtrack_minus_walk}})".format(
-            new=releases["schema_7_0"][1])))
+        "of {portal.judged} removed human ids, IDTrack restores {portal.idtrack_restored} to the gene at their place "
+        "and Ensembl’s record walked {portal.walk_restored}; the portal’s own rule restores {portal.rule_restored}"),
+        LEFT, RIGHT, top, src.words(
+        "on another gene: IDTrack {portal.idtrack_another_gene}, the record walked {portal.walk_another_gene}; "
+        "IDTrack less the record walked {valc:portal.idtrack_minus_walk} points "
+        "({vallow:portal.idtrack_minus_walk} to {valhigh:portal.idtrack_minus_walk})"))
     labels = 1.5
     x0 = LEFT + INDENT + labels
     gap = 0.15
@@ -367,7 +363,7 @@ def policies(fig, src: Sources, top: float) -> float:
                 ax.annotate(words, (0, yc), xytext=(-11, 0), textcoords="offset points", ha="right", va="center",
                             fontsize=style.SIZE["tick"], color=style.INK, fontweight="bold" if bold else "normal",
                             annotation_clip=False)
-    D.note(fig, "ids restored to the gene at their place, % of the held-out ids", x0, plot_bottom - 0.16, "small")
+    D.note(fig, "ids restored to the gene at their place (%)", x0, plot_bottom - 0.16, "small")
     return _key(fig, LEFT + INDENT, RIGHT, plot_bottom - 0.3,
          [(_fill("record"), "Ensembl’s record"), (_fill("inferred"), "an inferred link"),
           (_fill("none"), "a route that reads no history"), (_fill("harm"), "another gene")])
@@ -413,7 +409,7 @@ def _cell(row: dict[str, str], policy: str) -> str | None:
 def _cases_title(shown: list[dict[str, str]], new: int) -> str:
     """Panel c's title, chosen from the cases drawn: where every case the portal's rule renames is on the gene at its
     place by that rule and no other is, and every case Ensembl's gene record merged is on the gene at its place by the
-    record walked and by one call, the title says so; else it says what is drawn."""
+    record walked and by IDTrack, the title says so; else it says what is drawn."""
     renamed = [r for r in shown if r["portal_action"] == "renamed"]
     merged = [r for r in shown if r["record_class"] == "merged_into_present"]
     by_rule = all(_cell(r, "portal") == "right" for r in renamed) and \
@@ -421,8 +417,8 @@ def _cases_title(shown: list[dict[str, str]], new: int) -> str:
     by_record = all(_cell(r, p) == "right" for r in merged for p in ("sum_recorded_tiers", "idtrack_inferred"))
     head = f"the removed ids that held the most data at the change to {new}"
     if renamed and merged and by_rule and by_record:
-        return f"{head}: the portal restores the ids its rule renames, Ensembl’s record and one call the merged ones"
-    return f"{head}, and what the portal, Ensembl’s record and one call made of each"
+        return f"{head}: the portal restores the ids its rule renames, Ensembl’s record and IDTrack the merged ones"
+    return f"{head}, and what the portal, Ensembl’s record and IDTrack made of each"
 
 
 def cases(fig, src: Sources, top: float) -> float:
@@ -430,21 +426,19 @@ def cases(fig, src: Sources, top: float) -> float:
     new = releases["schema_7_0"][1]
     shown = [r for r in src.table(CASES, migration="schema_7_0", fold="open") if r["organism"] in ORGANISM]
     y = _heading(fig, "c", _cases_title(shown, new), LEFT, RIGHT, top,
-                 "open half; by the experiment’s rule, per organism the five removed ids with the most non-zero "
-                 "values among those whose recorded successor is in the new pin and the five among the others; bar: "
-                 "non-zero values in the portal’s data before the change; truth: by place; a tie (half filled) "
-                 "answers several genes and counts as none; not judged: no single gene at the old id’s place")
-    blocks = (("homo_sapiens", LEFT + INDENT), ("mus_musculus", LEFT + INDENT + 2.53))
+                 "bar: non-zero values in the portal’s data before the change; not judged: no single gene at "
+                 "the old id’s place")
+    blocks = (("homo_sapiens", LEFT + INDENT), ("mus_musculus", LEFT + INDENT + 2.47))
     pitch = 0.09
     heads = 0.17
-    plot_top = y - 0.24
+    plot_top = y - 0.29
     for organism, x0 in blocks:
         found = [r for r in shown if r["organism"] == organism]
         groups = [(words, sorted([r for r in found if r["rule"] == rule], key=lambda r: int(r["rank"])))
                   for rule, words in RULES]
         n_rows = sum(len(g) for _, g in groups)
         height = n_rows * pitch + heads * len(groups)
-        name_w, bar_w = 0.82, 0.66
+        name_w, bar_w = 0.82, 0.62
         ax = blank(fig, x0, plot_top - height, 2.4, height, xlim=(0, 2.4), ylim=(0, height))
         bars = place(fig, x0 + name_w + 0.04, plot_top - height, bar_w, height)
         bars.set_xlim(0, 25)
@@ -455,7 +449,7 @@ def cases(fig, src: Sources, top: float) -> float:
         bars.set_yticks([])
         style.quiet(bars)
         bars.set_xlabel("non-zero values, millions", fontsize=style.SIZE["small"], labelpad=1)
-        columns = [name_w + 0.04 + bar_w + 0.2 + k * 0.27 for k in range(len(CASE_ROUTES))]
+        columns = [name_w + 0.04 + bar_w + 0.19 + k * 0.29 for k in range(len(CASE_ROUTES))]
         _text(ax, 0, height + 0.13, ORGANISM[organism], "tick", va="bottom", fontweight="bold")
         for (_, kind, dated, words), cx in zip(CASE_ROUTES, columns):
             _text(ax, cx, height + 0.02, words, "small", style.SECONDARY, ha="center", va="bottom")
@@ -531,7 +525,7 @@ def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: 
 
 NOMINAL = (1.55, 2.0, 2.2)
 """The heights the panels a to c take (inches), for the frame of a panel whose table is awaited."""
-GAP = 0.1
+GAP = 0.15
 """The room between one panel's lowest line and the next panel's title."""
 
 
@@ -541,7 +535,7 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    top = HEIGHT - 0.03
+    top = HEIGHT - 0.045
     for letter, what, panel, nominal in (("a", "the removed ids’ classes", classes, NOMINAL[0]),
                                          ("b", "the policies on the held-out ids", policies, NOMINAL[1]),
                                          ("c", "the named cases", cases, NOMINAL[2])):

@@ -28,36 +28,38 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "deciles", "draw", "kinds", "routes", "truth"]
 
-HEIGHT = 5.15
+HEIGHT = 5.25
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels."""
 HEADLINE = ("Expression measured twice: a gene's own row in a later table, found by its expression, judges the "
             "routes over every held-out gene, by what became of the gene and by decile of expression.")
-LEFT = style.MARGIN
-RIGHT = style.WIDTH - style.MARGIN
+LEFT = style.MARGIN + 0.012
+"""The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
+the trim."""
+RIGHT = style.WIDTH - style.MARGIN - 0.012
 INDENT = 0.16
 """Where a panel's title stands right of its letter (`draw.heading`)."""
 
 RATES = "results/experiments/expression_twice/score/idtrack-{label}/rates.tsv"
 SEALED = "results/experiments/sealed/expression_twice/score/idtrack-{label}/rates_sealed.tsv"
 INSTRUMENT = "results/experiments/expression_twice/score/instrument.tsv"
-ROUTES = (("sym", "usual", False, "by symbol", None),
+ROUTES = (("sym", "usual", False, "by name", None),
           ("id", "other", False, "by gene id", None),
-          ("recipe", "careful", False, "sources tried in turn", "gene id, else the updated symbol"),
+          ("recipe", "careful", True, "sources tried in turn", "gene id, else the updated name"),
           ("walk_tiers", "careful", True, "Ensembl’s record walked", None),
-          ("idtrack", "idtrack", True, "one call of IDTrack", None))
+          ("idtrack", "idtrack", True, "IDTrack", None))
 """The routes (the experiment's names): the join by symbol (the usual route), by gene id without its version, the
 two sources tried in turn (the gene id, else the symbol after the committee's updater), Ensembl's record walked from
-the earlier table's release in both tiers, and one call of IDTrack. Each is (route, kind of mark, whether it reads the
+the earlier table's release in both tiers, and IDTrack given both releases. Each is (route, kind of mark, whether it reads the
 table at its release, words, a second line). The rows of the table of analyses name them `right.<route>`."""
 KINDS = (("absent", "id not in the later table"), ("renamed", "renamed"), ("new_version", "a new version"),
          ("unchanged", "unchanged"))
 """What the later table did to a gene of the earlier one (the experiment's names, and the words)."""
-PLOT_TOP = 0.52
+PLOT_TOP = 0.60
 """How far under the top of a panel of the last band its plot begins: the same for both, so that they align."""
 RECORDED = "idtrack_strict"
-"""IDTrack on recorded links alone: the part of one call's bar that rests on Ensembl's record."""
+"""IDTrack on recorded links alone: the part of IDTrack's bar that rests on Ensembl's record."""
 
 
 # ---- what the panels share ----------------------------------------------------------------------------------------
@@ -140,16 +142,11 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     with its interval, an orange mark at the share put in another gene's row; the share joined right printed."""
     rates = _rates(src)
     y = _heading(fig, "a", src.words(
-        "a join by symbol joins {aft:after.expression_twice.right.sym} of held-out genes measured twice to their "
-        "own row; one call {aft:after.expression_twice.right.idtrack}"), left, right, top, src.words(
-        "GTEx’s samples counted at two releases of the annotation; truth: the later row whose expression across the "
-        "same samples is the gene’s own; {aftn:after.expression_twice.right.idtrack} held-out genes with such a "
-        "row; Ensembl’s record walked in both tiers; one call less the sources tried in turn "
-        "{aft:after.expression_twice.idtrack_minus_recipe} points "
-        "({aftlow:after.expression_twice.idtrack_minus_recipe} to "
-        "{afthigh:after.expression_twice.idtrack_minus_recipe}); "
-        "orange: in another gene’s row; every number of this panel is an analysis after the held-out half was opened "
-        "(Supplementary Table 3)"))
+        "IDTrack joins {aft:after.expression_twice.right.idtrack}† of genes measured twice to their own row; a join by "
+        "name {aft:after.expression_twice.right.sym}†"), left, right, top, src.words(
+        "GTEx’s samples counted at two releases; IDTrack less the sources tried in turn "
+        "{aft:after.expression_twice.idtrack_minus_recipe}† points ({aftlow:after.expression_twice.idtrack_minus_recipe}"
+        " to {afthigh:after.expression_twice.idtrack_minus_recipe}); orange: in another gene’s row"))
     x0 = left + INDENT
     labels = 1.30
     a_left, a_right = x0 + labels, right - 0.62
@@ -162,7 +159,7 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
-    ax.set_xlabel("held-out genes not joined to their own row (logarithmic)", fontsize=style.SIZE["small"],
+    ax.set_xlabel("genes not joined to their own row (logarithmic)", fontsize=style.SIZE["small"],
                   labelpad=2)
     canvas = blank(fig, 0, rows_bottom, style.WIDTH, rows_top - rows_bottom, xlim=(0, style.WIDTH), ylim=(0, n))
     for i, (route, kind, dated, words, sub) in enumerate(ROUTES):
@@ -185,7 +182,7 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
             _text(canvas, a_left - 0.14, yc - 0.3, sub, "small", style.SECONDARY, ha="right")
         _text(canvas, value_at, yc, src.words(f"{{aft:after.expression_twice.right.{route}}}"), "tick", ha="right",
               fontweight="bold" if bold else "normal")
-    _text(canvas, value_at, n + 0.06, "joined right", "small", style.SECONDARY, ha="right", va="bottom")
+    _text(canvas, value_at, n + 0.06, "joined right†", "small", style.SECONDARY, ha="right", va="bottom")
 
 
 # ---- b. by what the later table did to the gene -------------------------------------------------------------------
@@ -193,7 +190,7 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 
 def _bar(ax, yc: float, row: dict[str, str], recorded: dict[str, str] | None, kind: str, rests: str | None) -> None:
     """One route's bar from zero on its track: the share joined right, filled by what the answers rest on (blue for
-    Ensembl's record; one call's part beyond its recorded links hatched green; the route's grey for a route that reads
+    Ensembl's record; IDTrack's part beyond its recorded links hatched green; the route's grey for a route that reads
     no history), its Wilson interval as a whisker, and the share in another gene's row as a thin orange bar under it."""
     share = float(row["right_share"])
     top_, low_ = yc + 0.3, yc - 0.1
@@ -220,10 +217,15 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     """Small multiples, one for each thing the later table did to a gene, each the routes as bars of the share joined
     to the gene's own row, from zero."""
     rates = _rates(src)
-    y = _heading(fig, "b", "the share joined to the gene’s own row, by what the later table did to the gene", left,
-                 right, top,
-                 "held-out genes with their own row in the later table; bar: joined right, blue where the answers "
-                 "rest on Ensembl’s record, hatched green on an inferred link; whisker: 95% interval; orange: in "
+    absent = {route: float(rates[(route, "absent", "all")]["right_share"]) for route, *_ in ROUTES}
+    renamed = float(rates[("sym", "renamed", "all")]["right_share"])
+    if max(absent, key=absent.get) == "idtrack" and renamed < 0.05:
+        title = ("where the later table dropped a gene’s id, IDTrack joins the most genes to their own row; a "
+                 "renamed gene is lost by name")
+    else:
+        title = "the share joined to the gene’s own row, by what the later table did to the gene"
+    y = _heading(fig, "b", title, left, right, top,
+                 "blue: on Ensembl’s record; hatched green: an inferred link; whisker: 95% interval; orange: in "
                  "another gene’s row")
     x0 = left + INDENT
     labels = 1.0
@@ -261,15 +263,14 @@ def deciles(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     """A series per route over the ten deciles of expression: the share of the decile's genes not joined to their own
     row, on a logarithmic axis."""
     rates = _rates(src)
-    _heading(fig, "c", "genes not joined to their own row, by decile of expression", left, right, top,
-                 "held-out genes with their own row, in ten parts of equal size by their mean expression in the "
-                 "earlier table")
+    _heading(fig, "c", "a join by name misses more genes the lower their expression; the other routes miss few "
+                 "in every decile", left, right, top)
     tenths = sorted({int(d) for (_, s, d) in rates if s == "all" and d != "all"})
     x0 = left + INDENT + 0.38
     plot_right = right - 0.95
     base = bottom + 0.3
     ax = place(fig, x0, base, plot_right - x0, top - PLOT_TOP - base)
-    _share_axis(ax, 0.0003, 1.0, (0.001, 0.01, 0.1, 1.0), axis="y")
+    _share_axis(ax, 0.00012, 1.0, (0.001, 0.01, 0.1, 1.0), axis="y")
     ax.set_xlim(0.5, len(tenths) + 0.5)
     ax.set_xticks(tenths)
     ax.set_xticklabels([str(t) for t in tenths])
@@ -293,9 +294,9 @@ def truth(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     """Two series over the deciles of expression: the share of the control (genes whose id, version and model are the
     same in both tables) that the truth leaves without its own row, and the share of the genes near a gene (its
     paralogs, antisense, neighbouring and overlapping genes) that it accepts as the gene's row."""
-    _heading(fig, "d", "the truth by decile of expression", left, right, top,
-                 "both halves; control: genes of the same id, version and model in both tables; nearby: a gene’s "
-                 "paralogs, antisense, neighboring and overlapping genes")
+    _heading(fig, "d", "the truth misses few of its control and accepts few nearby genes in any decile", left,
+             right, top, "control: same id, version and model in both tables; nearby: paralogs, antisense genes, "
+             "neighbors")
     found = {(r["set"], r["group"]): r for r in src.table(INSTRUMENT, by="decile")}
     tenths = sorted({int(g) for (_, g) in found})
     x0 = left + INDENT + 0.3
@@ -316,8 +317,10 @@ def truth(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         values = [float(found[(kind_, str(t))]["share"]) for t in tenths]
         lows = [float(found[(kind_, str(t))]["lo"]) for t in tenths]
         highs = [float(found[(kind_, str(t))]["hi"]) for t in tenths]
-        D.series(ax, tenths, values, "chance" if kind_ == "hard_all" else "other", True, low=lows, high=highs,
-                 color=color, size=2.6)
+        for x, a, b in zip(tenths, lows, highs):
+            ax.plot([x, x], [a, b], color=color, linewidth=style.LINE, zorder=2, solid_capstyle="butt")
+        ax.plot(tenths, values, color=color, linewidth=style.THREAD["focus"], zorder=3, marker="o", markersize=2.2,
+                markerfacecolor=color, markeredgecolor=style.PAPER, markeredgewidth=0.3, solid_capstyle="round")
         labels.append((tenths[-1], values[-1], words))
     D.direct_labels(ax, labels, dx=4.0, gap=6.2, size=style.SIZE["small"])
 
@@ -348,7 +351,7 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
     top = HEIGHT - 0.05
-    first, second = 3.30, 1.80
+    first, second = 3.40, 1.90
     split = 3.05
     _or_awaited(fig, "a", (LEFT, RIGHT, top, first + 0.08), "the routes’ rates", routes, src, LEFT, RIGHT, top,
                 first + 0.08)

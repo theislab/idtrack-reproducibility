@@ -53,15 +53,15 @@ _SERIES_TABLE = numbers.published("survey", "records/census/figure1_series.tsv")
 reference its lists are and its age in months to the first public date."""
 _ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa", "pig"),
               ("macaca_mulatta", "rhesus macaque"), ("macaca_fascicularis", "cynomolgus macaque"))
-_REACH = (("alone", "ink", "a list of its own"), ("range", "dark", "inside a matrix file"),
+_REACH = (("alone", "ink", "a list of its own"), ("range", "dark", "in a matrix file"),
           ("table", "light", "genes only in a dense table"), ("none", "open", "no gene list"))
 """The reach of a series' list (the census's `reach`; docs/experiments/survey.md, "The frame"): its fill and words."""
-_FORMS = (("ids_and_symbols", "gene ids and symbols"), ("symbols_only", "symbols alone"),
-          ("another_catalog", "other databases' identifiers"), ("ids_only", "gene ids alone"),
+_FORMS = (("ids_and_symbols", "gene ids and names"), ("symbols_only", "names alone"),
+          ("another_catalog", "other databases’ identifiers"), ("ids_only", "gene ids alone"),
           ("unread", "not read"))
 """The forms of a list (`front.forms_by_series`, `front.forms_lists`), in the order drawn."""
-_LEFT, _MID, _RIGHT = style.MARGIN, 2.05, style.WIDTH - 0.03
-"""The sheet's left edge, the start of the right column and its right edge (inches)."""
+_LEFT, _MID, _RIGHT = 0.045, 2.05, style.WIDTH - 0.05
+"""The sheet's left edge, the start of the right column and its right edge (inches): 0.04 in or more of margin."""
 _AGE = (-30.0, 132.0)
 """The months the age axis of panels d to g spans: a list can date to a release later than its series' first public
 date (a series made public before the reference it was counted on), so the axis starts before zero."""
@@ -115,12 +115,10 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     y = D.heading(fig, "a", src.words("{survey.universe} public single-cell series examined, "
                                       "{survey.not_dated_of_lists} gene lists read from them,\n{survey.series_dated} "
                                       "series dated by their whole lists"), _LEFT, top,
-                  "the universe: every series a query for single-cell work found on 30 November 2026; up to three "
-                  "lists a series, one per sample;\na list is whole when it holds nine in ten of the protein-coding "
-                  "genes of the release it fits best")
+                  "whole: a list that holds nine in ten of the protein-coding genes of the release it fits best")
     h = y - 0.03 - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
-    x0, x1, bar = 0.5, style.WIDTH - 0.04, 0.085
+    x0, x1, bar = 0.5, _RIGHT, 0.085
     universe = reach_["universe"]
     per_series = (x1 - x0) / universe
 
@@ -131,7 +129,13 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     for key, how, words in _REACH:
         w = reach_["counts"][key] * per_series
         _box(ax, x, y1, w, bar, how)
-        _text(ax, x + 0.01, y1 + bar + 0.05, words, "small", style.SECONDARY)
+        if key == _REACH[-1][0]:  # the last part's words end at the bar's right end
+            t = _text(ax, x1, y1 + bar + 0.05, words, "small", style.SECONDARY, ha="right")
+            _text(ax, x1 - _width(ax, t) - 0.035, y1 + bar + 0.05, D.count(reach_["counts"][key]), "small",
+                  style.INK, ha="right")
+        else:
+            t = _text(ax, x + 0.01, y1 + bar + 0.05, D.count(reach_["counts"][key]), "small", style.INK)
+            _text(ax, x + 0.01 + _width(ax, t) + 0.035, y1 + bar + 0.05, words, "small", style.SECONDARY)
         x += w
     reachable = (reach_["counts"]["alone"] + reach_["counts"]["range"]) * per_series
 
@@ -141,8 +145,8 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     per_list = (x1 - x0) / of
     whole = census["partial"]["whole"]["lists"]
     parts = (("ink", whole, src.words("{survey.width_dated_lists} whole, dated")),
-             ("dark", nd["partial"], "partial: dated, not used"),
-             ("grey", nd["grch37"], "GRCh37's: frozen at 75"),
+             ("dark", nd["partial"], f"{D.count(nd['partial'])} partial: dated, not used"),
+             ("grey", nd["grch37"], f"{D.count(nd['grch37'])} GRCh37’s: frozen at 75"),
              ("open", nd["lists"], src.words("{survey.not_dated_lists} not dated")))
     if sum(n for _, n, _ in parts) != of:
         raise ValueError("the census's lists read do not add up: whole, partial, GRCh37's and not dated")
@@ -157,7 +161,7 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
         x += n * per_list
     _key(ax, x0, y2 - 0.07, [(how, words) for how, _, words in parts[:3]])
     last = _text(ax, x1, y2 - 0.07, parts[3][2], "small", style.INK, ha="right")
-    _box(ax, x1 - _width(ax, last) - 0.085, y2 - 0.1, 0.06, 0.06, parts[3][0])
+    _box(ax, x1 - _width(ax, last) - 0.1, y2 - 0.1, 0.06, 0.06, parts[3][0])
     _text(ax, x1, y2 - 0.07 - style.LEAD["small"], "of other databases or organisms, or unreadable", "small",
           style.SECONDARY, ha="right")
 
@@ -172,7 +176,7 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     _text(ax, x0 - 0.05, y3 + bar / 2, "series", "label", style.INK, ha="right")
     _box(ax, x0, y3, dated * per_series, bar, "ink")
     _text(ax, x0 + dated * per_series + 0.05, y3 + bar / 2,
-          "dated by their whole lists, on the scale of the series above",
+          src.words("{survey.series_dated} dated by their whole lists, on the scale of the series above"),
           "small", style.INK)
 
 
@@ -184,9 +188,8 @@ def reach(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     can be reached (a list of its own or inside a matrix file), with its Wilson interval."""
     least = 100
     by_year = {int(y): v for y, v in src.json(K.CENSUS, "reach", "reachable_by_year").items() if v["n"] >= least}
-    y = D.heading(fig, "b", "the series whose gene list can be\nread, by year of deposit", left, top,
-                  f"a list of its own or inside a matrix file; years of\n{least} series or more; 95% interval "
-                  "(Wilson)")
+    y = D.heading(fig, "b", "year by year, more series deposit a\ngene list that can be read", left, top,
+                  "a list of its own or in a matrix file;\n95% intervals")
     ax = place(fig, left + 0.3, bottom + 0.13, right - left - 0.32, y - 0.07 - bottom - 0.13)
     years = sorted(by_year)
     for yr in years:
@@ -212,9 +215,10 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     series as an ink bar, the lists as a grey bar under it."""
     by_series = src.json(K.CENSUS, "front", "forms_by_series")
     by_list = src.json(K.CENSUS, "front", "forms_lists")
-    y = D.heading(fig, "c", "the forms of the deposited gene lists", left, top,
-                  src.words("{survey.symbols_only_of} series with a list read (ink) and\ntheir lists (grey); "
-                            "logarithmic count"))
+    y = D.heading(fig, "c", src.words("{survey.symbols_only_series} of {survey.symbols_only_of} series with a "
+                                      "list read\ndeposit names alone",
+                                      bare="the forms of the deposited gene lists"), left, top,
+                  "series (ink) and their lists (grey)")
     label = 1.2
     ax = place(fig, left + label, bottom + 0.13, right - left - label - 0.04, y - 0.06 - bottom - 0.13)
     ax.set_xscale("log")
@@ -239,6 +243,7 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.minorticks_off()
     style.quiet(ax)
     ax.tick_params(labelsize=style.SIZE["small"], pad=1.2)
+    ax.set_xlabel("count, logarithmic", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
 
 
 # ---- d, e, f: the age of the lists, on one axis of months ------------------------------------------------------
@@ -257,7 +262,7 @@ _WIDE = _Columns(_MID, _MID + 1.12, (_MID + 1.17, _MID + 1.6), (_MID + 1.7, _MID
 """The columns of panel e, in the right column."""
 _PLAIN = _Columns(_WIDE.left, _WIDE.label, _WIDE.series, None, _WIDE.age)
 """The columns of panel f: panel e's, without the cumulative share."""
-_NARROW = _Columns(_LEFT, _LEFT + 0.84, (_LEFT + 0.88, _LEFT + 1.3), None, (_LEFT + 1.38, _MID - 0.12))
+_NARROW = _Columns(_LEFT, _LEFT + 0.88, (_LEFT + 0.92, _LEFT + 1.32), None, (_LEFT + 1.42, _MID - 0.12))
 """The columns of panel d, in the left column."""
 
 
@@ -311,7 +316,7 @@ def _age_rows(fig, rows: list[dict], top: float, bottom: float, c: _Columns, *, 
             aa.plot([r["median"]] * 2, [yc - 0.36, yc + 0.36], color=style.INK, linewidth=0.9, zorder=4,
                     solid_capstyle="butt")
             if r.get("print"):
-                aa.annotate(r["print"], (r["p90"], yc), xytext=(2.5, 0), textcoords="offset points", ha="left",
+                aa.annotate(r["print"], (r["p10"], yc), xytext=(-2.5, 0), textcoords="offset points", ha="right",
                             va="center", fontsize=style.SIZE["small"], fontweight="bold", color=style.INK,
                             annotation_clip=False)
     aa.plot([every, every], [0, n], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6), zorder=1)
@@ -348,9 +353,9 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
     """The age of the dated series' lists in each organism, with the series dated in it."""
     by = src.json(K.CENSUS, "age", "by_organism")
     every = src.json(K.CENSUS, "age", "all", "median")
-    y = D.heading(fig, "d", "the age of the lists by organism", _LEFT, top,
-                  src.words("at the first public date: median (tick), its 95%\ninterval (ink), tenth to ninetieth "
-                            "percentile\n(grey); dashed: every dated series, {survey.age_public_months} months"))
+    y = D.heading(fig, "d", "in every organism, lists are years old", _LEFT, top,
+                  src.words("median (tick), 95% interval (ink), tenth to ninetieth\npercentile (grey); dashed: "
+                            "all series, {survey.age_public_months} months"))
     rows = [dict(label=words, series=by[key]["n"], **_forest(by[key])) for key, words in _ORGANISMS if key in by]
     _age_rows(fig, rows, y - 0.15, bottom, _NARROW, every=every, heads=True)
 
@@ -388,10 +393,12 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
     for r in src.table(_SERIES_TABLE, reads=("reference_key", "age_months")):
         if r["age_months"]:
             ages.setdefault(r["reference_key"], []).append(int(r["age_months"]))
-    y = D.heading(fig, "e", "the packaged references, by the series that carry them", _MID, top,
-                  src.words("the largest of {survey.packaged_references}, which {survey.packaged_share} of dated "
-                            "series carry,\nin the order they cover them; filled: named most often by its deposits\n"
-                            "as the vendor's package of its release; age as in d, of the series whose list it is"))
+    y = D.heading(fig, "e", src.words("{valc:survey.packaged_share}% of dated series carry one of "
+                                      "{survey.packaged_references} packaged\nreferences; the largest, in the order "
+                                      "they cover them",
+                                      bare="the packaged references, by the series that carry them"), _MID, top,
+                  "filled: named most often as the vendor’s package of its release;\na name given twice: two sets "
+                  "of genes that deposits call by one name")
     rows = []
     for ref in cover["top"]:
         same = [p for p in named if p["organism"] == ref["organism"] and p["band"] == ref["band"]
@@ -422,9 +429,10 @@ def vendor(fig, src: Sources, top: float, bottom: float) -> None:
     the newest package of their day, of an older one, or a release the vendor never packaged; the series in each
     and the age of their lists."""
     lag = src.json(K.CENSUS, "age", "vendor_lag")
-    y = D.heading(fig, "f", "the age against the vendor's newest reference of the day", _MID, top,
-                  "the series' release: that of the vendor's newest package by its first public date,\n"
-                  "of an older package, or one the vendor never packaged; age as in d")
+    y = D.heading(fig, "f", src.words("even at the vendor’s newest reference of the day,\nlists are "
+                                      "{valc:survey.age_newest_reference_months} months old",
+                                      bare="the age against the vendor’s newest reference of the day"), _MID, top,
+                  "the series’ release against the vendor’s packages of its first public date")
     rows = [dict(label="the newest of the day", series=lag["at_newest_vendor"]["k"],
                  print=src.words("{valc:survey.age_newest_reference_months}"), **_forest(lag["age_at_newest"])),
             dict(label="an older one", series=lag["at_older_vendor"]["k"], **_forest(lag["age_at_older"])),
@@ -443,8 +451,8 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
     census = src.json(K.CENSUS)
     ae, bulk = census["arrayexpress"], census["bulk"]
     states = census["front"]["statements"]["states_release"]["all"]
-    y = D.heading(fig, "g", "what three collections state, and how\nold their lists are", left, top,
-                  "bulk: a seeded sample of two thousand GEO series\nof bulk sequencing; 95% intervals")
+    y = D.heading(fig, "g", "few series state the release in\nthree collections; lists are years old",
+                  left, top, "95% intervals; age as in d")
     rows = [("GEO, single-cell", "the census", states, census["age"]["all"]),
             ("ArrayExpress", "single-cell studies", ae["stated"], None),
             ("GEO, bulk", "a sample", bulk["states_release"], bulk["age"])]
@@ -481,10 +489,11 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
         st.add_patch(Rectangle((0, yc - 0.24), share["share"], 0.48, facecolor=style.INK, edgecolor="none",
                                zorder=2))
         st.plot([share["lo"], share["hi"]], [yc] * 2, color=style.MUTED, linewidth=style.LINE, zorder=3)
-        if k == 0:
-            st.annotate(src.words("{valc:survey.stated_share}%"), (share["hi"], yc), xytext=(2.5, 0),
-                        textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
-                        fontweight="bold", color=style.INK, annotation_clip=False)
+        # the census's share by its stated key, in bold; the two others as the census's record gives them
+        st.annotate(src.words("{valc:survey.stated_share}%") if k == 0 else D.percent(share["share"], 0),
+                    (share["hi"], yc), xytext=(2.5, 0), textcoords="offset points", ha="left", va="center",
+                    fontsize=style.SIZE["small"], fontweight="bold" if k == 0 else "normal", color=style.INK,
+                    annotation_clip=False)
         if age is None:
             ag.annotate("not measured", (0, yc), xytext=(2, 0), textcoords="offset points", ha="left", va="center",
                         fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
@@ -493,10 +502,10 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
                 solid_capstyle="butt")
         ag.plot([age["lo"], age["hi"]], [yc] * 2, color=style.INK, linewidth=2.2, zorder=3, solid_capstyle="butt")
         ag.plot([age["median"]] * 2, [yc - 0.3, yc + 0.3], color=style.INK, linewidth=0.9, zorder=4)
-        if k == 0:
-            ag.annotate(src.words("{survey.age_public_months}"), (age["p90"], yc), xytext=(2.5, 0),
-                        textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
-                        fontweight="bold", color=style.INK, annotation_clip=False)
+        ag.annotate(src.words("{survey.age_public_months}") if k == 0 else f"{age['median']:.0f}",
+                    (age["p90"], yc), xytext=(2.5, 0), textcoords="offset points", ha="left", va="center",
+                    fontsize=style.SIZE["small"], fontweight="bold" if k == 0 else "normal", color=style.INK,
+                    annotation_clip=False)
 
 
 def releases(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -509,9 +518,9 @@ def releases(fig, src: Sources, top: float, bottom: float, left: float, right: f
             ("GEO, bulk", {int(r): n for r, n in census["bulk"]["releases"].items()})]
     first = min(min(c) for _, c in rows)
     last = max(max(c) for _, c in rows)
-    y = D.heading(fig, "h", "the releases the dated lists date to, in the three collections", left, top,
-                  "the share of each collection's dated series at each release, each row scaled to its\n"
-                  "largest bar; a series at the newest release of its range")
+    y = D.heading(fig, "h", "single-cell lists gather at a few vendors’ releases;\nbulk lists spread over "
+                                 "every release", left, top,
+                  "each collection’s dated series by release, each row scaled to its largest bar")
     heights = [0.23] * len(rows)
     axes, scale = multiples(fig, left, bottom + 0.27, right - left - 0.1, heights, first, last, gap=0.08,
                             organism=None, labels="fives")
@@ -537,4 +546,16 @@ def draw(repository: Path, data: Path | None = None):
     vendor(fig, src, top=2.5, bottom=1.76)
     collections(fig, src, top=1.6, bottom=0.04, left=_LEFT, right=_MID - 0.1)
     releases(fig, src, top=1.6, bottom=0.04, left=_MID, right=_RIGHT)
+    _no_faint_type(fig)
     return fig
+
+
+def _no_faint_type(fig) -> None:
+    """Type is never set in the faintest grey: any text drawn in the muted grey (the years under a shelf) takes the
+    grey of the notes."""
+    from matplotlib.colors import to_hex
+    from matplotlib.text import Text
+
+    for t in fig.findobj(Text):
+        if to_hex(t.get_color()) == style.MUTED:
+            t.set_color(style.SECONDARY)
