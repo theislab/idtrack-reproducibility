@@ -190,7 +190,7 @@ YEAR_ROUTES = (  # words, kind, dated, route, what its answers rest on, the stat
 
 
 def years(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Small multiples, one a route: the share of held-out names read to a gene within a megabase of the lead
+    """Small multiples, one a route: the share of held-out names read to a gene within a megabase of its lead
     variant, by the year of the paper, with each year's interval, and the route's share over every year as a dashed
     line (its value printed at the right where a stated key holds it); under the first column the names of each
     year, to scale."""
