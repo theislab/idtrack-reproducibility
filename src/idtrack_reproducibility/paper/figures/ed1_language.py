@@ -485,7 +485,7 @@ def _forms(fig, top: float, height: float) -> float:
         ax.text(lx(v), yb - 0.035, words, **tick)
     ax.plot([0.04] * 2, [yb, yb - 0.025], color=style.SECONDARY, linewidth=style.LINE)
     ax.text(0.04, yb - 0.035, "0", **tick)
-    D._break_mark(ax, 0.12, yb, style.SECONDARY)
+    D.break_mark(ax, 0.12, yb, style.SECONDARY)
     for ry, (u, c, i) in ((yb + 0.2, (-0.3, -1.4, -1.9)), (yb + 0.09, (-0.9, -2.4, None))):
         ax.plot([0.0, cw], [ry, ry], color=style.HAIRLINE, linewidth=0.4, zorder=1)
         xi = lx(i) if i is not None else 0.04
@@ -548,7 +548,7 @@ def _forms(fig, top: float, height: float) -> float:
     # 6. an axis that does not start at zero says where it starts
     ax.plot([c2 + 0.2, c2 + cw], [base3, base3], color=style.SECONDARY, linewidth=style.LINE)
     ax.plot([c2 + 0.2, c2 + 0.2], [base3, base3 + 0.2], color=style.SECONDARY, linewidth=style.LINE)
-    D._break_mark(ax, c2 + 0.2, base3 + 0.03, style.SECONDARY)
+    D.break_mark(ax, c2 + 0.2, base3 + 0.03, style.SECONDARY)
     for k, share in enumerate((0.45, 0.7, 0.9)):
         y_bar = base3 + 0.16 - k * 0.05
         ax.add_patch(Rectangle((c2 + 0.2, y_bar - 0.0175), (cw - 0.2) * share, 0.035, facecolor=style.HISTORY,

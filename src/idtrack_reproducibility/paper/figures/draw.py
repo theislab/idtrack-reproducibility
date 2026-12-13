@@ -3,61 +3,57 @@ histories are ribbons.
 
 The release axis is the web app's (idtrack-web `web/DESIGN.md`, "The figure grammar"), set for print: time runs left
 to right, every release shown is one column of the same width (`Releases`), a stretch of releases left out is a
-break (two slanted strokes) on the axis and on every thread that crosses it, and a change of genome assembly is a
-dashed hairline with the assembly's name over it. Under the axis's rule each release stands as a small volume, the
-volumes of one year in one grey (`release_axis`): the shelf of an illustration (`shelf`), in small.
+break (two slanted strokes, `break_mark`) on the axis, and a change of genome assembly is a dashed hairline with the
+assembly's name over it. Under the axis's rule each release stands as a small volume, the volumes of one year in one
+grey (`release_axis`, `ground`): the shelf of an illustration (`shelf`), in small.
 
 The objects, each drawn by one function on a blank axis whose units are inches (`figures.blank`):
 
 | object | what it is | drawn by |
 | --- | --- | --- |
-| a page | a gene list, with its rows, as a person or a pipeline wrote it | `page`; its rows joined to another page's: `join` |
+| a page | a gene list, with its rows, as a person or a pipeline wrote it | `page`, `listing`; its rows joined to another page's: `join` |
 | a stamp | the release a list is dated to | `stamp` |
 | a volume, the shelf | one Ensembl release; the releases in a row, with their years and the plate between two genome assemblies | `volume`, `shelf` |
-| the open record | an answer: the gene at the release asked, with what the answer rests on | `open_volume` |
+| the open record | an answer: the gene at the release asked, with what the answer rests on | `open_volume`; a gene at one release as a card: `entry` |
 | a lane | one gene id through the releases | `lane` |
 | a ribbon | the path a reading follows on the lanes, in the hue of what carries it (`style.RESTS`) | `ribbon`, `bend`, `hop`, `answer`, `numeral`, `carried_key` |
 | a gene model | a gene's exons on its span, to scale | `gene_model` |
 | a molecule | one molecule counted on a gene (a pile of them: `molecules`) | `molecules` |
 | a statement | one of the four kinds of statement an answer can rest on | `statement`, `tie` |
-| a verdict | what a route makes of a case: right, lost, on another gene | `verdict` |
+| a verdict | what a route makes of a case: right, lost, on another gene; a tie that holds the right gene beside another | `verdict`, `tied` |
 | a ground | the tint of a hue under the thing its event happened to, with the words that say the same | `tinted` |
 | the dating strip | a list's identifiers that each release does not hold, hung under the shelf | `dating_strip` |
+| a list as a drawing | a sheet with a folded corner and a few lines, the rows a panel speaks of in ink | `sheet` |
 
-An identifier of the context is a thread: a line in ink at one of three weights (`style.THREAD`), with hue at its
-knots; the path a picture follows is a ribbon on its lane, and the ribbon takes the hue. Each kind of step has its
-own glyph in the hue of its meaning (`style`):
+Each thing that can happen to an identifier has its own glyph in the hue of its meaning (`GLYPHS`, `style`), drawn
+by `knot` in points around a point of the axis's data, so that it keeps its shape on any axis (on a lane, on the
+release axis, in a key):
 
 | glyph | what happens | hue |
 | --- | --- | --- |
 | an open ring | the identifier asked, at the release it is read at | ink |
-| a tick across the thread | a new version | history |
-| a tick across the curve from one thread to the next | a replacement | history |
-| a disc where a thread forks | a split: the identifier meets other genes | event |
-| a disc where threads join | a merge: the identifier meets another gene | event |
-| a bar across the thread's end | a retirement: the identifier leaves Ensembl | history |
-| a dashed curve between open squares with a dot, the name it passes through beside it | a link inferred through another database's identifier or a name | external |
-| an open diamond on the thread | a change of genome assembly | handoff |
-| an arrow from one thread to another, carrying a name | a name passes from one gene to another | event |
+| a tick | a new version; a replacement | history |
+| a disc | a split or a merge: the identifier meets other genes | event |
+| a bar, longer and heavier than a tick | a retirement: the identifier leaves Ensembl | history |
+| an open square with a dot | an identifier of another database or a name, at an end of an inferred link | external |
+| an open diamond with a stroke of ink | a change of genome assembly | handoff |
+| an arrow head | a name passes from one gene to another | event |
 | a filled square | the answer (in the external hue where it is another database's identifier) | ink or external |
 | a dashed open square | no identifier to answer with | ink |
-
-Every glyph is drawn in points around a point of the axis's data (`knot`), so that it keeps its shape on any axis,
-and each can also be drawn small on its own as the label of a row or a column (`glyph`). The steps that join
-threads (`replacement`, `split`, `merge`, `inferred`, `swap`) draw their curves in data units between columns.
 
 The forms a panel may take, each with its function (docs/paper.md, "The forms of a panel"):
 
 | form | what it shows | drawn by |
 | --- | --- | --- |
-| a heading | the panel's letter, its bold title that states the finding with its number, a grey note under it | `heading`, `words`, `note` |
-| rows | routes or things as rows: a bar from zero on a pale track, filled by what its answers rest on (or a mark on an axis marked as not from zero), an answer on another gene as a thin orange bar under it, values in aligned columns, the statements a route reads before its label | `rows`, `Row`, `fills` |
-| the ground | a panel whose x is time: the release axis as a shelf with its years and assemblies, and on it marks, ranges, tallies and profiles | `ground`, `pile`, `span`, `tally` |
-| a series | a route's values along an axis, its mark at every point, labelled at its end | `series`, `direct_labels` |
+| a heading | the panel's letter, its bold title that states the finding with its number, a grey note under it; a text measured and broken to its room | `heading`, `note`, `words`, `text_width`, `measure`, `wrap` |
+| rows | routes or things as rows: a bar from zero on a pale track, filled by what its answers rest on (or a mark on an axis marked as not from zero), an answer on another gene as a thin orange bar under it, values in aligned columns, the time of a route's reading and the statements it reads before its label | `rows`, `Row`, `when`, `fills` |
+| the ground | a panel whose x is time: the release axis as a shelf with its years and assemblies, and on it marks, ranges and profiles | `ground`, `release_context`, `span`, `mark` |
+| a series | a route's values along an axis, its mark at every point, labelled at its end | `series`, `mark`, `direct_labels`, `apart` |
+| a unit chart | one mark per unit, filled row by row, each group named once with its count | `units` |
 | the join column | the rows of two pages joined: met, lost, on another gene | `join` |
 | the dating strip | a list dating itself: one bar per release, a ring where nothing is missing | `dating_strip` |
-| the verdict matrix | routes by cases, one verdict each | `verdict` |
-| a drawing | the objects above and the glyphs, drawn in the same code and returning as labels | `glyph`, `sheet`, `when`, `statement` |
+| the verdict matrix | routes by cases, one verdict each, a count that was not judged written so (`NOT_JUDGED`) | `verdict`, `tied` |
+| a drawing | the objects above and the glyphs, drawn in the same code and returning as labels | `knot`, `sheet`, `when`, `statement` |
 | an awaited panel | the frame, the axes and the title of a panel whose table does not exist yet | `awaiting` |
 """
 from __future__ import annotations
@@ -75,15 +71,12 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Pair", "Releases", "Row", "STATEMENTS", "UNITS", "VERDICTS", "answer",
-           "apart", "assembly_change", "break_mark", "listing", "measure", "paired", "slope", "text_width", "tied",
-           "units", "verdicts", "wrap",
-           "awaiting", "bend", "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model",
-           "glyph", "ground", "heading", "hop", "inferred", "ink", "join", "knot", "lane", "mark", "merge",
-           "molecules", "note", "numeral", "open_volume", "page", "percent", "pile", "release_axis",
-           "release_context", "replacement", "retirement", "ribbon", "rows", "rule", "series", "sheet", "shelf",
-           "span", "split", "stamp", "statement", "swap", "tally", "thread", "tie", "tinted", "verdict", "version",
-           "volume", "when", "words"]
+__all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "UNITS", "VERDICTS", "answer", "apart",
+           "break_mark", "listing", "measure", "text_width", "tied", "units", "wrap", "awaiting", "bend",
+           "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
+           "join", "knot", "lane", "mark", "molecules", "note", "numeral", "open_volume", "page", "percent",
+           "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span", "stamp",
+           "statement", "tie", "tinted", "verdict", "volume", "when", "words"]
 
 KNOT = 5.0
 """The height of a knot on a thread (pt)."""
@@ -170,9 +163,6 @@ class Releases:
         """The axis's extent in data units (half a column beyond the first and the last release)."""
         return self.x(self.shown[0]) - 0.5, self.x(self.shown[-1]) + 0.5
 
-    def breaks_within(self, x0: float, x1: float) -> list[float]:
-        return [b for b in self.breaks if x0 < b < x1]
-
 
 def break_mark(ax, x: float, y: float, color: str = style.SECONDARY, lw: float = style.LINE, *,
                rise: float | None = None) -> None:
@@ -188,10 +178,6 @@ def break_mark(ax, x: float, y: float, color: str = style.SECONDARY, lw: float =
     for dx in (-0.012, 0.012):
         ax.plot([x + dx - 0.012, x + dx + 0.012], [y - rise, y + rise], color=color, linewidth=lw, zorder=6,
                 solid_capstyle="butt")
-
-
-_break_mark = break_mark
-"""The same function under the name the earlier figures call."""
 
 
 def text_width(text) -> float:
@@ -258,7 +244,7 @@ def release_axis(ax, scale: Releases, y: float, years: Mapping[int, int] | None 
         ax.plot([a, b], [y, y], color=style.SECONDARY, linewidth=style.LINE, solid_capstyle="butt", zorder=3,
                 clip_on=False)
     for b in scale.breaks:
-        _break_mark(ax, b, y, style.SECONDARY)
+        break_mark(ax, b, y, style.SECONDARY)
     seen_years: set[int] = set()
     last_year_at = -1e9
     points_per_unit = (ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0]) * 72 / ax.figure.dpi
@@ -296,31 +282,7 @@ def release_axis(ax, scale: Releases, y: float, years: Mapping[int, int] | None 
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- threads and knots ------------------------------------------------------------------------------------------
-
-
-def ink(weight: str) -> str:
-    """The ink of a thread of a weight: the secondary grey for a thread of the context, else ink."""
-    return style.SECONDARY if weight == "context" else style.INK
-
-
-def thread(ax, scale: Releases, start: float, end: float, y: float, weight: str = "path", label: str | None = None,
-           color: str | None = None, x_is_column: bool = False) -> tuple[float, float]:
-    """An identifier's thread at height `y` from release `start` to release `end` (or from column to column with
-    `x_is_column`), broken where the axis breaks, with `label` (the identifier) at its left end; its ink is that of
-    its weight (`ink`) unless `color` is given. Returns its ends."""
-    x0, x1 = (start, end) if x_is_column else (scale.x(int(start)), scale.x(int(end)))
-    lw = style.THREAD[weight]
-    color = color or ink(weight)
-    cuts = [x0] + [c for b in scale.breaks_within(x0, x1) for c in (b - 0.28, b + 0.28)] + [x1]
-    for a, b in zip(cuts[0::2], cuts[1::2]):
-        ax.plot([a, b], [y, y], color=color, linewidth=lw, solid_capstyle="butt", zorder=2, clip_on=False)
-    for b in scale.breaks_within(x0, x1):
-        _break_mark(ax, b, y, color)
-    if label:
-        ax.annotate(label, (x0, y), xytext=(-5.5, 0), textcoords="offset points", ha="right", va="center",
-                    fontsize=style.SIZE["tick"], color=style.INK, annotation_clip=False)
-    return x0, x1
+# ---- the knots --------------------------------------------------------------------------------------------------
 
 
 def knot(ax, kind: str, x: float, y: float, size: float = KNOT, z: int = 5) -> None:
@@ -382,170 +344,6 @@ def _curve(ax, x0, y0, x1, y1, color: str = style.INK, lw: float = style.THREAD[
         patch.set_linestyle((0, dashes))
     ax.add_patch(patch)
     return path
-
-
-# ---- the steps on a thread --------------------------------------------------------------------------------------
-
-
-def version(ax, scale: Releases, release: int, y: float, label: str | None = None) -> float:
-    """A new version taking effect at `release`: a tick across the thread, its version (`.3`) over it."""
-    x = scale.between(release)
-    knot(ax, "version", x, y)
-    if label:
-        ax.annotate(label, (x, y), xytext=(0, 3.4), textcoords="offset points", ha="center", va="bottom",
-                    fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    return x
-
-
-def replacement(ax, scale: Releases, release: int, y_from: float, y_to: float,
-                weight: str = "path") -> tuple[float, float]:
-    """A replacement at `release`: the thread of the old identifier ends at the release before and a curve carries it
-    to the new identifier's thread at `release`, with a tick across the curve's middle."""
-    x0, x1 = scale.between(release) - 0.5, scale.between(release) + 0.5
-    _curve(ax, x0, y_from, x1, y_to, color=ink(weight), lw=style.THREAD[weight])
-    knot(ax, "replacement", (x0 + x1) / 2, (y_from + y_to) / 2)
-    return x0, x1
-
-
-def split(ax, scale: Releases, release: int, y_from: float, ys_to: Sequence[float],
-          weights: Sequence[str] | None = None) -> float:
-    """A split at `release`: a disc on the old thread where it forks, a curve to each new thread."""
-    x = scale.between(release) - 0.25
-    for i, y in enumerate(ys_to):
-        w = weights[i] if weights else "path"
-        if y == y_from:
-            ax.plot([x, x + 0.75], [y, y], color=ink(w), linewidth=style.THREAD[w], zorder=2,
-                    solid_capstyle="butt")
-        else:
-            _curve(ax, x, y_from, x + 0.75, y, color=ink(w), lw=style.THREAD[w])
-    knot(ax, "split", x, y_from)
-    return x
-
-
-def merge(ax, scale: Releases, release: int, ys_from: Sequence[float], y_to: float,
-          weights: Sequence[str] | None = None) -> float:
-    """A merge at `release`: a curve from each old thread to a disc on the thread they join."""
-    x = scale.between(release) + 0.25
-    for i, y in enumerate(ys_from):
-        w = weights[i] if weights else "path"
-        if y == y_to:
-            ax.plot([x - 0.75, x], [y, y], color=ink(w), linewidth=style.THREAD[w], zorder=2,
-                    solid_capstyle="butt")
-        else:
-            _curve(ax, x - 0.75, y, x, y_to, color=ink(w), lw=style.THREAD[w])
-    knot(ax, "merge", x, y_to)
-    return x
-
-
-def retirement(ax, scale: Releases, release: int, y: float) -> float:
-    """A retirement at `release`: the thread ends at a bar where the identifier leaves Ensembl."""
-    x = scale.between(release)
-    knot(ax, "retirement", x, y)
-    return x
-
-
-def assembly_change(ax, scale: Releases, release: int, y: float) -> float:
-    """A step into another genome assembly at `release`: an open diamond on the thread."""
-    x = scale.between(release)
-    knot(ax, "assembly", x, y)
-    return x
-
-
-def inferred(ax, x0: float, y0: float, x1: float, y1: float, through: str | None = None,
-             database: str | None = None) -> None:
-    """A link inferred through an external identifier or name, from the column x0 of one thread to x1 of another:
-    a dashed curve between two open squares with a dot, the name passed through beside it ("through NAME"), and the
-    database it belongs to over it."""
-    _curve(ax, x0, y0, x1, y1, lw=style.THREAD["focus"], dashes=(2.2, 1.4))
-    knot(ax, "inferred", x0, y0)
-    knot(ax, "inferred", x1, y1)
-    words = " ".join(w for w in (f"through {through}" if through else "", f"({database})" if database else "") if w)
-    if words:
-        ax.annotate(words, ((x0 + x1) / 2, max(y0, y1)), xytext=(3, 2.5), textcoords="offset points",
-                    ha="left", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                    annotation_clip=False)
-
-
-def swap(ax, scale: Releases, release: int, y_from: float, y_to: float, name: str) -> None:
-    """The swap at `release`: the name `name` passes from the gene of one thread to the gene of another, drawn as
-    an arrow from the first thread to the second carrying the name."""
-    x = scale.between(release)
-    span = abs(y_to - y_from)
-    sign = 1 if y_to > y_from else -1
-    start, end = y_from + sign * 0.08 * span, y_to - sign * 0.12 * span
-    path = Path([(x - 0.35, start), (x + 0.15, start + sign * 0.35 * span), (x + 0.15, end - sign * 0.25 * span),
-                 (x, end)], [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4])
-    ax.add_patch(PathPatch(path, facecolor="none", edgecolor=style.EVENT, linewidth=0.9, zorder=5, clip_on=False))
-    _arrow_head(ax, _points(ax, x, end), 0, 0, -90 * sign, style.EVENT, 3.2, 6)
-    ax.annotate(name, (x - 0.35, start), xytext=(-2, 2 * sign), textcoords="offset points", ha="right",
-                va="bottom" if sign > 0 else "top", fontsize=style.SIZE["small"], color=style.INK,
-                fontweight="bold", annotation_clip=False)
-
-
-# ---- a glyph on its own, as the label of a row or a column ------------------------------------------------------
-
-
-def glyph(ax, kind: str, x: float, y: float, size: float = 4.6, width: float = 16.0) -> None:
-    """The glyph of `kind` on its own, centred on the data point (x, y): its knot on a short stretch of thread
-    `width` points long (`size` points tall), drawn as the label of a row or a column."""
-    if kind not in GLYPHS:
-        raise ValueError(f"no glyph {kind!r}")
-    t = _points(ax, x, y)
-    w = width / 2
-    lw = style.THREAD["focus"]
-    rise = 0.9 * size
-    kw = {"color": style.INK, "lw": lw, "z": 3}
-    if kind in ("read",):
-        _line(ax, [0, w], [0, 0], t, **kw)
-        knot(ax, kind, x, y, size)
-    elif kind in ("answer", "answer_external", "none"):
-        _line(ax, [-w, 0], [0, 0], t, **kw)
-        knot(ax, kind, x, y, size)
-    elif kind in ("version", "assembly"):
-        _line(ax, [-w, w], [0, 0], t, **kw)
-        knot(ax, kind, x, y, size)
-    elif kind == "retirement":
-        _line(ax, [-w, 0], [0, 0], t, **kw)
-        knot(ax, kind, x, y, size)
-    elif kind == "replacement":
-        _line(ax, [-w, -0.45 * w], [rise, rise], t, **kw)
-        _line(ax, [0.45 * w, w], [-rise, -rise], t, **kw)
-        ax.add_patch(PathPatch(Path([(-0.45 * w, rise), (0, rise), (0, -rise), (0.45 * w, -rise)],
-                                    [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4]), transform=t,
-                               facecolor="none", edgecolor=style.INK, linewidth=lw, zorder=3, clip_on=False))
-        knot(ax, kind, x, y, size)
-    elif kind in ("split", "merge"):
-        side = -1 if kind == "split" else 1
-        _line(ax, [side * w, 0], [0, 0], t, **kw)
-        for sgn in (1, -1):
-            ax.add_patch(PathPatch(Path([(0, 0), (-side * 0.5 * w, 0), (-side * 0.5 * w, sgn * rise),
-                                         (-side * w, sgn * rise)], [Path.MOVETO, Path.CURVE4, Path.CURVE4,
-                                                                    Path.CURVE4]),
-                                   transform=t, facecolor="none", edgecolor=style.INK, linewidth=lw, zorder=3,
-                                   clip_on=False))
-        knot(ax, kind, x, y, size)
-    elif kind == "inferred":
-        _line(ax, [-w, -0.55 * w], [rise, rise], t, **kw)
-        _line(ax, [0.55 * w, w], [-rise, -rise], t, **kw)
-        patch = PathPatch(Path([(-0.55 * w, rise), (0, rise), (0, -rise), (0.55 * w, -rise)],
-                               [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4]), transform=t,
-                          facecolor="none", edgecolor=style.INK, linewidth=lw, zorder=3, clip_on=False,
-                          linestyle=(0, (1.6, 1.1)))
-        ax.add_patch(patch)
-        for px, py in ((-0.55 * w, rise), (0.55 * w, -rise)):
-            ax.add_patch(Rectangle((px - 0.3 * size, py - 0.3 * size), 0.6 * size, 0.6 * size, transform=t,
-                                   facecolor=style.PAPER, edgecolor=style.EXTERNAL, linewidth=0.7, zorder=5,
-                                   clip_on=False))
-            ax.add_patch(Circle((px, py), 0.08 * size, transform=t, facecolor=style.EXTERNAL, edgecolor="none",
-                                zorder=6, clip_on=False))
-    elif kind == "swap":
-        for py in (rise, -rise):
-            _line(ax, [-w, w], [py, py], t, style.SECONDARY, style.THREAD["context"], z=3)
-        ax.add_patch(PathPatch(Path([(-0.35 * w, rise), (0.2 * w, rise), (0.25 * w, 0.2 * rise),
-                                     (0.25 * w, -0.45 * rise)], [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4]),
-                               transform=t, facecolor="none", edgecolor=style.EVENT, linewidth=0.9, zorder=5,
-                               clip_on=False))
-        _arrow_head(ax, t, 0.25 * w, -0.62 * rise, -90, style.EVENT, 0.62 * size, 6)
 
 
 # ---- direct labels ----------------------------------------------------------------------------------------------
@@ -702,14 +500,6 @@ def heading(fig, letter: str, title: str, left: float, top: float, note_: str | 
     return y
 
 
-def rule(fig, left: float, right: float, y: float, color: str = style.HAIRLINE) -> None:
-    """A hairline across the sheet from `left` to `right` at height `y` (inches): what separates two bands of
-    panels where their alignment does not."""
-    w, h = fig.get_size_inches()
-    fig.add_artist(Line2D([left / w, right / w], [y / h, y / h], color=color, linewidth=style.LINE,
-                          transform=fig.transFigure))
-
-
 def awaiting(ax, what: str, frame: bool = True) -> None:
     """Mark the panel of `ax` as awaited: its axes stay, a band of the lightest grey fills the frame and a grey
     note says what is awaited. Nothing that could be read as data is drawn."""
@@ -809,20 +599,6 @@ def ground(ax, first: int, last: int, y: float = 0.0, organism: str | None = "ho
                         textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
                         color=style.MUTED, annotation_clip=False)
     return scale
-
-
-def pile(ax, scale: Releases, y: float, releases: Sequence[int], kind: str = "other",
-         dated: Sequence[bool | None] | bool | None = True, size: float = 3.0, step: float = 3.3,
-         color: str | None = None) -> None:
-    """Marks piled on the release axis: one mark for each of `releases` at its column, at height `y`, each further
-    mark of one release `step` points above the one before it."""
-    seen: dict[int, int] = {}
-    flags = dated if isinstance(dated, (list, tuple)) else [dated] * len(releases)
-    for release, flag in zip(releases, flags):
-        k = seen.get(release, 0)
-        seen[release] = k + 1
-        t = ScaledTranslation(0, k * step / 72, ax.figure.dpi_scale_trans)
-        mark(ax, scale.x(release), y, kind, flag, size, color=color, transform=ax.transData + t)
 
 
 def span(ax, scale: Releases, low: int, high: int, y: float, color: str = style.SECONDARY, weight: float = 1.6,
@@ -949,7 +725,7 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
     ys, y = [], total
     lo = limits[0]
     if not zero:
-        _break_mark(ax, lo, 0.0, style.SECONDARY)
+        break_mark(ax, lo, 0.0, style.SECONDARY)
     biggest_harm = harm_scale or max([r.harm for r in items if r.harm is not None] or [1.0]) or 1.0
     last_column = max([cols[name][0] for name in present if present[name]] or [0.0])
     width_pt = (ax.transData.transform((limits[1], 0))[0] - ax.transData.transform((lo, 0))[0]) * 72 / ax.figure.dpi
@@ -1062,22 +838,6 @@ def _row_mark(ax, x: float, y: float, kind: str, dated: bool | None) -> None:
     ax.plot([-5.5], [0], marker=style.MARKS[kind], markersize=3.3, linestyle="none", zorder=6, clip_on=False,
             transform=t, markerfacecolor=style.PAPER if dated is False else grey, markeredgecolor=grey,
             markeredgewidth=0.7 if dated is False else 0.0)
-
-
-
-def tally(ax, scale: Releases, y: float, filled: Mapping[int, float], hollow: Mapping[int, float], unit: float,
-          color: str = style.SECONDARY, width: float = 0.62) -> None:
-    """A row of the ground: at each release a bar that stands on height `y`, `unit` tall for each list of that
-    release; the lists that state their release (`filled`: release to count) are the bar's solid foot and those
-    that do not (`hollow`) its open part above."""
-    for release in sorted(set(filled) | set(hollow)):
-        x = scale.x(release) - width / 2
-        a, b = filled.get(release, 0) * unit, hollow.get(release, 0) * unit
-        if a:
-            ax.add_patch(Rectangle((x, y), width, a, facecolor=color, edgecolor=color, linewidth=0.5, zorder=3))
-        if b:
-            ax.add_patch(Rectangle((x, y + a), width, b, facecolor=style.PAPER, edgecolor=color, linewidth=0.5,
-                                   zorder=3))
 
 
 # ---- the objects: volumes on a shelf, pages, stamps, the open record ---------------------------------------------
@@ -1669,7 +1429,7 @@ def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch:
     return y
 
 
-# ---- further forms: a page's rows, a labelled verdict matrix, a unit chart, paired rows on a log axis, a slope -----
+# ---- further forms: a page's rows, a unit chart -----------------------------------------------------------------
 
 
 def listing(ax, x: float, y: float, width: float, head: str, sub: str | None, rows: Sequence[tuple[str, str]], *,
@@ -1709,47 +1469,6 @@ def listing(ax, x: float, y: float, width: float, head: str, sub: str | None, ro
 
 NOT_JUDGED = "not judged"
 """What a cell, a column or a count says where nothing judged it: never an empty cell that reads as zero."""
-
-
-def verdicts(ax, x: float, y: float, cases: Sequence[str], routes: Sequence[tuple[str, str | None, bool | None]],
-             cells: Sequence[Sequence[str | None]], *, dx: float = 1.0, dy: float = 0.11,
-             counts: Sequence[Sequence[str | None]] | None = None, size: float = 4.8, key: bool = True) -> None:
-    """A labelled verdict matrix on a blank axis in inches: routes by cases, one verdict each. The first column's
-    marks stand at `x`, each further column `dx` right; the head of each column (`cases`) stands over it at `y`;
-    each of `routes` (its words, its kind of route or None, whether it reads the list at its date) is a row `dy`
-    under the one before, its label right of nothing and left of `x` with its route mark; `cells[row][column]` is
-    the verdict (`VERDICTS`), drawn by `verdict`, with `counts[row][column]` beside it; a cell that is None was
-    not judged and says so. With `key` the three verdicts are named once, right of the last column."""
-    for c, words in enumerate(cases):
-        ax.text(x + c * dx - 0.04, y, words, fontsize=style.SIZE["tick"], fontweight="bold", ha="left",
-                va="center", color=style.INK)
-    for r, (label, kind, dated) in enumerate(routes):
-        yy = y - (r + 1) * dy - 0.02
-        ax.plot([x - 0.06, x + (len(cases) - 1) * dx + 0.7], [yy - dy / 2] * 2, color=style.HAIRLINE,
-                linewidth=0.4, zorder=1)
-        at = x - 0.1
-        if kind:
-            mark(ax, x - 0.12, yy, kind, dated, 3.0)
-            at = x - 0.19
-        ax.text(at, yy, label, fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK,
-                fontweight="bold" if kind == "idtrack" else "normal")
-        for c in range(len(cases)):
-            cell = cells[r][c]
-            if cell is None:
-                ax.text(x + c * dx - 0.04, yy, NOT_JUDGED, fontsize=style.SIZE["small"], ha="left", va="center",
-                        color=style.SECONDARY)
-                continue
-            verdict(ax, cell, x + c * dx, yy, size=size)
-            if counts and counts[r][c]:
-                ax.text(x + c * dx + 0.09, yy, counts[r][c], fontsize=style.SIZE["small"], ha="left",
-                        va="center", color=style.INK)
-    if key:
-        kx = x + (len(cases) - 1) * dx + 0.82
-        for k, (kind_, words) in enumerate(VERDICTS.items()):
-            yy = y - (k + 1) * dy - 0.02
-            verdict(ax, kind_, kx, yy, size=size)
-            ax.text(kx + 0.09, yy, words, fontsize=style.SIZE["small"], ha="left", va="center",
-                    color=style.SECONDARY)
 
 
 UNITS = ("ink", "record", "inferred", "another", "assembly", "grey", "light", "open")
@@ -1805,146 +1524,3 @@ def units(ax, x: float, y: float, groups: Sequence[tuple[int, str, str]], *, col
 def count_text(n: float) -> str:
     """A whole number as the registry prints a count."""
     return count(n)
-
-
-@dataclass
-class Pair:
-    """One row of `paired`: one task in its own unit.
-
-    `label` its words; `unit` what is counted (rows, genes, names: written at the right); `usual` and `idtrack`
-    the two values on the panel's axis (a share lost, a share not read: the usual route, and one call), with
-    `usual_text` and `idtrack_text` the counts as printed; `between` a value for existing sources read in turn
-    (a small tick on the line); `harm` IDTrack's answers on another gene, as printed (None: not judged);
-    `case` a small inline case under the label, (what was written, what it is today): an old name, an arrow,
-    today's name with its id."""
-
-    label: str
-    unit: str
-    usual: float | None
-    idtrack: float | None
-    usual_text: str = ""
-    idtrack_text: str = ""
-    between: float | None = None
-    harm: str | None = None
-    case: tuple[str, str] | None = None
-
-
-def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Sequence[float],
-           xlabel: str | None = None, label_width: float = 110.0, as_percent: bool = True,
-           columns: Mapping[str, tuple[float, str]] | None = None, show_harm: bool = False,
-           factor: bool = False) -> list[float]:
-    """Paired rows on a logarithmic axis: per row one task in its own unit, the usual route (the open grey diamond)
-    and one call (the ink dot) joined by a line, an optional small tick for existing sources read in turn; right of
-    the axis the row's unit and the two counts. The axis is logarithmic because the tasks' values span orders of
-    magnitude and the point of a row is a ratio; its ticks (`ticks`, within `limits`) are labelled with plain
-    numbers. A value that was not judged is not drawn and says so; a value of zero stands at the axis's left end
-    beyond a break. The heads of the routes' columns are the caller's (`columns`: name to (offset in points,
-    head); no route's head is printed by default). With `factor` a further column gives, in bold, the factor between the two values (a number
-    derived from two printed ones: asked for only where the paper states it); with `show_harm` a column gives one
-    call's answers on another gene, an orange mark under its dot where there are any. Returns the rows' heights."""
-    n = len(items)
-    ax.set_xscale("log")
-    ax.set_xlim(*limits)
-    ax.set_ylim(0, n)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    ax.set_xticks(list(ticks))
-    ax.set_xticklabels([(percent(t, 0) if t >= 0.01 else percent(t, 2 if t < 0.001 else 1)) if as_percent
-                        else f"{t:g}" for t in ticks])
-    ax.minorticks_off()
-    if xlabel:
-        ax.set_xlabel(xlabel)
-    style.quiet(ax)
-    default = {"unit": (8.0, ""), "usual": (62.0, ""), "idtrack": (96.0, ""), "factor": (124.0, ""),
-               "harm": (158.0, "another\ngene")}
-    cols = {**default, **(columns or {})}
-    lo, hi = limits
-    ys = []
-    for k, item in enumerate(items):
-        yc = n - k - 0.5
-        ys.append(yc)
-        ax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
-        ly = yc + (0.22 if item.case else 0.0)
-        ax.annotate(item.label, (lo, ly), xytext=(-6, 0), textcoords="offset points", ha="right", va="center",
-                    fontsize=style.SIZE["label"], color=style.INK, annotation_clip=False)
-        if item.case:
-            ax.annotate(f"{item.case[0]}  →  {item.case[1]}", (lo, yc - 0.28), xytext=(-6, 0),
-                        textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
-                        color=style.SECONDARY, annotation_clip=False)
-
-        def place(v: float | None) -> float | None:
-            if v is None:
-                return None
-            return lo if v <= 0 else min(max(v, lo), hi)
-
-        a, b = place(item.usual), place(item.idtrack)
-        if a is not None and b is not None:
-            ax.plot([a, b], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=2,
-                    solid_capstyle="butt")
-        if item.between is not None:
-            t = _points(ax, place(item.between), yc)
-            _line(ax, [0, 0], [-2.6, 2.6], t, style.SECONDARY, 0.9, z=3)
-        if a is not None:
-            mark(ax, a, yc, "usual", False, 4.2)
-        if b is not None:
-            mark(ax, b, yc, "idtrack", True, 4.0)
-            if show_harm and item.harm not in (None, "0"):
-                ax.add_patch(Rectangle((-1.5, -6.3), 3.0, 2.2, transform=_points(ax, b, yc), facecolor=style.HARM,
-                                       edgecolor="none", zorder=3, clip_on=False))
-        for v in (item.usual, item.idtrack):
-            if v is not None and v <= 0:
-                _break_mark(ax, lo * 1.12, yc, style.SECONDARY)
-        ratio_text = ""
-        if factor and item.usual and item.idtrack and item.idtrack > 0:
-            ratio = item.usual / item.idtrack
-            ratio_text = "×" + (f"{ratio:,.0f}" if ratio >= 10 else f"{ratio:.1f}")
-        texts = (("unit", item.unit, style.SECONDARY, "left", "normal"),
-                 ("usual", item.usual_text if item.usual is not None else NOT_JUDGED, style.INK, "right",
-                  "normal"),
-                 ("idtrack", item.idtrack_text if item.idtrack is not None else NOT_JUDGED, style.INK, "right",
-                  "normal"),
-                 ("factor", ratio_text, style.INK, "right", "bold"))
-        if show_harm:
-            texts += (("harm", item.harm if item.harm is not None else NOT_JUDGED,
-                       style.INK if item.harm is not None else style.SECONDARY, "right", "normal"),)
-        for name, text, colour, ha, weight in texts:
-            if text:
-                small = text == NOT_JUDGED
-                ax.annotate(text, (hi, yc), xytext=(cols[name][0], 0), textcoords="offset points", ha=ha,
-                            va="center", fontsize=style.SIZE["small" if small else "tick"],
-                            color=style.SECONDARY if small else colour, fontweight=weight, annotation_clip=False)
-    for name in ("usual", "idtrack") + (("factor",) if factor else ()) + (("harm",) if show_harm else ()):
-        if cols[name][1]:
-            ax.annotate(cols[name][1], (hi, n), xytext=(cols[name][0], 2.5), textcoords="offset points",
-                        ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                        annotation_clip=False, linespacing=1.0)
-    return ys
-
-
-def slope(ax, items: Sequence[tuple[str, float, float]], *, heads: tuple[str, str],
-          kinds: tuple[str, str] = ("usual", "idtrack"), dated: tuple[bool | None, bool | None] = (False, True),
-          lead: Sequence[int] = (), as_percent: bool = True, decimals: int = 0) -> None:
-    """A paired slope: the same things (lists, datasets) read by two routes. Each of `items` (its words, its value
-    under the first route, its value under the second) is a line from the first route's column to the second's,
-    with each route's mark at its end (`kinds`, `dated`: filled where the route reads the list at its date); the
-    routes are named over their columns (`heads`); the items of `lead` are in ink and labelled with their values,
-    the others in the muted grey. The y axis starts where the caller sets it and is drawn."""
-    ax.set_xlim(-0.35, 1.35)
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels(list(heads), fontsize=style.SIZE["small"])
-    ax.tick_params(axis="x", length=0)
-    ax.spines["bottom"].set_visible(False)
-    style.quiet(ax)
-    fmt = (lambda v: percent(v, decimals)) if as_percent else (lambda v: f"{v:g}")
-    for k, (label, a, b) in enumerate(items):
-        strong = k in lead
-        colour = style.INK if strong else style.MUTED
-        ax.plot([0, 1], [a, b], color=colour, linewidth=style.THREAD["focus" if strong else "context"],
-                zorder=3 if strong else 2, solid_capstyle="round")
-        mark(ax, 0, a, kinds[0], dated[0], 3.2, color=colour)
-        mark(ax, 1, b, kinds[1], dated[1], 3.2, color=colour)
-        if strong:
-            ax.annotate(f"{label} {fmt(a)}", (0, a), xytext=(-5, 0), textcoords="offset points", ha="right",
-                        va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-            ax.annotate(fmt(b), (1, b), xytext=(5, 0), textcoords="offset points", ha="left", va="center",
-                        fontsize=style.SIZE["small"], color=style.INK, fontweight="bold", annotation_clip=False)

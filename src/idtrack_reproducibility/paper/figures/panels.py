@@ -1,22 +1,23 @@
-"""What the figures' panels share: their sources, and rows of routes read from an experiment's table.
+"""What the figures' panels share: their sources, the frame of an awaited panel, the intervals printed beside a rate,
+a handful of reads as a drawing, a stored reading followed on the lanes of a shelf, and small multiples on one release
+axis.
 
 A panel is a function that takes the figure, the sources (`Sources`) and its place in inches, and draws its heading
-and its plot; a figure's `draw` places its panels (docs/paper.md, "The figures"). Where a panel's table is awaited
+and its plot; a figure's `draw` places its panels (docs/paper.md, "Figures"). Where a panel's table is awaited
 (`sources.Awaited`) the panel draws its frame and says what it awaits (`framed`, `draw.awaiting`).
 """
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures import blank, place, style
+from idtrack_reproducibility.paper.figures import place, style
 
-__all__ = ["Columns", "Route", "Sources", "Tie", "base_id", "follow", "framed", "lane_of", "lists", "median_interval",
-           "multiples", "opener", "reads", "route_rows", "routes_panel", "strand", "wilson"]
+__all__ = ["Columns", "Sources", "Tie", "base_id", "follow", "framed", "lane_of", "median_interval", "multiples",
+           "reads", "wilson"]
 
 
 class Sources:
@@ -74,27 +75,6 @@ class Sources:
         return D.words(template, self.values, bare, strict=self.data is not None, after=after)
 
 
-@dataclass
-class Route:
-    """A route of a panel of rows: its words, its kind (`style.MARKS`), the row of the table that holds it (`where`:
-    column to value, added to the panel's own filter) and how its row is drawn (`draw.Row`'s `dated`, `reading`,
-    `sub`, `head`, `band`, `bold`, `rests`: what its answers rest on, the fill of its bar; `statements`: the kinds
-    of statement it reads, drawn before its label)."""
-
-    label: str
-    kind: str | None
-    where: Mapping[str, str]
-    dated: bool | None = None
-    reading: str | None = None
-    sub: str | None = None
-    head: str | None = None
-    band: bool = False
-    bold: bool = False
-    extra: Mapping[str, str] = field(default_factory=dict)
-    rests: str | None = None
-    statements: Sequence[str] = ()
-
-
 def wilson(k: float, n: float, z: float = 1.959964) -> tuple[float, float]:
     """The Wilson interval (95 % by default) of a share of k in n: what a panel prints beside a rate that rests on
     a small denominator, and draws as the bar's whisker."""
@@ -118,42 +98,6 @@ def median_interval(values: Sequence[float], z: float = 1.959964) -> tuple[float
     return ordered[low - 1], ordered[high - 1]
 
 
-def _number(text: str) -> float | None:
-    return float(text) if text not in ("", "nan", "None") else None
-
-
-def route_rows(src: Sources, path: str, routes: Sequence[Route], *, base: Mapping[str, str] | None = None,
-               value: str | None = "right_share", harm: str | None = None, of: str | None = None,
-               harm_of: str | None = None, low: str | None = None, high: str | None = None,
-               n: str | None = None, complement: bool = False) -> list[D.Row]:
-    """The rows of `routes` read from the published table `path`: for each route the one row that holds the panel's
-    filter `base` and the route's own, its `value` column (divided by its `of` column where given, and then printed
-    as "k of n"), its `harm` column (divided likewise, or by its `harm_of` column, and then printed as a count), its
-    interval (`low`, `high`) and its `n` column. Without `value` a row has no bar: its harm alone is drawn. With
-    `complement` the value is one minus the column's share (what a route does not place)."""
-    out = []
-    for route in routes:
-        found = src.table(path, **{**(base or {}), **route.where})
-        if len(found) != 1:
-            raise ValueError(f"{path}: {len(found)} rows hold {dict(base or {})} and {dict(route.where)}")
-        row = found[0]
-        total = _number(row[of]) if of else None
-        harm_total = _number(row[harm_of]) if harm_of else total
-        v, h = _number(row[value]) if value else None, _number(row[harm]) if harm else None
-        if complement and v is not None:
-            v = 1.0 - v
-        out.append(D.Row(
-            route.label, route.kind, v / total if total and v is not None else v,
-            h / harm_total if harm_total and h is not None else h,
-            _number(row[low]) if low else None, _number(row[high]) if high else None,
-            D.count(_number(row[n])) if n and row[n] else None, route.dated,
-            text=f"{D.count(v)} of {D.count(total)}" if total and v is not None else None,
-            harm_text=D.count(h) if harm_total and h is not None else None,
-            sub=route.sub, head=route.head, band=route.band, bold=route.bold, reading=route.reading,
-            rests=route.rests, statements=route.statements))
-    return out
-
-
 def framed(fig, left: float, bottom: float, width: float, height: float, what: str, xlabel: str | None = None,
            ylabel: str | None = None):
     """The frame of an awaited panel: its axes with their labels, without ticks, and the note of what it awaits."""
@@ -169,65 +113,11 @@ def framed(fig, left: float, bottom: float, width: float, height: float, what: s
     return ax
 
 
-def routes_panel(fig, src: Sources, box: tuple[float, float, float, float], path: str, routes: Sequence[Route], *,
-                 awaited: str, label_width: float = 1.3, columns_width: float = 0.95, xlabel: str | None = None,
-                 **how):
-    """A panel of rows of routes in the box (left, bottom, width, height; inches) under its heading: the labels take
-    `label_width` inches left of the axis and the columns of values `columns_width` inches right of it. `how` goes to
-    `route_rows` (`base`, `value`, `harm`, `of`, `low`, `high`, `n`) and to `draw.rows` (everything else). Where the
-    table is awaited the frame is drawn with `awaited`. Returns the axis."""
-    left, bottom, width, height = box
-    reading = {k: how.pop(k) for k in ("base", "value", "harm", "of", "harm_of", "low", "high", "n", "complement")
-               if k in how}
-    try:
-        items = route_rows(src, path, routes, **reading)
-    except sources.Awaited:
-        return framed(fig, left + label_width, bottom, width - label_width - columns_width, height, awaited, xlabel)
-    ax = place(fig, left + label_width, bottom, width - label_width - columns_width, height)
-    D.rows(ax, items, xlabel=xlabel, label_width=label_width * 72 - 2, **how)
-    return ax
-
-
-def opener(fig, letter: str, title: str, note: str, top: float, bottom: float, steps) -> None:
-    """A figure's opening schematic: what is measured and how, as a sentence of drawings. Under the heading, each of
-    `steps` (a function that draws at a point of a blank axis in inches, its caption, a grey line under it) stands in
-    its own column, an arrow from each to the next. The drawings are the vocabulary's own (`draw.sheet`,
-    `draw.when`, `draw.glyph`, `draw.knot`), so that they return as the labels of the figure's rows."""
-    y = D.heading(fig, letter, title, style.MARGIN, top, note)
-    height = y - bottom
-    ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
-    column = (style.WIDTH - 0.3) / len(steps)
-    for k, (drawing, caption, sub) in enumerate(steps):
-        x = 0.2 + (k + 0.5) * column
-        drawing(ax, x, height - 0.17)
-        ax.text(x, height - 0.36, caption, fontsize=style.SIZE["label"], fontweight="bold", ha="center", va="top",
-                color=style.INK, linespacing=1.1)
-        ax.text(x, height - 0.36 - style.LEAD["label"] * (caption.count("\n") + 1), sub,
-                fontsize=style.SIZE["note"], ha="center", va="top", color=style.SECONDARY, linespacing=1.12)
-        if k:
-            ax.annotate("", (x - column / 2 + 0.07, height - 0.17), (x - column / 2 - 0.07, height - 0.17),
-                        arrowprops={"arrowstyle": "-|>", "color": style.SECONDARY, "lw": style.LINE,
-                                    "mutation_scale": 5, "shrinkA": 0, "shrinkB": 0})
-
-
-def lists(ax, x: float, y: float, marked=((1,), (3,)), gap: float = 0.13) -> None:
-    """Two gene lists side by side at (x, y): the drawing of a join."""
-    for side, rows in zip((-1, 1), marked):
-        D.sheet(ax, x + side * gap, y, width=10.0, height=12.5, marked=rows)
-
-
 def reads(ax, x: float, y: float) -> None:
     """A handful of reads at (x, y): short strokes on two rows."""
     for k in range(9):
         dx, dy = (k - 4) * 0.045, (0.03 if k % 2 else -0.03)
         ax.plot([x + dx - 0.03, x + dx + 0.03], [y + dy] * 2, color=style.INK, linewidth=1.1, solid_capstyle="butt")
-
-
-def strand(ax, x: float, y: float, kinds=("read", "version", "merge", "answer"), width: float = 0.62) -> None:
-    """A short thread at (x, y) with the knots of `kinds` along it: an identifier followed along the record."""
-    ax.plot([x - width / 2, x + width / 2], [y, y], color=style.INK, linewidth=style.THREAD["focus"], zorder=2)
-    for k, kind in enumerate(kinds):
-        D.knot(ax, kind, x - width / 2 + k * width / (len(kinds) - 1), y, size=4.6)
 
 
 # ---- a reading that follows the lanes ----------------------------------------------------------------------------
@@ -350,8 +240,9 @@ def multiples(fig, left: float, bottom: float, width: float, heights: Sequence[f
     """Small multiples on one shared release axis: one blank axis for each of `heights` (inches, the first at the
     top), stacked from `bottom` with `gap` between them, all on the releases `first` to `last` in the same
     columns. The lowest stands on the shelf strip with its releases and years (`draw.ground`; `organism`,
-    `marked` as there); the others stand on a hairline, so that the strip is drawn once. `ylims` sets each axis's
-    y limits (default 0 to 1); a panel's base is its lower limit. Returns the axes, top first, and the scale."""
+    `marked` as there), an organism's changes of assembly rising as dashed hairlines to the top of that axis; the
+    others stand on a hairline, so that the strip is drawn once. `ylims` sets each axis's y limits (default 0 to 1);
+    a panel's base is its lower limit. Returns the axes, top first, and the scale."""
     ylims = list(ylims or [(0.0, 1.0)] * len(heights))
     axes, scale = [], None
     y = bottom + sum(heights) + gap * (len(heights) - 1)
@@ -362,7 +253,7 @@ def multiples(fig, left: float, bottom: float, width: float, heights: Sequence[f
         ax.set_axis_off()
         if k == len(heights) - 1:
             scale = D.ground(ax, first, last, y=ylims[k][0], organism=organism, labels=labels, years=years,
-                             marked=marked)
+                             top=ylims[k][1], marked=marked)
         else:
             shown = D.Releases(list(range(first, last + 1)))
             ax.set_xlim(*shown.span)
@@ -370,4 +261,3 @@ def multiples(fig, left: float, bottom: float, width: float, heights: Sequence[f
         axes.append(ax)
         y -= gap
     return axes, scale
-

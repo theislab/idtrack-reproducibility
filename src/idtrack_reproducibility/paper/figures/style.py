@@ -162,8 +162,6 @@ ROUTE_GREY = {"idtrack": INK, "careful": SECONDARY, "usual": MUTED, "chance": MU
               "list": SECONDARY}
 """The grey of each kind of route's bar and mark: IDTrack in ink, a careful route in the secondary grey, the usual
 route, chance and any other route in the muted grey; a gene list in the secondary grey."""
-SERIES_MARKS = ("o", "s", "D", "^", "v", "P", "X")
-"""Marks for series of one kind (organisms, releases), in this order, so that no two series share a mark."""
 
 SIZE = {"title": 7.0, "label": 6.5, "tick": 6.0, "note": 5.6, "small": 5.2}
 """Type sizes (pt): a panel's title, axes' labels and direct labels, tick labels, notes, the smallest annotations."""
@@ -181,7 +179,6 @@ THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 
 FACES = ("Nimbus Sans", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans")
 """The sans-serif faces, in the order the first installed one is taken."""
-_STYLES = (("normal", 400), ("normal", 700), ("italic", 400), ("italic", 700))
 
 
 def _truetype(path: str) -> bool:

@@ -298,7 +298,6 @@ def test_every_glyph_draws():
     fig = style.figure(1.0)
     ax = fig.add_axes((0, 0, 1, 1))
     for i, kind in enumerate(draw.GLYPHS):
-        draw.glyph(ax, kind, i, 0)
         draw.knot(ax, kind, i, 1)
     with pytest.raises(ValueError):
         draw.knot(ax, "nothing", 0, 0)
@@ -426,9 +425,9 @@ def test_a_reading_follows_the_lanes():
     assert len(ax.patches) + len(ax.lines) > bends and any(k[0] == "ENSC" for k in drawn)
 
 
-def test_the_further_forms_draw_and_say_what_was_not_judged():
-    """A page's rows, a labelled verdict matrix, a unit chart, paired rows on a logarithmic axis, a slope and small
-    multiples on one release axis; none leaves an unjudged count to be read as zero."""
+def test_the_further_forms_draw():
+    """A page's rows, a unit chart and small multiples on one release axis: a row on its ground with its words, one
+    mark per unit and never a solid fill for an inferred link, the multiples on the same columns."""
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     pytest.importorskip("idtrack")
     from idtrack_reproducibility.paper.figures import draw, panels
@@ -441,11 +440,6 @@ def test_the_further_forms_draw_and_say_what_was_not_judged():
                       grounds={1: ("external", "the name in bold")}, framed=(0,), bold=(1,))
     assert len(ys) == 3 and ys[0] > ys[1] > ys[2]
     assert any((q.get_gid() or "") == "ground:external:the name in bold" for q in ax.patches)
-    draw.verdicts(ax, 2.5, 1.2, ("one case", "another"), (("by gene id", "usual", False), ("IDTrack", "idtrack",
-                                                                                          True)),
-                  (("right", "lost"), ("another", None)), counts=(("12", None), ("3", None)))
-    texts = [t.get_text() for t in ax.texts]
-    assert draw.NOT_JUDGED in texts and {"one case", "another", "IDTrack", "12"} <= set(texts)
     right, foot = draw.units(ax, 0.1, 0.4, ((5, "ink", "counted"), (2, "inferred", "inferred"), (13, "grey", "rest")),
                              columns=10, pitch=0.05)
     assert right == pytest.approx(0.6) and foot == pytest.approx(0.3)  # 20 units: two rows of ten
@@ -456,26 +450,6 @@ def test_the_further_forms_draw_and_say_what_was_not_judged():
     assert not any(q.get_facecolor()[:3] == pytest.approx(green) for q in squares)  # inferred: never a solid fill
     with pytest.raises(ValueError):
         draw.units(ax, 0, 0, ((1, "mauve", "x"),))
-    log = fig.add_axes((0.4, 0.1, 0.2, 0.3))
-    rows = draw.paired(log, [draw.Pair("a table of names", "rows", 0.3, 0.004, "3,000", "40", between=0.03,
-                                       harm="12", case=("an old name", "today’s name")),
-                             draw.Pair("old ids", "ids", 0.02, 0.0, "200", "0", harm="0"),
-                             draw.Pair("names in papers", "names", 0.12, None, "21", "")],
-                       limits=(0.0003, 0.6), ticks=(0.001, 0.01, 0.1), show_harm=True, factor=True)
-    assert len(rows) == 3 and log.get_xscale() == "log"
-    assert [t.get_text() for t in log.get_xticklabels()] == ["0.1%", "1%", "10%"]  # plain numbers at a log axis
-    words = [t.get_text() for t in log.texts]
-    assert "\u00d775" in words and words.count(draw.NOT_JUDGED) == 2  # the factor; an unjudged value says so
-    plain = fig.add_axes((0.4, 0.6, 0.2, 0.3))
-    draw.paired(plain, [draw.Pair("a table of names", "rows", 0.3, 0.004, "3,000", "40")], limits=(0.0003, 0.6),
-                ticks=(0.001, 0.01, 0.1))
-    words = [t.get_text() for t in plain.texts]
-    assert not any("\u00d7" in w for w in words) and "factor" not in words  # no factor unless asked for
-    assert not {"what people do", "IDTrack"} & set(words)  # no head of a route's column unless the caller names it
-    lines = fig.add_axes((0.7, 0.1, 0.2, 0.3))
-    lines.set_ylim(0, 1)
-    draw.slope(lines, (("a list", 0.3, 0.8), ("another", 0.5, 0.6)), heads=("usual", "IDTrack"), lead=(0,))
-    assert "80%" in [t.get_text() for t in lines.texts]
     axes, scale = panels.multiples(fig, 0.3, 0.2, 1.2, (0.2, 0.2, 0.2), 100, 110, labels="none", years=False)
     assert len(axes) == 3 and all(a.get_xlim() == axes[0].get_xlim() for a in axes) and scale.x(110) == 10
     assert axes[0].get_position().y0 > axes[1].get_position().y0 > axes[2].get_position().y0
@@ -508,7 +482,7 @@ def test_the_shared_measures_and_marks_of_the_figures():
     lines_before = len(ax.lines)
     draw.break_mark(ax, 1.0, 0.5)
     draw.break_mark(ax, 2.0, 0.5, rise=0.03)
-    assert len(ax.lines) == lines_before + 4 and draw._break_mark is draw.break_mark
+    assert len(ax.lines) == lines_before + 4
     from types import SimpleNamespace
 
     from idtrack_reproducibility.paper.figures import panels
