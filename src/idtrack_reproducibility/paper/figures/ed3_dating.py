@@ -416,7 +416,8 @@ def once(fig, src: Sources, top: float, bottom: float, left: float, right: float
         "state a release are contradicted by a list of their own ({aft:after.survey.series_contradicted})"),
         left, top)
     y = D.note(fig, src.words(
-        "series that state a release and have a dated whole list, every series of the census; counted once per stated release, "
+        "series that state a release and have a dated whole list, every series of the census; counted once per "
+        "stated release, "
         "{survey.contradicted_series} of {survey.contradicted_stated} (Fig. 2e);\none mark for "
         f"{PER_MARK} series; an analysis after the held-out half was opened (Supplementary Table 3)"),
         left + INDENT, y - 0.012)
