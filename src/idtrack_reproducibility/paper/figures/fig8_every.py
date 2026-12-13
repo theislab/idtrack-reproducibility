@@ -43,7 +43,9 @@ HEIGHT = 6.45
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("IDTrack reads ten situations in which data carry a gene identifier, through time and across databases, "
             "and shows for every answer its path, its tie or its silence; no single source reads across them.")
-LEFT = style.MARGIN
+EDGE = 0.045
+"""The sheet's margin on every side: nothing nearer the trim."""
+LEFT = EDGE
 SCORECARD = "results/paper/scorecard.tsv"
 """The scorecard as `idtrack-repro paper scorecard` writes it (docs/paper.md, "The scorecard")."""
 
@@ -65,7 +67,7 @@ TASK_DATED = {
     "crossmodal.legacy_idtrack_lost": False,
     "crossmodal.array_idtrack_lost": False,
     "crossmodal.guides_idtrack_lost": False,
-    "crossmodal.chromatin_idtrack_lost": False,
+    "crossmodal.chromatin_idtrack_lost": True,
     "crossmodal.network_idtrack_kept_share": False,
     "crossmodal.pqtl_idtrack_lost": False,
     "portal.idtrack_restored": True,
@@ -78,7 +80,8 @@ each key's route in `results/paper/stated.tsv` and the experiment's document (do
 samples read alone (`uc_lists`, `idtrack_names_only`); the dating of a list (`survey`); the names printed with primers
 given no release (`uc_lncrna`); association papers' names given the paper's date (`uc_gwas`); the count table dated by
 itself (`uc_lists`, `idtrack_selfdated`); the portal's markers and the published signatures undated (`idtrack_undated`);
-the tables of other data types with no release (`crossmodal`, "The default call"); the portal from the old pin
+the tables of other data types with no release (`crossmodal`, "The default call"), the chromatin scores read at
+the table's own date (`idtrack_dated`, the reading the key states); the portal from the old pin
 (`portal`); the classifier and the tutorial at the stated or dated release (`uc_models`, `idtrack_inferred:given`)."""
 
 
@@ -94,7 +97,7 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
              if fewer else "{scorecard.tasks} real tasks: from the usual route to IDTrack")
     y = D.heading(fig, "b", D.wrap(fig, src.words(title, bare=title.replace("{scorecard.tasks} r", "r")),
                                    style.WIDTH - left - 0.2, "title", True, vector=True), left, top)
-    width = style.WIDTH - left - style.MARGIN
+    width = style.WIDTH - left - EDGE
     ax = blank(fig, left, bottom, width, y - bottom, xlim=(0, width), ylim=(0, y - bottom))
     height = y - bottom
     x0, x1 = 1.28, 2.42                                  # the axis, inches from the panel's left
@@ -559,7 +562,7 @@ def record(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     ax.text((at(read["read_at"]) + at(last)) / 2 - 0.05, under, "Ensembl’s releases", fontsize=style.SIZE["small"],
             ha="center", va="top", color=style.SECONDARY)
     # the open record under the answer
-    ex0, ex1, etop = 0.04, right - 0.03, ly - 0.16
+    ex0, ex1, etop = EDGE + 0.012, right - 0.03, ly - 0.16
     D.entry(ax, ex0, 0.03, ex1 - ex0, etop - 0.03)
     ax.annotate("", (at(last), etop + 0.004), (at(last), ly - 0.035),
                 arrowprops={"arrowstyle": "-|>", "color": style.INK, "lw": style.LINE, "mutation_scale": 4.5,
@@ -637,11 +640,11 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    top = HEIGHT - 0.04
+    top = HEIGHT - 0.06
     band = 3.93                               # the top of the scorecard
     foot = 0.86                               # the top of panel d
     record(fig, src, top=top, bottom=band + 0.1, right=1.78)
     tasks(fig, src, top=top, bottom=band + 0.08, left=1.88)
     scorecard(fig, src, top=band, bottom=foot + 0.08)
-    unread(fig, src, top=foot, bottom=0.04)
+    unread(fig, src, top=foot, bottom=0.05)
     return fig
