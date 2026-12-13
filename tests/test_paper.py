@@ -1274,11 +1274,39 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
                                           "idtrack_high": "0.96", "difference": "-0.04", "difference_low": "-0.05",
                                           "difference_high": "-0.032", "verdict": "behind"}
     (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(sc[c] for c in SC.COLUMNS) + "\n")
-    (halves, hrows), (card, crows) = N.tables(tmp_path)
+    (halves, hrows), (card, crows), (tasks, trows) = N.tables(tmp_path)
     share, margin = halves.rows(hrows)
     assert share.endswith("& 93.0\\% (92.0--94.0\\%) & 0.0 ($-$1.2--1.2) \\\\")
     assert "& 6.0 (5.0--7.0) & 12 units & -- \\\\" in margin
     assert card.rows(crows)[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
+
+
+def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2():
+    """Figure 8b's tasks and Extended Data Table 2 come from `design.TASK_ROUTES`, the tasks of `design.TASKS` in its
+    order; every number they name is declared; every number of the table is a key the manuscript fills, marked
+    where a route is counted on its own n."""
+    import re
+
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import tasks as T
+
+    assert [(t.group, t.task) for t in T.TASKS] == list(design.TASKS)
+    assert T.problems() == []
+    swapped = (design.TASK_ROUTES[1], design.TASK_ROUTES[0]) + design.TASK_ROUTES[2:]
+    assert "not the tasks of design.TASKS in their order" in T.problems(routes=swapped)[0]
+    broken = ({**design.TASK_ROUTES[0], "usual": {"words": "by name", "key": "no.such_key"}},) + design.TASK_ROUTES[1:]
+    assert any("no.such_key is not a stated key" in p for p in T.problems(routes=broken))
+    rows = T.records()
+    assert len(rows) == 16 and rows[0]["task"].startswith("\\emph{through time}")
+    marked = [i for i, r in enumerate(rows) for name in ("usual", "careful", "call") if T.OWN_N in r[name]]
+    assert marked == [0, 1]  # tasks 1 and 2: the careful route is counted on another population
+    for r in rows:
+        for cell in r.values():  # no number typed: every digit stands inside a macro of the manuscript
+            assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
+    assert rows[15]["usual"].count("uc_models.tutorial_padded") == 1  # words that print the number print it once
+    assert T.route_cell(T.Way("", T.NO_MARK)) == "--"
+    assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
 
 
 def test_the_scorecard_s_verdicts_follow_its_margin():

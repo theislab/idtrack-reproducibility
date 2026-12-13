@@ -354,8 +354,11 @@ def define(d: Declare) -> None:
 
 def tables(repository: Path, data: Path | None = None) -> list[tuple[Table, list[dict[str, str]]]]:
     """Every generated table of the paper, with its records: the halves of every accuracy and the scorecard, once they
-    exist in this repository (`_summaries`)."""
-    return _summaries(Path(repository))
+    exist in this repository (`_summaries`), and the real tasks (Extended Data Table 2, `tasks.written`), whose
+    numbers are keys the manuscript fills."""
+    from idtrack_reproducibility.paper import tasks
+
+    return _summaries(Path(repository)) + [tasks.written(Path(repository))]
 
 
 def _interval(fields: tuple[str, str, str], inner: V.Format, units: str = ""):
