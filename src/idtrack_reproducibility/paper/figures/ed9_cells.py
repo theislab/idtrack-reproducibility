@@ -39,8 +39,8 @@ HEIGHT = 6.62
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
-HEADLINE = ("The evidence group by group: the situations the call answers with their counts and verdicts, the record "
-            "of transcripts walked plainly beside the call, the record rebuilt from two gene sets.")
+HEADLINE = ("The evidence group by group: the situations IDTrack answers with their counts and verdicts, the record "
+            "of transcripts walked plainly beside IDTrack, the record rebuilt from two gene sets.")
 _W = style.WIDTH
 _NOTE = "small"
 """The size of the panels' notes."""
@@ -131,12 +131,12 @@ def _interval(ax, xs, y: float, color: str = style.INK) -> None:
 
 
 def _verdict(ax, x: float, y: float, size: float, how: str) -> None:
-    """The mark of a group's verdict at the bar, as Figure 6g draws it: "holds" a filled square in ink, "short" an
-    open one, "fails" a square in the hue of another gene."""
+    """The mark of a group's verdict at the bar: "holds" a filled square in ink, "short" a square in the muted grey,
+    "fails" an open square, the key's mark of a unit that fails what the others hold (orange is another gene only)."""
     h = size / 2
-    face = {"holds": style.INK, "short": style.PAPER, "fails": style.HARM}[how]
+    face = {"holds": style.INK, "short": style.MUTED, "fails": style.PAPER}[how]
     ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=face,
-                           edgecolor=style.INK if how == "short" else face, linewidth=0.5, zorder=4))
+                           edgecolor=style.INK if how == "fails" else face, linewidth=0.5, zorder=4))
 
 
 def _box(ax, x: float, y0: float, y1: float, width: float, how: str, says: str = "") -> None:
@@ -235,23 +235,20 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     class of place pooled on a band."""
     cells = "after.contests.situations_cells_"
     y = _head(fig, "a", src.words(
-        f"in the two situations the call answers where the record is silent, {{aftk:{cells}holds}} of the "
-        f"{{aftn:{cells}holds}} groups of answers hold at the bar fixed beforehand, {{aftk:{cells}short}} fall short "
-        f"of it and {{aftk:{cells}fails}} fails",
-        bare="the two situations the call answers where the record is silent, group by group, against the bar "
+        f"in the two situations IDTrack answers where the record is silent, {{aftk:{cells}holds}}† of the "
+        f"{{aftn:{cells}holds}} groups of answers hold at the bar fixed beforehand, {{aftk:{cells}short}}† fall short "
+        f"of it and {{aftk:{cells}fails}}† fails",
+        bare="the two situations IDTrack answers where the record is silent, group by group, against the bar "
              "fixed beforehand"), left, right, top,
-              "held-out answers of human and mouse; a row is one class of the holder’s place judged by one truth; a "
-              "point with its Wilson 95% interval and a verdict where the group has thirty judged answers, else its "
-              "count alone; on a band, every class of place together; where the holder lies apart from the old "
-              "gene’s place the call does not answer by it, so that class is not drawn; analysis after the held-out "
-              "half was opened (Supplementary Table 3)")
+              "a point with its 95% interval and a verdict where a group has thirty judged answers, else its count; "
+              "on a band, every class of place together")
     width = right - left
     height = y - bottom
     ax = _canvas(fig, left, bottom, width, height)
     c1, c2, c3, a0, a1 = 1.06, 1.88, 1.94, 2.70, 4.00
     c_kn, c_mark = 4.47, 4.57
     x = _scale(a0, a1, 0.5, 1.0)
-    pitch, gap = 0.074, 0.028
+    pitch, gap = 0.087, 0.03
     head = height - 0.185
     for at, words, ha in ((c1, "relation,\norganism", "right"), (c2, "its place against\nthe old gene’s", "right"),
                           (c3, "judged by", "left"), (c_kn, "right of judged", "right"),
@@ -342,7 +339,7 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
         how = str(row.value)
         _verdict(ax, c_mark + 0.025, yy, 0.046, how)
         _t(ax, c_mark + 0.07, yy, {"holds": "holds", "short": "short of it", "fails": "fails"}[how],
-           va="center_baseline", color=style.HARM if how == "fails" else style.INK)
+           va="center_baseline", color=style.INK)
 
 
 # ---- b: the record of transcripts walked plainly, and what the call does on the same ids ------------------------
@@ -354,11 +351,10 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks."""
     y = _head(fig, "b", src.words(
         "walked plainly, Ensembl’s record of transcripts names the gene of the old sequence for "
-        f"{{aftk:{_T2}walk_right{_H}}} of {{aftn:{_T2}walk_right{_H}}} human ids; one call answers "
-        f"{{aftk:{_T2}walk_idtrack_answers{_H}}} of them"), left, right, top,
-        "retired human gene ids across a change of assembly that the gene’s own record leaves without a successor "
-        "and that its record of transcripts carries on; both halves; truth: the old gene’s transcripts aligned to "
-        "today’s genome; analysis after the held-out half was opened (Supplementary Table 3)")
+        f"{{aftk:{_T2}walk_right{_H}}}† of {{aftn:{_T2}walk_right{_H}}} human ids; IDTrack answers "
+        f"{{aftk:{_T2}walk_idtrack_answers{_H}}}† of them"), left, right, top,
+        "retired human ids across a change of assembly that the gene’s own record leaves and its record of "
+        "transcripts carries on")
     width, height = right - left, y - bottom - 0.02
     ax = _canvas(fig, left, bottom, width, height)
     n = {k: _row(src, f"{_T2}{k}{_H}") for k in (
@@ -376,7 +372,7 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     xl, xm, xr, bw = 0.98, 1.60, 2.14, 0.07
     top_y, gap = height - 0.21, 0.03
     unit = (top_y - 0.02 - 3 * gap) / total
-    for at, words in ((xl, "the record walked\nnames"), (xm, "one call"), (xr, "the call\nnames")):
+    for at, words in ((xl, "the record walked\nnames"), (xm, "IDTrack"), (xr, "IDTrack\nnames")):
         _t(ax, at + bw / 2, height - 0.02, words, color=style.SECONDARY, ha="center", va="top")
 
     def stack(parts, x0, start, gaps=True):
@@ -480,13 +476,12 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     answers decided by the holder of the transcripts and on its answers equal to the walk's."""
     rule = "after.sequence.tier2_rule.both."
     y = _head(fig, "c", src.words(
-        f"where the call answers, it is right for {{aft:{rule}answered_idtrack_right{_H}}}, the plain walk for "
-        f"{{aft:{rule}answered_walk_right{_H}}}"), left, right, top,
-        "the ids of b, judged where the sequence names one gene; a tie of k genes that holds it counts 1/k; Wilson "
-        "95% intervals; analysis after the held-out half was opened (Supplementary Table 3)")
+        f"where IDTrack answers, it is right for {{aft:{rule}answered_idtrack_right{_H}}}†; the plain walk, "
+        f"{{aft:{rule}answered_walk_right{_H}}}†"), left, right, top,
+        "the ids of b where the sequence names one gene")
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
-    rows = (("every id, answered or not", "lines", None), ("where the call answers", "answered", "answered"),
+    rows = (("every id, answered or not", "lines", None), ("where IDTrack answers", "answered", "answered"),
             ("where the holder decides its answer", "holder", "holder"),
             ("where its answer is the walk’s", "equal", "equal"))
     nums = {}
@@ -497,24 +492,26 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         D.awaiting(ax, "the table of analyses made after the opening, row 5.8", frame=False)
         return
     a0, a1 = 0.05, width - 0.42
-    c_val = width - 0.0
+    c_val = width - 0.03
     x = _scale(a0, a1, 0.5, 1.0)
     lead = style.LEAD["small"]
-    key_y = height - 0.04
-    for i, (kind, words) in enumerate((("careful", "the record of transcripts walked"), ("idtrack", "one call"))):
-        D.mark(ax, a0 + 0.03, key_y - i * lead, kind, True, 3.0)
-        _t(ax, a0 + 0.08, key_y - i * lead, words, color=style.SECONDARY, va="center_baseline")
-    head = key_y - lead - 0.04
-    pitch = (head - 0.12) / len(rows)
+    key_y = height - 0.05
+    kx = a0
+    for kind, words in (("careful", "the record of transcripts walked"), ("idtrack", "IDTrack")):
+        D.mark(ax, kx + 0.03, key_y, kind, True, 3.0)
+        t = _t(ax, kx + 0.08, key_y, words, color=style.SECONDARY, va="center_baseline")
+        kx += 0.08 + t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi + 0.14
+    head = key_y - 0.06
+    pitch = (head - 0.13) / len(rows)
     yy = head
     for words, key, _ in rows:
         walk, call = nums[key]
         _t(ax, a0, yy - 0.01, src.words(f"{words}, {{aftn:{rule}{key}_walk_right{_H}}} judged"), va="top",
            bold=key == "answered")
-        lane = yy - 0.01 - lead - 0.07
-        ax.add_patch(Rectangle((a0, lane - 0.07), a1 - a0, 0.14, facecolor=style.LANE, edgecolor="none", zorder=1))
-        last = lane - 0.07
-        for r, kind, dy in ((walk, "careful", 0.036), (call, "idtrack", -0.036)):
+        lane = yy - 0.02 - lead - 0.075
+        ax.add_patch(Rectangle((a0, lane - 0.075), a1 - a0, 0.15, facecolor=style.LANE, edgecolor="none", zorder=1))
+        last = lane - 0.075
+        for r, kind, dy in ((walk, "careful", 0.044), (call, "idtrack", -0.044)):
             if r is None:
                 continue
             _interval(ax, [x(max(r.low, 0.5)), x(r.high)], lane + dy, style.ROUTE_GREY[kind])
@@ -540,10 +537,8 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         "successions recorded in the last ten human steps are found again",
         bare="rebuilt from the gene models of two releases alone, the successions recorded in the last ten human "
              "steps are found again"), left, right, top,
-        "each step: the retired human gene ids that the gene’s own record carries on (blue outline; a logarithmic "
-        "axis) and those of them found again from the two releases’ gene models (gray); within one assembly "
-        "Ensembl’s own mapping also reads the overlap of exons, so this agreement is not independent of place; "
-        "both halves; the band: the last ten steps")
+        "each step: the retired human ids the gene’s own record carries on (blue outline; logarithmic axis) and "
+        "those found again from the two releases’ gene models (grey)")
     width, height = right - left, y - bottom
     ax = blank(fig, left + 0.34, bottom + 0.27, width - 0.38, height - 0.27 - 0.17)
     try:
@@ -589,11 +584,10 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
     retired ids without a successor in the gene's own record that it gives one (a blue bar), and the share of ids
     with one for which it names a successor of the gene's own record (a point)."""
     y = _head(fig, "e", src.words(
-        "the record of transcripts gives a successor to {rebuild.tier2_human_share} of the human ids the gene’s own "
-        "record leaves without one",
-        bare="the record of transcripts gives a successor to human ids the gene’s own record leaves without one"),
+        "the record of transcripts gives a successor to {rebuild.tier2_human_share} of human ids that lack one",
+        bare="the record of transcripts gives a successor to human ids that lack one"),
         left, right, top,
-        "retired gene ids within one assembly, every step; both halves")
+        "retired gene ids within one assembly, every step")
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
     rows = []
@@ -605,18 +599,17 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
     except (sources.Awaited, IndexError) as e:
         D.awaiting(ax, getattr(e, "what", str(e)), frame=False)
         return
-    label_r, b0, b1, p0, p1 = 0.40, 0.44, 0.98, 1.16, 1.70
+    label_r, b0, b1, p0, p1 = 0.40, 0.44, 0.94, 1.18, 1.66
     xb = _scale(b0, b1, 0.0, 0.3)
     xp = _scale(p0, p1, 0.0, 1.0)
     head = height - 0.03
     lines = 0
-    for at, words in ((b0, "left without a successor by the gene’s own record: given one"),
-                      (p0, "carried on by the gene’s own record: given one of its successors")):
-        text = _wrap(fig, words, b1 - b0 + 0.06, "small")
+    for at, text in ((b0, "no successor in the\ngene’s own record:\ngiven one"),
+                     (p0, "a successor in the\ngene’s own record:\nnames one of them")):
         lines = max(lines, text.count("\n") + 1)
         _t(ax, at, head, text, color=style.SECONDARY, va="top")
     yy = head - lines * style.LEAD["small"] - 0.02
-    pitch = min(0.15, (yy - 0.2) / len(rows))
+    pitch = min(0.22, (yy - 0.2) / len(rows))
     for words, organism, proposes, agree in rows:
         yy -= pitch
         _t(ax, label_r, yy, words, "label", ha="right", va="center_baseline")
@@ -629,6 +622,9 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
         if organism == "homo_sapiens":
             _t(ax, xb(proposes) + 0.03, yy, src.words("{rebuild.tier2_human_share}", bare=""))
             _t(ax, p1 + 0.03, yy, src.words("{rebuild.tier2_agree_share}", bare=""))
+        else:  # the other organisms' shares as the rebuild's table gives them (no stated key holds them)
+            _t(ax, xb(proposes) + 0.03, yy, D.percent(proposes, 0))
+            _t(ax, p1 + 0.03, yy, D.percent(agree, 1))
     foot = yy - 0.06
     _axis(ax, b0, b1, foot, (0.0, 0.1, 0.2, 0.3), ("0", "10", "20", "30%"), lo=0.0, hi=0.3)
     _axis(ax, p0, p1, foot, (0.0, 0.5, 1.0), ("0", "50", "100%"), lo=0.0, hi=1.0)
@@ -642,9 +638,9 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     m = style.MARGIN
-    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.03, bottom=3.79)
-    _walked(fig, src, left=m, right=3.12, top=3.72, bottom=1.94)
-    _judged(fig, src, left=3.20, right=_W - m, top=3.72, bottom=1.94)
-    _rebuilt(fig, src, left=m, right=3.12, top=1.86, bottom=0.02)
-    _second_tier(fig, src, left=3.20, right=_W - m, top=1.86, bottom=0.02)
+    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.03, bottom=3.70)
+    _walked(fig, src, left=m, right=3.12, top=3.62, bottom=1.90)
+    _judged(fig, src, left=3.20, right=_W - m, top=3.62, bottom=1.90)
+    _rebuilt(fig, src, left=m, right=3.12, top=1.82, bottom=0.04)
+    _second_tier(fig, src, left=3.20, right=_W - m, top=1.82, bottom=0.04)
     return fig
