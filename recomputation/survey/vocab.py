@@ -5,7 +5,9 @@ Usage: python vocab.py
 Reads (data root): experiments/vocabularies/derived/lists/<list_id>.tsv.gz and truth/<organism>/gtf/{genes,tx}_<release>.tsv.gz;
 (repository) results/experiments/vocabularies/derived/scores/table.tsv and
 src/idtrack_reproducibility/experiments/vocabularies/roster.tsv.
-Writes out/vocab_dating.tsv in the output folder (one row per list, kind, basis) and prints each list's dating.
+Writes out/vocab_dating.tsv in the output folder (one row per list: its dating on the kind and basis the experiment's
+table names) and out/vocab_dating_bases.tsv (every list read by gene id dated on both bases the document defines:
+`all`, every sequence, and `primary`, the primary assembly only), and prints each list's dating.
 """
 import collections
 import csv
@@ -79,12 +81,14 @@ def date(tokens, pres, rels):
         for r in s:
             if r in ri:
                 M[i, ri[r]] = True
-    u2 = 0
+    u2, u2_rels = 0, []
     if nf:
         for a in range(len(rels)):
             col = M[:, a]
-            u = (M | col[:, None]).sum(axis=0).max()
-            u2 = max(u2, int(u))
+            per = (M | col[:, None]).sum(axis=0)
+            u = int(per.max())
+            if u > u2:
+                u2, u2_rels = u, [rels[a], rels[int(per.argmax())]]
     if nf and best == nf:
         fit = "whole"
     elif nf and best >= NEAR * nf:
@@ -95,7 +99,7 @@ def date(tokens, pres, rels):
         fit = "spread"
     return dict(n=n, found=nf, best=best, best_share=best / n if n else None, best_releases=best_rels,
                 range=(min(rng), max(rng)) if rng else None, width=len(rng), fit=fit, union2=u2,
-                dated=len(rng) <= DATED)
+                union2_releases=sorted(set(u2_rels)), dated=len(rng) <= DATED)
 
 
 def main():
@@ -104,6 +108,7 @@ def main():
     roster = pd.read_csv(f"{REPO}/src/idtrack_reproducibility/experiments/vocabularies/roster.tsv", sep="\t")
     pres = {}
     rows = []
+    bases = []
     for _, t in table.iterrows():
         lid = t["list_id"]
         path = f"{V}/lists/{lid}.tsv.gz"
@@ -133,6 +138,13 @@ def main():
         else:
             rows.append(dict(list_id=lid, status=f"kind {kind}"))
             continue
+        if kind in ("gene_id", "gene_id_unversioned"):
+            for b, pm in (("all", P["gene_id"]), ("primary", P["gene_id_p"])):
+                e = date(vals, pm, rels)
+                bases.append(dict(list_id=lid, kind=kind, basis=b, n=e["n"], found=e["found"], best=e["best"],
+                                  best_share=e["best_share"], best_releases=" ".join(map(str, e["best_releases"])),
+                                  range=f"{e['range'][0]}-{e['range'][1]}" if e["range"] else "", width=e["width"],
+                                  fit=e["fit"], union2=e["union2"], union2_releases=" ".join(map(str, e["union2_releases"]))))
         d = date(vals, pmap, rels)
         rows.append(dict(list_id=lid, status="dated", kind=kind, basis=basis, n=d["n"], found=d["found"],
                          best=d["best"], best_releases=" ".join(map(str, d["best_releases"])),
@@ -142,6 +154,7 @@ def main():
         print(rows[-1], flush=True)
     out = pd.DataFrame(rows)
     out.to_csv(f"{OUT}/vocab_dating.tsv", sep="\t", index=False)
+    pd.DataFrame(bases).to_csv(f"{OUT}/vocab_dating_bases.tsv", sep="\t", index=False)
 
 
 if __name__ == "__main__":

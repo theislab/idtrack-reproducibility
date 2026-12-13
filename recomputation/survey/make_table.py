@@ -6,16 +6,27 @@ and draft_by_distance.tsv are read here; the others are written into this file a
 
 Usage: python make_table.py
 Reads: the stated values (values.json of the repository's reader, the keys of the groups survey, vocabularies, fig1 and
-draft); out/census_stored_base.json, out/census_mine_base.json, out/case_joins.json and out/draft_by_distance.tsv of the
-output folder.
+draft); out/census_stored_base.json, out/census_mine_base.json, out/case_joins.json, out/draft_by_distance.tsv,
+out/vocab_dating_bases.tsv and out/vocab_inputs.tsv of the output folder. The rows of survey.not_dated_lists,
+vocabularies.mixed_best_share, vocabularies.mixed_union_share and vocabularies.counts_missed_{old,later} are read from
+these outputs, and their verdict is the comparison of the value read with the stated raw value.
 Writes recomputed.tsv in the output folder (key, stated, recomputed, agrees, how, script) and prints the count of rows
 by agreement.
 """
 import csv, json, os
+import pandas as pd
 from common import out_folder, stated_values
 GROUP = out_folder("survey")
 O = GROUP / "out"
-vals = {k: v["plain"] for k, v in stated_values(GROUP).items() if k.split(".")[0] in ("survey", "vocabularies", "fig1", "draft")}
+STATED = stated_values(GROUP)
+vals = {k: v["plain"] for k, v in STATED.items() if k.split(".")[0] in ("survey", "vocabularies", "fig1", "draft")}
+
+
+def verdict(key, value, places):
+    """yes when the value read equals the stated raw value to the places the stated table stores, else no."""
+    raw = STATED[key]["raw"]
+    pair = lambda x: [round(float(y), places) for y in (x if isinstance(x, list) else [x])]
+    return "yes" if pair(raw) == pair(value) else "no"
 C = json.load(open(O / "census_stored_base.json"))
 M = json.load(open(O / "census_mine_base.json")) if os.path.exists(O / "census_mine_base.json") else {}
 P = M.get("packaged"); A = M.get("arbiter")
@@ -40,7 +51,10 @@ add("survey.no_means_in_word", "four (82.3%)", Y, cen, cs)
 add("survey.stated_assembly_only", "23,814", Y, cen, cs); add("fig1.stated.assembly", "23,814", Y, cen, cs)
 add("survey.symbols_only_series", "2,417", Y, cen, cs); add("survey.symbols_only_of", "15,939", Y, cen, cs)
 add("survey.symbols_only_share", "15.16% (14.62-15.73%)", Y, cen, cs); add("survey.symbols_only_in_word", "seven (15,939/2,417 = 6.6)", Y, cen, cs)
-add("survey.not_dated_lists", "4,261 lists without a band (4,326 with the 65 bandless rows); 8,671 outside the age (with 3,638 partial and 707 GRCh37)", Y, cen, cs)
+L = C["lists"]
+nd = L["without_overlap_row"]
+add("survey.not_dated_lists", f"{nd:,} lists the dating by overlap wrote no row for ({', '.join(f'{k} {v:,}' for k, v in L['without_overlap_row_why'].items())}); besides them {L['overlap_row_without_band']:,} lists have a row in which no id and no symbol is found at any release (no band), {L['not_dated']:,} lists in all without a band",
+    verdict("survey.not_dated_lists", nd, 0), cen + "; a list is counted as dated when the overlap records hold a row for its content and organism, as the census's table counts it", cs)
 add("survey.not_dated_of_lists", "40,612", Y, cen, cs)
 add("survey.width_dated_lists", "31,941", Y, cen, cs); add("survey.width_within_two_lists", "31,353", Y, cen, cs)
 add("survey.width_wide_lists", "0 (widest 21 releases)", Y, cen, cs); add("survey.width_wide_releases", "23 (a constant of the code, not a measurement)", Y, "read from the analysis's constant WIDE", "-")
@@ -121,10 +135,20 @@ for k in ("fig1.dating.holds",):
     add(k, "36", Y, vk, "recomputation/survey/vocab_keys.py")
 add("vocabularies.dating_narrow", "16", Y, vk + "; narrow = range of at most 3 releases", "recomputation/survey/vocab_keys.py")
 add("vocabularies.mixed_ids", "25,405", Y, vk + "; gf_v1", "recomputation/survey/vocab.py")
-add("vocabularies.mixed_best_share", "94.88% (basis all: 24,105/25,405; on primary genes only 90.3%)", Y, vk, "recomputation/survey/vocab.py")
-add("vocabularies.mixed_union_share", "99.98% (25,401/25,405, releases 74 and 99; on primary genes 95.9%)", Y, vk, "recomputation/survey/vocab.py")
-add("vocabularies.counts_missed_old", "3.5-8.0% (exact symbol match; uce matches only ignoring case)", Y, "counts of the vendor dataset in measured columns whose symbol the vocabulary lacks, from datasets/*.tsv.gz and lists/*.tsv.gz", "recomputation/survey/vocab_inputs.py")
-add("vocabularies.counts_missed_later", "1.5-14.2%", Y, "as above", "recomputation/survey/vocab_inputs.py")
+B = pd.read_csv(O / "vocab_dating_bases.tsv", sep="\t", dtype={"union2_releases": str, "best_releases": str})
+ga = B[(B.list_id == "gf_v1") & (B.kind == "gene_id") & (B.basis == "all")].iloc[0]
+gp = B[(B.list_id == "gf_v1") & (B.kind == "gene_id") & (B.basis == "primary")].iloc[0]
+add("vocabularies.mixed_best_share", f"{ga.best / ga.n:.6f} (basis all: {ga.best:,} of {ga.n:,} at release {ga.best_releases}; on the primary assembly only {gp.best / gp.n:.6f})",
+    verdict("vocabularies.mixed_best_share", ga.best / ga.n, 6), vk + "; gf_v1, gene ids, basis all (every sequence)", "recomputation/survey/vocab.py")
+add("vocabularies.mixed_union_share", f"{ga.union2 / ga.n:.6f} (basis all: {ga.union2:,} of {ga.n:,}, releases {ga.union2_releases}; on the primary assembly only {gp.union2 / gp.n:.6f})",
+    verdict("vocabularies.mixed_union_share", ga.union2 / ga.n, 6), vk + "; gf_v1, gene ids, basis all (every sequence)", "recomputation/survey/vocab.py")
+I = pd.read_csv(O / "vocab_inputs.tsv", sep="\t")
+def missed(datasets):
+    x = I[I.dataset.isin(datasets)]["share_own_rule"]
+    return [float(x.min()), float(x.max())]
+mo, ml = missed(["tenx_hg19_110"]), missed(["tenx_grch38_300", "tenx_grch38_2020a"])
+add("vocabularies.counts_missed_old", f"{mo[0]:.6f}-{mo[1]:.6f} (each model's own rule: an exact symbol, UCE's ignoring letter case)", verdict("vocabularies.counts_missed_old", mo, 6), "counts of the vendor dataset in measured columns whose symbol the vocabulary lacks, from datasets/*.tsv.gz and lists/*.tsv.gz", "recomputation/survey/vocab_inputs.py")
+add("vocabularies.counts_missed_later", f"{ml[0]:.6f}-{ml[1]:.6f} (as above; the stated range prints its ends rounded outwards)", verdict("vocabularies.counts_missed_later", ml, 6), "as above", "recomputation/survey/vocab_inputs.py")
 for k in ("vocabularies.counts_back_old", "vocabularies.counts_back_later"):
     add(k, "-", NR, "the restorable share needs the walk's coverage answers; read from scores/inputs.tsv only (0.68-1.57% later, 3.08-3.45% old: the stated lower bounds 0.6% and 3.0% are rounded down)", "-")
 D = {(r["organism"], r["distance"]): r for r in csv.DictReader(open(O / "draft_by_distance.tsv"), delimiter="\t")}

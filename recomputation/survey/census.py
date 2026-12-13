@@ -236,6 +236,32 @@ def main():
     g37 = [d for d in dated_all if is_g37(d)]
     res["lists"] = dict(read=len(lists), with_overlap_row=len(dated_all), whole=len(whole), partial=len(partial),
                         grch37=len(g37), not_dated=len(lists) - len(dated_all))
+    # ---- the lists the overlap step wrote no row for, and those whose row holds no band
+    # The dating by overlap writes one row per distinct content and organism whose organism has gene tables; a list is
+    # dated when its row has a band. Counted apart: the lists with no row at all (by cause, from the list's own record:
+    # unreadable, a catalogue other than Ensembl's, no organism, an organism the overlap records date nothing of), and
+    # the lists that have a row in which no id and no symbol is found at any release (no band).
+    content_of = {r["list"]: (r.get("content_file"), r.get("organism")) for r in readings}
+    dated_orgs = {org for _, org in ov}
+    why = collections.Counter()
+    row_no_band = 0
+    for name, l in lists.items():
+        key = content_of.get(name)
+        if key in ov:
+            row_no_band += int(not list_band(dict(ov[key], organism=key[1]), a.variant))
+            continue
+        if l.get("problem"):
+            why["unreadable"] += 1
+        elif (l.get("form") or "").startswith("other:"):
+            why[f"another_catalog:{l['form']}"] += 1
+        elif not l.get("organism"):
+            why["no_organism"] += 1
+        elif l["organism"] not in dated_orgs:
+            why["organism_without_tables"] += 1
+        else:
+            why["no_row_otherwise"] += 1
+    res["lists"].update(without_overlap_row=sum(why.values()), without_overlap_row_why=dict(why.most_common()),
+                        overlap_row_without_band=row_no_band)
     widths = [len(list_band(d, a.variant)) for d in whole]
     spans = [max(list_band(d, a.variant)) - min(list_band(d, a.variant)) + 1 for d in whole]
     res["widths_whole"] = dict(within_two=sum(w <= 2 for w in widths), n=len(widths), wide23=sum(w >= 23 for w in widths),
