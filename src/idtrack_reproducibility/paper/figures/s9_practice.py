@@ -34,7 +34,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "agreement", "draw", "inputs", "matched", "release", "unshared"]
 
-HEIGHT = 5.15
+HEIGHT = 5.36
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
@@ -60,7 +60,7 @@ MARK = 0.043
 PER_LINE = 18
 """Marks on one line of a unit row before it wraps."""
 LEFT = style.MARGIN
-MID = 2.62
+MID = 2.58
 """Where the right column of panels begins (in)."""
 
 
@@ -197,7 +197,7 @@ def release(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     word = _few(len(by["all_inputs"]) / n)
     title = f"{word} state{'s' if word in ('none', 'almost none') else ''} the release of every input"
     if not hm_every:
-        title += ",\nand none of those that join human or mouse data"
+        title += ",\nand none of those joining human or mouse data"
     y = D.heading(fig, "b", title, left, top)
     y = D.note(fig, "the same articles: what each states of the release its\ninputs' genes were written at",
                left + 0.16, y - 0.012)
@@ -298,7 +298,7 @@ def inputs(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 
 
 ITEMS = (("eligible", "eligible or not", "every article read", "whether an article is eligible"),
-         ("eligibility", "why, of seven codes", None, "why an article is eligible"),
+         ("eligibility", "its code, of seven", None, "the code of eligibility"),
          ("match_stated", "a matching rule stated or not", "the articles both readers find eligible",
           "whether a matching rule is stated"),
          ("match", "the matching rule", None, "the matching rule"),
@@ -331,9 +331,9 @@ def agreement(fig, src: Sources, top: float, bottom: float, left: float, right: 
                     "interval\n(bootstrap over the articles); every disagreement was read a third time",
                left + 0.16, y - 0.012)
     label_room = 1.95
-    ax = place(fig, left + label_room, bottom + 0.2, right - left - label_room - 0.12, y - bottom - 0.24)
+    ax = place(fig, left + label_room, bottom + 0.25, right - left - label_room - 0.12, y - bottom - 0.29)
     heads = sum(1 for it in ITEMS if it[2])
-    total = len(ITEMS) + 0.95 * heads
+    total = len(ITEMS) + 1.1 * heads
     ax.set_ylim(0, total)
     ax.set_xlim(0, 1)
     ax.spines["left"].set_visible(False)
@@ -345,8 +345,8 @@ def agreement(fig, src: Sources, top: float, bottom: float, left: float, right: 
     yy = total
     for key, words, head, _ in ITEMS:
         if head:
-            yy -= 0.95
-            ax.annotate(head, (0, yy + 0.42), xytext=(-label_room * 72 + 2, 0), textcoords="offset points",
+            yy -= 1.1
+            ax.annotate(head, (0, yy + 0.5), xytext=(-label_room * 72 + 2, 0), textcoords="offset points",
                         ha="left", va="center", fontsize=style.SIZE["note"], color=style.SECONDARY,
                         annotation_clip=False)
         yy -= 1.0
@@ -367,9 +367,9 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     top = HEIGHT - 0.045
-    matched(fig, src, top=top, bottom=3.62, left=LEFT, right=MID - 0.08)
-    release(fig, src, top=top, bottom=3.62, left=MID, right=style.WIDTH - 0.03)
-    unshared(fig, src, top=3.55, bottom=1.68, left=LEFT, right=MID - 0.08)
-    inputs(fig, src, top=3.55, bottom=1.68, left=MID, right=style.WIDTH - 0.03)
-    agreement(fig, src, top=1.62, bottom=0.04, left=LEFT, right=style.WIDTH - 0.03)
+    matched(fig, src, top=top, bottom=3.83, left=LEFT, right=MID - 0.08)
+    release(fig, src, top=top, bottom=3.83, left=MID, right=style.WIDTH - 0.03)
+    unshared(fig, src, top=3.76, bottom=1.89, left=LEFT, right=MID - 0.08)
+    inputs(fig, src, top=3.76, bottom=1.89, left=MID, right=style.WIDTH - 0.03)
+    agreement(fig, src, top=1.83, bottom=0.04, left=LEFT, right=style.WIDTH - 0.03)
     return fig
