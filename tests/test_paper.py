@@ -2,8 +2,10 @@
 refusals, the generated tables, where an experiment's table is read from, the style of its figures (sizes, faces,
 the palette's distances, the tints as grounds), the objects and the ribbons, the stored cases, the forms of a panel,
 and every figure drawn without its data."""
+import importlib
 import json
 import re
+import types
 
 import pytest
 
@@ -112,17 +114,90 @@ def test_the_registry_reads_writes_and_checks(repo, tmp_path):
     assert reg["x.one"].text == "10"
     assert reg["x.json"].text == "0.13"
     out = tmp_path / "out"
-    tex, js = reg.write(out)
+    tex, js, parts = reg.write(out)
     lines = [ln for ln in tex.read_text().splitlines() if ln.startswith("\\setval")]
     assert lines == sorted(lines) and "\\setval{x.oldest.range}{56--84\\%}" in lines
     record = json.loads(js.read_text())["x.oldest.range"]
     assert record["file"] == "results/t.tsv" and record["root"] == "repository" and len(record["sha256"]) == 64
     assert record["raw"] == [0.5636, 0.8361] and record["note"] == "a range"
     assert V.check(js, repo) == []
+    lines = parts.read_text().splitlines()
+    assert "\\setvalpart{x.oldest.range}{low}{56}" in lines and "\\setvalpart{x.oldest.range}{high}{84}" in lines
+    assert "\\setvalpart{x.one}{c}{10}" in lines and not any(ln.startswith("\\setvalpart{x.oldest.range}{c}")
+                                                             for ln in lines)
+    assert V.check_parts(out) == []
+    parts.write_text(parts.read_text().replace("{84}", "{85}"))
+    assert V.check_parts(out) and "not the parts" in V.check_parts(out)[0]
     (repo / "results" / "t.tsv").write_text(TABLE.replace("0.5636", "0.5736"))
     problems = V.check(js, repo)
     assert any("has changed" in p for p in problems) and any("holds" in p for p in problems)
 
+
+
+def test_a_value_s_parts_are_its_central_value_its_ends_and_its_counts_where_it_holds_them():
+    """`values.parts`: the central value in its format's decimals without its unit, the ends rounded outwards, k and n
+    of a held share; a held number under the small rule has no rate's parts, a word none at all."""
+    share = V.held(V.percent(1))
+    got = V.parts(share, [0.07292954, 0.05114363, 0.09565608, 809])
+    assert {p: x.tex for p, x in got.items()} == {"c": "7.3", "low": "5.1", "high": "9.6", "n": "809"}
+    got = V.parts(share, [0.991069, 0.983134, 0.994826, 312, 38950, 39301, 40327, 40836])
+    assert got["k"].tex == "38,950" and got["n"].tex == "39,301" and got["low"].tex == "98.3"
+    few = V.parts(share, [0.991069, 0.983134, 0.994826, 3, 38950, 39301, 40327, 40836])
+    assert set(few) == {"k", "n"}
+    assert V.parts(V.held(V.points(1)), [-0.0104, -0.0172, -0.0031, 120])["c"].tex == "$-$1.0"
+    assert V.parts(V.held(V.points(1)), [-0.0104, -0.0172, -0.0031, 120])["c"].plain == "\u22121.0"
+    assert {p: x.tex for p, x in V.parts(V.interval(V.percent(1)), [0.8133, 0.79351, 0.832]).items()} == {
+        "c": "81.3", "low": "79.3", "high": "83.2"}
+    assert set(V.parts(V.span(V.count()), [3, 9])) == {"low", "high"}
+    assert V.parts(V.percent(0), 0.5649)["c"].tex == "56" and V.parts(V.ratio(1), 2.54)["c"].tex == "2.5"
+    assert V.parts(V.word(), 3) == {} and V.parts(V.label(), "x") == {}
+
+
+def test_a_figure_s_words_print_parts_of_keys_and_rows_of_the_after_table():
+    """`draw.words` fills `{valc:key}` and its companions from the registry and `{aft:name}` and its companions from
+    the stored table of analyses made after the opening, in plain type; an unknown row, or a part a key or a row lacks,
+    is an error with or without strict."""
+    draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
+    from idtrack_reproducibility.paper.after.base import Row
+
+    value = types.SimpleNamespace(format=V.held(V.percent(1)), raw=[0.0729, 0.0511, 0.0957, 809],
+                                  plain="7.3% (95% CI 5.1\u20139.6%)")
+    reg, none = types.SimpleNamespace(values={"x.margin": value}), types.SimpleNamespace(values={})
+    rows = {"after.t.gap": Row("5.3", "6.1", "after.t.gap", "e", "sealed", "points", "-1.04", "", "40", "-2.46",
+                               "0.17", "bootstrap", "d", "s"),
+            "after.t.read": Row("5.3", "6.2", "after.t.read", "e", "open", "count", "7", "7", "9", "", "", "", "d",
+                                "s")}
+    got = draw.words("{valc:x.margin} points ({vallow:x.margin} to {valhigh:x.margin}), n = {valn:x.margin}; "
+                     "{aft:after.t.gap} ({aftlow:after.t.gap} to {afthigh:after.t.gap}); "
+                     "{aftk:after.t.read} of {aftn:after.t.read}; {x.margin}", reg, after=rows)
+    assert got == ("7.3 points (5.1 to 9.6), n = 809; \u22121.0 (\u22122.5 to 0.2); 7 of 9; "
+                   "7.3% (95% CI 5.1\u20139.6%)")
+    for bad, why in (("{aft:after.t.none}", "no row"), ("{aftlow:after.t.read}", "has no low"),
+                     ("{valk:x.margin}", "no part k")):
+        with pytest.raises(KeyError, match=why):
+            draw.words(bad, reg, strict=False, after=rows)
+    assert draw.words("{valc:x.unread} of it", none, strict=False) == draw.UNREAD + " of it"
+    assert draw.words("{valc:x.unread} of it", none, bare="of it") == "of it"
+
+
+def test_the_stored_after_table_is_read_by_name_for_a_figure_s_code():
+    """`after.printed.numbers` and `panels.Sources.after`: a row's value, k, n and ends as numbers, from the stored
+    table of the repository alone."""
+    from idtrack_reproducibility.paper.after import printed as P
+    from idtrack_reproducibility.paper.cli import ROOT
+
+    rows = P.numbers(ROOT)
+    assert len(rows) == len(P.stored(ROOT)) > 0
+    some = next(iter(rows.values()))
+    assert isinstance(some, P.Numbers) and some.unit in ("count", "percent", "points", "releases", "months", "share",
+                                                          "text")
+    panels = pytest.importorskip("idtrack_reproducibility.paper.figures.panels")
+    src = panels.Sources.__new__(panels.Sources)
+    src.repository, src.data, src.values, src._after = ROOT, None, {}, None
+    name = next(iter(rows))
+    assert src.after(name) == rows[name]
+    with pytest.raises(KeyError, match="no row"):
+        src.after("after.no.such")
 
 def test_the_registry_refuses_a_duplicate_key(repo):
     reg = V.Registry(repo)
@@ -746,10 +821,16 @@ def test_every_figure_draws_without_its_data(tmp_path):
     from idtrack_reproducibility.paper.figures import style
 
     assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
-        "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use"]
+        "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use", "fig1_idea", "fig2_dates", "fig3_joins",
+        "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
     assert all(f.panels >= 4 for f in figures.FIGURES.values() if f.kind == "main")
     for name, entry in figures.FIGURES.items():
         pdf = figures.render(name, tmp_path, ROOT, None)
+        if getattr(importlib.import_module(f"idtrack_reproducibility.paper.figures.{entry.module}"), "STUB", False):
+            stub = pymupdf.open(pdf)[0]  # registered, not drawn yet: an empty sheet of its planned height
+            assert stub.rect.width / 72 == pytest.approx(style.WIDTH, abs=0.01)
+            assert stub.rect.height / 72 <= style.HEIGHT[entry.kind] + 0.01 and name in stub.get_text()
+            continue
         page = pymupdf.open(pdf)[0]
         assert page.rect.width / 72 == pytest.approx(style.WIDTH, abs=0.01)
         assert page.rect.height / 72 <= style.HEIGHT[entry.kind] + 0.01

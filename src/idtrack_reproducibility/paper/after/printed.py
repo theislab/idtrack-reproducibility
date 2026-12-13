@@ -11,6 +11,10 @@ A row of the table is never typed in the paper's text: `paper after --to <manusc
   with each row's definition (`table_text`), and `generated/after_opening_compact.tex`: the same rows without the
   definitions (`table_text(compact=True)`), which then stand in the repository's file that the caption names.
 
+A figure prints a row in its words as `{aft:name}`, `{aftk:name}`, `{aftn:name}`, `{aftlow:name}` and
+`{afthigh:name}` (`figures.draw.words`), the same text in plain type (`printed(row, plain=True)`), and its code reads a
+row's numbers by name (`numbers`); both read the stored table of the repository (`stored`), never the data root.
+
 Each is made from the stored table alone (`after.FILE`), so that `paper check` and the manuscript's check of traced
 numbers write it again and compare it byte for byte (`check`).
 
@@ -36,6 +40,7 @@ from __future__ import annotations
 
 import math
 import re
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
@@ -43,7 +48,8 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.after.base import Row
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["COMPACT", "MACROS", "ROWS", "check", "macros_text", "places", "printed", "table_text", "texts", "write"]
+__all__ = ["COMPACT", "MACROS", "PART_NAMES", "ROWS", "Numbers", "check", "macros_text", "numbers", "places", "printed",
+           "stored", "table_text", "texts", "write"]
 
 MACROS = "after_opening.tex"
 """The definitions of the rows for the text, in the manuscript's `generated/` folder."""
@@ -54,6 +60,9 @@ COMPACT = "after_opening_compact.tex"
 
 HALF_WORDS = {"sealed": "held-out", "open": "open", "both": "both"}
 """A row's half as a reader meets it in the supplement's table."""
+
+PART_NAMES = ("text", "k", "n", "low", "high")
+"""The parts of a printed row, in the order of `\\setaft`'s arguments."""
 
 _WHOLE = re.compile(r"^-?\d+$")
 
@@ -75,53 +84,87 @@ def places(cell: str, scale: int = 0) -> int:
     return min(want, max(0, _stored_places(cell) - scale))
 
 
-def _number(cell: str, decimals: int, bound: str | None = None, percent: bool = False) -> str:
-    """A stored number as LaTeX: a share as a percentage, else a decimal number with `decimals` places."""
+def _pick(p: V.Printed, plain: bool) -> str:
+    return p.plain if plain else p.tex
+
+
+def _number(cell: str, decimals: int, bound: str | None = None, percent: bool = False, plain: bool = False) -> str:
+    """A stored number as LaTeX (or plain type): a share as a percentage, else a decimal number with `decimals`
+    places."""
     x = V._cell(cell)
     if percent:
-        return V.percent(decimals, bound)(x).tex
-    return V.number(decimals, bound)(x).tex
+        return _pick(V.percent(decimals, bound)(x), plain)
+    return _pick(V.number(decimals, bound)(x), plain)
 
 
-def _tally(cell: str) -> str:
+def _tally(cell: str, plain: bool = False) -> str:
     """A stored k or n: a whole number grouped (`values.count`), a stored `26.0` included; a weighted count that is
     not whole as a decimal number by the rule of places."""
     x = Decimal(cell)
     if x == x.to_integral_value():
-        return V.count()(int(x)).tex
-    return _number(cell, places(cell))
+        return _pick(V.count()(int(x)), plain)
+    return _number(cell, places(cell), plain=plain)
 
 
-def printed(r: Row) -> dict[str, str]:
-    """{text, k, n, low, high} of a row as LaTeX, each empty where the row holds none."""
+def printed(r: Row, plain: bool = False) -> dict[str, str]:
+    """{text, k, n, low, high} of a row as LaTeX (with `plain`, as a figure prints it), each empty where the row
+    holds none."""
     out = {"text": "", "k": "", "n": "", "low": "", "high": ""}
     for c in ("k", "n"):
         if getattr(r, c):
-            out[c] = _tally(getattr(r, c))
+            out[c] = _tally(getattr(r, c), plain)
     if r.unit == "text":
-        out["text"] = latex_text(r.value)
+        out["text"] = r.value if plain else latex_text(r.value)
         if r.low:  # the interval of its share k of n
             d = places(str(Decimal(r.k) / Decimal(r.n)), 2) if r.k and r.n and Decimal(r.n) else 1
-            out["low"] = _number(r.low, d, "at_least", percent=True)
-            out["high"] = _number(r.high, d, "at_most", percent=True)
+            out["low"] = _number(r.low, d, "at_least", percent=True, plain=plain)
+            out["high"] = _number(r.high, d, "at_most", percent=True, plain=plain)
         return out
     share = r.unit == "share"
     scale = 2 if share else 0
     whole = r.unit in ("count", "releases", "months") and _WHOLE.match(r.value) and \
         all(_WHOLE.match(e) for e in (r.low, r.high) if e)
     d = places(r.value, scale)
+    unit = ("%" if plain else "\\%") if r.unit == "percent" else ""
     if whole:
-        out["text"] = V.count()(int(r.value)).tex
+        out["text"] = _pick(V.count()(int(r.value)), plain)
     else:
-        out["text"] = _number(r.value, d, percent=share) + ("\\%" if r.unit == "percent" else "")
+        out["text"] = _number(r.value, d, percent=share, plain=plain) + unit
     if r.low:
-        unit = "\\%" if r.unit == "percent" else ""
         if whole:
-            out["low"], out["high"] = V.count()(int(r.low)).tex, V.count()(int(r.high)).tex
+            out["low"], out["high"] = _pick(V.count()(int(r.low)), plain), _pick(V.count()(int(r.high)), plain)
         else:
-            out["low"] = _number(r.low, d, "at_least", percent=share) + unit
-            out["high"] = _number(r.high, d, "at_most", percent=share) + unit
+            out["low"] = _number(r.low, d, "at_least", percent=share, plain=plain) + unit
+            out["high"] = _number(r.high, d, "at_most", percent=share, plain=plain) + unit
     return out
+
+
+def stored(repository: Path) -> dict[str, Row]:
+    """{name: row} of the stored table of the repository (`after.FILE`); the data root is not read."""
+    from idtrack_reproducibility.paper.after import FILE, parse
+
+    return {r.name: r for r in parse((Path(repository) / FILE).read_text(encoding="utf-8"))}
+
+
+@dataclass(frozen=True)
+class Numbers:
+    """A row's numbers for a figure's code: its value (a number, or the stored words of a row whose unit is text), k
+    and n, the ends of its interval (each None where the row holds none) and its unit (a share between 0 and 1;
+    points in points)."""
+
+    value: float | int | str | None
+    k: float | int | None
+    n: float | int | None
+    low: float | int | None
+    high: float | int | None
+    unit: str
+
+
+def numbers(repository: Path) -> dict[str, Numbers]:
+    """{name: Numbers} of the stored table, as `after.as_json` reads its cells."""
+    from idtrack_reproducibility.paper.after import as_json
+
+    return {name: Numbers(**cells) for name, cells in as_json(list(stored(repository).values())).items()}
 
 
 def texts(rows_: list[Row]) -> dict[str, dict[str, str]]:
