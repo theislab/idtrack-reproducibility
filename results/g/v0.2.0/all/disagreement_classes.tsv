@@ -1,425 +1,381 @@
 subject	organism	task	cls	lines	sampled
-biomart	homo_sapiens	c	idtrack wrong	37	37
-biomart	homo_sapiens	c	the tool wrong	976	43
-biomart	homo_sapiens	c	the truth cannot decide	444	120
-biomart	homo_sapiens	d	idtrack wrong	14	14
-biomart	homo_sapiens	d	the tool wrong	186	85
-biomart	homo_sapiens	d	the truth cannot decide	211	101
-biomart	homo_sapiens	e	idtrack wrong	9	9
-biomart	homo_sapiens	e	the tool wrong	2649	138
-biomart	homo_sapiens	e	the truth cannot decide	53	53
-biomart	macaca_fascicularis	b	idtrack wrong	1	1
-biomart	macaca_fascicularis	c	idtrack wrong	9	9
-biomart	macaca_fascicularis	c	the tool wrong	618	130
-biomart	macaca_fascicularis	c	the truth cannot decide	61	61
+biomart	homo_sapiens	c	idtrack wrong	269	45
+biomart	homo_sapiens	c	the tool wrong	1106	45
+biomart	homo_sapiens	c	the truth cannot decide	394	110
+biomart	homo_sapiens	d	idtrack wrong	4	4
+biomart	homo_sapiens	d	the tool wrong	211	95
+biomart	homo_sapiens	d	the truth cannot decide	202	101
+biomart	homo_sapiens	e	idtrack wrong	4	4
+biomart	homo_sapiens	e	the tool wrong	2756	140
+biomart	homo_sapiens	e	the truth cannot decide	56	56
+biomart	macaca_fascicularis	c	idtrack wrong	22	22
+biomart	macaca_fascicularis	c	the tool wrong	665	139
+biomart	macaca_fascicularis	c	the truth cannot decide	39	39
 biomart	macaca_fascicularis	d	idtrack wrong	11	11
-biomart	macaca_fascicularis	d	the tool wrong	864	162
+biomart	macaca_fascicularis	d	the tool wrong	871	162
 biomart	macaca_fascicularis	d	the truth cannot decide	27	27
-biomart	macaca_fascicularis	e	idtrack wrong	1	1
-biomart	macaca_fascicularis	e	the tool wrong	2344	100
-biomart	macaca_fascicularis	e	the truth cannot decide	122	99
-biomart	macaca_mulatta	b	idtrack wrong	1	1
-biomart	macaca_mulatta	c	idtrack wrong	17	17
-biomart	macaca_mulatta	c	the tool wrong	545	93
-biomart	macaca_mulatta	c	the truth cannot decide	90	90
+biomart	macaca_fascicularis	e	the tool wrong	2409	100
+biomart	macaca_fascicularis	e	the truth cannot decide	122	100
+biomart	macaca_mulatta	c	idtrack wrong	63	58
+biomart	macaca_mulatta	c	the tool wrong	576	58
+biomart	macaca_mulatta	c	the truth cannot decide	84	84
 biomart	macaca_mulatta	d	idtrack wrong	7	7
-biomart	macaca_mulatta	d	the tool wrong	589	147
-biomart	macaca_mulatta	d	the truth cannot decide	46	46
-biomart	macaca_mulatta	e	idtrack wrong	4	4
-biomart	macaca_mulatta	e	the tool wrong	2472	96
-biomart	macaca_mulatta	e	the truth cannot decide	250	100
-biomart	mus_musculus	c	idtrack wrong	48	48
-biomart	mus_musculus	c	the tool wrong	397	55
-biomart	mus_musculus	c	the truth cannot decide	438	97
-biomart	mus_musculus	d	idtrack wrong	10	10
-biomart	mus_musculus	d	the tool wrong	335	93
-biomart	mus_musculus	d	the truth cannot decide	108	97
-biomart	mus_musculus	e	idtrack wrong	14	14
-biomart	mus_musculus	e	the tool wrong	2554	117
-biomart	mus_musculus	e	the truth cannot decide	69	69
-biomart	sus_scrofa	c	idtrack wrong	15	15
-biomart	sus_scrofa	c	the tool wrong	418	64
-biomart	sus_scrofa	c	the truth cannot decide	134	121
-biomart	sus_scrofa	d	idtrack wrong	18	18
-biomart	sus_scrofa	d	the tool wrong	757	154
-biomart	sus_scrofa	d	the truth cannot decide	28	28
-biomart	sus_scrofa	e	idtrack wrong	1	1
-biomart	sus_scrofa	e	the tool wrong	2589	98
+biomart	macaca_mulatta	d	the tool wrong	594	148
+biomart	macaca_mulatta	d	the truth cannot decide	45	45
+biomart	macaca_mulatta	e	the tool wrong	2533	98
+biomart	macaca_mulatta	e	the truth cannot decide	250	102
+biomart	mus_musculus	c	idtrack wrong	148	63
+biomart	mus_musculus	c	the tool wrong	590	63
+biomart	mus_musculus	c	the truth cannot decide	351	74
+biomart	mus_musculus	d	idtrack wrong	6	6
+biomart	mus_musculus	d	the tool wrong	348	96
+biomart	mus_musculus	d	the truth cannot decide	99	98
+biomart	mus_musculus	e	idtrack wrong	10	10
+biomart	mus_musculus	e	the tool wrong	2619	119
+biomart	mus_musculus	e	the truth cannot decide	71	71
+biomart	sus_scrofa	c	idtrack wrong	11	11
+biomart	sus_scrofa	c	the tool wrong	448	97
+biomart	sus_scrofa	c	the truth cannot decide	92	92
+biomart	sus_scrofa	d	idtrack wrong	9	9
+biomart	sus_scrofa	d	the tool wrong	776	165
+biomart	sus_scrofa	d	the truth cannot decide	26	26
+biomart	sus_scrofa	e	the tool wrong	2674	99
 biomart	sus_scrofa	e	the truth cannot decide	275	101
 bridgedb	homo_sapiens	b	the tool wrong	119	119
-bridgedb	homo_sapiens	c	idtrack wrong	102	48
-bridgedb	homo_sapiens	c	the tool wrong	1194	49
-bridgedb	homo_sapiens	c	the truth cannot decide	107	103
-bridgedb	homo_sapiens	e	idtrack wrong	10	10
-bridgedb	homo_sapiens	e	the tool wrong	2357	137
-bridgedb	homo_sapiens	e	the truth cannot decide	53	53
-bridgedb	macaca_mulatta	b	idtrack wrong	1	1
+bridgedb	homo_sapiens	c	idtrack wrong	248	77
+bridgedb	homo_sapiens	c	the tool wrong	1253	78
+bridgedb	homo_sapiens	c	the truth cannot decide	45	45
+bridgedb	homo_sapiens	e	idtrack wrong	4	4
+bridgedb	homo_sapiens	e	the tool wrong	2463	140
+bridgedb	homo_sapiens	e	the truth cannot decide	56	56
 bridgedb	macaca_mulatta	b	the tool wrong	15	15
-bridgedb	macaca_mulatta	e	idtrack wrong	4	4
-bridgedb	macaca_mulatta	e	the tool wrong	2559	96
-bridgedb	macaca_mulatta	e	the truth cannot decide	269	100
-bridgedb	mus_musculus	e	idtrack wrong	14	14
-bridgedb	mus_musculus	e	the tool wrong	2576	116
-bridgedb	mus_musculus	e	the truth cannot decide	70	70
+bridgedb	macaca_mulatta	e	the tool wrong	2624	98
+bridgedb	macaca_mulatta	e	the truth cannot decide	269	102
+bridgedb	mus_musculus	e	idtrack wrong	10	10
+bridgedb	mus_musculus	e	the tool wrong	2641	118
+bridgedb	mus_musculus	e	the truth cannot decide	72	72
 bridgedb	sus_scrofa	b	the tool wrong	81	81
-bridgedb	sus_scrofa	e	idtrack wrong	1	1
-bridgedb	sus_scrofa	e	the tool wrong	2166	98
+bridgedb	sus_scrofa	e	the tool wrong	2250	99
 bridgedb	sus_scrofa	e	the truth cannot decide	274	101
-ensdb	homo_sapiens	b	idtrack wrong	1	1
-ensdb	homo_sapiens	c	idtrack wrong	262	33
-ensdb	homo_sapiens	c	the tool wrong	10804	34
-ensdb	homo_sapiens	c	the truth cannot decide	3532	133
-ensdb	homo_sapiens	e	idtrack wrong	72	66
-ensdb	homo_sapiens	e	the tool wrong	4967	67
-ensdb	homo_sapiens	e	the truth cannot decide	397	67
-ensdb	macaca_fascicularis	b	idtrack wrong	2	2
-ensdb	macaca_fascicularis	c	idtrack wrong	126	40
-ensdb	macaca_fascicularis	c	the tool wrong	3307	40
-ensdb	macaca_fascicularis	c	the truth cannot decide	721	120
-ensdb	macaca_fascicularis	e	the tool wrong	2391	100
+ensdb	homo_sapiens	c	idtrack wrong	729	33
+ensdb	homo_sapiens	c	the tool wrong	12444	34
+ensdb	homo_sapiens	c	the truth cannot decide	3115	133
+ensdb	homo_sapiens	e	idtrack wrong	54	54
+ensdb	homo_sapiens	e	the tool wrong	5491	73
+ensdb	homo_sapiens	e	the truth cannot decide	415	73
+ensdb	macaca_fascicularis	c	the tool wrong	4037	67
+ensdb	macaca_fascicularis	c	the truth cannot decide	584	133
+ensdb	macaca_fascicularis	e	the tool wrong	2479	100
 ensdb	macaca_fascicularis	e	the truth cannot decide	254	100
-ensdb	macaca_mulatta	b	idtrack wrong	4	4
-ensdb	macaca_mulatta	c	idtrack wrong	130	36
-ensdb	macaca_mulatta	c	the tool wrong	9261	37
-ensdb	macaca_mulatta	c	the truth cannot decide	1589	127
-ensdb	macaca_mulatta	e	the tool wrong	2579	100
+ensdb	macaca_mulatta	c	idtrack wrong	64	46
+ensdb	macaca_mulatta	c	the tool wrong	9628	46
+ensdb	macaca_mulatta	c	the truth cannot decide	1415	108
+ensdb	macaca_mulatta	e	the tool wrong	2787	100
 ensdb	macaca_mulatta	e	the truth cannot decide	782	100
-ensdb	mus_musculus	b	idtrack wrong	1	1
-ensdb	mus_musculus	c	idtrack wrong	481	33
-ensdb	mus_musculus	c	the tool wrong	4378	34
-ensdb	mus_musculus	c	the truth cannot decide	3681	133
-ensdb	mus_musculus	e	idtrack wrong	78	66
-ensdb	mus_musculus	e	the tool wrong	4939	67
-ensdb	mus_musculus	e	the truth cannot decide	391	67
-ensdb	sus_scrofa	c	idtrack wrong	178	36
-ensdb	sus_scrofa	c	the tool wrong	5825	37
-ensdb	sus_scrofa	c	the truth cannot decide	1652	127
-ensdb	sus_scrofa	e	the tool wrong	1975	96
-ensdb	sus_scrofa	e	the truth cannot decide	695	104
-ensembl_rest	homo_sapiens	a	idtrack wrong	671	44
-ensembl_rest	homo_sapiens	a	the tool wrong	849	44
-ensembl_rest	homo_sapiens	a	the truth cannot decide	1864	112
-ensembl_rest	homo_sapiens	c	idtrack wrong	26	26
-ensembl_rest	homo_sapiens	c	the tool wrong	1126	69
-ensembl_rest	homo_sapiens	c	the truth cannot decide	411	105
-ensembl_rest	homo_sapiens	d	idtrack wrong	15	15
-ensembl_rest	homo_sapiens	d	the tool wrong	332	81
-ensembl_rest	homo_sapiens	d	the truth cannot decide	212	104
-ensembl_rest	homo_sapiens	e	idtrack wrong	10	10
-ensembl_rest	homo_sapiens	e	the tool wrong	2941	88
-ensembl_rest	homo_sapiens	e	the truth cannot decide	102	102
-ensembl_rest	macaca_fascicularis	a	idtrack wrong	361	99
-ensembl_rest	macaca_fascicularis	a	the truth cannot decide	445	101
-ensembl_rest	macaca_fascicularis	b	idtrack wrong	1	1
-ensembl_rest	macaca_fascicularis	c	idtrack wrong	9	9
-ensembl_rest	macaca_fascicularis	c	the tool wrong	311	158
-ensembl_rest	macaca_fascicularis	c	the truth cannot decide	33	33
+ensdb	mus_musculus	c	idtrack wrong	683	41
+ensdb	mus_musculus	c	the tool wrong	6436	41
+ensdb	mus_musculus	c	the truth cannot decide	2999	118
+ensdb	mus_musculus	e	idtrack wrong	65	65
+ensdb	mus_musculus	e	the tool wrong	5282	68
+ensdb	mus_musculus	e	the truth cannot decide	403	67
+ensdb	sus_scrofa	c	idtrack wrong	73	45
+ensdb	sus_scrofa	c	the tool wrong	6255	45
+ensdb	sus_scrofa	c	the truth cannot decide	1245	110
+ensdb	sus_scrofa	e	the tool wrong	2081	97
+ensdb	sus_scrofa	e	the truth cannot decide	693	103
+ensembl_rest	homo_sapiens	a	idtrack wrong	152	44
+ensembl_rest	homo_sapiens	a	the tool wrong	1080	44
+ensembl_rest	homo_sapiens	a	the truth cannot decide	1891	112
+ensembl_rest	homo_sapiens	c	idtrack wrong	244	35
+ensembl_rest	homo_sapiens	c	the tool wrong	1248	69
+ensembl_rest	homo_sapiens	c	the truth cannot decide	426	96
+ensembl_rest	homo_sapiens	d	idtrack wrong	6	6
+ensembl_rest	homo_sapiens	d	the tool wrong	356	89
+ensembl_rest	homo_sapiens	d	the truth cannot decide	205	105
+ensembl_rest	homo_sapiens	e	idtrack wrong	5	5
+ensembl_rest	homo_sapiens	e	the tool wrong	3047	90
+ensembl_rest	homo_sapiens	e	the truth cannot decide	105	105
+ensembl_rest	macaca_fascicularis	a	the truth cannot decide	445	200
+ensembl_rest	macaca_fascicularis	c	idtrack wrong	17	17
+ensembl_rest	macaca_fascicularis	c	the tool wrong	359	128
+ensembl_rest	macaca_fascicularis	c	the truth cannot decide	55	55
 ensembl_rest	macaca_fascicularis	d	idtrack wrong	11	11
-ensembl_rest	macaca_fascicularis	d	the tool wrong	719	161
+ensembl_rest	macaca_fascicularis	d	the tool wrong	726	161
 ensembl_rest	macaca_fascicularis	d	the truth cannot decide	28	28
-ensembl_rest	macaca_fascicularis	e	the tool wrong	2242	100
+ensembl_rest	macaca_fascicularis	e	the tool wrong	2307	100
 ensembl_rest	macaca_fascicularis	e	the truth cannot decide	121	100
-ensembl_rest	macaca_mulatta	a	idtrack wrong	280	50
-ensembl_rest	macaca_mulatta	a	the tool wrong	2989	50
-ensembl_rest	macaca_mulatta	a	the truth cannot decide	1417	100
-ensembl_rest	macaca_mulatta	b	idtrack wrong	1	1
-ensembl_rest	macaca_mulatta	c	idtrack wrong	18	18
-ensembl_rest	macaca_mulatta	c	the tool wrong	283	100
-ensembl_rest	macaca_mulatta	c	the truth cannot decide	82	82
-ensembl_rest	macaca_mulatta	d	idtrack wrong	7	7
-ensembl_rest	macaca_mulatta	d	the tool wrong	435	152
-ensembl_rest	macaca_mulatta	d	the truth cannot decide	41	41
-ensembl_rest	macaca_mulatta	e	idtrack wrong	4	4
-ensembl_rest	macaca_mulatta	e	the tool wrong	2537	96
-ensembl_rest	macaca_mulatta	e	the truth cannot decide	269	100
-ensembl_rest	mus_musculus	a	idtrack wrong	480	43
-ensembl_rest	mus_musculus	a	the tool wrong	1133	43
-ensembl_rest	mus_musculus	a	the truth cannot decide	2999	114
-ensembl_rest	mus_musculus	c	idtrack wrong	49	35
-ensembl_rest	mus_musculus	c	the tool wrong	342	70
-ensembl_rest	mus_musculus	c	the truth cannot decide	346	95
-ensembl_rest	mus_musculus	d	idtrack wrong	10	10
-ensembl_rest	mus_musculus	d	the tool wrong	305	90
-ensembl_rest	mus_musculus	d	the truth cannot decide	114	100
-ensembl_rest	mus_musculus	e	idtrack wrong	14	14
-ensembl_rest	mus_musculus	e	the tool wrong	2573	117
-ensembl_rest	mus_musculus	e	the truth cannot decide	69	69
-ensembl_rest	sus_scrofa	a	idtrack wrong	244	45
-ensembl_rest	sus_scrofa	a	the tool wrong	3819	45
-ensembl_rest	sus_scrofa	a	the truth cannot decide	2035	110
+ensembl_rest	macaca_mulatta	a	the tool wrong	3189	67
+ensembl_rest	macaca_mulatta	a	the truth cannot decide	1417	133
+ensembl_rest	macaca_mulatta	c	idtrack wrong	51	45
+ensembl_rest	macaca_mulatta	c	the tool wrong	313	85
+ensembl_rest	macaca_mulatta	c	the truth cannot decide	83	70
+ensembl_rest	macaca_mulatta	d	idtrack wrong	9	9
+ensembl_rest	macaca_mulatta	d	the tool wrong	442	149
+ensembl_rest	macaca_mulatta	d	the truth cannot decide	42	42
+ensembl_rest	macaca_mulatta	e	the tool wrong	2602	98
+ensembl_rest	macaca_mulatta	e	the truth cannot decide	269	102
+ensembl_rest	mus_musculus	a	idtrack wrong	71	43
+ensembl_rest	mus_musculus	a	the tool wrong	1328	43
+ensembl_rest	mus_musculus	a	the truth cannot decide	3036	114
+ensembl_rest	mus_musculus	c	idtrack wrong	124	38
+ensembl_rest	mus_musculus	c	the tool wrong	529	75
+ensembl_rest	mus_musculus	c	the truth cannot decide	370	87
+ensembl_rest	mus_musculus	d	idtrack wrong	6	6
+ensembl_rest	mus_musculus	d	the tool wrong	318	93
+ensembl_rest	mus_musculus	d	the truth cannot decide	105	101
+ensembl_rest	mus_musculus	e	idtrack wrong	10	10
+ensembl_rest	mus_musculus	e	the tool wrong	2637	119
+ensembl_rest	mus_musculus	e	the truth cannot decide	71	71
+ensembl_rest	sus_scrofa	a	idtrack wrong	23	23
+ensembl_rest	sus_scrofa	a	the tool wrong	4666	52
+ensembl_rest	sus_scrofa	a	the truth cannot decide	2027	125
 ensembl_rest	sus_scrofa	c	idtrack wrong	12	12
-ensembl_rest	sus_scrofa	c	the tool wrong	231	101
-ensembl_rest	sus_scrofa	c	the truth cannot decide	87	87
-ensembl_rest	sus_scrofa	d	idtrack wrong	18	18
-ensembl_rest	sus_scrofa	d	the tool wrong	470	146
+ensembl_rest	sus_scrofa	c	the tool wrong	262	99
+ensembl_rest	sus_scrofa	c	the truth cannot decide	123	89
+ensembl_rest	sus_scrofa	d	idtrack wrong	11	11
+ensembl_rest	sus_scrofa	d	the tool wrong	491	153
 ensembl_rest	sus_scrofa	d	the truth cannot decide	36	36
-ensembl_rest	sus_scrofa	e	idtrack wrong	1	1
-ensembl_rest	sus_scrofa	e	the tool wrong	2488	98
+ensembl_rest	sus_scrofa	e	the tool wrong	2573	99
 ensembl_rest	sus_scrofa	e	the truth cannot decide	275	101
-ensembl_rest_lookup	homo_sapiens	c	idtrack wrong	185	49
-ensembl_rest_lookup	homo_sapiens	c	the tool wrong	1492	49
-ensembl_rest_lookup	homo_sapiens	c	the truth cannot decide	108	102
-ensembl_rest_lookup	homo_sapiens	d	the tool wrong	2512	165
-ensembl_rest_lookup	homo_sapiens	d	the truth cannot decide	35	35
-ensembl_rest_lookup	macaca_fascicularis	c	idtrack wrong	9	9
-ensembl_rest_lookup	macaca_fascicularis	c	the tool wrong	969	133
-ensembl_rest_lookup	macaca_fascicularis	c	the truth cannot decide	58	58
+ensembl_rest_lookup	homo_sapiens	c	idtrack wrong	102	82
+ensembl_rest_lookup	homo_sapiens	c	the tool wrong	1296	83
+ensembl_rest_lookup	homo_sapiens	c	the truth cannot decide	35	35
+ensembl_rest_lookup	homo_sapiens	d	the tool wrong	2552	174
+ensembl_rest_lookup	homo_sapiens	d	the truth cannot decide	26	26
+ensembl_rest_lookup	macaca_fascicularis	c	the tool wrong	1002	168
+ensembl_rest_lookup	macaca_fascicularis	c	the truth cannot decide	32	32
 ensembl_rest_lookup	macaca_fascicularis	d	idtrack wrong	11	11
-ensembl_rest_lookup	macaca_fascicularis	d	the tool wrong	893	162
+ensembl_rest_lookup	macaca_fascicularis	d	the tool wrong	900	162
 ensembl_rest_lookup	macaca_fascicularis	d	the truth cannot decide	27	27
-ensembl_rest_lookup	macaca_mulatta	c	idtrack wrong	20	20
-ensembl_rest_lookup	macaca_mulatta	c	the tool wrong	563	81
-ensembl_rest_lookup	macaca_mulatta	c	the truth cannot decide	99	99
+ensembl_rest_lookup	macaca_mulatta	c	the tool wrong	542	116
+ensembl_rest_lookup	macaca_mulatta	c	the truth cannot decide	84	84
 ensembl_rest_lookup	macaca_mulatta	d	idtrack wrong	7	7
-ensembl_rest_lookup	macaca_mulatta	d	the tool wrong	2126	172
-ensembl_rest_lookup	macaca_mulatta	d	the truth cannot decide	21	21
-ensembl_rest_lookup	mus_musculus	c	idtrack wrong	102	47
-ensembl_rest_lookup	mus_musculus	c	the tool wrong	758	48
-ensembl_rest_lookup	mus_musculus	c	the truth cannot decide	437	105
-ensembl_rest_lookup	mus_musculus	d	idtrack wrong	6	6
-ensembl_rest_lookup	mus_musculus	d	the tool wrong	2615	92
-ensembl_rest_lookup	mus_musculus	d	the truth cannot decide	111	102
-ensembl_rest_lookup	sus_scrofa	c	idtrack wrong	14	14
-ensembl_rest_lookup	sus_scrofa	c	the tool wrong	428	64
-ensembl_rest_lookup	sus_scrofa	c	the truth cannot decide	136	122
-ensembl_rest_lookup	sus_scrofa	d	idtrack wrong	9	9
-ensembl_rest_lookup	sus_scrofa	d	the tool wrong	2110	161
+ensembl_rest_lookup	macaca_mulatta	d	the tool wrong	2132	173
+ensembl_rest_lookup	macaca_mulatta	d	the truth cannot decide	20	20
+ensembl_rest_lookup	mus_musculus	c	idtrack wrong	29	29
+ensembl_rest_lookup	mus_musculus	c	the tool wrong	815	80
+ensembl_rest_lookup	mus_musculus	c	the truth cannot decide	351	91
+ensembl_rest_lookup	mus_musculus	d	idtrack wrong	5	5
+ensembl_rest_lookup	mus_musculus	d	the tool wrong	2639	98
+ensembl_rest_lookup	mus_musculus	d	the truth cannot decide	102	97
+ensembl_rest_lookup	sus_scrofa	c	idtrack wrong	4	4
+ensembl_rest_lookup	sus_scrofa	c	the tool wrong	450	98
+ensembl_rest_lookup	sus_scrofa	c	the truth cannot decide	98	98
+ensembl_rest_lookup	sus_scrofa	d	idtrack wrong	8	8
+ensembl_rest_lookup	sus_scrofa	d	the tool wrong	2139	162
 ensembl_rest_lookup	sus_scrofa	d	the truth cannot decide	30	30
-gget	macaca_fascicularis	b	idtrack wrong	1	1
-gget	macaca_mulatta	b	idtrack wrong	1	1
 gprofiler	homo_sapiens	b	the tool wrong	142	142
-gprofiler	homo_sapiens	c	idtrack wrong	33	33
-gprofiler	homo_sapiens	c	the tool wrong	1317	73
-gprofiler	homo_sapiens	c	the truth cannot decide	94	94
-gprofiler	homo_sapiens	d	the tool wrong	2939	165
-gprofiler	homo_sapiens	d	the truth cannot decide	35	35
-gprofiler	homo_sapiens	e	idtrack wrong	11	11
-gprofiler	homo_sapiens	e	the tool wrong	2627	134
-gprofiler	homo_sapiens	e	the truth cannot decide	55	55
-gprofiler	macaca_fascicularis	b	idtrack wrong	1	1
-gprofiler	macaca_fascicularis	c	idtrack wrong	9	9
-gprofiler	macaca_fascicularis	c	the tool wrong	506	163
-gprofiler	macaca_fascicularis	c	the truth cannot decide	28	28
+gprofiler	homo_sapiens	c	idtrack wrong	295	63
+gprofiler	homo_sapiens	c	the tool wrong	1454	63
+gprofiler	homo_sapiens	c	the truth cannot decide	74	74
+gprofiler	homo_sapiens	d	idtrack wrong	1	1
+gprofiler	homo_sapiens	d	the tool wrong	2980	171
+gprofiler	homo_sapiens	d	the truth cannot decide	28	28
+gprofiler	homo_sapiens	e	idtrack wrong	5	5
+gprofiler	homo_sapiens	e	the tool wrong	2733	137
+gprofiler	homo_sapiens	e	the truth cannot decide	58	58
+gprofiler	macaca_fascicularis	c	idtrack wrong	30	30
+gprofiler	macaca_fascicularis	c	the tool wrong	553	121
+gprofiler	macaca_fascicularis	c	the truth cannot decide	49	49
 gprofiler	macaca_fascicularis	d	idtrack wrong	11	11
-gprofiler	macaca_fascicularis	d	the tool wrong	1171	162
+gprofiler	macaca_fascicularis	d	the tool wrong	1180	162
 gprofiler	macaca_fascicularis	d	the truth cannot decide	27	27
-gprofiler	macaca_fascicularis	e	idtrack wrong	1	1
-gprofiler	macaca_fascicularis	e	the tool wrong	2276	100
-gprofiler	macaca_fascicularis	e	the truth cannot decide	122	99
-gprofiler	macaca_mulatta	b	idtrack wrong	1	1
-gprofiler	macaca_mulatta	c	idtrack wrong	17	17
-gprofiler	macaca_mulatta	c	the tool wrong	524	103
-gprofiler	macaca_mulatta	c	the truth cannot decide	80	80
-gprofiler	macaca_mulatta	d	idtrack wrong	7	7
-gprofiler	macaca_mulatta	d	the tool wrong	2670	173
-gprofiler	macaca_mulatta	d	the truth cannot decide	20	20
-gprofiler	macaca_mulatta	e	idtrack wrong	4	4
-gprofiler	macaca_mulatta	e	the tool wrong	2534	96
-gprofiler	macaca_mulatta	e	the truth cannot decide	269	100
-gprofiler	mus_musculus	c	idtrack wrong	51	51
-gprofiler	mus_musculus	c	the tool wrong	376	53
-gprofiler	mus_musculus	c	the truth cannot decide	336	96
-gprofiler	mus_musculus	d	idtrack wrong	6	6
-gprofiler	mus_musculus	d	the tool wrong	3078	93
-gprofiler	mus_musculus	d	the truth cannot decide	110	101
-gprofiler	mus_musculus	e	idtrack wrong	14	14
-gprofiler	mus_musculus	e	the tool wrong	2546	115
-gprofiler	mus_musculus	e	the truth cannot decide	71	71
+gprofiler	macaca_fascicularis	e	the tool wrong	2341	100
+gprofiler	macaca_fascicularis	e	the truth cannot decide	122	100
+gprofiler	macaca_mulatta	c	idtrack wrong	63	58
+gprofiler	macaca_mulatta	c	the tool wrong	555	59
+gprofiler	macaca_mulatta	c	the truth cannot decide	83	83
+gprofiler	macaca_mulatta	d	idtrack wrong	9	9
+gprofiler	macaca_mulatta	d	the tool wrong	2676	170
+gprofiler	macaca_mulatta	d	the truth cannot decide	21	21
+gprofiler	macaca_mulatta	e	the tool wrong	2599	98
+gprofiler	macaca_mulatta	e	the truth cannot decide	269	102
+gprofiler	mus_musculus	c	idtrack wrong	172	47
+gprofiler	mus_musculus	c	the tool wrong	571	48
+gprofiler	mus_musculus	c	the truth cannot decide	371	105
+gprofiler	mus_musculus	d	idtrack wrong	5	5
+gprofiler	mus_musculus	d	the tool wrong	3101	98
+gprofiler	mus_musculus	d	the truth cannot decide	102	97
+gprofiler	mus_musculus	e	idtrack wrong	10	10
+gprofiler	mus_musculus	e	the tool wrong	2611	117
+gprofiler	mus_musculus	e	the truth cannot decide	73	73
 gprofiler	sus_scrofa	c	idtrack wrong	12	12
-gprofiler	sus_scrofa	c	the tool wrong	356	101
-gprofiler	sus_scrofa	c	the truth cannot decide	87	87
-gprofiler	sus_scrofa	d	idtrack wrong	10	10
-gprofiler	sus_scrofa	d	the tool wrong	2423	162
-gprofiler	sus_scrofa	d	the truth cannot decide	28	28
-gprofiler	sus_scrofa	e	idtrack wrong	1	1
-gprofiler	sus_scrofa	e	the tool wrong	2462	98
+gprofiler	sus_scrofa	c	the tool wrong	389	79
+gprofiler	sus_scrofa	c	the truth cannot decide	126	109
+gprofiler	sus_scrofa	d	idtrack wrong	11	11
+gprofiler	sus_scrofa	d	the tool wrong	2452	159
+gprofiler	sus_scrofa	d	the truth cannot decide	30	30
+gprofiler	sus_scrofa	e	the tool wrong	2547	99
 gprofiler	sus_scrofa	e	the truth cannot decide	275	101
-hgnc	homo_sapiens	c	idtrack wrong	206	49
-hgnc	homo_sapiens	c	the tool wrong	1396	49
-hgnc	homo_sapiens	c	the truth cannot decide	106	102
-hgnc	homo_sapiens	d	idtrack wrong	35	35
-hgnc	homo_sapiens	d	the tool wrong	193	144
-hgnc	homo_sapiens	d	the truth cannot decide	21	21
-hgnc	homo_sapiens	e	idtrack wrong	17	17
-hgnc	homo_sapiens	e	the tool wrong	4566	130
-hgnc	homo_sapiens	e	the truth cannot decide	53	53
-hgnchelper	homo_sapiens	c	idtrack wrong	263	33
-hgnchelper	homo_sapiens	c	the tool wrong	13914	34
-hgnchelper	homo_sapiens	c	the truth cannot decide	2817	133
-hgnchelper	homo_sapiens	d	idtrack wrong	99	37
-hgnchelper	homo_sapiens	d	the tool wrong	4645	38
-hgnchelper	homo_sapiens	d	the truth cannot decide	1698	125
-hgnchelper	mus_musculus	c	idtrack wrong	568	33
-hgnchelper	mus_musculus	c	the tool wrong	13853	34
-hgnchelper	mus_musculus	c	the truth cannot decide	4539	133
-hgnchelper	mus_musculus	d	idtrack wrong	50	46
-hgnchelper	mus_musculus	d	the tool wrong	23505	47
-hgnchelper	mus_musculus	d	the truth cannot decide	1213	107
-limma	homo_sapiens	c	idtrack wrong	266	33
-limma	homo_sapiens	c	the tool wrong	13870	34
-limma	homo_sapiens	c	the truth cannot decide	2806	133
-limma	homo_sapiens	d	idtrack wrong	182	37
-limma	homo_sapiens	d	the tool wrong	9298	37
-limma	homo_sapiens	d	the truth cannot decide	1347	126
-limma	mus_musculus	c	idtrack wrong	558	33
-limma	mus_musculus	c	the tool wrong	13417	34
-limma	mus_musculus	c	the truth cannot decide	4219	133
-limma	mus_musculus	d	idtrack wrong	60	45
-limma	mus_musculus	d	the tool wrong	6961	46
-limma	mus_musculus	d	the truth cannot decide	1161	109
-mygene	homo_sapiens	c	idtrack wrong	33	33
-mygene	homo_sapiens	c	the tool wrong	1018	44
-mygene	homo_sapiens	c	the truth cannot decide	415	123
-mygene	homo_sapiens	d	idtrack wrong	17	17
-mygene	homo_sapiens	d	the tool wrong	664	83
-mygene	homo_sapiens	d	the truth cannot decide	142	100
-mygene	homo_sapiens	e	idtrack wrong	7	7
-mygene	homo_sapiens	e	the tool wrong	2742	92
-mygene	homo_sapiens	e	the truth cannot decide	101	101
-mygene	macaca_fascicularis	b	idtrack wrong	1	1
-mygene	macaca_fascicularis	c	idtrack wrong	9	9
-mygene	macaca_fascicularis	c	the tool wrong	1082	94
-mygene	macaca_fascicularis	c	the truth cannot decide	97	97
-mygene	macaca_fascicularis	d	idtrack wrong	4	4
-mygene	macaca_fascicularis	d	the tool wrong	357	171
+hgnc	homo_sapiens	c	idtrack wrong	109	83
+hgnc	homo_sapiens	c	the tool wrong	1186	84
+hgnc	homo_sapiens	c	the truth cannot decide	33	33
+hgnc	homo_sapiens	d	idtrack wrong	9	9
+hgnc	homo_sapiens	d	the tool wrong	199	179
+hgnc	homo_sapiens	d	the truth cannot decide	12	12
+hgnc	homo_sapiens	e	idtrack wrong	4	4
+hgnc	homo_sapiens	e	the tool wrong	4664	140
+hgnc	homo_sapiens	e	the truth cannot decide	56	56
+hgnchelper	homo_sapiens	c	idtrack wrong	207	39
+hgnchelper	homo_sapiens	c	the tool wrong	15059	40
+hgnchelper	homo_sapiens	c	the truth cannot decide	2490	121
+hgnchelper	homo_sapiens	d	idtrack wrong	19	19
+hgnchelper	homo_sapiens	d	the tool wrong	4928	57
+hgnchelper	homo_sapiens	d	the truth cannot decide	1629	124
+hgnchelper	mus_musculus	c	idtrack wrong	311	38
+hgnchelper	mus_musculus	c	the tool wrong	15621	39
+hgnchelper	mus_musculus	c	the truth cannot decide	4066	123
+hgnchelper	mus_musculus	d	idtrack wrong	36	36
+hgnchelper	mus_musculus	d	the tool wrong	23742	75
+hgnchelper	mus_musculus	d	the truth cannot decide	1140	89
+limma	homo_sapiens	c	idtrack wrong	212	39
+limma	homo_sapiens	c	the tool wrong	15013	40
+limma	homo_sapiens	c	the truth cannot decide	2485	121
+limma	homo_sapiens	d	idtrack wrong	77	41
+limma	homo_sapiens	d	the tool wrong	9555	41
+limma	homo_sapiens	d	the truth cannot decide	1278	118
+limma	mus_musculus	c	idtrack wrong	298	38
+limma	mus_musculus	c	the tool wrong	15148	38
+limma	mus_musculus	c	the truth cannot decide	3726	124
+limma	mus_musculus	d	idtrack wrong	26	26
+limma	mus_musculus	d	the tool wrong	7125	63
+limma	mus_musculus	d	the truth cannot decide	1092	111
+mygene	homo_sapiens	c	idtrack wrong	243	45
+mygene	homo_sapiens	c	the tool wrong	1129	46
+mygene	homo_sapiens	c	the truth cannot decide	384	109
+mygene	homo_sapiens	d	idtrack wrong	9	9
+mygene	homo_sapiens	d	the tool wrong	691	90
+mygene	homo_sapiens	d	the truth cannot decide	137	101
+mygene	homo_sapiens	e	idtrack wrong	1	1
+mygene	homo_sapiens	e	the tool wrong	2847	95
+mygene	homo_sapiens	e	the truth cannot decide	104	104
+mygene	macaca_fascicularis	c	idtrack wrong	11	11
+mygene	macaca_fascicularis	c	the tool wrong	1125	80
+mygene	macaca_fascicularis	c	the truth cannot decide	109	109
+mygene	macaca_fascicularis	d	the tool wrong	360	175
 mygene	macaca_fascicularis	d	the truth cannot decide	25	25
-mygene	macaca_fascicularis	e	idtrack wrong	3	3
-mygene	macaca_fascicularis	e	the tool wrong	3228	98
-mygene	macaca_fascicularis	e	the truth cannot decide	119	99
-mygene	macaca_mulatta	b	idtrack wrong	1	1
+mygene	macaca_fascicularis	e	the tool wrong	3290	100
+mygene	macaca_fascicularis	e	the truth cannot decide	119	100
 mygene	macaca_mulatta	b	the tool wrong	17	17
-mygene	macaca_mulatta	c	idtrack wrong	18	18
-mygene	macaca_mulatta	c	the tool wrong	702	78
-mygene	macaca_mulatta	c	the truth cannot decide	104	104
+mygene	macaca_mulatta	c	idtrack wrong	5	5
+mygene	macaca_mulatta	c	the tool wrong	688	106
+mygene	macaca_mulatta	c	the truth cannot decide	89	89
 mygene	macaca_mulatta	d	idtrack wrong	3	3
-mygene	macaca_mulatta	d	the tool wrong	224	185
-mygene	macaca_mulatta	d	the truth cannot decide	12	12
-mygene	macaca_mulatta	e	idtrack wrong	4	4
-mygene	macaca_mulatta	e	the tool wrong	3828	88
-mygene	macaca_mulatta	e	the truth cannot decide	280	108
-mygene	mus_musculus	c	idtrack wrong	43	43
-mygene	mus_musculus	c	the tool wrong	429	56
-mygene	mus_musculus	c	the truth cannot decide	433	101
-mygene	mus_musculus	d	idtrack wrong	7	7
-mygene	mus_musculus	d	the tool wrong	610	91
-mygene	mus_musculus	d	the truth cannot decide	113	102
-mygene	mus_musculus	e	idtrack wrong	12	12
-mygene	mus_musculus	e	the tool wrong	2566	122
+mygene	macaca_mulatta	d	the tool wrong	229	184
+mygene	macaca_mulatta	d	the truth cannot decide	13	13
+mygene	macaca_mulatta	e	the tool wrong	3893	90
+mygene	macaca_mulatta	e	the truth cannot decide	280	110
+mygene	mus_musculus	c	idtrack wrong	113	60
+mygene	mus_musculus	c	the tool wrong	619	61
+mygene	mus_musculus	c	the truth cannot decide	361	79
+mygene	mus_musculus	d	idtrack wrong	4	4
+mygene	mus_musculus	d	the tool wrong	625	94
+mygene	mus_musculus	d	the truth cannot decide	106	102
+mygene	mus_musculus	e	idtrack wrong	9	9
+mygene	mus_musculus	e	the tool wrong	2630	125
 mygene	mus_musculus	e	the truth cannot decide	66	66
 mygene	sus_scrofa	b	the tool wrong	25	25
-mygene	sus_scrofa	c	idtrack wrong	11	11
-mygene	sus_scrofa	c	the tool wrong	443	64
-mygene	sus_scrofa	c	the truth cannot decide	142	125
-mygene	sus_scrofa	d	idtrack wrong	17	17
-mygene	sus_scrofa	d	the tool wrong	163	163
-mygene	sus_scrofa	d	the truth cannot decide	18	18
-mygene	sus_scrofa	e	idtrack wrong	1	1
-mygene	sus_scrofa	e	the tool wrong	3901	84
+mygene	sus_scrofa	c	idtrack wrong	2	2
+mygene	sus_scrofa	c	the tool wrong	467	86
+mygene	sus_scrofa	c	the truth cannot decide	112	112
+mygene	sus_scrofa	d	idtrack wrong	2	2
+mygene	sus_scrofa	d	the tool wrong	176	176
+mygene	sus_scrofa	d	the truth cannot decide	16	16
+mygene	sus_scrofa	e	the tool wrong	3986	85
 mygene	sus_scrofa	e	the truth cannot decide	248	115
-ncbi_files	homo_sapiens	c	idtrack wrong	325	33
-ncbi_files	homo_sapiens	c	the tool wrong	14030	34
-ncbi_files	homo_sapiens	c	the truth cannot decide	1293	133
-ncbi_files	homo_sapiens	d	idtrack wrong	128	40
-ncbi_files	homo_sapiens	d	the tool wrong	8571	40
-ncbi_files	homo_sapiens	d	the truth cannot decide	212	120
-ncbi_files	homo_sapiens	e	idtrack wrong	107	44
-ncbi_files	homo_sapiens	e	the tool wrong	11210	44
-ncbi_files	homo_sapiens	e	the truth cannot decide	432	112
-ncbi_files	macaca_fascicularis	c	idtrack wrong	307	50
-ncbi_files	macaca_fascicularis	c	the tool wrong	23020	50
-ncbi_files	macaca_fascicularis	c	the truth cannot decide	10326	100
-ncbi_files	macaca_fascicularis	d	idtrack wrong	28	28
-ncbi_files	macaca_fascicularis	d	the tool wrong	1716	87
-ncbi_files	macaca_fascicularis	d	the truth cannot decide	85	85
-ncbi_files	macaca_fascicularis	e	idtrack wrong	77	66
-ncbi_files	macaca_fascicularis	e	the tool wrong	15735	67
-ncbi_files	macaca_fascicularis	e	the truth cannot decide	508	67
-ncbi_files	macaca_mulatta	c	idtrack wrong	112	37
-ncbi_files	macaca_mulatta	c	the tool wrong	12996	38
-ncbi_files	macaca_mulatta	c	the truth cannot decide	2766	125
+ncbi_files	homo_sapiens	c	idtrack wrong	157	39
+ncbi_files	homo_sapiens	c	the tool wrong	15064	40
+ncbi_files	homo_sapiens	c	the truth cannot decide	701	121
+ncbi_files	homo_sapiens	d	idtrack wrong	20	20
+ncbi_files	homo_sapiens	d	the tool wrong	8814	60
+ncbi_files	homo_sapiens	d	the truth cannot decide	147	120
+ncbi_files	homo_sapiens	e	idtrack wrong	29	29
+ncbi_files	homo_sapiens	e	the tool wrong	11808	50
+ncbi_files	homo_sapiens	e	the truth cannot decide	444	121
+ncbi_files	macaca_fascicularis	c	the tool wrong	23578	100
+ncbi_files	macaca_fascicularis	c	the truth cannot decide	10179	100
+ncbi_files	macaca_fascicularis	d	idtrack wrong	9	9
+ncbi_files	macaca_fascicularis	d	the tool wrong	1728	107
+ncbi_files	macaca_fascicularis	d	the truth cannot decide	84	84
+ncbi_files	macaca_fascicularis	e	the tool wrong	15908	100
+ncbi_files	macaca_fascicularis	e	the truth cannot decide	508	100
+ncbi_files	macaca_mulatta	c	idtrack wrong	10	10
+ncbi_files	macaca_mulatta	c	the tool wrong	13367	60
+ncbi_files	macaca_mulatta	c	the truth cannot decide	2563	130
 ncbi_files	macaca_mulatta	d	both wrong	1	1
-ncbi_files	macaca_mulatta	d	idtrack wrong	29	29
-ncbi_files	macaca_mulatta	d	the tool wrong	1344	99
-ncbi_files	macaca_mulatta	d	the truth cannot decide	71	71
-ncbi_files	macaca_mulatta	e	idtrack wrong	32	32
-ncbi_files	macaca_mulatta	e	the tool wrong	15492	56
-ncbi_files	macaca_mulatta	e	the truth cannot decide	1929	112
-ncbi_files	mus_musculus	c	idtrack wrong	573	34
-ncbi_files	mus_musculus	c	the tool wrong	14161	34
-ncbi_files	mus_musculus	c	the truth cannot decide	4667	132
-ncbi_files	mus_musculus	d	idtrack wrong	64	44
-ncbi_files	mus_musculus	d	the tool wrong	6182	45
-ncbi_files	mus_musculus	d	the truth cannot decide	1158	111
-ncbi_files	mus_musculus	e	idtrack wrong	90	42
-ncbi_files	mus_musculus	e	the tool wrong	12761	43
-ncbi_files	mus_musculus	e	the truth cannot decide	430	115
-ncbi_files	sus_scrofa	c	idtrack wrong	67	50
-ncbi_files	sus_scrofa	c	the tool wrong	42860	50
-ncbi_files	sus_scrofa	c	the truth cannot decide	9625	100
-ncbi_files	sus_scrofa	d	idtrack wrong	47	47
-ncbi_files	sus_scrofa	d	the tool wrong	8945	73
-ncbi_files	sus_scrofa	d	the truth cannot decide	187	80
-ncbi_files	sus_scrofa	e	the tool wrong	25610	96
-ncbi_files	sus_scrofa	e	the truth cannot decide	1806	104
-orgdb	homo_sapiens	c	idtrack wrong	262	33
-orgdb	homo_sapiens	c	the tool wrong	14174	34
-orgdb	homo_sapiens	c	the truth cannot decide	2758	133
-orgdb	homo_sapiens	d	idtrack wrong	183	37
-orgdb	homo_sapiens	d	the tool wrong	9049	37
-orgdb	homo_sapiens	d	the truth cannot decide	1502	126
-orgdb	homo_sapiens	e	idtrack wrong	245	46
-orgdb	homo_sapiens	e	the tool wrong	31884	47
-orgdb	homo_sapiens	e	the truth cannot decide	796	107
-orgdb	macaca_mulatta	c	idtrack wrong	126	35
-orgdb	macaca_mulatta	c	the tool wrong	13891	36
-orgdb	macaca_mulatta	c	the truth cannot decide	1807	129
-orgdb	macaca_mulatta	e	idtrack wrong	38	38
-orgdb	macaca_mulatta	e	the tool wrong	21055	54
-orgdb	macaca_mulatta	e	the truth cannot decide	2677	108
-orgdb	mus_musculus	c	idtrack wrong	574	33
-orgdb	mus_musculus	c	the tool wrong	14109	34
-orgdb	mus_musculus	c	the truth cannot decide	4548	133
-orgdb	mus_musculus	d	idtrack wrong	58	41
-orgdb	mus_musculus	d	the tool wrong	6921	42
-orgdb	mus_musculus	d	the truth cannot decide	1202	117
-orgdb	mus_musculus	e	idtrack wrong	136	57
-orgdb	mus_musculus	e	the tool wrong	25855	57
-orgdb	mus_musculus	e	the truth cannot decide	727	86
-pyensembl	homo_sapiens	b	idtrack wrong	1	1
-pyensembl	homo_sapiens	c	idtrack wrong	401	33
-pyensembl	homo_sapiens	c	the tool wrong	13074	34
-pyensembl	homo_sapiens	c	the truth cannot decide	4226	133
-pyensembl	macaca_fascicularis	b	idtrack wrong	2	2
-pyensembl	macaca_fascicularis	c	idtrack wrong	129	40
-pyensembl	macaca_fascicularis	c	the tool wrong	3228	41
-pyensembl	macaca_fascicularis	c	the truth cannot decide	687	119
-pyensembl	macaca_mulatta	b	idtrack wrong	4	4
-pyensembl	macaca_mulatta	c	idtrack wrong	137	36
-pyensembl	macaca_mulatta	c	the tool wrong	8988	37
-pyensembl	macaca_mulatta	c	the truth cannot decide	1560	127
-pyensembl	mus_musculus	b	idtrack wrong	1	1
-pyensembl	mus_musculus	c	idtrack wrong	1606	33
-pyensembl	mus_musculus	c	the tool wrong	4608	34
-pyensembl	mus_musculus	c	the truth cannot decide	3926	133
-pyensembl	sus_scrofa	c	idtrack wrong	188	39
-pyensembl	sus_scrofa	c	the tool wrong	6367	40
-pyensembl	sus_scrofa	c	the truth cannot decide	1749	121
-seurat	homo_sapiens	c	idtrack wrong	31	31
-seurat	homo_sapiens	c	the tool wrong	1764	44
-seurat	homo_sapiens	c	the truth cannot decide	287	125
-seurat	homo_sapiens	d	idtrack wrong	6	6
-seurat	homo_sapiens	d	the tool wrong	1608	134
-seurat	homo_sapiens	d	the truth cannot decide	60	60
-uniprot	homo_sapiens	e	idtrack wrong	13	13
-uniprot	homo_sapiens	e	the tool wrong	1077	174
-uniprot	homo_sapiens	e	the truth cannot decide	13	13
-uniprot	macaca_fascicularis	e	the tool wrong	904	131
+ncbi_files	macaca_mulatta	d	idtrack wrong	19	19
+ncbi_files	macaca_mulatta	d	the tool wrong	1364	113
+ncbi_files	macaca_mulatta	d	the truth cannot decide	67	67
+ncbi_files	macaca_mulatta	e	the tool wrong	15934	67
+ncbi_files	macaca_mulatta	e	the truth cannot decide	1929	133
+ncbi_files	mus_musculus	c	idtrack wrong	318	43
+ncbi_files	mus_musculus	c	the tool wrong	15961	44
+ncbi_files	mus_musculus	c	the truth cannot decide	4043	113
+ncbi_files	mus_musculus	d	idtrack wrong	27	27
+ncbi_files	mus_musculus	d	the tool wrong	6344	65
+ncbi_files	mus_musculus	d	the truth cannot decide	1079	108
+ncbi_files	mus_musculus	e	idtrack wrong	47	43
+ncbi_files	mus_musculus	e	the tool wrong	13182	43
+ncbi_files	mus_musculus	e	the truth cannot decide	442	114
+ncbi_files	sus_scrofa	c	idtrack wrong	51	51
+ncbi_files	sus_scrofa	c	the tool wrong	43717	73
+ncbi_files	sus_scrofa	c	the truth cannot decide	9245	76
+ncbi_files	sus_scrofa	d	idtrack wrong	43	43
+ncbi_files	sus_scrofa	d	the tool wrong	9120	79
+ncbi_files	sus_scrofa	d	the truth cannot decide	184	78
+ncbi_files	sus_scrofa	e	the tool wrong	25868	97
+ncbi_files	sus_scrofa	e	the truth cannot decide	1804	103
+orgdb	homo_sapiens	c	idtrack wrong	216	39
+orgdb	homo_sapiens	c	the tool wrong	15332	40
+orgdb	homo_sapiens	c	the truth cannot decide	2435	121
+orgdb	homo_sapiens	d	idtrack wrong	88	39
+orgdb	homo_sapiens	d	the tool wrong	9319	40
+orgdb	homo_sapiens	d	the truth cannot decide	1445	121
+orgdb	homo_sapiens	e	idtrack wrong	66	48
+orgdb	homo_sapiens	e	the tool wrong	32840	48
+orgdb	homo_sapiens	e	the truth cannot decide	816	104
+orgdb	macaca_mulatta	c	idtrack wrong	42	42
+orgdb	macaca_mulatta	c	the tool wrong	14268	46
+orgdb	macaca_mulatta	c	the truth cannot decide	1657	112
+orgdb	macaca_mulatta	e	the tool wrong	21713	72
+orgdb	macaca_mulatta	e	the truth cannot decide	2677	128
+orgdb	mus_musculus	c	idtrack wrong	336	41
+orgdb	mus_musculus	c	the tool wrong	15900	42
+orgdb	mus_musculus	c	the truth cannot decide	4079	117
+orgdb	mus_musculus	d	idtrack wrong	26	26
+orgdb	mus_musculus	d	the tool wrong	7087	55
+orgdb	mus_musculus	d	the truth cannot decide	1141	119
+orgdb	mus_musculus	e	idtrack wrong	67	56
+orgdb	mus_musculus	e	the tool wrong	26524	57
+orgdb	mus_musculus	e	the truth cannot decide	751	87
+pyensembl	homo_sapiens	c	idtrack wrong	1469	40
+pyensembl	homo_sapiens	c	the tool wrong	14729	40
+pyensembl	homo_sapiens	c	the truth cannot decide	3712	120
+pyensembl	macaca_fascicularis	c	idtrack wrong	45	45
+pyensembl	macaca_fascicularis	c	the tool wrong	3970	52
+pyensembl	macaca_fascicularis	c	the truth cannot decide	590	103
+pyensembl	macaca_mulatta	c	idtrack wrong	835	46
+pyensembl	macaca_mulatta	c	the tool wrong	9496	46
+pyensembl	macaca_mulatta	c	the truth cannot decide	1376	108
+pyensembl	mus_musculus	c	idtrack wrong	3148	41
+pyensembl	mus_musculus	c	the tool wrong	6691	41
+pyensembl	mus_musculus	c	the truth cannot decide	3019	118
+pyensembl	sus_scrofa	c	idtrack wrong	723	45
+pyensembl	sus_scrofa	c	the tool wrong	6790	45
+pyensembl	sus_scrofa	c	the truth cannot decide	1214	110
+seurat	homo_sapiens	c	idtrack wrong	37	37
+seurat	homo_sapiens	c	the tool wrong	1653	49
+seurat	homo_sapiens	c	the truth cannot decide	266	114
+seurat	homo_sapiens	d	the tool wrong	1636	147
+seurat	homo_sapiens	d	the truth cannot decide	53	53
+uniprot	homo_sapiens	e	the tool wrong	1113	186
+uniprot	homo_sapiens	e	the truth cannot decide	14	14
+uniprot	macaca_fascicularis	e	the tool wrong	942	131
 uniprot	macaca_fascicularis	e	the truth cannot decide	69	69
-uniprot	macaca_mulatta	e	the tool wrong	768	118
+uniprot	macaca_mulatta	e	the tool wrong	788	118
 uniprot	macaca_mulatta	e	the truth cannot decide	82	82
-uniprot	mus_musculus	e	idtrack wrong	4	4
-uniprot	mus_musculus	e	the tool wrong	2177	168
+uniprot	mus_musculus	e	idtrack wrong	2	2
+uniprot	mus_musculus	e	the tool wrong	2198	170
 uniprot	mus_musculus	e	the truth cannot decide	28	28
-uniprot	sus_scrofa	e	idtrack wrong	2	2
-uniprot	sus_scrofa	e	the tool wrong	1308	136
-uniprot	sus_scrofa	e	the truth cannot decide	62	62
+uniprot	sus_scrofa	e	the tool wrong	1356	137
+uniprot	sus_scrofa	e	the truth cannot decide	63	63
