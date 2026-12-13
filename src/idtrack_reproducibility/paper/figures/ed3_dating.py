@@ -51,8 +51,9 @@ PANELS = 6
 """The number of lettered panels (a to f)."""
 HEADLINE = ("Dating checked: the lists whose makers publish a release, the stated lists by width of range and "
             "length of list, the published guessers, the series contradicted.")
-LEFT = style.MARGIN
-RIGHT = style.WIDTH - 0.03
+LEFT = 0.045
+RIGHT = style.WIDTH - 0.05
+"""The sheet's edges of drawing (inches): 0.04 in or more of margin on every side."""
 INDENT = 0.16
 """A panel's title and note stand this far right of its letter."""
 
@@ -71,8 +72,8 @@ FROM = 0.4
 """Panel e: the share at which its axis starts (every value and interval lies above it, checked when drawn)."""
 """Panel c: a stated release before this one stands in one column at the left of the axis, past a break."""
 
-LANES = ((("vendors' packaged references", ("vendor_reference",)),
-          ("a portal's pinned references", ("portal_pin", "portal_release")),
+LANES = ((("vendors’ packaged references", ("vendor_reference",)),
+          ("a portal’s pinned references", ("portal_pin", "portal_release")),
           ("an atlas, a reference, gene sets", ("atlas", "reference", "collection"))),
          (("resources", ("resource",)),
           ("model vocabularies", ("model", "model_table"))))
@@ -205,10 +206,8 @@ def published(fig, src: Sources, top: float, bottom: float, left: float, right: 
         "the dated range holds the release for {fig1.dating.holds} of {fig1.dating.checked} lists whose makers publish "
         "it", bare="the dated range holds the release of every list whose makers publish it"), left, top)
     y = D.note(fig, src.words(
-        "each list in use whose makers publish its release, pin a version or name its assembly, as the range of "
-        f"releases its identifiers fit,\nin ink where at most {_word(NARROW)} releases wide "
-        "({vocabularies.dating_narrow} lists); open box: the release stated; truth: the makers' statement"),
-        left + INDENT, y - 0.012)
+        f"the range of releases each list’s identifiers fit, in ink where at most {_word(NARROW)} releases wide "
+        "({vocabularies.dating_narrow} lists); open box: the release stated"), left + INDENT, y - 0.012)
     table = [r for r in src.table(K.TABLE, reads=("stated_in_range", "dated_range", "cls", "name"))
              if r["stated_in_range"] in ("yes", "no")]
     organism = {r["list_id"]: r["organism"] for r in src.table(K.OVERLAP, reads=("organism",))}
@@ -278,9 +277,8 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     title = ("a list that contradicts its statement dates\nas narrowly as one that holds it"
              if narrow[1] >= narrow[0] - 0.05 else "stated releases held and contradicted,\nby the width of the range")
     y = D.heading(fig, "b", title, left, top)
-    y = D.note(fig, src.words("{survey.blind_held} of {survey.blind_checked} stated releases of public series lie in "
-                              "the\nrange of their list, a list counted once for each release\nits series states; "
-                              "every series of the census"), left + INDENT, y - 0.012)
+    y = D.note(fig, src.words("{survey.blind_held} of {survey.blind_checked} stated releases of public series\nlie in "
+                              "the range of their list"), left + INDENT, y - 0.012)
     ax_left, foot = left + 0.5, bottom + 0.26
     ax = place(fig, ax_left, foot, right - ax_left - 0.05, y - 0.06 - foot)
     _axis(ax, "width of the range (releases)")
@@ -318,7 +316,7 @@ def _vendor_releases(repository: Path) -> list[int]:
 
 def _area(n: int, biggest: int) -> float:
     """A mark's size in points whose area grows with `n`."""
-    return 1.6 + 7.0 * (n / biggest) ** 0.5
+    return 1.4 + 6.4 * (n / biggest) ** 0.5
 
 
 def contradictions(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -329,11 +327,11 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
     GENCODE release. The diagonal is where they would agree; the hairlines are the releases of the vendor's packaged
     references. A stated release before `EARLY` stands in one column at the left, past a break of the axis."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
-    y = D.heading(fig, "c", "each contradicted statement against the\nrelease its list dates to", left, top)
+    y = D.heading(fig, "c", "against the release they state, contradicted\nlists gather at the vendor’s releases",
+                  left, top)
     y = D.note(fig, src.words(
-        "{survey.contradicted_series} stated releases outside the range of their list; area: series;\nfilled: the "
-        "deposit names a vendor's packaged reference, open: an\nEnsembl or GENCODE release; grey lines: the releases "
-        "of the\nvendor's packaged references"), left + INDENT, y - 0.012)
+        "{survey.contradicted_series} stated releases outside the range of their list;\nfilled: a vendor’s "
+        "package named; grey lines: the vendor’s releases"), left + INDENT, y - 0.012)
     groups: dict[tuple, set] = defaultdict(set)
     for r in record:
         groups[(r["stated"], r["band_lo"], r["band_hi"], r["reference"].startswith("vendor:"))].add(r["series"])
@@ -373,7 +371,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
             ax.plot([xs, xs], [lo, hi], color=style.INK, linewidth=0.6, zorder=3)
         ax.plot([xs], [hi], marker="o", markersize=_area(len(series), biggest), linestyle="none", zorder=4,
                 markerfacecolor=style.MUTED if vendor else style.PAPER, markeredgecolor=style.INK,
-                markeredgewidth=0.4)
+                markeredgewidth=0.35)
     key_left = right - key_w
     h = y - 0.07 - foot
     key = blank(fig, key_left, foot, key_w, h, xlim=(0, key_w), ylim=(0, h))
@@ -410,15 +408,11 @@ def once(fig, src: Sources, top: float, bottom: float, left: float, right: float
     if not (every.n == none_.n == one.n and every.k <= none_.k <= one.k):
         raise ValueError("the three counts of contradicted series are not nested over one set of series")
     y = D.heading(fig, "d", src.words(
-        "counted once, {aftk:after.survey.series_contradicted} of {aftn:after.survey.series_contradicted} series that "
-        "state a release are contradicted by a list of their own ({aft:after.survey.series_contradicted})"),
+        "counted once, {aftk:after.survey.series_contradicted} of {aftn:after.survey.series_contradicted}† series that "
+        "state a release are contradicted by a list of their own ({aft:after.survey.series_contradicted}†)"),
         left, top)
-    y = D.note(fig, src.words(
-        "series that state a release and have a dated whole list, every series of the census; counted once per "
-        "stated release, "
-        "{survey.contradicted_series} of {survey.contradicted_stated} (Fig. 2e);\none mark for "
-        f"{PER_MARK} series; an analysis after the held-out half was opened (Supplementary Table 3)"),
-        left + INDENT, y - 0.012)
+    y = D.note(fig, f"series that state a release and have a dated whole list; one mark for {PER_MARK} series",
+               left + INDENT, y - 0.012)
     counts = [int(every.k), int(none_.k - every.k), int(one.k - none_.k), int(one.n - one.k)]
     marks = _marks(counts, PER_MARK)
     columns, pitch, size = 56, 0.045, 0.034
@@ -429,11 +423,11 @@ def once(fig, src: Sources, top: float, bottom: float, left: float, right: float
             columns=columns, pitch=pitch, size=size, key=None)
     kx = columns * pitch + 0.16
     fills = {"ink": style.INK, "grey": style.MUTED, "light": style.SPINES[1]}
-    lines = ((("ink",), "{aftk:after.survey.series_contradicted_by_every_list}",
+    lines = ((("ink",), "{aftk:after.survey.series_contradicted_by_every_list}†",
               "no stated release in the range of any of its lists"),
-             (("ink", "grey"), "{aftk:after.survey.series_with_a_list_holding_none}",
+             (("ink", "grey"), "{aftk:after.survey.series_with_a_list_holding_none}†",
               "a list that holds none of its stated releases"),
-             (("ink", "grey", "light"), "{aftk:after.survey.series_contradicted}",
+             (("ink", "grey", "light"), "{aftk:after.survey.series_contradicted}†",
               "a stated release outside the range of one of its lists"))
     pitch_key = max(rows * pitch / len(lines), style.LEAD["small"])
     for k, (hows, count, words) in enumerate(lines):
@@ -460,7 +454,7 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
               ("by length of list (identifiers)",
                [(words, own["by_length"][b], over["by_length"][b]) for b, words in LENGTHS]),
               ("by what the deposit names",
-               [("a vendor's packaged reference", own["vendor_references"]["lists_held"],
+               [("a vendor’s packaged reference", own["vendor_references"]["lists_held"],
                  over["vendor_references"]["lists_held"]),
                 ("an Ensembl or GENCODE release", own["other_references"]["lists_held"],
                  over["other_references"]["lists_held"])])]
@@ -468,23 +462,23 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
         raise ValueError(f"a share of panel e lies under the axis's start at {FROM:.0%}")
     every = own["lists_held"]
     level = every["lo"] <= over["lists_held"]["share"] <= every["hi"]
-    y = D.heading(fig, "e", src.words("IDTrack's own dating holds {valc:survey.idtrack_check_held}% of held-out\n"
+    y = D.heading(fig, "e", src.words("IDTrack’s own dating holds {valc:survey.idtrack_check_held}% of held-out\n"
                                       "stated releases" + (", as the range by overlap does" if level else "")),
                   left, top)
-    y = D.note(fig, "held-out lists of series that state a release; agreement\nwith statements, not an accuracy; "
-                    f"intervals over series;\nthe axis starts at {FROM:.0%}", left + INDENT, y - 0.012)
+    y -= 0.05
     label_w = 1.0
     ax_left, foot = left + INDENT + label_w, bottom + 0.26
     key_h = 0.1
     ax = place(fig, ax_left, foot, right - ax_left - 0.06, y - key_h - 0.04 - foot)
     n_rows = sum(len(rows) for _, rows in groups) + sum(0.9 for h, _ in groups if h)
-    ax.set_ylim(0, n_rows)
+    ax.set_ylim(-0.3, n_rows)
     ax.set_xlim(FROM, 1.0)
     _axis(ax, "stated releases held")
     _rowless(ax)
     ticks = [t / 10 for t in range(round(FROM * 10), 11, 2)]
     ax.set_xticks(ticks)
     ax.set_xticklabels([f"{t:.0%}" for t in ticks])
+    D.break_mark(ax, FROM + 0.025, ax.get_ylim()[0])  # the axis starts at FROM, not at zero
     yy = n_rows
     for head, rows in groups:
         if head:
@@ -504,7 +498,7 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
     key = blank(fig, left + INDENT, y - key_h, right - left - INDENT, key_h, xlim=(0, right - left - INDENT),
                 ylim=(0, key_h))
     D.mark(key, 0.04, key_h / 2, "idtrack", True, 3.2)
-    t = _text(key, 0.09, key_h / 2, "IDTrack's own dating", color=style.INK, fontweight="bold")
+    t = _text(key, 0.09, key_h / 2, "IDTrack’s own dating", color=style.INK, fontweight="bold")
     x = 0.09 + _width(key, t) + 0.1
     D.mark(key, x, key_h / 2, "other", True, 3.2)
     _text(key, x + 0.05, key_h / 2, "the range by overlap", color=style.INK)
@@ -521,10 +515,9 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
     common = src.json(K.CENSUS, "guessers_common_by_half", "both", "all_organisms", "common", "all")
     y = D.heading(fig, "f", src.words(
         "on the same {aftn:after.survey.lists_held_by_overlap} stated lists, genevintage holds\n"
-        "{survey.guessers_held}, the range by overlap {aftk:after.survey.lists_held_by_overlap}"), left, top)
-    y = D.note(fig, "human and mouse lists that every route answered, both halves; a\nguess holds where its answer, "
-                    "a tie included, contains the stated\nrelease; the overlap's count is an analysis after the "
-                    "held-out half\nwas opened (Supplementary Table 3)", left + INDENT, y - 0.012)
+        "{survey.guessers_held}, the range by overlap {aftk:after.survey.lists_held_by_overlap}†"), left, top)
+    y = D.note(fig, "human and mouse lists that every route answered; a guess\nholds where its answer contains the "
+                    "stated release", left + INDENT, y - 0.012)
     label_w, side_w, gap = 0.98, 0.62, 0.17
     ax_left, foot = left + INDENT + label_w, bottom + 0.26
     bar_w = right - ax_left - side_w - gap
@@ -555,6 +548,16 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
         if "lo" in held:
             ax.plot([held["lo"], held["hi"]], [here] * 2, color=style.INK, linewidth=style.LINE, zorder=4,
                     solid_capstyle="butt")
+        # the count held, inside a long bar (left of its interval) and after a short one
+        printed = {"genevintage": "{survey.guessers_held}",
+                   "overlap": "{aftk:after.survey.lists_held_by_overlap}†"}.get(route)
+        count = src.words(printed) if printed else D.count(held["k"])
+        if held["share"] > 0.35:
+            ax.text(held.get("lo", held["share"]) - 0.02, here, count, fontsize=style.SIZE["small"], ha="right",
+                    va="center", color=style.PAPER, zorder=5)
+        else:
+            ax.text(held.get("hi", held["share"]) + 0.03, here, count, fontsize=style.SIZE["small"], ha="left",
+                    va="center", color=style.INK, zorder=5)
         _label_left(ax, 0, here, words, 11)
         D.mark(ax, 0, here, kind, True, 3.2, transform=ax.transData + _shift(fig, -5.0))
         side.plot([spread["p10"], spread["p90"]], [here] * 2, color=grey, linewidth=0.9, zorder=3,
@@ -571,9 +574,9 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     middle = 2.56
     published(fig, src, top=HEIGHT - 0.045, bottom=4.28, left=LEFT, right=RIGHT)
-    widths(fig, src, top=4.17, bottom=2.46, left=LEFT, right=middle - 0.08)
-    contradictions(fig, src, top=4.17, bottom=2.46, left=middle, right=RIGHT)
-    once(fig, src, top=2.38, bottom=1.74, left=LEFT, right=RIGHT)
+    widths(fig, src, top=4.17, bottom=2.36, left=LEFT, right=middle - 0.08)
+    contradictions(fig, src, top=4.17, bottom=2.36, left=middle, right=RIGHT)
+    once(fig, src, top=2.28, bottom=1.74, left=LEFT, right=RIGHT)
     own_dating(fig, src, top=1.66, bottom=0.02, left=LEFT, right=middle - 0.08)
     guessers(fig, src, top=1.66, bottom=0.02, left=middle, right=RIGHT)
     return fig
