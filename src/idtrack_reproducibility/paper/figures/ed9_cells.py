@@ -252,7 +252,7 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     c_kn, c_mark = 4.47, 4.57
     x = _scale(a0, a1, 0.5, 1.0)
     pitch, gap = 0.074, 0.028
-    head = height - 0.13
+    head = height - 0.185
     for at, words, ha in ((c1, "relation,\norganism", "right"), (c2, "its place against\nthe old gene’s", "right"),
                           (c3, "judged by", "left"), (c_kn, "right of judged", "right"),
                           (c_mark - 0.03, "at the bar", "left")):
@@ -641,9 +641,9 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     m = style.MARGIN
-    groups(fig, src, left=m, right=W - m, top=HEIGHT - 0.03, bottom=3.84)
-    walked(fig, src, left=m, right=3.12, top=3.74, bottom=1.94)
-    judged(fig, src, left=3.20, right=W - m, top=3.74, bottom=1.94)
+    groups(fig, src, left=m, right=W - m, top=HEIGHT - 0.03, bottom=3.79)
+    walked(fig, src, left=m, right=3.12, top=3.72, bottom=1.94)
+    judged(fig, src, left=3.20, right=W - m, top=3.72, bottom=1.94)
     rebuilt(fig, src, left=m, right=3.12, top=1.86, bottom=0.02)
     second_tier(fig, src, left=3.20, right=W - m, top=1.86, bottom=0.02)
     return fig
