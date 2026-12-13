@@ -63,7 +63,7 @@ GROUPS = {
     "distance": (("1-5", "1–5"), ("6-15", "6–15"), ("16-30", "16–30"), ("31+", "31 or more")),
     "region": (("primary", "primary assembly"), ("patch", "patch or haplotype"),
                ("not in the release's GTF", "not in its release’s annotation")),
-    "tier": (("gene", "the gene record"), ("transcript", "the record of transcripts"), ("none", "no tier")),
+    "tier": (("gene", "the gene record"), ("transcript", "the record of transcripts"), ("none", "none names one")),
 }
 """The groups each small multiple draws, by the table's own value and the words printed. The tier of the record of
 translations names a successor for a single question; it is left out and the note says so."""
