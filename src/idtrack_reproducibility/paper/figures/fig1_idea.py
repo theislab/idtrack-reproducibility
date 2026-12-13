@@ -102,27 +102,6 @@ def _event_words(ax, text: str, x: float, y: float, ha: str = "left") -> None:
             bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
 
 
-def _follow_tie(ax, at: P.Columns, read: dict, lanes: dict, x_end: float) -> list[str]:
-    """A row whose reading is a tie: the ring and the green entry of its name (`panels.follow` draws them), then
-    Ensembl's record along its own lane to the release asked, a tick at each new version, and where a step names a
-    further gene (the gene that holds its transcripts), a passage of the record into that gene's lane at the
-    release asked. Returns the gene ids of the tie, in the order of the lanes."""
-    gene, x = read["gene"], at(read["read_at"])
-    y = lanes[gene]
-    D.ribbon(ax, [x, x_end], [y, y], "record", "path", z=4)
-    others = []
-    for step in read["steps"]:
-        reason = W.step_reason(step["reason"])
-        if reason == "new_version":
-            D.knot(ax, "version", at.step(step["new_release"]), y, size=6.6, z=6)
-        elif step["kind"] != "entry" and P.base_id(step["to"]) != gene and P.base_id(step["to"]) in lanes:
-            others.append(P.base_id(step["to"]))
-    for other in others:
-        x0 = at(read["to_release"] - 2)
-        D.bend(ax, x0, y, x_end - 0.02, lanes[other], "record", "path", z=4.3)
-    return [gene] + others
-
-
 def illustration(ax, c: dict, src: Sources) -> float:
     """The overview, on a blank axis in inches: two pages of gene lists as they were deposited, joined by name; the
     shelf of Ensembl's releases with the releases each page is dated to drawn out of it; under the shelf each list
@@ -231,8 +210,8 @@ def illustration(ax, c: dict, src: Sources) -> float:
         tied: list[str] = []
         for read in grp["reads"]:
             end = P.follow(ax, at, read, lanes, lead=k == 0, drawn=drawn)
-            if read["status"] == "tie":
-                tied = _follow_tie(ax, at, read, lanes, x_end)
+            if isinstance(end, P.Tie):
+                tied = list(end)
                 continue
             ended[read["gene"]] = end
             runs = threads[read["gene"]]["versions"]

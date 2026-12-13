@@ -1750,7 +1750,7 @@ class Pair:
     """One row of `paired`: one task in its own unit.
 
     `label` its words; `unit` what is counted (rows, genes, names: written at the right); `usual` and `idtrack`
-    the two values on the panel's axis (a share lost, a share not read: what people do, and IDTrack), with
+    the two values on the panel's axis (a share lost, a share not read: the usual route, and one call), with
     `usual_text` and `idtrack_text` the counts as printed; `between` a value for existing sources read in turn
     (a small tick on the line); `harm` IDTrack's answers on another gene, as printed (None: not judged);
     `case` a small inline case under the label, (what was written, what it is today): an old name, an arrow,
@@ -1769,14 +1769,17 @@ class Pair:
 
 def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Sequence[float],
            xlabel: str | None = None, label_width: float = 110.0, as_percent: bool = True,
-           columns: Mapping[str, tuple[float, str]] | None = None, show_harm: bool = False) -> list[float]:
-    """Paired rows on a logarithmic axis: per row one task in its own unit, what people do (the open grey diamond)
-    and IDTrack (the ink dot) joined by a line, an optional small tick for existing sources read in turn; right of
-    the axis the row's unit, the two counts and, in bold, the factor between them. The axis is logarithmic because
-    the tasks' values span orders of magnitude and the point of a row is a ratio; its ticks (`ticks`, within
-    `limits`) are labelled with plain numbers. A value that was not judged is not drawn and says so; a value of
-    zero stands at the axis's left end beyond a break. With `show_harm` a column gives IDTrack's answers on
-    another gene, an orange mark under its dot where there are any. Returns the rows' heights."""
+           columns: Mapping[str, tuple[float, str]] | None = None, show_harm: bool = False,
+           factor: bool = False) -> list[float]:
+    """Paired rows on a logarithmic axis: per row one task in its own unit, the usual route (the open grey diamond)
+    and one call (the ink dot) joined by a line, an optional small tick for existing sources read in turn; right of
+    the axis the row's unit and the two counts. The axis is logarithmic because the tasks' values span orders of
+    magnitude and the point of a row is a ratio; its ticks (`ticks`, within `limits`) are labelled with plain
+    numbers. A value that was not judged is not drawn and says so; a value of zero stands at the axis's left end
+    beyond a break. The heads of the routes' columns are the caller's (`columns`: name to (offset in points,
+    head); no route's head is printed by default). With `factor` a further column gives, in bold, the factor between the two values (a number
+    derived from two printed ones: asked for only where the paper states it); with `show_harm` a column gives one
+    call's answers on another gene, an orange mark under its dot where there are any. Returns the rows' heights."""
     n = len(items)
     ax.set_xscale("log")
     ax.set_xlim(*limits)
@@ -1790,8 +1793,8 @@ def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Seq
     if xlabel:
         ax.set_xlabel(xlabel)
     style.quiet(ax)
-    default = {"unit": (8.0, ""), "usual": (62.0, "what people do"), "idtrack": (96.0, "IDTrack"),
-               "factor": (124.0, "factor"), "harm": (158.0, "another\ngene")}
+    default = {"unit": (8.0, ""), "usual": (62.0, ""), "idtrack": (96.0, ""), "factor": (124.0, ""),
+               "harm": (158.0, "another\ngene")}
     cols = {**default, **(columns or {})}
     lo, hi = limits
     ys = []
@@ -1829,16 +1832,16 @@ def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Seq
         for v in (item.usual, item.idtrack):
             if v is not None and v <= 0:
                 _break_mark(ax, lo * 1.12, yc, style.SECONDARY)
-        factor = ""
-        if item.usual and item.idtrack and item.idtrack > 0:
+        ratio_text = ""
+        if factor and item.usual and item.idtrack and item.idtrack > 0:
             ratio = item.usual / item.idtrack
-            factor = "×" + (f"{ratio:,.0f}" if ratio >= 10 else f"{ratio:.1f}")
+            ratio_text = "×" + (f"{ratio:,.0f}" if ratio >= 10 else f"{ratio:.1f}")
         texts = (("unit", item.unit, style.SECONDARY, "left", "normal"),
                  ("usual", item.usual_text if item.usual is not None else NOT_JUDGED, style.INK, "right",
                   "normal"),
                  ("idtrack", item.idtrack_text if item.idtrack is not None else NOT_JUDGED, style.INK, "right",
                   "normal"),
-                 ("factor", factor, style.INK, "right", "bold"))
+                 ("factor", ratio_text, style.INK, "right", "bold"))
         if show_harm:
             texts += (("harm", item.harm if item.harm is not None else NOT_JUDGED,
                        style.INK if item.harm is not None else style.SECONDARY, "right", "normal"),)
@@ -1848,10 +1851,11 @@ def paired(ax, items: Sequence[Pair], *, limits: tuple[float, float], ticks: Seq
                 ax.annotate(text, (hi, yc), xytext=(cols[name][0], 0), textcoords="offset points", ha=ha,
                             va="center", fontsize=style.SIZE["small" if small else "tick"],
                             color=style.SECONDARY if small else colour, fontweight=weight, annotation_clip=False)
-    for name in ("usual", "idtrack", "factor") + (("harm",) if show_harm else ()):
-        ax.annotate(cols[name][1], (hi, n), xytext=(cols[name][0], 2.5), textcoords="offset points", ha="right",
-                    va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False,
-                    linespacing=1.0)
+    for name in ("usual", "idtrack") + (("factor",) if factor else ()) + (("harm",) if show_harm else ()):
+        if cols[name][1]:
+            ax.annotate(cols[name][1], (hi, n), xytext=(cols[name][0], 2.5), textcoords="offset points",
+                        ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                        annotation_clip=False, linespacing=1.0)
     return ys
 
 

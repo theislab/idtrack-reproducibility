@@ -382,7 +382,7 @@ def test_a_history_is_a_ribbon_on_a_lane():
 
 def test_a_reading_follows_the_lanes():
     """The shared follower of a stored reading: the entry of a name, a new version, a merge into another lane, an
-    inferred link, and an end without a gene."""
+    inferred link, an end without a gene, and a tie, returned as its genes and never as an end."""
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     panels = pytest.importorskip("idtrack_reproducibility.paper.figures.panels")
     draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
@@ -415,6 +415,15 @@ def test_a_reading_follows_the_lanes():
     assert panels.follow(ax, at, ended, lanes, drawn=drawn) is None
     # two readings that run together on a lane are drawn once: the merged row adds no second ribbon on its new lane
     assert sum(1 for k in drawn if k[0] == "ENSA") == 1
+    tied = {"gene": "ENSC", "by": "name", "read_at": 104, "to_release": 110, "status": "tie",
+            "steps": [{"reason": "new_version", "kind": "id", "from": "ENSC.1", "to": "ENSC.2", "old_release": 106,
+                       "new_release": 107},
+                      {"reason": "kept_transcript", "kind": "transcript", "from": "ENSC.2", "to": "ENSA.2",
+                       "release": 110}]}
+    bends = len(ax.patches) + len(ax.lines)
+    end = panels.follow(ax, at, tied, lanes, drawn=drawn)
+    assert isinstance(end, panels.Tie) and list(end) == ["ENSC", "ENSA"]  # a tie: its genes, the read one first
+    assert len(ax.patches) + len(ax.lines) > bends and any(k[0] == "ENSC" for k in drawn)
 
 
 def test_the_further_forms_draw_and_say_what_was_not_judged():
@@ -452,11 +461,17 @@ def test_the_further_forms_draw_and_say_what_was_not_judged():
                                        harm="12", case=("an old name", "today’s name")),
                              draw.Pair("old ids", "ids", 0.02, 0.0, "200", "0", harm="0"),
                              draw.Pair("names in papers", "names", 0.12, None, "21", "")],
-                       limits=(0.0003, 0.6), ticks=(0.001, 0.01, 0.1), show_harm=True)
+                       limits=(0.0003, 0.6), ticks=(0.001, 0.01, 0.1), show_harm=True, factor=True)
     assert len(rows) == 3 and log.get_xscale() == "log"
     assert [t.get_text() for t in log.get_xticklabels()] == ["0.1%", "1%", "10%"]  # plain numbers at a log axis
     words = [t.get_text() for t in log.texts]
     assert "\u00d775" in words and words.count(draw.NOT_JUDGED) == 2  # the factor; an unjudged value says so
+    plain = fig.add_axes((0.4, 0.6, 0.2, 0.3))
+    draw.paired(plain, [draw.Pair("a table of names", "rows", 0.3, 0.004, "3,000", "40")], limits=(0.0003, 0.6),
+                ticks=(0.001, 0.01, 0.1))
+    words = [t.get_text() for t in plain.texts]
+    assert not any("\u00d7" in w for w in words) and "factor" not in words  # no factor unless asked for
+    assert not {"what people do", "IDTrack"} & set(words)  # no head of a route's column unless the caller names it
     lines = fig.add_axes((0.7, 0.1, 0.2, 0.3))
     lines.set_ylim(0, 1)
     draw.slope(lines, (("a list", 0.3, 0.8), ("another", 0.5, 0.6)), heads=("usual", "IDTrack"), lead=(0,))

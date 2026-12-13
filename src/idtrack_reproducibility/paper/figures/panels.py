@@ -15,7 +15,7 @@ from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, place, style
 
-__all__ = ["Columns", "Route", "Sources", "base_id", "follow", "framed", "lane_of", "lists", "median_interval",
+__all__ = ["Columns", "Route", "Sources", "Tie", "base_id", "follow", "framed", "lane_of", "lists", "median_interval",
            "multiples", "opener", "reads", "route_rows", "routes_panel", "strand", "wilson"]
 
 
@@ -261,16 +261,24 @@ def lane_of(ax, at: Columns, thread: Mapping, y: float, first: int, last: int) -
     D.lane(ax, at(a) - at.half, at.end(b), y, joints=joints, born=a > first, ended=b < last)
 
 
+class Tie(tuple):
+    """The genes a reading ends on where its answer is a tie (`follow`): the gene ids, in the order of the reading's
+    lane and then of its steps. A tie is an answer that names several genes, never the end of the record."""
+
+
 def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: bool = False,
-           drawn: set | None = None, last: int | None = None) -> str | None:
+           drawn: set | None = None, last: int | None = None) -> str | Tie | None:
     """One row read at its list's release and followed to the release asked, drawn on the lanes (`lanes`: gene id
     to height): the ring where the list reads the lane; for a row read by its name (or by another database's
     identifier) the green entry onto the gene's lane; the ribbon of Ensembl's record with a tick at each new
     version; the passage into another lane where the record carries the id there, with the knot of a merge or a
     replacement; the hop of an inferred link between two lanes; and nothing beyond the id's last release where
-    the record has no successor (the caller draws the end and the answer). `lead`: the path the picture leads
-    with. `drawn` is shared by the readings of one picture, so that two rows that run together are drawn once.
-    Returns the gene id the reading ends on, or None where there is no gene to answer with."""
+    the record has no successor (the caller draws the end and the answer). A reading whose answer is a tie (status
+    "tie") runs along its own lane to the release asked, and passes into the lane of each further gene its steps
+    name (the gene that holds its transcripts) just before it. `lead`: the path the picture leads with. `drawn` is
+    shared by the readings of one picture, so that two rows that run together are drawn once.
+    Returns the gene id the reading ends on, the genes of a tie (`Tie`), or None where there is no gene to answer
+    with."""
     drawn = drawn if drawn is not None else set()
     weight = "lead" if lead else "path"
     gene, x = read["gene"], at(read["read_at"])
@@ -288,6 +296,18 @@ def follow(ax, at: Columns, read: Mapping, lanes: Mapping[str, float], *, lead: 
         D.ribbon(ax, [x, x], [y + 0.012, y + up], "inferred", "lane", z=5)
         D.knot(ax, "inferred", x, y + up, size=4.4, z=8)
     D.knot(ax, "read", x, lanes[gene], size=6.8 if lead else 6.0, z=9)
+    if read["status"] == "tie":
+        along(gene, x, asked)
+        tied = [gene]
+        for step in read["steps"]:
+            to = base_id(step["to"])
+            if W.step_reason(step["reason"]) == "new_version":
+                D.knot(ax, "version", at.step(step["new_release"]), lanes[gene], size=8.0 if lead else 6.6, z=6)
+            elif step["kind"] != "entry" and to != gene and to in lanes:
+                tied.append(to)
+        for other in tied[1:]:
+            D.bend(ax, at(read["to_release"] - 2), lanes[gene], asked - 0.02, lanes[other], "record", weight, z=4.3)
+        return Tie(tied)
     if read["status"] != "converted":
         return None
     for step in read["steps"]:
