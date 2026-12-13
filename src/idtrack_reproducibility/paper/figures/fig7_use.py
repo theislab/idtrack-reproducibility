@@ -508,8 +508,8 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
                                  "{uc_models.tutorial_cells}"), "small", style.SECONDARY)
     total = float(_raw(src, "uc_models.tutorial_targets"))
     items = [
-        D.Row("a two-line recipe", "careful", float(_raw(src, "uc_models.tutorial_restored_recipe")),
-              rests="record", text=src.words("{uc_models.tutorial_restored_recipe}"), dated=True),
+        D.Row("a two-line recipe", "other", float(_raw(src, "uc_models.tutorial_restored_recipe")),
+              rests=None, text=src.words("{uc_models.tutorial_restored_recipe}"), dated=True),
         D.Row("one call", "idtrack", float(_raw(src, "uc_models.tutorial_restored_idtrack")), rests="record",
               bold=True, text=src.words("{uc_models.tutorial_restored_idtrack}"), dated=True),
     ]
