@@ -45,6 +45,18 @@ class Sources:
             raise KeyError(f"{name} is no row of the table of analyses made after the opening")
         return printed.Numbers(**as_json([self.after_rows[name]])[name])
 
+    def raw(self, key: str):
+        """A stated key's raw number as the registry holds it (`values.Value.raw`: a number, or the parts of an
+        interval or a held number), None where the key is not registered."""
+        value = self.values.values.get(key)
+        return None if value is None else value.raw
+
+    def estimate(self, key: str):
+        """A stated key's number, its estimate where the key is an interval or a held number; None where it is not
+        registered."""
+        raw = self.raw(key)
+        return raw[0] if isinstance(raw, (list, tuple)) else raw
+
     def json(self, path: str, *keys):
         return sources.read_json(path, self.repository, self.data, *keys)
 

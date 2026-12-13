@@ -85,54 +85,17 @@ def _one(rows: list[dict[str, str]], what: str) -> dict[str, str]:
     return rows[0]
 
 
-def _raw(src: Sources, key: str):
-    """The raw number of a stated key (`values.Value.raw`)."""
-    registered = getattr(src.values, "values", src.values)
-    return registered[key].raw
-
-
-def _width(fig, text: str, size: str, bold: bool = False) -> float:
-    """The width in inches of `text` set at `size` (`style.SIZE`)."""
-    t = fig.text(0, 0, text, fontsize=style.SIZE[size], fontweight="bold" if bold else "normal")
-    wide = t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-    t.remove()
-    return wide
-
-
-def _wrap(fig, text: str, width: float, size: str, bold: bool = False) -> str:
-    """`text` broken into lines no wider than `width` inches at `size`, at spaces (a line break in `text` is kept)."""
-    out = []
-    for paragraph in text.split("\n"):
-        line = ""
-        for word in paragraph.split(" "):
-            trial = f"{line} {word}".strip()
-            if line and _width(fig, trial, size, bold) > width:
-                out.append(line)
-                line = word
-            else:
-                line = trial
-        out.append(line)
-    return "\n".join(out)
-
-
 def _heading(fig, letter: str, title: str, left: float, right: float, top: float, note: str | None = None) -> float:
     """A panel's heading (`draw.heading`) with its title and note broken to the panel's width."""
     width = right - left - INDENT
-    return D.heading(fig, letter, _wrap(fig, title, width, "title", bold=True), left, top,
-                     _wrap(fig, note, width, "note") if note else None, indent=INDENT)
+    return D.heading(fig, letter, D.wrap(fig, title, width, "title", bold=True), left, top,
+                     D.wrap(fig, note, width, "note") if note else None, indent=INDENT)
 
 
 def _text(ax, x: float, y: float, text: str, size: str = "tick", color: str = style.INK, **kw):
     kw.setdefault("ha", "left")
     kw.setdefault("va", "center")
     return ax.text(x, y, text, fontsize=style.SIZE[size], color=color, linespacing=1.1, **kw)
-
-
-def _break(ax, x: float, y: float) -> None:
-    """Two slanted strokes across a line at (x, y): releases left out."""
-    for dx in (-0.012, 0.012):
-        ax.plot([x + dx - 0.012, x + dx + 0.012], [y - 0.03, y + 0.03], color=style.SECONDARY, linewidth=0.6,
-                zorder=6, solid_capstyle="butt")
 
 
 # ---- a. a frozen list on the shelf -------------------------------------------------------------------------------
@@ -199,7 +162,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         D.knot(ax, "answer", x, y, size=6.2, z=8)
         t = _text(ax, x + 0.07, y, name, "tick", fontweight="bold")
         if identifier:
-            wide = t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+            wide = D.text_width(t)
             _text(ax, x + 0.07 + wide + 0.04, y, identifier, "small", style.SECONDARY)
 
     def label(y: float, bold: str, sub: str) -> None:
@@ -248,14 +211,14 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     usual(page_x + 0.06, at(vocabulary_at), upper, "padded")
     D.lane(ax, at(first) - half + 0.06, at.end(vocabulary_at), lower)
     D.ribbon(ax, [at(first) - half + 0.06, at(vocabulary_at)], [lower] * 2, "record", "path", z=4)
-    _break(ax, at(first) - half + 0.03, lower)
+    D.break_mark(ax, at(first) - half + 0.03, lower, lw=0.6, rise=0.03)
     D.knot(ax, "read", at(first) - half + 0.06, lower, size=6.0, z=9)
     called(at(vocabulary_at), lower, target["read"])
     pin(vocabulary_at, upper + 0.03)
 
     # where the portal's case comes from
     start = at(vocabulary_at) + 0.5
-    _text(ax, start, y, _wrap(fig, "the case of the portal: of the removed ids the record merged into a gene still "
+    _text(ax, start, y, D.wrap(fig, "the case of the portal: of the removed ids the record merged into a gene still "
                                    "present, the one with most non-zero values; an analysis after the held-out half "
                                    "was opened (Supplementary Table 3)", RIGHT - start - 0.06, "small"), "small",
           style.SECONDARY)
@@ -280,7 +243,7 @@ def _fills_line(fig, left: float, y: float) -> None:
                                  hatch="//////" if kind == "inferred" else None))
         fig.text((x + 0.16) / w, y / h, words, fontsize=style.SIZE["small"], color=style.SECONDARY, va="center",
                  ha="left")
-        x += 0.16 + _width(fig, words, "small") + 0.12
+        x += 0.16 + D.measure(fig, words, "small") + 0.12
 
 
 def portal(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
@@ -470,7 +433,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
            columns={"value": (25, src.words("of {valn:uc_models.classifier_idtrack_back_share}"))})
     ax.xaxis.label.set_fontsize(style.SIZE["small"])
     # the labels, read under the release a deposit states, against exact matching
-    D.note(fig, _wrap(fig, src.words(
+    D.note(fig, D.wrap(fig, src.words(
         "labels: read under the release a deposit states, {valc:uc_models.accuracy_careful_minus_exact} points "
         "({vallow:uc_models.accuracy_careful_minus_exact} to {valhigh:uc_models.accuracy_careful_minus_exact}) more "
         "cells as their authors labeled them than with exact matching ({uc_models.accuracy_careful_deposits} "
@@ -499,19 +462,19 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     D.units(ux, 0.0, 0.16, ((len(targets) - n_padded, "ink", "given a token"), (n_padded, "open", "padded")),
             columns=columns, pitch=pitch, size=pitch * 0.72, key=None)
     # the perturbed cells, those whose target is padded open
-    cells = float(_raw(src, "uc_models.tutorial_cells"))
-    cells_padded = float(_raw(src, "uc_models.tutorial_cells_padded"))
+    cells = float(src.raw("uc_models.tutorial_cells"))
+    cells_padded = float(src.raw("uc_models.tutorial_cells_padded"))
     cx = blank(fig, x0, y - 0.46, width, 0.2, xlim=(0, 1), ylim=(0, 0.2))
     cx.add_patch(Rectangle((0, 0.12), 1 - cells_padded / cells, 0.05, facecolor=style.INK, edgecolor="none"))
     cx.add_patch(Rectangle((1 - cells_padded / cells, 0.12), cells_padded / cells, 0.05, facecolor=style.PAPER,
                            edgecolor=style.SECONDARY, linewidth=0.5))
     _text(cx, 0, 0.05, src.words("perturbed cells; open: {uc_models.tutorial_cells_padded} of "
                                  "{uc_models.tutorial_cells}"), "small", style.SECONDARY)
-    total = float(_raw(src, "uc_models.tutorial_targets"))
+    total = float(src.raw("uc_models.tutorial_targets"))
     items = [
-        D.Row("a two-line recipe", "other", float(_raw(src, "uc_models.tutorial_restored_recipe")),
+        D.Row("a two-line recipe", "other", float(src.raw("uc_models.tutorial_restored_recipe")),
               rests=None, text=src.words("{uc_models.tutorial_restored_recipe}"), dated=True),
-        D.Row("one call", "idtrack", float(_raw(src, "uc_models.tutorial_restored_idtrack")), rests="record",
+        D.Row("one call", "idtrack", float(src.raw("uc_models.tutorial_restored_idtrack")), rests="record",
               bold=True, text=src.words("{uc_models.tutorial_restored_idtrack}"), dated=True),
     ]
     labels = 0.82
@@ -533,7 +496,7 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
                    labelpad=1, loc="left")
     for key, kind, dated, words, side in (("uc_models.tutorial_output_read", "idtrack", True, "targets read", -1),
                                           ("uc_models.tutorial_output_exact", "usual", False, "padded", 1)):
-        value = float(_raw(src, key))
+        value = float(src.raw(key))
         D.mark(out, value, 0.3, kind, dated, 3.6)
         out.annotate(src.words(f"{words} {{{key}}}"), (value, 0.3), xytext=(side * 2, 6),
                      textcoords="offset points", ha="right" if side < 0 else "left", va="bottom",

@@ -20,9 +20,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from matplotlib.patches import PathPatch, Polygon, Rectangle
+from matplotlib.patches import PathPatch, Rectangle
 from matplotlib.path import Path as Outline
-from matplotlib.textpath import TextToPath
 
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import sources
@@ -73,41 +72,13 @@ NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 
 # ---- private helpers: text measured and broken, a panel's canvas in inches, bars and units ----------------------
 
 
-def _width(fig, text: str, size: str, bold: bool = False) -> float:
-    """The width in inches of one line of `text` as the sheet sets it: the larger of the font's own advance (what
-    the PDF sets) and the width the raster renderer gives (what the PNG sets)."""
-    weight = "bold" if bold else "normal"
-    t = fig.text(0, 0, text, fontsize=style.SIZE[size], fontweight=weight)
-    raster = t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-    font = t.get_fontproperties()
-    t.remove()
-    vector = TextToPath().get_text_width_height_descent(text, font, ismath=False)[0] / 72
-    return max(raster, vector)
-
-
-def _wrap(fig, text: str, width: float, size: str, bold: bool = False) -> str:
-    """`text` broken into lines no wider than `width` inches (greedy, at spaces; a break already in it is kept)."""
-    out = []
-    for para in text.split("\n"):
-        line = ""
-        for word in para.split(" "):
-            trial = f"{line} {word}" if line else word
-            if line and _width(fig, trial, size, bold) > width:
-                out.append(line)
-                line = word
-            else:
-                line = trial
-        out.append(line)
-    return "\n".join(out)
-
-
 def _head(fig, letter: str, title: str, left: float, right: float, top: float, note: str | None = None) -> float:
     """A panel's heading (`draw.heading`) with its title and note broken to the panel's width; returns the height
     under it."""
     room = right - left - 0.16 - 0.01
-    y = D.heading(fig, letter, _wrap(fig, title, room, "title", True), left, top)
+    y = D.heading(fig, letter, D.wrap(fig, title, room, "title", True, vector=True), left, top)
     if note:
-        y = D.note(fig, _wrap(fig, note, room, NOTE), left + 0.16, y - 0.012, size=NOTE)
+        y = D.note(fig, D.wrap(fig, note, room, NOTE, vector=True), left + 0.16, y - 0.012, size=NOTE)
     return y
 
 
@@ -169,22 +140,11 @@ def _unit(ax, x: float, y: float, size: float, how: str) -> None:
     tie that holds the right gene beside another), "holds" (ink), "short" (open in ink) or "fails" (orange)."""
     h = size / 2
     if how == "tie":
-        ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=style.PAPER, edgecolor=style.INK,
-                               linewidth=0.5, zorder=4))
-        ax.add_patch(Polygon([(x - h, y - h), (x + h, y - h), (x - h, y + h)], closed=True, facecolor=style.INK,
-                             edgecolor="none", zorder=4))
+        D.tied(ax, x - h, y - h, size, size)
         return
     face = {"another": style.HARM, "fails": style.HARM, "holds": style.INK, "short": style.PAPER}[how]
     ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=face, edgecolor=style.INK if how == "short" else face,
                            linewidth=0.5, zorder=4))
-
-
-def _tied(ax, x0: float, x1: float, y: float, height: float) -> None:
-    """A bar of ties: open in ink, its lower left half filled (the half-filled mark of a tie)."""
-    ax.add_patch(Rectangle((x0, y - height / 2), x1 - x0, height, facecolor=style.PAPER, edgecolor=style.INK,
-                           linewidth=0.5, zorder=3))
-    ax.add_patch(Polygon([(x0, y - height / 2), (x1, y - height / 2), (x0, y + height / 2)], closed=True,
-                         facecolor=style.INK, edgecolor="none", zorder=3))
 
 
 def _pct(src: Sources, key: str) -> str:
@@ -458,7 +418,7 @@ def named(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     _t(ax, (a0 + c2) / 2 - 0.04, h1, "through a change of assembly", color=style.SECONDARY, ha="center")
     _t(ax, c3, h1, "within one", color=style.SECONDARY, ha="right")
     for c, words, fill, thick in ((c1, "include", "record", 0.02), (c2, "only it", "hollow", 0.014)):
-        w = _width(fig, words, "small")
+        w = D.measure(fig, words, "small", vector=True)
         _t(ax, c, h2, words, color=style.SECONDARY, ha="right")
         _bar(ax, c - w, h2 - 0.05, w, thick, fill)
     _t(ax, c3, h2, "assembly", color=style.SECONDARY, ha="right")
@@ -623,7 +583,7 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
         _t(ax, c_verdict, yy, verdict[org], bold=decided, color=style.INK if decided else style.SECONDARY)
         ties = src.after(f"after.sequence.ties.{org}")
         _bar(ax, t0, yy, t1 - t0, 0.044, "track", z=1)
-        _tied(ax, t0, xt(float(ties.value)), yy, 0.044)
+        D.tied(ax, t0, yy - 0.044 / 2, xt(float(ties.value)) - t0, 0.044, z=3)
         _t(ax, c_ties, yy, src.words("{aft:after.sequence.ties." + org + "}; {aftk:after.sequence.ties_hold_gene."
                                      + org + "} of {aftn:after.sequence.ties_hold_gene." + org + "}"))
         _bar(ax, h0, yy, 0.22, 0.044, "track", z=1)
@@ -814,12 +774,12 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     ax.plot([0.04, width - 0.02], [cy + 0.14, cy + 0.14], color=style.HAIRLINE, linewidth=style.LINE, zorder=2)
     for k, (state, _) in enumerate(cells):
         _unit(ax, 0.06 + (k % 6) * 0.068, cy + 0.035 - (k // 6) * 0.068, 0.05, state)
-    _t(ax, 0.5, cy, _wrap(fig, src.words(
+    _t(ax, 0.5, cy, D.wrap(fig, src.words(
         "of {aftn:after.contests.situations_cells_holds} cells of human and mouse with thirty judged answers, "
         "{aftk:after.contests.situations_cells_holds} hold at the bar, {aftk:after.contests.situations_cells_short} "
         "fall short of it, {aftk:after.contests.situations_cells_fails} fails: the holder at an overlapping place "
         "through a change, {aftk:after.contests.holder.homo_sapiens.across.overlap} of "
-        "{aftn:after.contests.holder.homo_sapiens.across.overlap}"), width - 0.52, "small"))
+        "{aftn:after.contests.holder.homo_sapiens.across.overlap}"), width - 0.52, "small", vector=True))
 
 
 # ---- h: a class that no identifier sees -------------------------------------------------------------------------------

@@ -77,11 +77,6 @@ def _text(ax, x: float, y: float, text: str, size: str = "small", color: str = s
     return ax.text(x, y, text, fontsize=style.SIZE[size], color=color, linespacing=1.12, **kw)
 
 
-def _width(ax, artist) -> float:
-    """The width in inches of a drawn text."""
-    return artist.get_window_extent(ax.figure.canvas.get_renderer()).width / ax.figure.dpi
-
-
 # ---- a: from a release to a deposit ----------------------------------------------------------------------------
 
 
@@ -289,7 +284,7 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         x = 0.24
         if value:
             t = _text(ax, x, yy, value, "tick", color=style.INK, fontweight="bold")
-            x += _width(ax, t) + 0.035
+            x += D.text_width(t) + 0.035
         _text(ax, x, yy, words[0], "tick", color=style.INK)
         for more in words[1:]:
             yy -= 0.095
@@ -492,7 +487,7 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
         ax.add_patch(Rectangle((x0, by), x1 - x0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
         ax.add_patch(Rectangle((x0, by), (x1 - x0) * share, 0.06, facecolor=style.INK, edgecolor="none", zorder=2))
         t = _text(ax, x0, by - 0.065, src.words("{" + num + "}"), "small", color=style.INK, fontweight="bold")
-        _text(ax, x0 + _width(ax, t) + 0.03, by - 0.065, part, "small", color=style.INK)
+        _text(ax, x0 + D.text_width(t) + 0.03, by - 0.065, part, "small", color=style.INK)
 
 
 # ---- f: the lists that data are joined to ----------------------------------------------------------------------

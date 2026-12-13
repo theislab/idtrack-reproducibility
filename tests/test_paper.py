@@ -481,6 +481,44 @@ def test_the_further_forms_draw_and_say_what_was_not_judged():
     assert axes[0].get_position().y0 > axes[1].get_position().y0 > axes[2].get_position().y0
 
 
+def test_the_shared_measures_and_marks_of_the_figures():
+    """A text measured and broken to its room (a break already in it kept, no line wider than the room but a single
+    word), the mark of a tie, and the break of an axis in points and in inches."""
+    style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
+    from idtrack_reproducibility.paper.figures import draw
+
+    fig = style.figure(1.0)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, style.WIDTH)
+    ax.set_ylim(0, 1.0)
+    text = "one call reads every identifier of a list at the release it was written\nand says why"
+    wrapped = draw.wrap(fig, text, 1.0, "small")
+    lines = wrapped.split("\n")
+    assert len(lines) > 2 and lines[-1] == "and says why" and " ".join(lines[:-1]) == text.split("\n")[0]
+    assert all(draw.measure(fig, line, "small") <= 1.0 for line in lines)
+    assert draw.measure(fig, "a word", "small", vector=True) >= draw.measure(fig, "a word", "small")
+    assert draw.measure(fig, "a word", style.SIZE["small"]) == draw.measure(fig, "a word", "small")
+    drawn = ax.text(0.1, 0.5, "a word", fontsize=style.SIZE["small"])
+    assert draw.text_width(drawn) == pytest.approx(draw.measure(fig, "a word", "small"))
+    assert draw.wrap(fig, "unbreakable", 0.01, "small") == "unbreakable"
+    before = len(ax.patches)
+    draw.tied(ax, 0.2, 0.2, 0.05, 0.05)
+    box, half = ax.patches[before:]
+    assert box.get_facecolor()[:3] == pytest.approx((1.0, 1.0, 1.0)) and len(half.get_xy()) >= 3
+    lines_before = len(ax.lines)
+    draw.break_mark(ax, 1.0, 0.5)
+    draw.break_mark(ax, 2.0, 0.5, rise=0.03)
+    assert len(ax.lines) == lines_before + 4 and draw._break_mark is draw.break_mark
+    from types import SimpleNamespace
+
+    from idtrack_reproducibility.paper.figures import panels
+    held = SimpleNamespace(raw=[0.9, 0.85, 0.95, 40])
+    src = SimpleNamespace(values=SimpleNamespace(values={"a.held": held, "a.count": SimpleNamespace(raw=12)}))
+    src.raw = lambda key: panels.Sources.raw(src, key)
+    assert panels.Sources.raw(src, "a.count") == 12 and panels.Sources.raw(src, "a.missing") is None
+    assert panels.Sources.estimate(src, "a.held") == 0.9 and panels.Sources.estimate(src, "a.count") == 12
+
+
 def test_a_tint_is_a_ground_that_prints_and_is_never_alone(tmp_path):
     """Every tint stands at the floor or more from white; a ground is drawn with what says the same; and in the
     figures two neighbouring grounds of the blue and the green tint (as close as their hues under tritanopia) each

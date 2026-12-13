@@ -297,7 +297,7 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             ax.plot([min(placed), max(placed)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
                     zorder=2, solid_capstyle="butt")
         if any(v is not None and v <= 0 for v in shares.values()):
-            _break(ax, foot + 0.05, yc)
+            D.break_mark(ax, foot + 0.05, yc, rise=0.028)
         if shares["usual"] is None and task.usual.key == NO_MARK and task.usual.words:
             ax.text(x0 - 0.02, yc, src.words(task.usual.words, bare="few series state one"),
                     fontsize=style.SIZE["small"],
@@ -318,34 +318,20 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
                 fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
     ax.plot([foot] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
     ax.text(foot, axis_y - 0.04, "0", fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
-    _break(ax, foot + 0.05, axis_y)
+    D.break_mark(ax, foot + 0.05, axis_y, rise=0.028)
     ax.text((foot + x1) / 2, axis_y - 0.15, "share missed: not read right, lost or left out (logarithmic)",
             fontsize=style.SIZE["small"], ha="center", va="top", color=style.INK)
-
-
-def _width(fig, text) -> float:
-    """The width of a drawn text in inches."""
-    return text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-
-
-def _break(ax, x: float, y: float) -> None:
-    """Two slanted strokes across a line at (x, y) inches: the axis is broken between a share of zero and its
-    first tick."""
-    for dx in (-0.012, 0.012):
-        ax.plot([x + dx - 0.012, x + dx + 0.012], [y - 0.028, y + 0.028], color=style.SECONDARY,
-                linewidth=style.LINE, zorder=6, solid_capstyle="butt")
 
 
 def _key(ax, x: float, y: float, items, size: str = "small", gap: float = 0.1) -> float:
     """A key of route marks in one line from (x, y) inches: for each (kind, dated, words) the mark and its words;
     returns the x after the last."""
-    fig = ax.figure
     for kind, dated, words in items:
         D.mark(ax, x, y, kind, dated, 3.9 if kind == "usual" else 3.5)
         t = ax.text(x + (0.065 if kind == "usual" else 0.05), y, words, fontsize=style.SIZE[size], ha="left",
                     va="center_baseline",
                     color=style.INK, fontweight="bold" if kind == "idtrack" else "normal")
-        x += 0.05 + _width(fig, t) + gap
+        x += 0.05 + D.text_width(t) + gap
     return x
 
 
