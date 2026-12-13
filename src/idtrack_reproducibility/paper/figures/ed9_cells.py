@@ -253,7 +253,7 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     x = _scale(a0, a1, 0.5, 1.0)
     pitch, gap = 0.074, 0.028
     head = height - 0.13
-    for at, words, ha in ((c1, "relation, organism", "right"), (c2, "its place against the old gene’s", "right"),
+    for at, words, ha in ((c1, "relation,\norganism", "right"), (c2, "its place against\nthe old gene’s", "right"),
                           (c3, "judged by", "left"), (c_kn, "right of judged", "right"),
                           (c_mark - 0.03, "at the bar", "left")):
         _t(ax, at, head, words, color=style.SECONDARY, ha=ha, va="bottom")
@@ -265,14 +265,14 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     first_row = None
     try:
         for kind, words, blocks in GROUPS:
-            yy -= 0.085
+            yy -= 0.09
             D.statement(ax, kind, 0.09, yy, size=0.42)
             _t(ax, 0.2, yy, words, "label", va="center_baseline")
             for b, (block, contest, relation, organism, rows) in enumerate(blocks):
                 table = src.table(CONTEST.format(label=sources.LABEL, contest=contest, relation=relation),
                                   organism=organism, half="sealed")
                 for k, (place, truth, cls, name) in enumerate(rows):
-                    yy -= pitch
+                    yy -= pitch + (0.006 if b == 0 and k == 0 else 0.0)
                     first_row = first_row if first_row is not None else yy + pitch / 2
                     if k == 0:
                         _t(ax, c1, yy, block, color=style.SECONDARY, ha="right", va="center_baseline")
@@ -285,7 +285,7 @@ def groups(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     except (sources.Awaited, IndexError, KeyError) as e:
         D.awaiting(ax, getattr(e, "what", str(e)), frame=False)
         return
-    foot = yy - pitch / 2
+    foot = yy - pitch / 2 - 0.012
     if bar is not None:
         bx = x(bar)
         ax.plot([bx, bx], [foot, head + 0.07], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
@@ -317,9 +317,9 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
     ax.add_patch(Rectangle((a0, yy - 0.022), a1 - a0, 0.044, facecolor=style.LANE, edgecolor="none", zorder=1))
     if cls == "few":
         if name.startswith("after."):
-            text = src.words("{aftk:" + name + "} of {aftn:" + name + "}, too few to judge")
+            text = src.words("{aftk:" + name + "} of {aftn:" + name + "}, too few for a verdict")
         else:
-            text = src.words("{valk:" + name + "} of {valn:" + name + "}, too few to judge", bare="too few to judge")
+            text = src.words("{valk:" + name + "} of {valn:" + name + "}, too few for a verdict", bare="too few for a verdict")
         few = _t(ax, a0 + 0.04, yy, text, color=style.SECONDARY, va="center_baseline", z=4.5)
         few.set_bbox({"facecolor": style.LANE, "edgecolor": "none", "pad": 0.2})
         return
@@ -540,7 +540,7 @@ def rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         bare="rebuilt from the gene models of two releases alone, the successions recorded in the last ten human "
              "steps are found again"), left, right, top,
         "each step: the retired human gene ids that the gene’s own record carries on (blue outline; a logarithmic "
-        "axis) and those of them found again from the two releases’ gene models (grey); within one assembly "
+        "axis) and those of them found again from the two releases’ gene models (gray); within one assembly "
         "Ensembl’s own mapping also reads the overlap of exons, so this agreement is not independent of place; "
         "both halves; the band: the last ten steps")
     width, height = right - left, y - bottom
