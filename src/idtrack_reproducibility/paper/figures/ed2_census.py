@@ -440,8 +440,7 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
     ae, bulk = census["arrayexpress"], census["bulk"]
     states = census["front"]["statements"]["states_release"]["all"]
     y = D.heading(fig, "g", "what three collections state, and how\nold their lists are", left, top,
-                  "bulk: a seeded sample of two thousand GEO series\nof expression profiling by sequencing; 95% "
-                  "intervals")
+                  "bulk: a seeded sample of two thousand GEO series\nof bulk sequencing; 95% intervals")
     rows = [("GEO, single-cell", "the census", states, census["age"]["all"]),
             ("ArrayExpress", "single-cell studies", ae["stated"], None),
             ("GEO, bulk", "a sample", bulk["states_release"], bulk["age"])]
