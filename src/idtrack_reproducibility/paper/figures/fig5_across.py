@@ -99,6 +99,7 @@ def _band(ax, x0, x1, y, height, says):
 
 
 def _arrow(ax, x0, x1, y, color=style.MUTED):
+    """A thin arrow from x0 to x1 at height y: the next source tried where the one before names no gene."""
     ax.annotate("", (x1, y), (x0, y), arrowprops={"arrowstyle": "-|>", "color": color, "lw": style.LINE,
                                                   "mutation_scale": 4.5, "shrinkA": 0, "shrinkB": 0},
                 annotation_clip=False)
@@ -295,8 +296,9 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
         title = "in every table one call gives a gene to most of the rows a join by name loses"
     else:
         title = "six tables, three routes: the rows each leaves without their gene"
-    y = D.heading(fig, "b", title, LEFT, top, "held-out rows; orange: answers on another gene; a link of the network is held out when "
-                       "either of its proteins is, so its two halves share\nproteins and its interval is too narrow")
+    y = D.heading(fig, "b", title, LEFT, top,
+                  "held-out rows; orange: answers on another gene; a link of the network is held out when either of "
+                  "its proteins is, so its two halves share\nproteins and its interval is too narrow")
     usual_by = ("by symbol", "by symbol", "by symbol", "by name", "by protein id", "by label")
     left, right = 1.6, 3.6
     head = 0.12
@@ -371,6 +373,7 @@ def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def _shift(fig, dx: float, dy: float):
+    """A shift of `dx`, `dy` points, added to a transform."""
     from matplotlib.transforms import ScaledTranslation
 
     return ScaledTranslation(dx / 72, dy / 72, fig.dpi_scale_trans)
