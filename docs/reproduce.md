@@ -34,7 +34,7 @@ exp_portal = "/path/to/env/bin/python"  # environments/exp_portal.yml (the Censu
 
 [jobs]
 runner = "slurm"
-python = "/path/to/env/bin/python"      # this package's environment, which runs the jobs
+python = "/path/to/env/bin/python"      # a Python with this package, which starts each job's step in its environment
 min_free_gb = 1000               # the free space (GB) a job needs to start its step (default 1000; 0: no check)
 [jobs.slurm]
 partition = "<partition>"        # IDTRACK_REPRO_SLURM_PARTITION
@@ -45,7 +45,7 @@ Each setting has its variable (`IDTRACK_REPRO_EXPERIMENT_GRAPHS`, `IDTRACK_REPRO
 
 | environment | made by | runs |
 | --- | --- | --- |
-| `repro` | `mamba env create -p <prefix> -f environments/repro.yml`, then `<prefix>/bin/python -m pip install --no-deps -e .` | every step not named below, and the jobs themselves |
+| `repro` | `mamba env create -p <prefix> -f environments/repro.yml`, then `<prefix>/bin/python -m pip install --no-deps -e .` | every step not named below |
 | `idtrack` | the same, then `<prefix>/bin/python -m pip install -e ".[idtrack]"` (IDTrack at the tag of this repository's version) | the steps that ask IDTrack; its version names their outputs |
 | `exp_portal` | `mamba env create -p <prefix> -f environments/exp_portal.yml` | the portal experiment's Census reader |
 | `exp_connected` | `mamba env create -p <prefix> -f environments/exp_connected.yml` | the connected experiment's sequence matches (DIAMOND) |
@@ -58,6 +58,8 @@ Each setting has its variable (`IDTRACK_REPRO_EXPERIMENT_GRAPHS`, `IDTRACK_REPRO
 | `exp_uc_models_gpu` | `mamba env create -p <prefix> -f environments/exp_uc_models_gpu.yml` | the uc_models experiment's fine-tuning of scGPT (its steps that need a GPU, and their preparation and evaluation) |
 | R (`[experiments] rscript`) | `mamba env create -p <prefix> -f environments/g_r.yml`; its `<prefix>/bin/Rscript` | the R steps: the symbol updaters (expression, knowledge), knowledge's exports (Seurat, genefu's data) |
 | `paper` | `mamba env create -p <prefix> -f environments/paper.yml`, then `pip install --no-deps -e .` | `idtrack-repro paper` (the paper's figures, numbers and tables) |
+
+A job runs `idtrack-repro experiments run <unit> --only` with the Python `[jobs] python` names, which starts the step in the environment the step declares; the Pythons of `repro` and `idtrack` are those `[experiments.python]` names, else `[jobs] python` (`spine.python_of`). The run of record names one environment for both `repro` and `idtrack`, built from `environments/tree_f37b9dd.yml` (IDTrack 0.2.0 at its commit `f37b9dd`, installed from git, with this package), and starts its jobs with the Python of the environment of `environments/tree_71690ab.yml`, which runs no step of the run. `pip install -e ".[idtrack]"` installs the IDTrack that `pyproject.toml` pins (the tag of this repository's version, `v0.1.3`); a run of another version of IDTrack builds its environment from that version's file, as the run of record does.
 
 An environment in which the checkout is not installed runs it from its folder: `PYTHONPATH=<checkout>/src <prefix>/bin/python -m idtrack_reproducibility.cli <command>` is `idtrack-repro <command>` (the manuscript's `make` runs the paper's environment so, with `REPRO=<checkout>`).
 
