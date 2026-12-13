@@ -37,7 +37,8 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["HEADLINE", "HEIGHT", "PUBLISHED_ONLY", "dates", "draw", "illustration", "instance", "one_call", "overview", "who_reads"]
+__all__ = ["HEADLINE", "HEIGHT", "PUBLISHED_ONLY", "dates", "draw", "illustration", "instance", "one_call",
+           "overview", "who_reads"]
 
 HEIGHT = 6.30
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -568,22 +569,27 @@ def instance(fig, src: Sources, top: float, bottom: float, left: float, right: f
     own = alone["rows_older_to_newer"]["meet_same_gene"]
     another = alone["rows_older_to_newer"]["meet_on_another_genes_row"]
     rows_top = panel_top - 0.62
-    rows_ax = place(fig, left + 1.12, bottom + 0.19, 0.56, rows_top - bottom - 0.19)
+    rows_ax = place(fig, left + 1.12, bottom + 0.2, 0.56, rows_top - bottom - 0.2)
     D.rows(rows_ax, [
         D.Row("joined by gene id", "usual", whole["shared_ids"] / n_older, dated=False,
-              text=src.words("{survey.instance_id_met}"), harm_text="0"),
+              text=src.words("{survey.instance_id_met}"), harm_text="none"),
         D.Row("joined by name", "usual", whole["by_name"]["right"] / n_older, dated=False,
               harm=whole["by_name"]["another_row_of_the_older_list"] / n_older,
               text=src.words("{survey.instance_name_met}"), harm_text=src.words("{survey.instance_name_another}")),
         D.Row("one call", "idtrack", own / judged, dated=True, bold=True, rests="record", harm=another / judged,
               text=src.words("{uc_lists.instance_names_alone_own_rows}"),
               harm_text=src.words("{uc_lists.instance_names_alone_another}"))],
-        limits=(0, 1), columns={"value": (28, src.words("meet, of {survey.instance_rows}")), "harm": (56, "other gene")},
+        limits=(0, 1),
+        columns={"value": (28, "rows met"), "harm": (56, "other gene")},
         label_width=0.96 * 72, axis=False)
-    D.note(fig, src.words("rows of the older list that meet a row of the newer; one call reads the names\nalone, on "
-                          "the open half: {uc_lists.instance_names_alone_own_rows} of "
-                          "{uc_lists.instance_names_alone_rows} rows, where the names pair "
-                          "{uc_lists.instance_names_alone_name_rows}"), left + 0.16, bottom + 0.17, size="small")
+    note = src.words("rows met: of the older list’s {survey.instance_rows}; one call "
+                     "reads the names alone on the open half: {uc_lists.instance_names_alone_own_rows} of "
+                     "{uc_lists.instance_names_alone_rows}, where the names pair "
+                     "{uc_lists.instance_names_alone_name_rows}")
+    lines = _wrap(fig, note, right - left - 0.18, style.SIZE["small"])
+    if len(lines) > 2:
+        raise ValueError(f"the note under panel b's rows takes {len(lines)} lines")
+    D.note(fig, "\n".join(lines), left + 0.16, bottom + 0.005 + len(lines) * style.LEAD["small"], size="small")
 
 
 # ---- c: a list dates itself -------------------------------------------------------------------------------------
