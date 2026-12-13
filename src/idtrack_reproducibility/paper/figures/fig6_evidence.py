@@ -731,7 +731,7 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         "answers decided by the holder of a gene’s transcripts are right for {valc:fig4.situations.content.same}%, judged "
         "by the committees’ records", bare="answers decided by the holder of a gene’s transcripts, judged by the "
                                            "committees’ records"), left, right, top,
-        "held-out human units; only the situations the call answers; the place and the shared identifier decide "
+        "held-out human answers; only the situations the call answers; the place and the shared identifier decide "
         "where the record ends; the row of cells is an analysis after the held-out half was opened (Supplementary "
         "Table 3)")
     width = right - left
@@ -804,15 +804,15 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
                     if name.startswith("after.contests.situations.") and name.count(".") >= 6),
                    key=lambda c: ({"holds": 0, "short": 1, "fails": 2}.get(c[0], 3), c[1]))
     cy = foot - 0.27
-    ax.plot([0.04, width - 0.02], [cy + 0.11, cy + 0.11], color=style.HAIRLINE, linewidth=style.LINE, zorder=2)
+    ax.plot([0.04, width - 0.02], [cy + 0.14, cy + 0.14], color=style.HAIRLINE, linewidth=style.LINE, zorder=2)
     for k, (state, _) in enumerate(cells):
         _unit(ax, 0.06 + (k % 6) * 0.068, cy + 0.035 - (k // 6) * 0.068, 0.05, state)
-    _t(ax, 0.5, cy, src.words(
-        "of {aftn:after.contests.situations_cells_holds} cells of human and mouse with thirty units,\n"
+    _t(ax, 0.5, cy, _wrap(fig, src.words(
+        "of {aftn:after.contests.situations_cells_holds} cells of human and mouse with thirty judged answers, "
         "{aftk:after.contests.situations_cells_holds} hold at the bar, {aftk:after.contests.situations_cells_short} "
-        "fall short of it, {aftk:after.contests.situations_cells_fails} fails: the holder\nat an overlapping place "
+        "fall short of it, {aftk:after.contests.situations_cells_fails} fails: the holder at an overlapping place "
         "through a change, {aftk:after.contests.holder.homo_sapiens.across.overlap} of "
-        "{aftn:after.contests.holder.homo_sapiens.across.overlap}"))
+        "{aftn:after.contests.holder.homo_sapiens.across.overlap}"), width - 0.52, "small"))
 
 
 # ---- h: a class that no identifier sees -------------------------------------------------------------------------------
