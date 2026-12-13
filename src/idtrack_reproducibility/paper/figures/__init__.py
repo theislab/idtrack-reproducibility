@@ -29,11 +29,19 @@ __all__ = ["FIGURES", "Figure", "blank", "place", "render", "stub"]
 @dataclass(frozen=True)
 class Figure:
     """A figure of the paper: its module (in this package), its kind ("main", "extended", "supplementary") and the
-    number of its lettered panels (a, b, ... in order; 0 for a figure of one panel, which carries no letter)."""
+    number of its lettered panels (a, b, ... in order; 0 for a figure of one panel, which carries no letter), given
+    here or, where it is not, by the module's own `PANELS`."""
 
     module: str
     kind: str
-    panels: int
+    count: int | None = None
+
+    @property
+    def panels(self) -> int:
+        """The number of lettered panels: as registered here, or the module's own `PANELS` where none is."""
+        if self.count is not None:
+            return self.count
+        return importlib.import_module(f"idtrack_reproducibility.paper.figures.{self.module}").PANELS
 
 
 FIGURES = {
@@ -53,6 +61,26 @@ FIGURES = {
     "sheet_vocabulary": Figure("sheet_vocabulary", "extended", 5),
     "sheet_objects": Figure("sheet_objects", "extended", 4),
     "ed_halves": Figure("ed_halves", "extended", 0),
+    "ed1_language": Figure("ed1_language", "extended"),
+    "ed2_census": Figure("ed2_census", "extended"),
+    "ed3_dating": Figure("ed3_dating", "extended"),
+    "ed4_recount": Figure("ed4_recount", "extended"),
+    "ed5_names": Figure("ed5_names", "extended"),
+    "ed6_tables": Figure("ed6_tables", "extended"),
+    "ed7_sequence": Figure("ed7_sequence", "extended"),
+    "ed8_retired": Figure("ed8_retired", "extended"),
+    "ed9_cells": Figure("ed9_cells", "extended"),
+    "ed10_halves": Figure("ed10_halves", "extended"),
+    "s1_connected": Figure("s1_connected", "supplementary"),
+    "s2_symbols": Figure("s2_symbols", "supplementary"),
+    "s3_portal": Figure("s3_portal", "supplementary"),
+    "s4_models": Figure("s4_models", "supplementary"),
+    "s5_pooling": Figure("s5_pooling", "supplementary"),
+    "s6_expression": Figure("s6_expression", "supplementary"),
+    "s7_genesets": Figure("s7_genesets", "supplementary"),
+    "s8_organisms": Figure("s8_organisms", "supplementary"),
+    "s9_practice": Figure("s9_practice", "supplementary"),
+    "s10_cost": Figure("s10_cost", "supplementary"),
 }
 """The figures, by name, in the paper's order within each kind."""
 

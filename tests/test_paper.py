@@ -810,21 +810,36 @@ def test_rows_draw_a_bar_its_harm_and_its_columns():
     assert len(set(map(id, style.MARKS.values()))) == len(style.MARKS) and style.from_paper(style.BAND) >= 8
 
 
-def test_every_figure_draws_without_its_data(tmp_path):
+def test_every_figure_draws_without_its_data(tmp_path, monkeypatch):
     """Without the data root every unpublished table is awaited: each figure still draws, at its size, with its
-    panels' frames lettered exactly as it declares (none for a figure of one panel), and nothing under the smallest
-    type."""
+    panels' frames lettered exactly as it declares (none for a figure of one panel), nothing under the smallest
+    type, and a main figure that awaits a table says so in the frame of its panel (a figure that reads only the
+    repository's tables draws whole)."""
     pytest.importorskip("idtrack")
     figures = pytest.importorskip("idtrack_reproducibility.paper.figures")
     pymupdf = pytest.importorskip("pymupdf")
+    from idtrack_reproducibility.paper import sources
     from idtrack_reproducibility.paper.cli import ROOT
     from idtrack_reproducibility.paper.figures import style
+
+    awaited: list[str] = []
+    full = sources._full
+
+    def counted(path, repository, data):
+        try:
+            return full(path, repository, data)
+        except sources.Awaited:
+            awaited.append(path)
+            raise
+
+    monkeypatch.setattr(sources, "_full", counted)
 
     assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
         "fig1_date", "fig2_safe", "fig3_names", "fig4_record", "fig5_use", "fig1_idea", "fig2_dates", "fig3_joins",
         "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
     assert all(f.panels >= 4 for f in figures.FIGURES.values() if f.kind == "main")
     for name, entry in figures.FIGURES.items():
+        awaited.clear()
         pdf = figures.render(name, tmp_path, ROOT, None)
         if getattr(importlib.import_module(f"idtrack_reproducibility.paper.figures.{entry.module}"), "STUB", False):
             stub = pymupdf.open(pdf)[0]  # registered, not drawn yet: an empty sheet of its planned height
@@ -839,8 +854,8 @@ def test_every_figure_draws_without_its_data(tmp_path):
         assert min(s["size"] for s in spans) >= style.SMALLEST - 0.05
         letters = [s["text"].strip() for s in spans if s["size"] >= 7.9 and len(s["text"].strip()) == 1]
         assert letters == list("abcdefghijklmnopqrstuvwxyz"[:entry.panels]), name
-        if entry.kind == "main":
-            assert any("awaiting" in s["text"] for s in spans)
+        if entry.kind == "main" and awaited:
+            assert any("awaiting" in s["text"] for s in spans), name
         assert not any("___" in s["text"] for s in spans)  # a headline is never drawn with a blank
 
 
