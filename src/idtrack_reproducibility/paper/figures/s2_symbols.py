@@ -55,7 +55,7 @@ date (a filled mark) and its words. The committee’s checker reads its current 
 table, both of today; the checker is filled as the careful route of the kind is everywhere in the paper."""
 AFTER = "an analysis after the held-out half was opened (Supplementary Table 3)"
 LEAST = 30
-"""The fewest lines of a class of symbols whose truth is no gene that panel c draws (the scorecard’s least number of
+"""(Written "thirty" in the panel’s note.) The fewest lines of a class of symbols whose truth is no gene that panel c draws (the scorecard’s least number of
 judged units)."""
 
 
@@ -303,7 +303,7 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
              "by class of symbol")
     ax_note = "left: share read right; right: symbols whose truth is no gene, share answered with a gene"
     y = D.heading(fig, "c", title, LEFT, top,
-                  f"held-out symbols; {ax_note} (classes of {LEAST} lines or more)")
+                  f"held-out symbols; {ax_note} (classes of thirty lines or more)")
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + 0.16
