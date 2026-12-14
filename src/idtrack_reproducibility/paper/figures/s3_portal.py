@@ -157,13 +157,11 @@ def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> 
         ax.add_patch(Rectangle((x, y + height / 4), width, height / 2, facecolor=style.HISTORY, edgecolor="none",
                                zorder=3))
         return
-    face, edge = {"merged": (style.HISTORY, "none"), "second": (style.ground("record"), style.HISTORY),
-                  "place_one": (style.MUTED, "none"), "place_other": (style.SPINES[1], "none")}[group]
-    patch = Rectangle((x, y), width, height, facecolor=face, edgecolor=edge, linewidth=0.5 if edge != "none" else 0.0,
-                      zorder=3)
     if group == "second":
-        patch.set_gid("ground:record:the successor by transcripts")
-    ax.add_patch(patch)
+        D.successor(ax, x, y, width, height)
+        return
+    face = {"merged": style.HISTORY, "place_one": style.MUTED, "place_other": style.SPINES[1]}[group]
+    ax.add_patch(Rectangle((x, y), width, height, facecolor=face, edgecolor="none", zorder=3))
 
 
 def _key(fig, left: float, right: float, top: float, items) -> float:

@@ -140,7 +140,7 @@ def _t(ax, x: float, y: float, text: str, size: str = "small", color: str = styl
 
 
 FILLS = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
-         "second": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.5},
+         "second": style.SUCCESSOR,
          "inferred": {"facecolor": style.ground("inferred"), "edgecolor": style.EXTERNAL, "hatch": "//////",
                       "linewidth": 0.5},
          "harm": {"facecolor": style.HARM, "edgecolor": "none"},
@@ -158,10 +158,10 @@ def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: flo
     """A bar from (x, y - height / 2) to the right, in one of `FILLS`."""
     if length <= 0:
         return
-    patch = Rectangle((x, y - height / 2), length, height, zorder=z, **FILLS[fill])
     if fill == "second":
-        patch.set_gid("ground:record:the successor by transcripts")
-    ax.add_patch(patch)
+        D.successor(ax, x, y - height / 2, length, height, z=z)
+        return
+    ax.add_patch(Rectangle((x, y - height / 2), length, height, zorder=z, **FILLS[fill]))
 
 
 def _tied(ax, x0: float, x1: float, y: float, height: float) -> None:

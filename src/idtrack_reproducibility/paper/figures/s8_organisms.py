@@ -125,10 +125,7 @@ def _part(ax, x: float, y: float, width: float, height: float, rests: str, z: fl
         ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor=style.PAPER, linewidth=0.3,
                                zorder=z))
     elif rests == "transcripts":
-        part = Rectangle((x, y), width, height, facecolor=style.ground("record"), edgecolor=style.HISTORY,
-                         linewidth=0.5, zorder=z)
-        part.set_gid("ground:record:the successor by transcripts")
-        ax.add_patch(part)
+        D.successor(ax, x, y, width, height, z=z)
     else:
         ax.add_patch(Rectangle((x, y), width, height, facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL,
                                linewidth=0.5, hatch="//////", zorder=z))

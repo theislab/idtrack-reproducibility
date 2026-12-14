@@ -564,10 +564,7 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
 
 def _successor(ax, x: float, y: float, length: float) -> None:
     """A bar of the successor by transcripts, the record's second tier: the tint of the record with a blue edge."""
-    bar = Rectangle((x, y - 0.03), length, 0.06, facecolor=style.ground("record"), edgecolor=style.HISTORY,
-                    linewidth=0.5, zorder=3)
-    bar.set_gid("ground:record:the successor by transcripts")
-    ax.add_patch(bar)
+    D.successor(ax, x, y - 0.03, length, 0.06)
 
 
 def _second_tier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:

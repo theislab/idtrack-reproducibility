@@ -255,10 +255,7 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     tally = blank(fig, x0, y - 0.36, width, 0.3, xlim=(0, total), ylim=(-0.16, 0.14))
     tally.add_patch(Rectangle((0, -0.03), gene, 0.06, facecolor=style.HISTORY, edgecolor="none", zorder=3))
     tally.plot([merged, merged], [-0.03, 0.03], color=style.PAPER, linewidth=0.6, zorder=4)
-    part = Rectangle((gene, -0.03), second, 0.06, facecolor=style.ground("record"), edgecolor=style.HISTORY,
-                     linewidth=0.5, zorder=3)
-    part.set_gid("ground:record:the successor by transcripts")
-    tally.add_patch(part)
+    D.successor(tally, gene, -0.03, second, 0.06)
     tally.add_patch(Rectangle((gene + second, -0.03), none, 0.06, facecolor=style.MUTED, edgecolor="none",
                               zorder=3))
     _text(tally, 0, 0.065, src.words("the {portal.removed} removed ids, by what the record says"),
