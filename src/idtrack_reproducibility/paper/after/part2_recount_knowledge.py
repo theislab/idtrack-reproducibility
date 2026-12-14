@@ -10,7 +10,9 @@
 - 2.2 (knowledge, the census of approved human symbols, both halves, the rows every route decides): the symbols
   IDTrack, given no release, answers with one gene that is not the gene of the committee's own column, beside the
   updater's count; then of those, read against the gene table of the target release: the same name on both genes and
-  its parts, and the rest by kind.
+  its parts, and the rest by kind;
+- 2.3 (knowledge, the same census): the symbols the second updater (limma's table of aliases) answers with another
+  gene, each with the symbol it returns, and what the tables it reads and HGNC's present file hold for them.
 """
 
 from __future__ import annotations
@@ -257,6 +259,51 @@ def knowledge() -> list:
     return out
 
 
+SECOND_UPDATER = "limma_table"
+"""Row 2.3: the second updater of the stated key `knowledge.updater_second_swapped` (`paper.keys.routes`)."""
+
+
+def second_updater() -> list:
+    """Row 2.3: the approved human symbols of the census the second updater answers with another gene (the stated key
+    `knowledge.updater_second_swapped`, both halves), each with the symbol it returns; and what the tables the updater
+    reads hold for them (the R package's symbol and alias tables, as exported): those that are no symbol of its
+    symbol table and an alias of the one gene it returns in its alias table; and those that the committee's present
+    file lists as an alias or previous symbol of the returned gene."""
+    from idtrack_reproducibility.experiments.knowledge import paths as P
+    from idtrack_reproducibility.paper.sources import LABEL
+
+    files = [P.scores(LABEL, "tables", f) for f in ("census_changed_by_updaters.tsv",
+                                                    "census_changed_by_updaters_sealed.tsv")]
+    swapped = sorted((r for f in files for r in read_tsv(f) if r["updater"] == SECOND_UPDATER),
+                     key=lambda r: r["approved_symbol"])
+    symbol_table, alias_table = P.updaters("org_hs_symbol.tsv.gz"), P.updaters("org_hs_alias.tsv.gz")
+    symbols = {r["symbol"] for r in read_tsv(symbol_table)}
+    aliases = collections.defaultdict(set)
+    for r in read_tsv(alias_table):
+        aliases[r["alias_symbol"]].add(r["symbol"])
+    hgnc = {r["symbol"]: r for r in read_tsv(P.truth(*P.HGNC_CURRENT))}
+    returned = [(r["approved_symbol"], r["returned"].split(" (")[0]) for r in swapped]
+    by_alias = sum(s not in symbols and aliases.get(s) == {t} for s, t in returned)
+    committee = sum(s in (hgnc.get(t, {}).get("alias_symbol", "") + "|" + hgnc.get(t, {}).get("prev_symbol", ""))
+                    .split("|") for s, t in returned)
+    src = "; ".join(rel(p) for p in files)
+    pop = ("the approved human symbols of the census the second updater (limma's table of aliases) answers with "
+           "another gene, both halves")
+    n = len(swapped)
+    return [row(PART, "2.3", "after.knowledge.second_updater.swapped", "knowledge", "both", "text",
+                "; ".join(f"{s} to {t}" for s, t in returned), f"{pop}: each symbol and the symbol returned", src, n=n),
+            row(PART, "2.3", "after.knowledge.second_updater.sealed", "knowledge", "sealed", "count",
+                sum(r["fold"] == "sealed" for r in swapped), f"{pop}: those of the sealed half", src,
+                k=sum(r["fold"] == "sealed" for r in swapped), n=n),
+            row(PART, "2.3", "after.knowledge.second_updater.alias_of_returned", "knowledge", "both", "count",
+                by_alias, f"{pop}: those that the package's symbol table does not hold and its alias table lists as "
+                "an alias of exactly one gene, the gene returned", f"{src}; {rel(symbol_table)}; {rel(alias_table)}",
+                k=by_alias, n=n),
+            row(PART, "2.3", "after.knowledge.second_updater.committee_lists_for_returned", "knowledge", "both",
+                "count", committee, f"{pop}: those that the committee's present file lists as an alias or previous "
+                "symbol of the gene returned", f"{src}; {rel(P.truth(*P.HGNC_CURRENT))}", k=committee, n=n)]
+
+
 def gene_table_classes():
     """{gene of release 93: its row} of the pilot library's table of molecules per gene (`classes.tsv`)."""
     return {r["a_gene"]: r for r in read_tsv(data_root() / _pair(PILOT) / "classes.tsv")}
@@ -264,4 +311,4 @@ def gene_table_classes():
 
 def rows() -> list:
     """Every row of part 5.2."""
-    return recount() + knowledge()
+    return recount() + knowledge() + second_updater()

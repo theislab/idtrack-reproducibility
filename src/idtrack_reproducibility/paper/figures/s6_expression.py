@@ -47,12 +47,15 @@ INSTRUMENT = "results/experiments/expression_twice/score/instrument.tsv"
 ROUTES = (("sym", "usual", False, "by name", None),
           ("id", "other", False, "by gene id", None),
           ("recipe", "careful", True, "sources tried in turn", "gene id, else the updated name"),
-          ("walk_tiers", "careful", True, "Ensembl’s record walked", None),
+          ("walk_tiers", "careful", True, "Ensembl’s gene history walked", "with the successor by transcripts"),
           ("idtrack", "idtrack", True, "IDTrack", None))
 """The routes (the experiment's names): the join by symbol (the usual route), by gene id without its version, the
-two sources tried in turn (the gene id, else the symbol after the committee's updater), Ensembl's record walked from
-the earlier table's release in both tiers, and IDTrack given both releases. Each is (route, kind of mark, whether it reads the
-table at its release, words, a second line). The rows of the table of analyses name them `right.<route>`."""
+two sources tried in turn (the gene id, else the symbol after the committee's updater), Ensembl's gene history and
+the successor by transcripts walked from the earlier table's release, and IDTrack given both releases. Each is (route, kind of mark, whether it reads the
+table at its release, words, a second line). The rows of the table of analyses name them `right.<route>`. After its
+first naming in panel a, the walk of both tiers is named by `AFTER`."""
+AFTER = {"walk_tiers": "both tiers walked"}
+"""A route's name in panels b and c, once panel a has named it in full."""
 KINDS = (("absent", "id not in the later table"), ("renamed", "renamed"), ("new_version", "a new version"),
          ("unchanged", "unchanged"))
 """What the later table did to a gene of the earlier one (the experiment's names, and the words)."""
@@ -189,8 +192,8 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 
 def _bar(ax, yc: float, row: dict[str, str], recorded: dict[str, str] | None, kind: str, rests: str | None) -> None:
     """One route's bar from zero on its track: the share joined right, filled by what the answers rest on (blue for
-    Ensembl's record; IDTrack's part beyond its recorded links hatched green; the route's grey for a route that reads
-    no history), its Wilson interval as a whisker, and the share in another gene's row as a thin orange bar under it."""
+    Ensembl's record; IDTrack's part beyond its recorded links hatched green, its genes printed after the whisker; the
+    route's grey for a route that reads no history), its Wilson interval as a whisker, and the share in another gene's row as a thin orange bar under it."""
     share = float(row["right_share"])
     top_, low_ = yc + 0.3, yc - 0.1
     ax.add_patch(Rectangle((0, low_), 1, top_ - low_, facecolor=style.LANE, edgecolor="none", zorder=1))
@@ -200,6 +203,11 @@ def _bar(ax, yc: float, row: dict[str, str], recorded: dict[str, str] | None, ki
         if share > part:
             ax.add_patch(Rectangle((part, low_), share - part, top_ - low_, facecolor=style.ground("inferred"),
                                    edgecolor=style.EXTERNAL, hatch="//////", linewidth=0.5, zorder=3))
+            # the genes joined by an inferred link, printed after the whisker
+            inferred = int(row["right"]) - int(recorded["right"])
+            if inferred > 0:
+                ax.text(float(row["right_hi"]) + 0.03, yc + 0.1, f"+{D.count(inferred)}", fontsize=style.SIZE["small"],
+                        color=style.SECONDARY, ha="left", va="center", zorder=5)
     else:
         ax.add_patch(Rectangle((0, low_), share, top_ - low_, zorder=3, edgecolor="none",
                                facecolor=style.HISTORY if rests == "record" else style.ROUTE_GREY[kind]))
@@ -224,8 +232,8 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     else:
         title = "the share joined to the gene’s own row, by what the later table did to the gene"
     y = _heading(fig, "b", title, left, right, top,
-                 "blue: on Ensembl’s record; hatched green: an inferred link; whisker: 95% interval; orange: in "
-                 "another gene’s row")
+                 "blue: derived from Ensembl’s recorded events; hatched green: an inferred link (+ its genes); "
+                 "orange: in another gene’s row")
     x0 = left + INDENT
     labels = 1.0
     gap = 0.2
@@ -236,7 +244,7 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     for i, (route, kind, dated, words, _) in enumerate(ROUTES):
         yc = n - i - 0.5
         D.mark(canvas, x0 + labels - 0.07, yc, kind, dated, 3.3)
-        _text(canvas, x0 + labels - 0.14, yc, words, "tick", ha="right",
+        _text(canvas, x0 + labels - 0.14, yc, AFTER.get(route, words), "tick", ha="right",
               fontweight="bold" if route == "idtrack" else "normal")
     for k, (stratum, words) in enumerate(KINDS):
         bx = x0 + labels + k * (width + gap)
@@ -282,7 +290,7 @@ def deciles(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         if min(values) <= 0:
             raise ValueError(f"{route}: a share of zero cannot stand on the logarithmic axis")
         D.series(ax, tenths, values, kind, dated, size=2.8, weight="path" if kind == "idtrack" else "focus")
-        labels.append((tenths[-1], values[-1], words))
+        labels.append((tenths[-1], values[-1], AFTER.get(route, words)))
     D.direct_labels(ax, labels, dx=4.0, gap=6.2, size=style.SIZE["small"])
 
 

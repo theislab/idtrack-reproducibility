@@ -11,15 +11,16 @@ Five panels on one sheet, the overview over two rows of two, and a key of the ma
   things a call returns (`overview`, `illustration`; the stored cases of `paper.cases`);
 - b, the opening example: one named gene under its two names and as one gene id, the fifty largest fold differences
   between the two samples as one strip of squares, and the rows of the older list that meet their gene's row in the
-  newer, on one count of rows: joined by gene id, joined by name, and read by IDTrack from the names alone
-  (`instance`);
+  newer, on one count of rows: joined by name, read by IDTrack from the names alone, and joined by gene id, which
+  is the truth here (`instance`);
 - c, a list dates itself: one deposit's identifiers not found at each release, and what the dating was checked
   against (`dates`);
-- d, seven situations: one stored case of each, under the usual route, the careful route and IDTrack, with what the
-  careful route is for each (`who_reads`);
+- d, five situations: one stored case of each, under the usual route, the careful route and IDTrack, with what the
+  careful route is for each and what judges its answers (`who_reads`);
 - e, one call: the calls of the package's own interface for a whole list, the one that was timed named, and what
   reading a whole list costs (`one_call`);
-- the key of the marks the panels of the sheet use (`marks_key`): the routes, how IDTrack was called, the outcomes.
+- the key of the marks the panels of the sheet use (`marks_key`): the routes, how IDTrack was called, the outcomes,
+  the fill of a bar whose answers rest on Ensembl's record.
 
 Each panel is a function that takes the figure, the sources and its place in inches; `draw` places them from the top
 down. Every identifier, name, release and count drawn is read from the stored cases or the published tables
@@ -35,6 +36,7 @@ from matplotlib.patches import Rectangle
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import numbers, sources
+from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
@@ -74,13 +76,15 @@ def tie(ax, x: float, y: float, size: float = 5.6, z: float = 7) -> None:
 
 GEOMETRY = {"key": 0.125, "key_pitch": 0.098, "guides": 0.275, "pitch": 0.098, "single": 0.145, "pair": 0.195,
             "crossing": 0.24, "group_gap": 0.01, "strip": 0.06, "strip_gap": 0.02, "years": 0.135, "volume": 0.21,
-            "lift": 0.04, "stamps": 0.185, "row": 0.086, "head": 0.112, "page_foot": 0.105}
+            "lift": 0.04, "stamps": 0.185, "row": 0.086, "head": 0.112, "page_foot": 0.105, "spine": 0.076,
+            "every": 5}
 """The overview's measures (inches): the height of the key's upper line and the pitch of its two lines, the foot of
 the lowest lane (the guides' words and the key under it), the lanes' pitch within a group, the room of a group of one
 lane, of two lanes and of an identifier of another database, the room between two groups, the height of a row of the
 dating strip and the room between its rows, the room of the years under the shelf, a volume's height and the lift of
 a volume drawn out, the room between the volumes and the pages (the stamps stand in it, half on their page), a page's
-row, its head, and the blank foot of a page that its stamp is set on."""
+row, its head, the blank foot of a page that its stamp is set on, and the width of a volume whose spine carries its
+number; and which releases' spines do beside those the drawing names (every fifth)."""
 SHELF_X = (1.0, 3.9)
 """The shelf's left and right ends on the sheet (inches)."""
 PAGE = {"width": 1.25, "gap": 0.34, "left": 0.04, "split": 0.725}
@@ -192,8 +196,13 @@ def illustration(ax, c: dict, src: Sources) -> float:
 
     # ---- the shelf
     lift = {r: g["lift"] for lst in (older, newer) for r in range(lst["low"], lst["high"] + 1)}
+    # a spine is too narrow for its number: the volumes the drawing names carry theirs (those drawn out, the
+    # release asked), and every fifth of the others that stands beside none of these
+    named = set(lift) | {last}
+    spines = named | {r for r in range(first, last + 1)
+                      if r % g["every"] == 0 and not {r - 1, r + 1} & named}
     at = P.Columns(D.shelf(ax, SHELF_X[0], SHELF_X[1], board, first, last, years, assemblies, height=g["volume"],
-                           raised=lift, asked=last))
+                           raised=lift, asked=last, labelled=spines, wide=g["spine"]))
     x_end = at.end(last)
     # the years the shelf leaves unnamed (a year of one or two volumes), named in two figures under their bracket
     for year in sorted(set(years.values())):
@@ -241,8 +250,8 @@ def illustration(ax, c: dict, src: Sources) -> float:
         when = f"{a_year}–{str(b_year)[2:]}" if a_year != b_year else str(b_year)
         sx = x + width - 0.57  # left of the plate between two assemblies, whose diamond rises to the pages' foot
         D.stamp(ax, sx, foot - 0.012, f"release {span}", when, width=0.7, height=0.2, angle=0)
-        if k == 0:
-            D.numeral(ax, sx - 0.35, foot - 0.012, 1, dx=-5.0)
+        if k == 0:  # the first step stands where the list dates itself, over the ring its rows are read at
+            D.numeral(ax, at(lst["low"]) - 0.105, strip_bases[k] + g["strip"] / 2, 1)
         D.dating_strip(ax, xs, [lst["not_found"][str(r)] for r in range(first, last + 1)], strip_bases[k],
                        g["strip"], max(counted), 0.62 * at.centre[0], least=min(counted), ring=4.0)
         ax.text(SHELF_X[0] - 0.09, strip_bases[k] + g["strip"] / 2, f"list {k + 1}", fontsize=style.SIZE["tick"],
@@ -315,7 +324,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
                         bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.5})
         if grp["kind"] == "by_name":
             step = [s for s in grp["reads"][0]["steps"] if W.step_reason(s["reason"]) == "shared_identifier_in"][0]
-            _event_words(ax, "an inferred link through the name", at(step["release"]) - 3.4 * at.half,
+            _event_words(ax, "an inferred link: the shared name", at(step["release"]) - 3.4 * at.half,
                          lanes[grp["lanes"][1]], ha="right")
         if k == 0:
             lead_y = lanes[grp["lanes"][0]]
@@ -445,7 +454,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
 
     # ---- the four steps, standing on the things they name
     D.numeral(ax, at(older["read_at"]) + 0.14, lead_y, 2)
-    D.numeral(ax, at(103), lead_y, 3)
+    D.numeral(ax, (guide[1] if guide is not None else at(last)) - 6 * at.half, lead_y, 3)  # clear of the guide
     D.numeral(ax, arrow_x, board + 0.02, 4)
     _key_a(ax, g["key"], g["key_pitch"])
     return height
@@ -582,8 +591,10 @@ def instance(fig, src: Sources, top: float, left: float, right: float) -> float:
     two names and as one gene id (`_slope`); right, the fifty largest fold differences between the samples joined
     by name, one square per name in rank order (green: one gene under two names); under both, the rows of the
     older list that meet their gene's row in the newer, every route on the same rows (those IDTrack read, the
-    record's open half): joined by gene id, joined by name (orange: another gene's row), and read by IDTrack from
-    the names alone, each list dated by itself. Returns the panel's foot."""
+    record's open half; a count made after the opening, marked once on the grey line): joined by name (orange:
+    another gene's row), read by IDTrack from the names alone, each list dated by itself (its bar in blue: the
+    answers rest on Ensembl's record, as the sheet's key says), and joined by gene id, the truth here. Returns the
+    panel's foot."""
     y = D.heading(fig, "b", src.words(
         "joined by name, {uc_lists.instance_same_gene} of the {uc_lists.instance_top} largest fold differences "
         "between\ntwo samples are one gene under two names",
@@ -630,18 +641,19 @@ def instance(fig, src: Sources, top: float, left: float, right: float) -> float:
     own = alone["rows_older_to_newer"]["meet_same_gene"]
     another = alone["rows_older_to_newer"]["meet_on_another_genes_row"]
     rows_top = panel_top - tall - 0.2
-    rows_ax = place(fig, left + 1.38, rows_top - B_ROWS, 0.62, B_ROWS)
-    D.note(fig, src.words("of {uc_lists.instance_names_alone_rows} rows of the older list",
-                          bare="rows of the older list"), left + 0.16, rows_top + 0.105, size="small")
+    rows_ax = place(fig, left + 1.47, rows_top - B_ROWS, 0.53, B_ROWS)
+    D.note(fig, src.words("of {uc_lists.instance_names_alone_rows} rows of the older list†",
+                          bare="rows of the older list†"), left + 0.16, rows_top + 0.105, size="small")
     D.rows(rows_ax, [
-        D.Row("joined by gene id", "other", by_id / judged, dated=False, text=D.count(by_id), harm_text="none"),
         D.Row("joined by name", "usual", by_name / judged, dated=False, harm=by_name_another / judged,
               text=src.words("{uc_lists.instance_names_alone_name_rows}"), harm_text=D.count(by_name_another)),
         D.Row("IDTrack, from the names", "idtrack", own / judged, dated=True, bold=True, rests="record",
               harm=another / judged, text=src.words("{uc_lists.instance_names_alone_own_rows}"),
-              harm_text=src.words("{uc_lists.instance_names_alone_another}"))],
+              harm_text=src.words("{uc_lists.instance_names_alone_another}")),
+        D.Row("joined by gene id: the truth here", "other", by_id / judged, dated=False, text=D.count(by_id),
+              harm_text="none")],
         limits=(0, 1), columns={"value": (34, "own gene’s row"), "harm": (88, "another gene’s row")},
-        label_width=1.22 * 72, axis=False)
+        label_width=1.31 * 72, axis=False)
     return rows_top - B_ROWS
 
 
@@ -726,23 +738,25 @@ def dates(fig, src: Sources, top: float, left: float, right: float) -> float:
     return yy
 
 
-# ---- d: seven situations ---------------------------------------------------------------------------------------------
+# ---- d: five situations ----------------------------------------------------------------------------------------------
 
 CASE_ROWS = (
-    ("one gene under two names", "a join by gene id"),
-    ("a symbol of a table without ids", "the table of the list’s own release"),
-    ("a clone-based name in papers", "every archived table, by hand"),
-    ("an NCBI id of a tumor matrix", "NCBI, HGNC’s file,\nEnsembl’s table of its release"),
-    ("a probe set of an array, by its\nplatform’s NCBI id", "the same three sources"),
-    ("a UniProt accession Ensembl’s\ntables no longer attach", "the table of its own release,\nthen Ensembl’s gene history"),
-    ("a gene id that ends", "Ensembl’s history service"))
-"""The situations of panel d's seven rows, in order, and what the careful route is for each (the source the
-situation needs, as Figure 8 names it, also where it was not run on the row's case: its cell is then a dash)."""
-CALLED = (True, True, False, False, False, False, True)
+    ("one gene under two names", "a join by gene id", "the gene id beside the name"),
+    ("a symbol of a table without ids", "the table of the list’s own release", "the deposit’s reference"),
+    ("a clone-based name in papers", "every archived table, by hand", "the paper’s own primers"),
+    ("an NCBI id of a tumor matrix", "NCBI, HGNC’s file,\nEnsembl’s table of its release",
+     "the tumors’ expression"),
+    ("a probe set of an array, by its\nplatform’s NCBI id", "the same three sources", "the probes’ sequences"))
+"""The situations of panel d's rows, in order: what the careful route is for each (the source the situation needs)
+and what judges an answer to its case (the truth of the case's experiment, docs/experiments: the gene id that both
+lists write beside the name; the list of the deposit's reference that holds the row; the gene that the paper's
+printed primers amplify; the row of the newer matrix that the tumors' expression follows; the transcripts that hold
+the probes' own sequences). Every row is a case on which all three routes were run."""
+CALLED = (True, True, False, False, False)
 """How IDTrack was called on each row of panel d, as each case's experiment calls it: given the list's date or a
 release (the opening example's rows, read at their list's release; a count table deposited with symbols, dated by
 the call from the whole list) or given none (names printed with primers; the identifier columns of other data
-types; another database's accession)."""
+types)."""
 
 
 def _verdict(truth: str, answer: str) -> str:
@@ -757,9 +771,8 @@ def _verdict(truth: str, answer: str) -> str:
 
 
 def _cases(src: Sources) -> list[dict]:
-    """The seven rows of panel d, each read from a stored case and chosen by that table's own rule and rank: its
-    identifier and what the usual route, the careful route and IDTrack make of it (a verdict, or None where the
-    route was not run on it)."""
+    """The rows of panel d, each read from a stored case and chosen by that table's own rule and rank: its
+    identifier and what the usual route, the careful route and IDTrack make of it (a verdict)."""
     c = C.load("fig1")
     if c is None:
         raise sources.Awaited("the cases of the illustration")
@@ -783,43 +796,37 @@ def _cases(src: Sources) -> list[dict]:
         out.append({"id": r["row"] if task == "arrays" else r["id"], "named": r["name"],
                     "usual": _verdict(r["truth"], usual), "careful": _verdict(r["truth"], r["coalesced"]),
                     "call": _verdict(r["truth"], r["idtrack"])})
-    cross = c["crossings"][0]
-    out.append({"id": cross["identifier"], "usual": "right" if cross["in_a_table_of_the_release_asked"] else "lost",
-                "careful": None, "call": "right" if cross["status"] == "converted" else "lost"})
-    ends = [g for g in c["groups"] if g["kind"] == "ends"][0]
-    read = ends["reads"][0]
-    held = c["threads"][read["gene"]]["versions"][-1][2] >= c["shelf"][1]  # its id is in the release asked
-    out.append({"id": read["gene"], "usual": "right" if held else "lost", "careful": None,
-                "call": "no gene" if not read["answer"] else "right"})
     return out
 
 
-def _cell(ax, kind: str | None, x: float, y: float) -> None:
-    """A cell of panel d: a verdict (`draw.verdict`), a tie (`tie`), "no gene" (the end of the record: its bar and
-    the dashed open square), or a short grey dash where the route was not run on the case."""
-    if kind is None:
-        ax.plot([x - 0.03, x + 0.03], [y, y], color=style.SECONDARY, linewidth=0.8, solid_capstyle="butt", zorder=5)
-    elif kind == "tie":
+def _cell(ax, kind: str, x: float, y: float) -> None:
+    """A cell of panel d: a verdict (`draw.verdict`) or a tie (`tie`)."""
+    if kind == "tie":
         tie(ax, x, y, size=4.8)
-    elif kind == "no gene":
-        D.knot(ax, "retirement", x - 0.04, y, size=6.0)
-        D.knot(ax, "none", x + 0.012, y, size=4.8)
     else:
         D.verdict(ax, kind, x, y, size=4.8)
 
 
 def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Seven situations: one named case of each as a row, three verdict columns (the usual route, the careful route,
+    """Five situations: one named case of each as a row, three verdict columns (the usual route, the careful route,
     IDTrack, its circle beside each verdict saying how it was called) and a fourth column of words that says what
-    the careful route is for each situation. Each row is one stored case of an experiment, chosen by its table's
-    rule; a row is as tall as its words."""
-    y = D.heading(fig, "d", "IDTrack reads seven cases that otherwise need a source each", left, top)
-    ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
+    the careful route is for each situation and, under it in grey, what judges an answer to the case. Each row is
+    one stored case of an experiment, chosen by its table's rule; a row is as tall as its words. The title counts
+    the cases, and says of IDTrack's answers how many are the gene and how many a tie that holds it."""
     try:
         rows = _cases(src)
     except sources.Awaited as e:
-        D.awaiting(ax, e.what)
+        y = D.heading(fig, "d", "cases that otherwise need a source each", left, top)
+        D.awaiting(blank(fig, left, bottom, right - left, y - bottom), e.what)
         return
+    calls = [row["call"] for row in rows]
+    title = f"IDTrack answers {V.WORDS[len(rows)]} cases that otherwise need a source each"
+    if calls.count("right") + calls.count("tie") != len(rows):
+        title = f"{V.WORDS[len(rows)]} cases that otherwise need a source each, under three routes"
+    elif calls.count("tie"):
+        title += f": {V.WORDS[calls.count('right')]} with the gene, {V.WORDS[calls.count('tie')]} with a tie"
+    y = D.heading(fig, "d", D.wrap(fig, title, right - left - 0.2, "title", True, vector=True), left, top)
+    ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
     h = y - bottom
     cols = {"usual": 1.37, "careful": 1.63, "call": 1.91}
     words_x = 2.08
@@ -827,18 +834,19 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
     for name, text in (("usual", "usual"), ("careful", "careful"), ("call", "IDTrack")):
         ax.text(cols[name], head_y, text, fontsize=style.SIZE["small"], ha="center", va="center", color=style.INK,
                 fontweight="bold" if name == "call" else "normal")
-    ax.text(words_x, head_y, "the careful route", fontsize=style.SIZE["small"], ha="left", va="center",
-            color=style.SECONDARY)
+    ax.text(words_x, head_y, "the careful route; in grey, what judges", fontsize=style.SIZE["small"], ha="left",
+            va="center", color=style.SECONDARY)
     ax.text(0.16, head_y, "case", fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
     rows_top = head_y - 0.055
     line = style.LEAD["small"]
-    lines = [1 + kind_words.count("\n") for kind_words, _ in CASE_ROWS]
+    lines = [max(1 + kind_words.count("\n"), 1 + careful_words.count("\n")) for kind_words, careful_words, _ in
+             CASE_ROWS]
     need = [0.088 + n * line + 0.008 for n in lines]
     spare = max(0.0, (rows_top - 0.005 - sum(need)) / len(rows))
     rule_end = right - left - 0.08
     ax.plot([0.16, rule_end], [rows_top] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=1)
     yt = rows_top
-    for k, (row, (kind_words, careful_words), called) in enumerate(zip(rows, CASE_ROWS, CALLED)):
+    for k, (row, (kind_words, careful_words, judge_words), called) in enumerate(zip(rows, CASE_ROWS, CALLED)):
         pitch = need[k] + spare
         yc = yt - pitch / 2
         ident = row["id"] + (f" ({row['named']})" if row.get("named") else "")
@@ -851,8 +859,10 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
             _cell(ax, row[name], cols[name], yc)
         D.mark(ax, cols["call"] - 0.05, yc, "idtrack", called, 3.6)
         _cell(ax, row["call"], cols["call"] + 0.035, yc)
-        ax.text(words_x, yc, careful_words, fontsize=style.SIZE["small"], ha="left", va="center",
-                color=style.INK if row["careful"] else style.SECONDARY, linespacing=1.25)
+        ax.text(words_x, top_line + 0.018, careful_words, fontsize=style.SIZE["small"], ha="left", va="top",
+                color=style.INK, linespacing=1.25)
+        ax.text(words_x, top_line + 0.018 - (1 + careful_words.count("\n")) * line - 0.012, judge_words,
+                fontsize=style.SIZE["small"], ha="left", va="top", color=style.SECONDARY)
         yt -= pitch
         if k < len(rows) - 1:
             ax.plot([0.16, rule_end], [yt] * 2, color=style.HAIRLINE, linewidth=0.3, zorder=1)
@@ -898,9 +908,9 @@ def one_call(fig, src: Sources, top: float, bottom: float, left: float, right: f
 def marks_key(fig, bottom: float) -> float:
     """The key of the marks the panels of the sheet draw, in two lines across the sheet with their foot at
     `bottom` (inches): the routes (the usual route's open diamond, the open triangle of a join by gene id, IDTrack's
-    circle filled where it reads the list at its date and open where it was given no release) and the outcomes (the
-    right gene, a tie that holds it, another gene, lost, the end of the record, not run). Returns the height of its
-    top."""
+    circle filled where it reads the list at its date or release and open where it was given none) and the outcomes
+    (the right gene, a tie that holds it, another gene, lost), and the fill of a bar whose answers rest on Ensembl's
+    record. Returns the height of its top."""
     pitch = style.LEAD["note"] + 0.012
     h = 2 * pitch
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
@@ -913,25 +923,20 @@ def marks_key(fig, bottom: float) -> float:
             t = ax.text(x + room, y, text, fontsize=size, ha="left", va="center", color=style.INK)
             x += room + D.text_width(t) + 0.17
 
-    def ends(a: float, b: float) -> None:
-        D.knot(ax, "retirement", a - 0.01, b, size=6.0)
-        D.knot(ax, "none", a + 0.04, b, size=4.8)
-
-    def dash(a: float, b: float) -> None:
-        ax.plot([a - 0.03, a + 0.03], [b, b], color=style.SECONDARY, linewidth=0.8, solid_capstyle="butt")
+    def bar(a: float, b: float) -> None:
+        ax.add_patch(Rectangle((a - 0.03, b - 0.024), 0.15, 0.048, facecolor=style.HISTORY, edgecolor="none"))
 
     line(h - pitch / 2, (
         (lambda a, b: D.mark(ax, a, b, "usual", False, 3.6), "the usual route", 0.075),
         (lambda a, b: D.mark(ax, a, b, "other", False, 3.8), "a join by gene id", 0.075),
-        (lambda a, b: D.mark(ax, a, b, "idtrack", True, 3.6), "IDTrack, at the list’s date", 0.075),
-        (lambda a, b: D.mark(ax, a, b, "idtrack", False, 3.6), "IDTrack, given no release", 0.075)))
+        (lambda a, b: D.mark(ax, a, b, "idtrack", True, 3.6), D.CALLED[True], 0.075),
+        (lambda a, b: D.mark(ax, a, b, "idtrack", False, 3.6), D.CALLED[False], 0.075)))
     line(pitch / 2, (
         (lambda a, b: D.verdict(ax, "right", a, b, size=4.8), "the right gene", 0.075),
         (lambda a, b: tie(ax, a, b, size=4.8), "a tie that holds it", 0.075),
         (lambda a, b: D.verdict(ax, "another", a, b, size=4.8), "another gene", 0.075),
         (lambda a, b: D.verdict(ax, "lost", a, b, size=4.8), "lost: no gene", 0.075),
-        (ends, "the record ends", 0.11),
-        (dash, "not run", 0.075)))
+        (bar, "a bar of answers that rest on Ensembl’s record", 0.16)))
     return bottom + h
 
 

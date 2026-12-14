@@ -53,6 +53,16 @@ ROUTES = (("updater", "careful", True, "the authority’s own table"),
 """The routes of panels a to c: the route of the summaries, the kind of its mark, whether it reads the symbol at its
 date (a filled mark) and its words. The committee’s checker reads its current file and exact matching the target’s
 table, both of today; the checker is filled as the careful route of the kind is everywhere in the paper."""
+IN_TURN = ("release_aware", "release_walk", "files", "files_then_idtrack")
+"""The routes that try several sources in turn: each is drawn in the careful route's grey, its mark the triangle of
+another route named in the panel."""
+
+
+def _grey(route: str, kind: str) -> str:
+    """The grey of a route: the careful route's for a route of several sources tried in turn, else its kind's."""
+    return style.ROUTE_GREY["careful"] if route in IN_TURN else style.ROUTE_GREY[kind]
+
+
 LEAST = 30
 """(Written "thirty" in the panel’s note.) The fewest lines of a class of symbols whose truth is no gene that panel c draws (the scorecard’s least number of
 judged units)."""
@@ -120,8 +130,8 @@ def _whisker(ax, x0: float, x1: float, y: float, color: str = style.INK, z: int 
 
 def _routes_key(ax, x: float, y: float, gap: float = 0.16) -> None:
     """The key of the routes’ marks on one line from (x, y)."""
-    for _, kind, dated, words in ROUTES:
-        D.mark(ax, x + 0.03, y, kind, dated, 3.9 if kind == "usual" else 3.4)
+    for route, kind, dated, words in ROUTES:
+        D.mark(ax, x + 0.03, y, kind, dated, 3.9 if kind == "usual" else 3.4, color=_grey(route, kind))
         t = ax.text(x + 0.09, y, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                     color=style.INK, fontweight="bold" if kind == "idtrack" else "normal")
         x += 0.09 + _width(ax.figure, t) + gap
@@ -174,7 +184,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
         for route, kind, dated, _ in ROUTES:
             r = _row(src, organism, "committee_knows", "all", route)
             D.mark(ax, share(float(r["right"])), yy, kind, dated, 4.3 if kind == "usual" else 3.8,
-                   z=7 if kind == "idtrack" else 6)
+                   color=_grey(route, kind), z=7 if kind == "idtrack" else 6)
         if organism == "homo_sapiens":
             ax.text(share(src.values.values["authority_record.idtrack_share"].raw[0]) - 0.03, yy + 0.075,
                     src.words("{valc:authority_record.idtrack_share}%"), fontsize=style.SIZE["small"], ha="right",
@@ -282,15 +292,15 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
             rows = series[organism, route]
             xs = [x_of(int(r["group"])) for r in rows]
             ys = [y_of(float(r["right"])) for r in rows]
-            ax.plot(xs, ys, color=style.ROUTE_GREY[kind], linewidth=0.9 if kind == "idtrack" else 0.6,
+            ax.plot(xs, ys, color=_grey(route, kind), linewidth=0.9 if kind == "idtrack" else 0.6,
                     zorder=5 if kind == "idtrack" else 3)
             for x, r in zip(xs, rows):
                 lo, hi = _float(r["right_lo"]), _float(r["right_hi"])
                 if lo is not None and hi is not None:
-                    ax.plot([x, x], [y_of(lo), y_of(hi)], color=style.ROUTE_GREY[kind], linewidth=style.LINE,
+                    ax.plot([x, x], [y_of(lo), y_of(hi)], color=_grey(route, kind), linewidth=style.LINE,
                             zorder=4)
             for x, yv in zip(xs, ys):
-                D.mark(ax, x, yv, kind, dated, 3.0 if kind == "usual" else 2.6, z=7 if kind == "idtrack" else 6)
+                D.mark(ax, x, yv, kind, dated, 3.0 if kind == "usual" else 2.6, color=_grey(route, kind), z=7 if kind == "idtrack" else 6)
     D.axis_title(ax, LEFT + 0.12, base + plot_h / 2, "share read right", va="center", rotation=90)
     D.axis_title(ax, style.WIDTH / 2, base - 0.035 - style.LEAD["small"], "year of the dated file")
 
@@ -302,24 +312,24 @@ CLASSES = (
     ("stratum", "unchanged", "unchanged"),
     ("committee_knows", "hgnc_archive", "changed; the authority knows it, HGNC’s archive"),
     ("committee_knows", "ncbi_bioc", "changed; the authority knows it, NCBI’s table"),
-    ("one_database", "all", "changed; only one database used it"),
+    ("one_database", "all", "changed; unknown to the authority"),
 )
 """The rows of panel c’s left half: the summary’s table and group, and the words."""
 NONE = (("discontinued", "gene discontinued"), ("no_ensembl_gene", "no Ensembl gene"),
-        ("gene_not_at_target", "gene not at the target"), ("withdrawn", "withdrawn"),
+        ("gene_not_at_target", "not at the release asked"), ("withdrawn", "withdrawn"),
         ("merged", "merged, no gene"))
 """The classes of symbols whose truth is no gene, in the summary’s words (`truth_cls`) and the panel’s."""
 
 
 def classes(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel c: on the left, each route’s share right by class of symbol, human and mouse (a class the organism’s
-    truth does not hold is not drawn), the one call’s share on the names only one database used printed as its
-    stated key; on the right, the symbols whose truth is no gene (a class of at least `LEAST` lines in the
-    organism), each route’s share answered with a gene. The title says the names only one database used are read
+    truth does not hold is not drawn), the one call’s share on the names unknown to the authority (its current file
+    reads no gene for them) printed as its stated key; on the right, the symbols whose truth is no gene (a class of at least `LEAST` lines in the
+    organism), each route’s share answered with a gene. The title says the names unknown to the authority are read
     least only where one call’s share on them is its lowest of the classes in human."""
     human = {c: float(_row(src, "homo_sapiens", t, g, CALL)["right"]) for t, g, c in CLASSES}
     least = min(human, key=human.get) == CLASSES[-1][2]
-    title = ("by class: the names only one database used are read least" if least else
+    title = ("by class: the names unknown to the authority are read least" if least else
              "by class of symbol")
     y = D.heading(fig, "c", title, LEFT, top, "right: the symbols whose truth is no gene")
     h = y - bottom
@@ -344,7 +354,7 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
             for route, kind, dated, _ in ROUTES:
                 r = _row(src, organism, table, group, route)
                 D.mark(ax, share(float(r["right"])), yy, kind, dated, 3.6 if kind == "usual" else 3.2,
-                       z=7 if kind == "idtrack" else 6)
+                       color=_grey(route, kind), z=7 if kind == "idtrack" else 6)
             if organism == "homo_sapiens" and table == "one_database":
                 ax.text(share(human[words]), yy + 0.055, src.words("{valc:authority_record.one_database_idtrack_share}%"),
                         fontsize=style.SIZE["small"], ha="center", va="baseline", color=style.INK, fontweight="bold")
@@ -360,7 +370,7 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
             for route, kind, dated, _ in ROUTES:
                 a, u = rows[route]
                 D.mark(ax, answered(a / (a + u)), ry, kind, dated, 3.6 if kind == "usual" else 3.2,
-                       z=7 if kind == "idtrack" else 6)
+                       color=_grey(route, kind), z=7 if kind == "idtrack" else 6)
         yy = min(yy, ry) - 0.1
         low_left, low_right = yy, yy
     _axis(ax, share, yy + 0.02, (0.0, 0.5, 1.0), "share read right")
@@ -381,13 +391,15 @@ def _row_none(src: Sources, organism: str, cls: str, route: str) -> tuple[int, i
 
 CHANGED = (("exact", "usual", False, "exact matching of the symbol today"),
            ("release_walk", "other", True, "the release’s table, then Ensembl’s record"),
-           ("ncbi_table", "other", False, "NCBI’s gene table as a checker"),
+           ("ncbi_table", "other", True, "NCBI’s gene table as a checker"),
            ("committee", "careful", True, "the authority’s own table"),
            ("idtrack", "idtrack", True, "IDTrack"),
            ("files", "other", True, "the files in turn: the authority’s table, NCBI’s files and table"),
            ("files_then_idtrack", "other", True, "the files in turn, then IDTrack where they give none"))
 """The routes of panel d: the name of their row of the table of analyses made after the opening
-(`after.authority_record.changed.<name>_right`), the kind of mark, whether filled, and the words."""
+(`after.authority_record.changed.<name>_right`), the kind of mark, whether filled (an open triangle is only a join
+by gene id, so every triangle here is filled), and the words. A bar takes its route's grey (`_grey`); IDTrack's is
+in ink, as no bar of the panel splits what its answers rest on."""
 
 
 def changed(fig, src: Sources, top: float, bottom: float) -> None:
@@ -411,13 +423,13 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
     yy = h - 0.09
     for name, kind, dated, words in CHANGED:
         bold = kind == "idtrack"
-        D.mark(ax, label_x + 0.025, yy, kind, dated, 3.9 if kind == "usual" else 3.4)
+        D.mark(ax, label_x + 0.025, yy, kind, dated, 3.9 if kind == "usual" else 3.4, color=_grey(name, kind))
         ax.text(label_x + 0.085, yy, words, fontsize=style.SIZE["tick"], ha="left", va="center_baseline",
                 color=style.INK, fontweight="bold" if bold else "normal")
         ax.add_patch(Rectangle((at.x0, yy - 0.032), at.width, 0.064, facecolor=style.LANE, edgecolor="none",
                                zorder=1))
         ax.add_patch(Rectangle((at.x0, yy - 0.032), at(shares[name]) - at.x0, 0.064,
-                               facecolor=style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind],
+                               facecolor=_grey(name, kind),
                                edgecolor="none", zorder=2))
         ax.text(at.x1 + 0.05, yy, src.words(f"{{aft:after.authority_record.changed.{name}_right}}†"),
                 fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK,

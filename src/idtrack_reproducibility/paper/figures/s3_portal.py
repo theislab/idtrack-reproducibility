@@ -6,7 +6,7 @@ gene ids were by Ensembl's record, what every policy makes of them, and the ids 
 - b, every policy on the held-out removed ids of each change and organism: the ids restored to the gene at their
   place, and those put on another gene (`policies`);
 - c, the cases the experiment's rule names, in the open half: the removed ids with the most non-zero values, and
-  what the portal, Ensembl’s record walked and IDTrack made of each (`cases`).
+  what the portal, the walk of both tiers and IDTrack made of each (`cases`).
 
 Sources: the experiment `portal` (docs/experiments/portal.md): `derived/classes.tsv` (both halves; it holds no
 answer of IDTrack), the held-out twin of the policies' table, and the open half's named cases. Only the change the
@@ -27,7 +27,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.12
+HEIGHT = 6.24
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 3
 """The lettered panels a to c."""
@@ -50,7 +50,7 @@ ORGANISM = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 
 CLASS_GROUPS = (
     ("merged", "merged into a gene still present", ("merged_into_present",)),
-    ("successor", "another successor in the gene history", ("replaced", "split", "successor_not_in_pin")),
+    ("successor", "another successor in the gene history, after a white line", ("replaced", "split", "successor_not_in_pin")),
     ("second", "only the successor by transcripts",
      ("tx_merged_into_present", "tx_replaced", "tx_split", "tx_successor_not_in_pin")),
     ("place_one", "no successor; one gene at its place", ("no_successor_place_one",)),
@@ -67,16 +67,17 @@ POLICY_ROWS = (
     ("two_file", "its rule as stated, computed here", "other", None, False),
     ("two_file_any", "the same, the gene need not be new", "other", None, False),
     ("symbol_exact", "gene id, then exact name", "other", None, False),
-    ("sum_recorded", "Ensembl’s gene history walked", "other", "record", False),
-    ("sum_recorded_tiers", "Ensembl’s record walked, all tiers", "careful", "record", False),
+    ("sum_recorded", "Ensembl’s gene history walked", "careful", "record", False),
+    ("sum_recorded_tiers", "with the successor by transcripts", "careful", "record", False),
     ("idtrack_recorded", "IDTrack, recorded links only", "idtrack", "record", False),
     ("idtrack_inferred", "IDTrack", "idtrack", None, True),
 )
 """The policies of the experiment (`score`), in the order drawn: (policy, words, kind of route, what its answers
-rest on, bold). One call's bar is split into its recorded and inferred parts (`idtrack_recorded` is the recorded
-part)."""
+rest on, bold). A bar of a route that walks both tiers is split into what the gene history's walk restores (blue)
+and the rest, which the successor by transcripts adds (its fill); one call's bar also into its recorded and inferred
+parts (`idtrack_recorded` is the recorded part), the inferred ids printed after it."""
 
-CASE_ROUTES = (("portal", "usual", False, "the\nportal"), ("sum_recorded_tiers", "careful", True, "the\nrecord"),
+CASE_ROUTES = (("portal", "usual", False, "the\nportal"), ("sum_recorded_tiers", "careful", True, "both\ntiers"),
                ("idtrack_inferred", "idtrack", True, "IDTrack"))
 """The routes of panel c: what the portal did, Ensembl's record walked in both tiers from the pin, IDTrack."""
 RULES = (("most_cells_successor_in_pin", "a successor of the gene history in the new pin"),
@@ -150,12 +151,12 @@ def _change(releases: dict[str, tuple[int, int]], migration: str, organism: str)
 
 def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> None:
     """A segment of a removed ids' class (`CLASS_GROUPS`), its lower left corner at (x, y): the gene history's merge
-    solid blue, its other successors solid blue at half the height, a successor only by transcripts or proteins (the
+    solid blue, its other successors solid blue after a white line, a successor only by transcripts or proteins (the
     successor by transcripts, the record's second tier) in the record's tint with a blue edge, one gene at the place
     in the muted grey, none or several in the light grey of a track."""
     if group == "successor":
-        ax.add_patch(Rectangle((x, y + height / 4), width, height / 2, facecolor=style.HISTORY, edgecolor="none",
-                               zorder=3))
+        ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor="none", zorder=3))
+        ax.plot([x, x], [y, y + height], color=style.PAPER, linewidth=0.8, zorder=4, solid_capstyle="butt")
         return
     if group == "second":
         D.successor(ax, x, y, width, height)
@@ -272,7 +273,9 @@ def classes(fig, src: Sources, top: float) -> float:
     ids.annotate("organism, pinned releases", (0, len(CHANGES)), xytext=(-5, 3), textcoords="offset points",
                  ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     return _key(fig, LEFT + INDENT, RIGHT, plot_bottom - 0.25,
-                [((lambda group: (lambda ax, x, yy: _swatch(ax, x, yy - 0.03, 0.12, 0.06, group)))(group), words)
+                [((lambda group: (lambda ax, x, yy: (_swatch(ax, x, yy - 0.03, 0.04, 0.06, "merged"),
+                                                    _swatch(ax, x + 0.04, yy - 0.03, 0.08, 0.06, group))
+                   if group == "successor" else _swatch(ax, x, yy - 0.03, 0.12, 0.06, group)))(group), words)
                  for group, words, _ in CLASS_GROUPS])
 
 
@@ -293,6 +296,10 @@ def _bars(ax, items, track: tuple[float, float] = (0.0, 1.0)) -> None:
         drawn = parts or (((value, rests),) if rests else ())
         start = 0.0
         for share, rest in drawn:
+            if rest == "second":
+                D.successor(ax, start, bottom, share, top - bottom, z=3)
+                start += share
+                continue
             solid = rest == "record"
             ax.add_patch(Rectangle((start, bottom), share, top - bottom, zorder=3,
                                    facecolor=style.HISTORY if solid else style.ground("inferred"),
@@ -316,10 +323,11 @@ def policies(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "b", src.words(
         "of {portal.judged} removed human ids, IDTrack restores {portal.idtrack_restored} to the gene at their place "
-        "and Ensembl’s record walked {portal.walk_restored}; the portal’s own rule restores {portal.rule_restored}"),
+        "and a walk of Ensembl’s gene history and the successor by transcripts {portal.walk_restored}; the portal’s "
+        "own rule restores {portal.rule_restored}"),
         LEFT, RIGHT, top, src.words(
-        "on another gene: IDTrack {portal.idtrack_another_gene}, the record walked {portal.walk_another_gene}; "
-        "IDTrack minus the record walked {valc:portal.idtrack_minus_walk} points "
+        "on another gene: IDTrack {portal.idtrack_another_gene}, the walk {portal.walk_another_gene}; "
+        "IDTrack minus the walk {valc:portal.idtrack_minus_walk} points "
         "({vallow:portal.idtrack_minus_walk} to {valhigh:portal.idtrack_minus_walk})"))
     labels = 1.5
     x0 = LEFT + INDENT + labels
@@ -351,12 +359,22 @@ def policies(fig, src: Sources, top: float) -> float:
             right = float(row["right_by_place"]) / n
             harm = (float(row["other_gene_at_place"]) + float(row["elsewhere"])) / n
             parts = ()
-            if policy == "idtrack_inferred":
-                recorded = float(rows["idtrack_recorded"]["right_by_place"]) / n
-                parts = ((recorded, "record"), (right - recorded, "inferred"))
+            gene = float(rows["sum_recorded"]["right_by_place"]) / n
+            if policy in ("sum_recorded_tiers", "idtrack_recorded", "idtrack_inferred"):
+                recorded = float(rows["idtrack_recorded" if policy != "sum_recorded_tiers" else policy]
+                                 ["right_by_place"]) / n
+                if gene > recorded:
+                    raise ValueError(f"{change}: the walk of the gene history restores more than {policy}")
+                parts = ((gene, "record"), (recorded - gene, "second"))
+                if policy == "idtrack_inferred":
+                    parts += ((right - recorded, "inferred"),)
             items.append((right, float(row["right_by_place_lo"]), float(row["right_by_place_hi"]), harm, parts,
                           rests, kind))
         _bars(ax, items)
+        # the ids one call restores by an inferred link, printed after its whisker
+        inferred = float(rows["idtrack_inferred"]["right_by_place"]) - float(rows["idtrack_recorded"]["right_by_place"])
+        _text(ax, float(rows["idtrack_inferred"]["right_by_place_hi"]) + 0.03, 0.5, f"+{D.count(inferred)}", "small",
+              style.SECONDARY, va="center")
         _text(ax, 0, len(POLICY_ROWS) + 0.25, _change(releases, *change), "small",
               style.INK, va="bottom", fontweight="bold" if c == 0 else "normal")
         if c == 0:
@@ -368,7 +386,9 @@ def policies(fig, src: Sources, top: float) -> float:
                             annotation_clip=False)
     D.note(fig, "ids restored to the gene at their place (%)", x0, plot_bottom - 0.16, "small")
     return _key(fig, LEFT + INDENT, RIGHT, plot_bottom - 0.3,
-         [(_fill("record"), "Ensembl’s record"), (_fill("inferred"), "an inferred link"),
+         [(_fill("record"), "Ensembl’s gene history"),
+          (lambda ax, x, yy: D.successor(ax, x, yy - 0.03, 0.12, 0.06), "the successor by transcripts"),
+          (_fill("inferred"), "an inferred link (+ its ids)"),
           (_fill("none"), "a route that reads no history"), (_fill("harm"), "another gene")])
 
 
@@ -420,8 +440,8 @@ def _cases_title(shown: list[dict[str, str]], new: int) -> str:
     by_record = all(_cell(r, p) == "right" for r in merged for p in ("sum_recorded_tiers", "idtrack_inferred"))
     head = f"the removed ids that held the most data at the change to {new}"
     if renamed and merged and by_rule and by_record:
-        return f"{head}: the portal restores the ids its rule renames, Ensembl’s record and IDTrack the merged ones"
-    return f"{head}, and what the portal, Ensembl’s record and IDTrack made of each"
+        return f"{head}: the portal restores the ids its rule renames, both tiers and IDTrack the merged ones"
+    return f"{head}, and what the portal, both tiers walked and IDTrack made of each"
 
 
 def cases(fig, src: Sources, top: float) -> float:

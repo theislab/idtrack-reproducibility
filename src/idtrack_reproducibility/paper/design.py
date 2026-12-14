@@ -79,36 +79,40 @@ SCORECARD_PRINTED = (
     {"idtrack": "recount.pooled.within_idtrack", "kind": "Ensembl gene ids within one assembly",
      "population": "molecules of gene ids with at least twenty molecules in nine human libraries, recounted at "
                    "both releases",
-     "judge": "data",
+     "judge": "data", "concordance": ("within", "genes"),
      "call": "release", "careful": "Ensembl's gene history and the successor by transcripts, given the release"},
     {"idtrack": "recount.pooled.across_idtrack", "kind": "Ensembl gene ids across a change of assembly",
      "population": "the same libraries, older assembly to newer",
-     "judge": "data", "call": "release", "careful": "the same, across the change"},
+     "judge": "data", "concordance": ("across", "genes"), "call": "release", "careful": "the same, across the change"},
     {"idtrack": "tools.idtrack_recorded_share", "kind": "retired gene ids",
      "population": "{tools.old_ids} human gene ids of earlier releases, of {valn:tools.idtrack_recorded_share} "
                    "lineages: a sample by era, distance and genes expected, with the hardest lineages",
-     "judge": "record",
+     "judge": "record", "concordance": ("retired", "lines"),
      "call": "release", "recorded": True, "careful": "Ensembl's history service, followed to its end",
      "set_after_rates": True},
     {"idtrack": "table1.protein.idtrack_inferred_share", "kind": "unreviewed UniProt accessions",
      "population": "accessions an earlier Ensembl release attached to a human gene and the last attaches to none; "
                    "truth: UniProt's record, else the sequence; scored where it names a gene: "
                    "{valn:table1.protein.idtrack_inferred_share} of {aftn:after.connected.uniprot_unreviewed.deleted}",
-     "judge": "record", "call": "none", "careful": "the table of the accession's release, then Ensembl's gene history",
+     "judge": "record", "concordance": ("uniprot", "accessions"), "call": "none",
+     "careful": "the table of the accession's release, then Ensembl's gene history",
      "files": ("after.connected.uniprot_unreviewed", "UniProt's history file")},
     {"idtrack": "authority_record.idtrack_share", "kind": "symbols the nomenclature authority knows",
      "population": "human symbols of dated files: every changed symbol, unchanged ones sampled per date, weighted; "
                    "truth: HGNC's archived files from July 2020, NCBI's gene table as Bioconductor packaged it "
                    "before",
-     "judge": "record", "call": "date", "careful": "HGNC's table: approved, previous, alias"},
+     "judge": "record", "concordance": ("committee", "lines"), "call": "date",
+     "careful": "HGNC's table: approved, previous, alias"},
     {"idtrack": "uc_gwas.idtrack_share", "kind": "names in association papers",
      "population": "reported names that are no approved symbol today, by paper; right: a gene within a megabase of "
-                   "the paper's lead variant",
-     "judge": "data", "call": "date", "careful": "a recipe of five sources tried in turn"},
+                   "its lead variant",
+     "judge": "data", "concordance": ("gwas", "names"), "period": True,
+     "undated": ("uc_gwas.idtrack_undated_share", "after.scorecard.undated.gwas_minus_recipe"),
+     "call": "date", "careful": "a recipe of five sources tried in turn"},
     {"idtrack": "uc_lncrna.primers_idtrack_share", "kind": "names printed with primers",
      "population": "clone- and accession-based names in non-coding RNA papers that print a primer pair for them; "
                    "right: the gene the primers amplify",
-     "judge": "data", "call": "none", "careful": "the newest archived table"},
+     "judge": "data", "concordance": ("primers", "names"), "call": "none", "careful": "the newest archived table"},
     {"idtrack": "authority_record.one_database_idtrack_share", "kind": "names that only one database used",
      "population": "NCBI-era symbols unknown to HGNC's current file, read to NCBI's gene of their date",
      "judge": "record", "call": "date", "careful": ""},
@@ -116,15 +120,15 @@ SCORECARD_PRINTED = (
      "population": "the rows of {aftn:after.uc_lists.held_out_human_lists} held-out human deposits "
                    "({aft:after.uc_lists.held_out_human_lists} distinct gene lists), read by order against their own "
                    "reference",
-     "judge": "data",
-     "call": "self", "careful": "the annotation file of the deposit's reference release, through the record's two "
-                                "tiers",
+     "judge": "data", "undated": ("uc_lists.table_idtrack_undated_share", ""),
+     "call": "self", "careful": "the annotation file of the deposit's reference release, through both tiers",
      "careful_after": ("after.uc_lists.rows.human.table_right_tiers.right", "gene history alone, as fixed")},
     {"idtrack": "table1.ncbi.idtrack_inferred_share", "kind": "NCBI gene ids",
      "population": "gene ids an earlier Ensembl release attached to a human gene and the last attaches to none; "
                    "truth: NCBI's history and pairing, else the sequence or the place; scored where it names a gene: "
                    "{valn:table1.ncbi.idtrack_inferred_share} of {aftn:after.connected.ncbi.withdrawn}",
-     "judge": "record", "call": "none", "careful": "the table of the id's release, then Ensembl's gene history",
+     "judge": "record", "concordance": ("ncbi", "gene ids"), "call": "none",
+     "careful": "the table of the id's release, then Ensembl's gene history",
      "files": ("after.connected.ncbi", "NCBI's history file")},
 )
 """The scorecard as Extended Data Table 1 prints it, one entry per row of `SCORECARD` by its key `idtrack`: the kind
@@ -139,7 +143,17 @@ route `SCORECARD` names beside them, with its share. `set_after_rates` marks a r
 its rates had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated numbers.
 `judge` says what judges the row's answers: `data` (recounted reads, the place of a variant, the gene that printed
 primers amplify, the gene id a deposit's reference gives a row) or `record` (a database's own record of its
-identifiers: Ensembl's gene history, HGNC's, NCBI's, UniProt's); the table and Fig. 8c group the rows by it."""
+identifiers: Ensembl's gene history, HGNC's, NCBI's, UniProt's); the table and Fig. 8c group the rows by it
+(`JUDGE_WORDS`), the rows without a verdict last. `concordance` names the row of the table of analyses made after the
+opening that compares the two routes item by item (`after.scorecard.concordance.<word>`) and the items' word;
+`undated` gives IDTrack given no release on the same items where it is stored (a stated key, and the row of that table
+of its paired difference, or none); `period` marks a row whose halves differ in period (the table's caption says
+how)."""
+
+JUDGE_WORDS = {"data": "judged by the data", "record": "judged by a database's own record",
+               "": "without a verdict"}
+"""The groups of Extended Data Table 1, by `SCORECARD_PRINTED`'s `judge` (the empty word: the rows without a
+verdict)."""
 
 HALVES_NOT_PRINTED = (
     ("tools.converter_", "a route composed from the documented data of Ensembl's ID History Converter, not run as a "
@@ -262,7 +276,8 @@ TASK_ROUTES = (
     {"task": "move a portal's pinned release",
      "unit": "removed ids of held-out lineages, restored", "n": "{portal.judged}",
      "usual": {"words": "the portal’s rule", "key": "portal.rule_restored"},
-     "careful": {"words": "the record’s two tiers walked", "key": "portal.walk_restored"},
+     "careful": {"words": "Ensembl’s gene history and the successor by transcripts, walked",
+                 "key": "portal.walk_restored"},
      "call": {"words": "", "key": "portal.idtrack_restored"}, "made": "release",
      "label": "move a portal’s pinned release", "noun": "removed ids"},
     {"task": "apply a classifier under a portal's names",

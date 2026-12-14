@@ -32,23 +32,29 @@ Tints are grounds (`ground`): an area takes the light tint of a hue as the groun
 happened to, at `TINT_FLOOR` or more from the paper's white (so that it prints), and never alone: a word or a mark
 on the ground says the same, because under tritanopia the blue and the green tint are as close as their hues
 (`draw.tinted` records what says it; tests/test_paper.py holds that two neighbouring grounds of these two tints each
-carry their words). The volumes of a shelf take two greys that alternate with the years (`SPINES`). Wherever several
+carry their words). The tints differ in lightness as well as in hue (`TINT_STRENGTH`), for a reader who does not see
+red and green: the green tint is darker than the blue and the orange tint and than the grey of a track, and the
+magenta tint darker than the blue (`lightness`; tests/test_paper.py holds the differences). The volumes of a shelf take two greys that alternate with the years (`SPINES`). Wherever several
 routes share an axis each has its own mark (`MARKS`), so that shade is never the only thing that tells two series
 apart.
 
 In a panel of data the hues say what an answer rests on, never which route gave it:
 
 - a route is told by its mark (`MARKS`) and its label: the usual route a diamond, a careful route a square, IDTrack
-  a circle and a bold row; a truth is no route and has no bar: it is named in the panel's note, and the best any
-  route can reach is a hairline with its value (`draw.rows`, `ceiling`);
+  a circle and a bold row, and the triangle in two forms that are never exchanged: open, a join by gene id; filled,
+  another route, named in the panel (`draw.TRIANGLE`). A truth is no route and has no bar: it is named in the
+  panel's note, and the best any route can reach is a hairline with its value (`draw.rows`, `ceiling`);
 - a mark is filled where the route reads the list at its date (a dated reading, a table of the list's own release, a
   deposit that states its release) and open where it does not (today's table, a reading without a release, a deposit
   that states none);
 - a bar lies on a pale track the length of its axis. A bar of what a route reads right is filled by what its
   answers rest on, whichever route gave them: blue for every route that walks Ensembl's record, pale blue with a
   blue outline for the part on the successor by transcripts (`SUCCESSOR`), hatched green for the part on an inferred
-  link, the route's grey (`ROUTE_GREY`) for a route that reads no history. A bar of what a route misses is in the
-  route's grey, whatever the route reads;
+  link, the route's grey (`ROUTE_GREY`) for a route that reads no history. A route of several sources tried in
+  turn rests on no one of them: its bar is in the careful route's grey, also where one of its sources is Ensembl's
+  record. A bar of what a route misses is in the route's grey, whatever the route reads;
+- ink is IDTrack's grey, and in a panel without routes it also marks the subset that the panel's note names (the
+  series that state a release, the lists of six years or more), the rest in the lighter greys;
 - orange (`HARM`) is an answer on another gene: drawn as a thin bar under a route's bar, on the bar's own scale,
   with its value in a column of its own;
 - magenta marks a change of genome assembly, on the release axis and on whatever crosses it.
@@ -88,7 +94,8 @@ from matplotlib.path import Path as Outline  # noqa: E402
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
            "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
            "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
-           "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "quiet", "save", "tint", "use"]
+           "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
+           "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -127,7 +134,13 @@ def tint(color: str, strength: float) -> str:
     return "#" + "".join(f"{round(255 - strength * (255 - c)):02x}" for c in rgb)
 
 
-TINTS = {name: tint(hue, 0.17) for name, hue in HUES.items()} | {"grey": tint(MUTED, 0.26)}
+TINT_STRENGTH = {"history": 0.17, "event": 0.17, "external": 0.28, "handoff": 0.24}
+"""How much of its hue each tint holds (`tint`). The four are not of one lightness: under a simulated deuteranopia
+the green tint at the strength of the others is the grey of a track and the magenta tint is close to the blue, so
+the green is the darkest and the magenta the next (in OKLab lightness x 100, under deuteranopia: blue 91.6, orange
+92.3, magenta 88.9, green 86.2; the grey of a track 90.5). The blue and the orange tint keep one lightness: they stay
+4.8 or more apart in hue under protanopia and deuteranopia."""
+TINTS = {name: tint(hue, TINT_STRENGTH[name]) for name, hue in HUES.items()} | {"grey": tint(MUTED, 0.26)}
 """Light tints of the hues and of the muted grey, for areas (a band, a bar's ground)."""
 
 HARM = EVENT
@@ -151,9 +164,9 @@ RESTS = {"record": HISTORY, "inferred": EXTERNAL, "assembly": HANDOFF, "another"
 inferred through a name or another database's identifier (dashed or hatched); a change of genome assembly; another
 gene."""
 SUCCESSOR = {"facecolor": TINTS["history"], "edgecolor": HISTORY, "linewidth": 0.5}
-"""The one fill of the successor by transcripts, the record's second tier (the gene that holds an old gene's
-transcripts, which IDTrack derives from Ensembl's events of transcripts): the pale tint of the record's blue with a
-blue outline, wherever the tier is drawn (a bar, a part of a bar, a unit, a tie between two cards)."""
+"""The one fill of the successor by transcripts (the gene that holds an old gene's transcripts, which IDTrack
+derives from Ensembl's recorded events of transcripts): the pale tint of the record's blue with a blue outline,
+wherever it is drawn (a bar, a part of a bar, a unit, a tie between two cards)."""
 TINT_FLOOR = 8.0
 """The least distance of a ground's tint from the paper's white (`from_paper`): under about 6 a fill does not
 print; grounds keep a margin over it."""
@@ -163,8 +176,9 @@ SHEET = Outline([(-0.62, -1.0), (0.62, -1.0), (0.62, 1.0), (-0.62, 1.0), (-0.62,
 (`draw.sheet`) as a mark."""
 MARKS = {"idtrack": "o", "careful": "s", "usual": "D", "chance": "^", "other": "v", "list": SHEET}
 """One mark per kind of route where several share an axis: IDTrack a circle, a careful route a square, the usual
-route a diamond, chance a triangle, any other route an inverted triangle; and the mark of a gene list, which is no
-route: an upright sheet."""
+route a diamond, chance a triangle, any other route an inverted triangle (open, a join by gene id; filled, another
+route, named in the panel: the two forms are never exchanged); and the mark of a gene list, which is no route: an
+upright sheet."""
 ROUTE_GREY = {"idtrack": INK, "careful": SECONDARY, "usual": MUTED, "chance": MUTED, "other": MUTED,
               "list": SECONDARY}
 """The grey of each kind of route's bar and mark: IDTrack in ink, a careful route in the secondary grey, the usual
@@ -358,6 +372,11 @@ def _simulate(rgb: tuple[float, float, float], vision: str) -> tuple[float, floa
     m = MACHADO[vision]
     out = [min(1.0, max(0.0, sum(row[k] * rgb[k] for k in range(3)))) for row in m]
     return out[0], out[1], out[2]
+
+
+def lightness(color: str, vision: str = "normal") -> float:
+    """The OKLab lightness x 100 of a colour as `vision` sees it ("normal", or one of `MACHADO`)."""
+    return 100 * _oklab(_simulate(_linear(color), vision))[0]
 
 
 def from_paper(color: str) -> float:

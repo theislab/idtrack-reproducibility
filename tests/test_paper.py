@@ -506,6 +506,10 @@ def test_a_tint_is_a_ground_that_prints_and_is_never_alone(tmp_path):
 
     assert all(style.from_paper(t) >= style.TINT_FLOOR for t in style.TINTS.values())
     assert style.from_paper(style.LANE) >= style.TINT_FLOOR and style.from_paper(style.SPINES[0]) >= 6
+    for vision in ("deuteranopia", "protanopia"):  # without red and green, the tints still differ: in lightness
+        light = {name: style.lightness(c, vision) for name, c in style.TINTS.items()}
+        assert light["external"] < min(light["history"], light["event"], style.lightness(style.LANE, vision)) - 2
+        assert light["handoff"] < light["history"] - 2
     assert style.ground("record") == style.TINTS["history"] and style.ground("inferred") == style.TINTS["external"]
     with pytest.raises(ValueError):
         style.ground("mauve")
@@ -1261,12 +1265,14 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
     assert not N.not_printed("table1.retired_ids.margin") and not N.not_printed("tools.walk")
     assert halves.source.path["where"] == {"key": {"not": ["tools.converter_all_margin"]}}
     rows = card.rows(crows)
-    assert len(rows) == 5 and rows[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert len(rows) == 6 and rows[0].startswith("\\idtspan{\\textit{Judged by a database's own record}")
     assert rows[1].startswith("NCBI gene ids & no release & ") and rows[1].endswith("& ahead \\\\")
     assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the id's release") and \
         "\\emph{population:} gene ids an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
+    assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
     assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
+    assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
     assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
 
 
@@ -1754,7 +1760,8 @@ def test_the_stored_after_table_is_checked_against_its_rule_and_its_text(tmp_pat
 
 def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
     """What the manuscript prints of a row (`after.printed`): a share as a percentage, points and a mean to one
-    decimal (two significant digits under 0.1, never more places than stored), a count grouped, k and n whole
+    decimal (two significant digits under 0.1, never more places than stored; a mean of 100 or more whole), a count
+    grouped, k and n whole
     (a weighted k as a decimal), the ends of an interval rounded outwards in the row's unit, words escaped, and the
     ends of a row of words as the percentages of its share k of n."""
     from idtrack_reproducibility.paper.after import printed as P
@@ -1777,6 +1784,9 @@ def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
     assert p("count", 16.03, n=66, low=6.39, high=26.115, interval="bootstrap over datasets")[
         "text"] == "16.0" and p("count", 2.0, n=48)["text"] == "2.0"
     assert p("releases", 43.5, n=2652)["text"] == "43.5" and p("releases", 69, n=4247)["text"] == "69"
+    assert p("count", 4808.6674, n=4746, low=4601.7, high=5023.2, interval="bootstrap over series") == {
+        "text": "4,809", "k": "", "n": "4,746", "low": "4,601", "high": "5,024"}
+    assert p("count", 100.0)["text"] == "100" and p("count", 99.96)["text"] == "100.0"
     assert p("share", 0.937, k=497.67, n=531)["k"] == "497.7"
     assert p("text", "small_rna", k=388, n=874)["text"] == "small\\_rna"
     assert p("text", "short", k=26.0, n=27, low=0.817, high=0.994, interval="wilson") == {

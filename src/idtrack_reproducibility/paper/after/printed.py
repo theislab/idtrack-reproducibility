@@ -17,7 +17,8 @@ numbers write it again and compare it byte for byte (`check`).
 How a row is printed (`printed`), by the formats of `paper.values`:
 
 - `count`, `releases`, `months`: a whole number, thousands grouped (`values.count`); a value that is not whole (a mean)
-  as a decimal number by the rule of places below;
+  as a decimal number by the rule of places below, and as a whole number where its magnitude is at least 100
+  (`WHOLE_FROM`: a mean of 4,808.7 genes prints 4,809);
 - `share`: a percentage (`values.percent`), never 100 % for a share below 1 nor 0 % for one above 0;
 - `points`, `percent`: a decimal number by the rule of places, without a unit for points (the sentence says
   "points") and with `\\%` for a percentage;
@@ -53,6 +54,9 @@ PART_NAMES = ("text", "k", "n", "low", "high")
 """The parts of a printed row, in the order of `\\setaft`'s arguments."""
 
 _WHOLE = re.compile(r"^-?\d+$")
+WHOLE_FROM = 100
+"""A mean of a count (`count`, `releases`, `months`) whose magnitude is at least this prints with no decimal: its
+tenths are below what a sentence of counts this large can use. The stored value keeps its places."""
 
 
 def _stored_places(cell: str) -> int:
@@ -113,6 +117,8 @@ def printed(r: Row, plain: bool = False) -> dict[str, str]:
     whole = r.unit in ("count", "releases", "months") and _WHOLE.match(r.value) and \
         all(_WHOLE.match(e) for e in (r.low, r.high) if e)
     d = places(r.value, scale)
+    if r.unit in ("count", "releases", "months") and abs(Decimal(r.value)) >= WHOLE_FROM:
+        d = 0
     unit = ("%" if plain else "\\%") if r.unit == "percent" else ""
     if whole:
         out["text"] = _pick(V.count()(int(r.value)), plain)

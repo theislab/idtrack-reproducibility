@@ -104,12 +104,12 @@ LABELS = {
 ORGANISM_WORDS = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 """The organisms' common names a label of panel a may add to the words of a list's name."""
 
-GUESSERS = (("genevintage, by gene ids", "careful", "genevintage"),
-            ("cbGenes, by gene ids", "careful", "cbgenes_ids"),
-            ("cbGenes, by names", "careful", "cbgenes_symbols"),
+GUESSERS = (("genevintage, by gene ids", "other", "genevintage"),
+            ("cbGenes, by gene ids", "other", "cbgenes_ids"),
+            ("cbGenes, by names", "other", "cbgenes_symbols"),
             ("the range by overlap", "other", "overlap"))
-"""Panel f's rows: words, mark (`style.MARKS`: the published guessers as the careful route of the task, as Figure 8
-draws them; the census's range by overlap as another route) and the route's name in the census's analysis."""
+"""Panel f's rows: words, mark (`style.MARKS`: each a route named in its panel, the filled triangle; the careful
+route's square is kept for sources tried in turn) and the route's name in the census's analysis."""
 
 LENGTHS = (("10000-24999", "10,000 to 24,999"), ("25000-39999", "25,000 to 39,999"), ("40000-more", "40,000 or more"))
 """Panel e's bins of length of list (identifiers), as the census's analysis names them, and their words."""

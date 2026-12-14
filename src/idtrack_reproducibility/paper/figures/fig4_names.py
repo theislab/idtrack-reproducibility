@@ -306,7 +306,15 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                                       bare="the fitted slope"),
                             (at, share + slope * (at - mean_year)), xytext=(0, -9.0), textcoords="offset points",
                             ha="center", va="top", fontsize=style.SIZE["small"], color=style.INK)
-            D.series(ax, xs, ys, kind, dated, size=2.6, weight="focus" if kind == "idtrack" else "context")
+            # the recipe's and IDTrack's lines lie close: each is set a fifth of a year to its side, so that both
+            # show at print size
+            dodge = {"composite": -0.2, "idtrack_date": 0.2}.get(route, 0.0)
+            D.series(ax, [x + dodge for x in xs], ys, kind, dated, size=2.6,
+                     weight="focus" if kind == "idtrack" else "context")
+        first = rows[0]  # the first year holds few names: its count stands beside its points
+        ax.annotate(f"{first['year']}: {D.count(int(first['units']))} names", (int(first["year"]) + 0.5, 1.0),
+                    xytext=(2.0, -0.5), textcoords="offset points", ha="left", va="top",
+                    fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
         ax.set_xlim(min(xs) - 0.6, max(xs) + 0.6)
         ax.set_xticks([t for t in (2006, 2010, 2014, 2018, 2021) if min(xs) <= t <= max(xs)])
         ax.set_xlabel("year of the paper", labelpad=0.5)
@@ -379,7 +387,12 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
     """Two groups of signature glyphs, one glyph a held-out signature, per route: computed whole (outlined) and the
     published association found again (filled), in the hue of what the route's answers rest on; the counts printed
     are stated keys, or the count of the route's rows where no key states it."""
-    y = D.heading(fig, "d", "signatures out of reach of\ntheir own names are\ncomputed whole again", left, top)
+    title = src.words(
+        "IDTrack computes {uc_lncrna.signatures_idtrack} of {uc_lncrna.signatures} signatures whole, the newest "
+        "archive {uc_lncrna.signatures_newest}; found again: "
+        "{uc_lncrna.signatures_idtrack_reproduced} and {uc_lncrna.signatures_newest_reproduced}",
+        bare="signatures out of reach of their own names are computed whole again")
+    y = D.heading(fig, "d", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     groups = (
@@ -396,7 +409,9 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
              "{uc_lncrna.signatures_sealed_usual_reproduced}"),
             ("IDTrack", "idtrack", "idtrack_undated", "{uc_lncrna.signatures_sealed_idtrack}",
              "{uc_lncrna.signatures_sealed_idtrack_reproduced}"))))
-    rests = {"exact_v36": style.INK, "hgnc": style.INK, "newest": style.HISTORY, "idtrack_undated": style.HISTORY}
+    rests = {"exact_v36": style.ROUTE_GREY["usual"], "hgnc": style.ROUTE_GREY["usual"], "newest": style.HISTORY,
+             "idtrack_undated": style.HISTORY}  # the hue of what the answers rest on; a route that reads no
+    # history in its grey
     x_mark, x0, pitch, row = 0.6, 0.65, 0.045, 0.155
     col_whole, col_again = right - left - 0.27, right - left - 0.02
     yy = h - 0.01
@@ -432,8 +447,8 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
         return
     # the key of the two states
     for k, (state, words) in enumerate((("whole", "computed whole"), ("again", "association found again"))):
-        ky = yy - 0.02 - k * 0.1
-        _signature(ax, 0.04, ky, state, style.INK)
+        ky = yy - 0.02 - k * 0.095
+        _signature(ax, 0.04, ky, state, style.SECONDARY)  # the key says the form; the hue is the rows' own
         ax.text(0.1, ky, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
 
 
@@ -625,12 +640,12 @@ def marks_key(fig, bottom: float) -> float:
     x, y = LEFT + 0.05, h / 2
     for kind, dated, words in (("usual", False, "the usual route"), ("careful", True, "the careful route"),
                                ("other", True, "a route named in its panel"),
-                               ("idtrack", True, "IDTrack, at the paper’s date"),
+                               ("idtrack", True, "IDTrack, given the paper’s date"),
                                ("idtrack", False, "IDTrack, given no release")):
         D.mark(ax, x, y, kind, dated, 3.6)
         t = ax.text(x + 0.075, y, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
-        x += 0.075 + D.text_width(t) + 0.13
-    if x - 0.13 > style.WIDTH - style.MARGIN:
+        x += 0.075 + D.text_width(t) + 0.11
+    if x - 0.11 > style.WIDTH - style.MARGIN:
         raise ValueError("the key of the marks does not fit the sheet's width")
     return bottom + h
 

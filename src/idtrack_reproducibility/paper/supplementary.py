@@ -70,20 +70,25 @@ KIND_WORDS = {
 PART_ASKS = {
     "5.1": "the census of public data and the opening example: what the unmatched rows are, how published guessers "
            "of a list's release fare, the census without the series that group others, the opening example's genes "
-           "and lists, and the census's statements, ages and arbiter in more detail",
+           "and lists, and the census's statements, ages and arbiter in more detail; how often two series differ in "
+           "release and what joining them loses",
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
-           "what symbol updaters change",
+           "what symbol updaters change and why",
     "5.3": "retired gene ids beside Ensembl's own services: where IDTrack and the services differ",
     "5.4": "the naming committees, NCBI and UniProt: what each maker's own history decides, and where it is silent",
     "5.5": "Ensembl's record, the sequence and the organisms: how each kind of answer holds against the sequence, by "
            "organism",
     "5.6": "names read through time: the primers, the association papers and the signatures, by kind of name, and "
-           "how often the release read from a paper's names changes the answer",
-    "5.7": "one call across data types: every table and task, and the rows only the graph reads",
+           "how often the release read from a paper's names changes the answer; the association papers by NCBI's "
+           "symbol of their date",
+    "5.7": "one call across data types: every table and task, judged as the scorecard judges, and the rows only the "
+           "graph reads",
     "5.8": "gene lists, a portal, models and pooled datasets: the deposits behind the count tables route by route, "
-           "the vendor's own lists, the models' vocabularies, the datasets' pairs and the portal in mouse",
+           "the vendor's own lists, the models' vocabularies, the datasets' pairs by distance in releases and the "
+           "portal in mouse",
     "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw; gene "
-           "ids by era; the scorecard's verdicts at other margins",
+           "ids by era and the fates of those a join loses; the scorecard's rows item by item and its verdicts at "
+           "other margins and with each database's own file first; the stated numbers whose halves differ",
     "5.10": "names alone on the census's shared references: each route's rows right, on another gene, tied and with "
             "no gene, per reference and weighted by the series that carry it",
     "5.11": "the opening example under the toolkits' default tests: the top genes that are one gene under two names, "

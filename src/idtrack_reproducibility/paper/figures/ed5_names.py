@@ -135,7 +135,8 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                   "archive, in every kind of name and by either truth", left, top, src.words(
                       "held-out names of {uc_lncrna.primers_papers} papers; whiskers: 95% intervals over papers",
                       bare="held-out names; whiskers: 95% intervals over papers"))
-    _fill_key(fig, left + 0.16, y - 0.03, (("record", "the right gene"), ("tie", "a tie that holds it†"),
+    _fill_key(fig, left + 0.16, y - 0.03, (("record", "the right gene, through Ensembl’s gene history"),
+                                           ("grey", "by a table of today"), ("tie", "a tie that holds it†"),
                                            ("harm", "another gene")))
     y -= 0.11
     label_w, gap = 1.62, 0.12
@@ -173,14 +174,15 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
 def _fill_key(fig, left: float, top: float, items) -> None:
     """A key in one line, its top at (`left`, `top`) inches: for each (fill, words) a small bar of that fill
-    ("record": the hue of Ensembl's record; "tie": the mark of a tie in it; "harm": the thin orange bar of an answer
-    on another gene) and its words."""
+    ("record": the hue of Ensembl's record; "grey": the usual route's grey; "tie": the mark of a tie in it; "harm":
+    the thin orange bar of an answer on another gene) and its words."""
     ax = blank(fig, left, top - 0.08, style.WIDTH - left - 0.05, 0.08, xlim=(0, style.WIDTH - left - 0.05),
                ylim=(0, 0.08))
     x, yc = 0.0, 0.04
     for how, words in items:
-        if how == "record":
-            ax.add_patch(Rectangle((x, yc - 0.025), 0.13, 0.05, facecolor=style.HISTORY, edgecolor="none"))
+        if how in ("record", "grey"):
+            ax.add_patch(Rectangle((x, yc - 0.025), 0.13, 0.05, edgecolor="none",
+                                   facecolor=style.HISTORY if how == "record" else style.ROUTE_GREY["usual"]))
         elif how == "tie":
             D.tied(ax, x, yc - 0.025, 0.13, 0.05, color=style.HISTORY)
         else:
@@ -277,7 +279,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 RECIPE_ROUTES = (  # step, words, kind, dated, route, what its answers rest on, the stated key of its share
     (1, "an Ensembl gene id, walked", "other", True, "ensembl_id", "record", None),
     (2, "HGNC’s table", "usual", False, "committee", None, "uc_gwas.committee_share"),
-    (3, "a placeholder, by NCBI’s history", "other", False, "loc_ncbi", None, None),
+    (3, "a placeholder, by NCBI’s history", "other", True, "loc_ncbi", None, None),
     (4, "the table of the paper’s release", "other", True, "release_aware", "record", None),
     (5, "the nearest archived table", "other", True, "archive_nearest", "record", None),
     (None, "the five tried in turn", "careful", True, "composite", None, "uc_gwas.recipe_share"),
@@ -307,8 +309,9 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                  _number(row["far_share"]), kind, rests)
             bold = kind == "idtrack"
             _label(ax, 0, yc, words, None, kind, dated, bold=bold, room=12.0 if step else 0.0)
-            if step:
-                D.numeral(ax, 0, yc, step, dx=-15.0)
+            if step:  # the order the recipe tries the source in, a plain number in grey (not the method's steps)
+                ax.annotate(str(step), (0, yc), xytext=(-15.0, 0), textcoords="offset points", ha="center",
+                            va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
             shown = src.words(f"{{valc:{key}}}%", bare="") if key else D.percent(_number(row["right_1mb_share"]), 1)
             if shown:
                 ax.annotate(shown, (1, yc), xytext=(value_w * 72, 0),
@@ -375,9 +378,9 @@ def _check(src: Sources, fold: str, groups: dict[str, list[str]], states: dict, 
 
 
 SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest on
-    ("the matrix’s own names", "usual", False, "exact_v36", style.INK),
-    ("HGNC’s table", "usual", False, "hgnc", style.INK),
-    ("HGNC’s updater", "usual", False, "two_line", style.INK),
+    ("the matrix’s own names", "usual", False, "exact_v36", style.ROUTE_GREY["usual"]),
+    ("HGNC’s table", "usual", False, "hgnc", style.ROUTE_GREY["usual"]),
+    ("HGNC’s updater", "usual", False, "two_line", style.ROUTE_GREY["usual"]),
     ("the archive of the release stated", "other", True, "stated", style.HISTORY),
     ("the archive a year before the paper", "other", True, "era", style.HISTORY),
     ("the newest archive listing the name", "careful", True, "newest", style.HISTORY),
@@ -471,7 +474,7 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
     key = [("whole", "computed whole"), ("again", "association found again"), ("short", "not computed whole")]
     ky, step = top_y + 0.31, 0.09
     for k, (state, words) in enumerate(key):
-        _signature(ax, 0.03, ky - k * step, state, style.INK, size=3.6)
+        _signature(ax, 0.03, ky - k * step, state, style.SECONDARY, size=3.6)  # the form; the hue is the rows' own
         ax.text(0.08, ky - k * step, words, fontsize=style.SIZE["small"], ha="left", va="center",
                 color=style.SECONDARY)
     if unscored:
@@ -491,7 +494,7 @@ def _ring(ax, x: float, y: float) -> None:
 
 HALVES_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest on, the row of the table after the
     # opening that counts it (None: no row counts it; its glyphs are drawn, no number)
-    ("own names", "usual", False, "exact_v36", style.INK, None),
+    ("own names", "usual", False, "exact_v36", style.ROUTE_GREY["usual"], None),
     ("newest archive", "careful", True, "newest", style.HISTORY, "newest"),
     ("by hand", "other", True, "by_hand", style.HISTORY, "by_hand"),
     ("IDTrack", "idtrack", False, "idtrack_undated", style.HISTORY, "idtrack_undated"))
