@@ -516,7 +516,8 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
                 continue
             _interval(ax, [x(max(r.low, 0.5)), x(r.high)], lane + dy, style.ROUTE_GREY[kind])
             D.mark(ax, x(r.value), lane + dy, kind, True, 3.0)
-            name = f"{rule}{key}_{'walk' if kind == 'careful' else 'idtrack'}_right{_H}"
+            route = "walk" if kind == "careful" else "idtrack"
+            name = f"{rule}{key}_{route}_right{_H}"
             _t(ax, c_val, lane + dy, src.words("{aft:" + name + "}"), ha="right", va="center_baseline",
                bold=kind == "idtrack", color=style.INK if kind == "idtrack" else style.SECONDARY)
         yy -= pitch
