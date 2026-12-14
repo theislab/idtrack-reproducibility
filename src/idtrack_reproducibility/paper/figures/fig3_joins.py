@@ -601,22 +601,20 @@ def repair(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 def table_back(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Rows of held-out count tables deposited with names alone that exact matching misses, read right by each route
     (bars from zero, filled by what the answers rest on), with each route's rows on another gene in a column of
-    their own (both inputs of the deposits, as the stated keys count them): HGNC's or MGI's updater, the release's
+    their own, of the same rows (the deposits in their order): HGNC's or MGI's updater, the release's
     file through the record's two tiers, IDTrack dating the list by its own names and IDTrack given no release. The
     title leads with what a date buys."""
     human = {}
     try:
         for route in ("idtrack_selfdated", "idtrack_undated"):
-            human[route] = sum(int(r["wrong"]) for r in src.table(POOLED, input=("deposit_order", "deposit_set"),
-                                                                    organism="homo_sapiens", fold="sealed",
-                                                                    route=route))
+            human[route] = int(_one(src, POOLED, input="deposit_order", organism="homo_sapiens", fold="sealed",
+                                    route=route)["wrong"])
     except sources.Awaited:
         human = {}
     title = ""
     if human and human["idtrack_undated"] > human["idtrack_selfdated"]:
-        title = src.words("dated by its own names, a table of names alone gets its gene ids back with "
-                          "{uc_lists.idtrack_another_human} rows on another gene, not "
-                          + D.count(human["idtrack_undated"]), bare="")
+        title = ("dated by its own names, a table of names alone gets its gene ids back with "
+                 f"{D.count(human['idtrack_selfdated'])} rows on another gene, not {D.count(human['idtrack_undated'])}")
     title = D.wrap(fig, title or "IDTrack gives a count table deposited with names alone its gene ids back",
                    right - left - 0.17, "title", True, vector=True)
     y = D.heading(fig, "f", title, left, top)
@@ -626,25 +624,22 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
     blocks = (("homo_sapiens", src.words("human, of {valn:uc_lists.unread_idtrack_share}", bare="human"),
                "HGNC’s updater",
                ("uc_lists.unread_updater_share", "uc_lists.unread_release_file_share", "uc_lists.unread_idtrack_share",
-                None),
-               (None, "uc_lists.release_file_another_human", "uc_lists.idtrack_another_human", None)),
+                None)),
               ("mus_musculus", src.words("mouse, of {valn:uc_lists.unread_idtrack_share_mouse}", bare="mouse"),
                "MGI’s updater",
                ("uc_lists.unread_updater_share_mouse", "uc_lists.unread_release_file_share_mouse",
-                "uc_lists.unread_idtrack_share_mouse", None),
-               (None, "uc_lists.release_file_another_mouse", "uc_lists.idtrack_another_mouse", None)))
+                "uc_lists.unread_idtrack_share_mouse", None)))
     routes = (("updater_target", None, "usual", False, None, None),
               ("table_right_tiers", "the release’s file", "careful", True, "record", None),
               ("idtrack_selfdated", "IDTrack", "idtrack", True, "record", None),
               ("idtrack_undated", "IDTrack, undated", "idtrack", False, "record", None))
     items, harms = [], []
     try:
-        for organism, words, updater, keys, harm_keys in blocks:
-            for k, ((route, label, kind, dated, rests, sub), key, harm_key) in enumerate(zip(routes, keys, harm_keys)):
+        for organism, words, updater, keys in blocks:
+            for k, ((route, label, kind, dated, rests, sub), key) in enumerate(zip(routes, keys)):
                 row = _one(src, POOLED, input="deposit_order", organism=organism, fold="sealed", route=route)
-                wrong = sum(int(r["wrong"]) for r in src.table(POOLED, input=("deposit_order", "deposit_set"),
-                                                                organism=organism, fold="sealed", route=route))
-                harms.append((wrong, src.words("{" + harm_key + "}") if harm_key else D.count(wrong)))
+                wrong = int(row["wrong"])
+                harms.append((wrong, D.count(wrong)))
                 text = src.words("{valk:" + key + "}") if key else D.count(int(row["at_issue_right"]))
                 items.append(D.Row(label or updater, kind, float(row["at_issue_share"]), None,
                                    float(row["at_issue_lo"]), float(row["at_issue_hi"]), dated=dated, text=text,
