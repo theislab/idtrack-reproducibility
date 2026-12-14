@@ -1701,7 +1701,7 @@ def test_the_after_table_rule_refuses_what_it_names():
     assert "after.s.two.part: declared in part 5.1, row 1.2, not 5.1, 1.1" in got
     assert "after.t.ten: half 'all' is none of sealed, open, both" in got
     assert "after.t.ten: unit 'lines' is none of count, percent, points, releases, months, share, text" in got
-    assert "after.t.ten: interval 'normal' is not wilson, a bootstrap over its units or none" in got
+    assert "after.t.ten: interval 'normal' is not wilson, jeffreys, a bootstrap over its units or none" in got
     assert "after.t.ten: an interval needs its two ends and its kind" in got
     assert "after.t.ten: value 'about 1' is not a number" in got
     assert "after.s.one: declared in part 5.1, row 1.1, and not in the table" in got
