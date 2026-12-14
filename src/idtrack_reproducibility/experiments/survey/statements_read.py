@@ -22,7 +22,8 @@ The rule, fixed before any statement was read:
   and at the band's newest); the other releases the series states for the list's organism, and whether the list's band
   holds one of them; what the series states for other organisms; and every line of the series and its samples that
   names Ensembl, GENCODE, an assembly, a reference package, Cell Ranger, a GTF file, an annotation, a genome or a
-  reference (`CONTEXT`). `sentence` gives the sentence of that text which holds
+  reference (`CONTEXT`); and every line of the record of the list's own sample (the sample whose accession the list's
+  stored name carries, else the series), whole, so that the statement's record and the list's can be told apart. `sentence` gives the sentence of that text which holds
   the matched words.
 - **The classes** (`CLASSES`), decided by these questions in this order, the first answered "no" giving the class:
   (1) do the matched words state an Ensembl or GENCODE release (else `misread`: what the pattern read is a version or
@@ -154,8 +155,15 @@ def sheet(picked: list[dict] | None = None) -> tuple[list[dict], dict]:
         rows.append(row)
         texts[(c["series"], c["list"], c["stated"])] = dict(
             evidence=ev, lines=whole, other_stated={r: v for r, v in rel.items() if int(r) != c["stated"]},
-            context=[(f, w, t) for f, w, t in lines if CONTEXT.search(t)])
+            context=[(f, w, t) for f, w, t in lines if CONTEXT.search(t)],
+            own=[(f, t) for f, w, t in lines if w == own_record(c)])
     return rows, texts
+
+
+def own_record(check: dict) -> str:
+    """The record of a list's own sample: the first sample accession in the list's stored name, else its series."""
+    m = re.search(r"GSM\d+", check["list"])
+    return m.group(0) if m else check["series"]
 
 
 def _ends(band) -> list[int]:

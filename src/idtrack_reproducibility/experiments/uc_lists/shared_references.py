@@ -7,7 +7,7 @@ references").
     python -m idtrack_reproducibility.experiments.uc_lists.shared_references routes --organism <organism> \
         [--store <folder>]
     python -m idtrack_reproducibility.experiments.uc_lists.shared_references answers --organism <organism> \
-        --graph <graph file> --label <label> [--store <folder>]
+        --graph <graph file> --label <label> [--shard <i>/<n>] [--store <folder>]
     python -m idtrack_reproducibility.experiments.uc_lists.shared_references score --label <label> [--store <folder>]
 
 The rule, fixed before any answer was read:
@@ -258,13 +258,16 @@ def routes(organism: str, store: str | None = None) -> list[str]:
     return todo
 
 
-def answers(organism: str, graph: str, label: str, store: str | None = None) -> str:
-    """IDTrack's answers (`answers.run`) for the tested lists of one organism; a list whose answers are stored is not
+def answers(organism: str, graph: str, label: str, store: str | None = None, shard: str = "0/1") -> str:
+    """IDTrack's answers (`answers.run`) for the tested lists of one organism, or of one shard of them (`i/n`: the
+    lists at positions i, i+n, ... of `deposits.tsv`, so that shards run apart); a list whose answers are stored is not
     asked again."""
     from idtrack_reproducibility.experiments.uc_lists import answers as AN
 
+    i, n = map(int, shard.split("/"))
+    only = [d["content"] for d in deposits(store, organism)][i::n]
     with moved_area(store):
-        return AN.run(organism, graph, label)
+        return AN.run(organism, graph, label, only=only) if only else ""
 
 
 def tally(truth: list[dict], ans: dict) -> dict:
@@ -385,6 +388,7 @@ def main(argv=None):
             p.add_argument("--organism", required=True, choices=D.ORGANISMS)
         if name == "answers":
             p.add_argument("--graph", required=True)
+            p.add_argument("--shard", default="0/1", help="i/n: the lists at positions i, i+n, ... (default all)")
         if name in ("answers", "score"):
             p.add_argument("--label", required=True, help="IDTrack's version: it names the outputs")
     a = ap.parse_args(argv)
@@ -393,7 +397,7 @@ def main(argv=None):
     elif a.step == "routes":
         print(len(routes(a.organism, a.store)), "lists read")
     elif a.step == "answers":
-        print(answers(a.organism, a.graph, a.label, a.store))
+        print(answers(a.organism, a.graph, a.label, a.store, a.shard))
     else:
         print(score(a.label, a.store))
 
