@@ -61,7 +61,8 @@ The rule, fixed before any answer was read:
   2,000 resamples of references (`score.boot_ci`, the design's seed). Beside them, the share of the census's dated
   series that carry a tested reference (a series and organism of `survey.analysis.series_releases` with a whole list
   of a tested gene set), with the census's own count for all shared references.
-- **Cost.** One list, every step, was timed before the rest was run; the measurement is in the document's section.
+- **Cost.** One list, every step, was timed before the rest was run; the measurement and the cost of the whole run
+  are in the document's section.
 
 Writes `<store>/uc_lists/derived/shared_references/` (`after_store.root`: the argument `--store`, else the variable
 `IDTRACK_REPRO_AFTER_STORE`, else the configuration's experiments location): `frame.tsv` and `frame.json` (every shared

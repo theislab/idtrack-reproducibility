@@ -98,7 +98,7 @@ python -m idtrack_reproducibility.experiments.uc_lists.shared_references answers
 python -m idtrack_reproducibility.experiments.uc_lists.shared_references score --label 0.2.0
 ```
 
-They write `<store>/uc_lists/derived/shared_references/`: `frame.tsv` and `frame.json`, `reference/`, `routes/`, `answers/idtrack_<label>/<organism>/` and `scores/<label>/` (`references.tsv`, `pooled.tsv`). `idtrack-repro paper after` stores the frame, the two score tables and the frame's counts under `results/paper/after/` (`shared_references_frame.tsv`, `shared_references.tsv`, `shared_references_pooled.tsv`, `shared_references_coverage.tsv`) and reads its rows there.
+The cost, measured on one core: one whole list takes about 45 seconds of `routes` and 7 to 9 minutes of `answers` (36,601 human rows: 8.6 minutes with the graph's load), under 5 GiB. The 172 lists take 9 minutes of `routes` per organism (7.7 GiB at most) and 23 core hours of `answers` (human 9.5 hours, mouse 13.2 hours, 4.2 GiB at most; `--shard i/n` runs them in parallel); `frame` takes 4 minutes and `score` a few minutes. They write `<store>/uc_lists/derived/shared_references/`: `frame.tsv` and `frame.json`, `reference/`, `routes/`, `answers/idtrack_<label>/<organism>/` and `scores/<label>/` (`references.tsv`, `pooled.tsv`). `idtrack-repro paper after` stores the frame, the two score tables and the frame's counts under `results/paper/after/` (`shared_references_frame.tsv`, `shared_references.tsv`, `shared_references_pooled.tsv`, `shared_references_coverage.tsv`) and reads its rows there.
 
 ## What is stored
 
