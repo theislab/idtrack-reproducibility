@@ -17,7 +17,12 @@ and `authority_record`).
   NCBI's own files read directly against IDTrack;
 - 4.6 (authority_record, every changed symbol of the sealed half): each route's share right, the files tried in turn
   and then IDTrack, and the paired difference of the last two with the experiment's bootstrap over committee
-  identifiers (`authority_record.stats.cluster_boot`, as `authority_record.score.paired`).
+  identifiers (`authority_record.stats.cluster_boot`, as `authority_record.score.paired`);
+- 4.7 (connected, read from the experiment's published summaries of the sealed half): the identifiers the database's
+  own record withdrew or deleted that the careful route (the release's table walked) answers with a gene, beside
+  IDTrack's of row 4.3; and the second reading of the deleted unreviewed accessions by their last sequence (the
+  experiment's sample): those whose sequence lies in a gene of today, the share of them each route answers with
+  that gene, and of those whose sequence lies in no gene, the share IDTrack answers with a gene.
 """
 
 from __future__ import annotations
@@ -26,7 +31,8 @@ import collections
 import gzip
 import re
 
-from idtrack_reproducibility.paper.after.common import points, rel, row, share
+from idtrack_reproducibility.paper.after.common import REPOSITORY, one, points, read_tsv, rel, row, share
+from idtrack_reproducibility.paper.sources import LABEL
 
 PART = "5.4"
 ORGANISM = "homo_sapiens"
@@ -323,6 +329,64 @@ def authority_record() -> list:
     return out
 
 
+# ---- connected: what the published summaries say of the withdrawn identifiers -----------------------------------
+
+
+SUMMARIES = f"results/experiments/sealed/connected/derived/score/{{what}}_{ORGANISM}_idtrack-{LABEL}_sealed.tsv"
+"""The connected experiment's summaries of the sealed half (`summary`, `second_reading`), relative to the
+repository."""
+
+
+def withdrawn_rows() -> list:
+    """Row 4.7: of the identifiers the database's own record withdrew or deleted (truth: no gene), the share the
+    careful route (the release's table walked) answers with a gene; the second reading of the deleted unreviewed
+    accessions by their last sequence: those whose sequence lies in a gene of today, the share each route answers
+    with that gene, and of those whose sequence lies in no gene, the share IDTrack answers with a gene. Wilson's
+    interval, as row 4.3."""
+    from idtrack_reproducibility.experiments.connected import score as SC
+
+    out = []
+    src = SUMMARIES.format(what="summary")
+    summary = read_tsv(REPOSITORY / src)
+    for fam, word in FAMILIES.items():
+        r = one(summary, family=fam, stratum="main", organism=ORGANISM, route="release_walk", fold="sealed")
+        k, n = int(r["answered_truth_none"]), int(r["truth_none"])
+        gone = {"ncbi_gene": "withdrawn", "uniprot_unreviewed": "deleted"}[fam]
+        what = {"ncbi_gene": "NCBI gene ids", "uniprot_unreviewed": "unreviewed UniProt accessions"}[fam]
+        lo, hi = SC.wilson(k, n)
+        out.append(row(PART, "4.7", f"after.connected.{word}.{gone}_answered_release_walk", "connected", "sealed",
+                       "share", share(k, n), f"of the human {what} of the census (stratum main) of the sealed half "
+                       f"that the database's own record marks {gone}, the share the release's table walked answers "
+                       "with a gene", src, k=k, n=n, low=lo, high=hi, interval="wilson"))
+    src = SUMMARIES.format(what="second_reading")
+    second = read_tsv(REPOSITORY / src)
+    pick = dict(second_truth="sequence_of_declared_none", family="uniprot_unreviewed", organism=ORGANISM,
+                fold="sealed")
+    pop = ("the experiment's sample of the deleted human unreviewed UniProt accessions of the census (sealed half), "
+           "read again by the last sequence of each")
+    idt = one(second, route="idtrack_inferred", **pick)
+    walk = one(second, route="release_walk", **pick)
+    if (idt["truth_genes"], idt["truth_none"]) != (walk["truth_genes"], walk["truth_none"]):
+        raise ValueError("the two routes of the second reading are not read on the same accessions")
+    genes, none_, units = int(idt["truth_genes"]), int(idt["truth_none"]), int(idt["units"])
+    stem = "after.connected.uniprot_unreviewed.second_reading"
+    out.append(row(PART, "4.7", f"{stem}.in_a_gene", "connected", "sealed", "count", genes,
+                   f"{pop}: those whose sequence lies in a gene of today", src, k=genes, n=units))
+    for r, name, words in ((idt, "idtrack_right", "IDTrack's default call"),
+                           (walk, "release_walk_right", "the release's table walked")):
+        k = int(r["right"])
+        lo, hi = SC.wilson(k, genes)
+        out.append(row(PART, "4.7", f"{stem}.{name}", "connected", "sealed", "share", share(k, genes),
+                       f"{pop}: of those whose sequence lies in a gene of today, the share {words} answers with that "
+                       "gene", src, k=k, n=genes, low=lo, high=hi, interval="wilson"))
+    k = int(idt["answered_truth_none"])
+    lo, hi = SC.wilson(k, none_)
+    out.append(row(PART, "4.7", f"{stem}.idtrack_answered_none", "connected", "sealed", "share", share(k, none_),
+                   f"{pop}: of those whose sequence lies in no gene of today, the share IDTrack's default call "
+                   "answers with a gene", src, k=k, n=none_, low=lo, high=hi, interval="wilson"))
+    return out
+
+
 def rows() -> list:
     """Every row of part 5.4."""
-    return connected() + authority_record()
+    return connected() + authority_record() + withdrawn_rows()

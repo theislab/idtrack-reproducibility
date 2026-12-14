@@ -1843,8 +1843,12 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     cells = dict.fromkeys(H.COLUMNS, "0.5") | {"key": "a.share", "experiment": "aa", "file": "f.tsv", "differs": "1"}
     (repo / H.FILE).write_text("\t".join(H.COLUMNS) + "\n" + "\t".join(cells[c] for c in H.COLUMNS) + "\n")
     A.write(_after_rows(), repo)
-    tools = ("subject\tform\torganism\ttask\tposed\n"
-             "x_tool\tbest\thomo_sapiens\ta\t0\nx_tool\tbest\thomo_sapiens\tb\t9\n")
+    published = {v: k for k, v in SU.TABLE4_NAMES.items()}  # the published table names right and wrong
+    columns = [published.get(name, name) for name, _ in SU.TABLE4]
+    cell = {"subject": "x_tool", "form": "best", "organism": "homo_sapiens"}
+    body = "".join("\t".join({**cell, "task": t, "posed": n}.get(c, "") for c in columns) + "\n"
+                   for t, n in (("a", "0"), ("b", "9")))
+    tools = "\t".join(columns) + "\n" + body
     (repo / SU.TOOLS).parent.mkdir(parents=True)
     (repo / SU.TOOLS).write_text(tools)
     (ms / "generated" / "values.json").write_text(json.dumps({
@@ -1873,7 +1877,10 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     three = (ms / "generated" / SU.SUMMARIES[3]).read_text().splitlines()[2:]
     assert three[0].startswith("5.1 & the census of public data") and three[0].endswith("& 3 & 0 \\\\")
     assert three[-1] == " & all & 4 & 1 \\\\"
-    assert (ms / SU.FOLDER / SU.FILES[4]).read_text() == tools  # the comparison with other tools, as stored
+    # the comparison with other tools: its rows as stored, its columns named for agreement with Ensembl's tables
+    head4, _, body4 = (ms / SU.FOLDER / SU.FILES[4]).read_text().partition("\n")
+    assert body4 == body and head4.split("\t") == [name for name, _ in SU.TABLE4]
+    assert "agree_all" in head4 and "right_all" not in head4 and "right_all" in tools
     four = (ms / "generated" / SU.SUMMARIES[4]).read_text().splitlines()[2:]
     assert four[0] == f"a & {SU.TASK_WORDS['a']} & 0 & -- \\\\" and four[1].endswith("& 1 & x\\_tool \\\\")
     assert four[-1] == " & all tasks & 1 &  \\\\"

@@ -77,24 +77,27 @@ short words of the table's column and the long form of its legend. A row's call 
 
 SCORECARD_PRINTED = (
     {"idtrack": "recount.pooled.within_idtrack", "kind": "Ensembl gene ids within one assembly",
-     "population": "molecules of the gene ids with at least twenty molecules in nine human libraries, recounted at "
+     "population": "molecules of gene ids with at least twenty molecules in nine human libraries, recounted at "
                    "both releases",
      "call": "release", "careful": "Ensembl's record walked, given the release"},
     {"idtrack": "recount.pooled.across_idtrack", "kind": "Ensembl gene ids across a change of assembly",
-     "population": "molecules of the same libraries, from the older assembly to the newer",
-     "call": "release", "careful": "the same, across the change of assembly"},
+     "population": "the same libraries, older assembly to newer",
+     "call": "release", "careful": "the same, across the change"},
     {"idtrack": "tools.idtrack_recorded_share", "kind": "retired gene ids",
      "population": "{tools.old_ids} human gene ids of earlier releases, of {valn:tools.idtrack_recorded_share} "
                    "lineages: a sample by era, distance and genes expected, with the hardest lineages",
-     "call": "release", "recorded": True, "careful": "Ensembl's history service, followed to its end"},
+     "call": "release", "recorded": True, "careful": "Ensembl's history service, followed to its end",
+     "set_after_rates": True},
     {"idtrack": "table1.protein.idtrack_inferred_share", "kind": "unreviewed UniProt accessions",
      "population": "accessions an earlier Ensembl release attached to a human gene and the last attaches to none; "
-                   "truth: UniProt's record, else the sequence",
+                   "truth: UniProt's record, else the sequence; scored where it names a gene: "
+                   "{valn:table1.protein.idtrack_inferred_share} of {aftn:after.connected.uniprot_unreviewed.deleted}",
      "call": "none", "careful": "the table of the accession's release, then Ensembl's record",
      "files": ("after.connected.uniprot_unreviewed", "UniProt's history file")},
     {"idtrack": "authority_record.idtrack_share", "kind": "symbols the nomenclature authority knows",
-     "population": "human symbols of dated files (HGNC's; NCBI's before them): every changed symbol, "
-                   "unchanged ones sampled per date, weighted",
+     "population": "human symbols of dated files: every changed symbol, unchanged ones sampled per date, weighted; "
+                   "truth: HGNC's archived files from July 2020, NCBI's gene table as Bioconductor packaged it "
+                   "before",
      "call": "date", "careful": "HGNC's table: approved, previous, alias"},
     {"idtrack": "uc_gwas.idtrack_share", "kind": "names in association papers",
      "population": "reported names that are no approved symbol today, by paper; right: a gene within a megabase of "
@@ -105,17 +108,19 @@ SCORECARD_PRINTED = (
                    "right: the gene the primers amplify",
      "call": "none", "careful": "the newest archived table"},
     {"idtrack": "authority_record.one_database_idtrack_share", "kind": "names that only one database used",
-     "population": "symbols of NCBI's era that HGNC's current file does not know, read to NCBI's gene of "
-                   "their date",
+     "population": "NCBI-era symbols unknown to HGNC's current file, read to NCBI's gene of their date",
      "call": "date", "careful": ""},
     {"idtrack": "uc_lists.table_idtrack_dated_share", "kind": "symbols of count tables deposited without ids",
      "population": "the rows of {aftn:after.uc_lists.held_out_human_lists} held-out human deposits "
                    "({aft:after.uc_lists.held_out_human_lists} distinct gene lists), read by order against their own "
                    "reference",
-     "call": "self", "careful": "the annotation of the deposit's reference release, gene history walked"},
+     "call": "self", "careful": "the annotation file of the deposit's reference release, through both tiers of "
+                                "Ensembl's record",
+     "careful_after": ("after.uc_lists.rows.human.table_right_tiers.right", "gene history alone, as fixed")},
     {"idtrack": "table1.ncbi.idtrack_inferred_share", "kind": "NCBI gene ids",
      "population": "gene ids an earlier Ensembl release attached to a human gene and the last attaches to none; "
-                   "truth: NCBI's history and pairing, else the sequence or the place",
+                   "truth: NCBI's history and pairing, else the sequence or the place; scored where it names a gene: "
+                   "{valn:table1.ncbi.idtrack_inferred_share} of {aftn:after.connected.ncbi.withdrawn}",
      "call": "none", "careful": "the table of the id's release, then Ensembl's record",
      "files": ("after.connected.ncbi", "NCBI's history file")},
 )
@@ -124,7 +129,11 @@ in the table's words, the row's population and how it was drawn (words with keys
 them), how IDTrack was called (`CALLS`; `recorded` where inferred links were off), and the careful route as printed.
 Where the database's own history file was read after the opening (`files`: the prefix of the rows of the table of
 analyses made after the opening, and the file's name), two rows stand under the kind's own: the file read first, and
-the file followed by IDTrack where it is silent. `SCORECARD` itself is fixed on the list of stated numbers."""
+the file followed by IDTrack where it is silent. Where a stronger careful route was scored after the opening
+(`careful_after`: the row of that table that gives its share, and the words of the route `SCORECARD` names), the
+careful column prints the stronger route's share, `careful` gives its words, and the row across the table gives the
+route `SCORECARD` names beside them, with its share. `set_after_rates` marks a row whose scored set was fixed after its rates
+had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated numbers."""
 
 HALVES_NOT_PRINTED = (
     ("tools.converter_", "a route composed from the documented data of Ensembl's ID History Converter, not run as a "

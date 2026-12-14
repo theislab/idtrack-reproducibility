@@ -57,6 +57,17 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
                 "after.survey.series_with_a_list_holding_none"),
         "1.4": ("after.survey.superseries.universe", "after.survey.superseries.dated",
                 "after.survey.superseries.dated_subseries", "after.survey.superseries.age_median_months_without"),
+        "1.5": tuple(f"after.survey.instance_same_gene_{w}" for w in (
+            "named", "atp_synthase_names", "atp_synthase_genes", "least_molecules", "least_per_million"))
+        + ("after.survey.instance_remain_by_id.other", "after.survey.instance_remain_by_id.renamed")
+        + tuple(f"after.survey.instance_open.{w}" for w in ("by_name_another", "by_name_no_partner", "by_id_meet")),
+        "1.6": ("after.survey.states_release_share", "after.survey.age_by_year.2020")
+        + tuple(f"after.survey.vendor_lag.{w}" for w in ("at_newest_vendor", "at_older_vendor", "not_vendor",
+                                                          "age_at_older", "age_not_vendor"))
+        + ("after.survey.arbiter.vendor_named", "after.survey.arbiter.agrees", "after.survey.arbiter.gives_stated",
+           "after.survey.arbiter.gives_another", "after.survey.arbiter.gives_none",
+           "after.survey.blind_check.held_width_one", "after.survey.validation.vendor_references",
+           "after.survey.validation.other_references"),
     },
     "5.2": {
         "2.1": tuple(f"after.recount.pilot_misplaced.{r}.{c}" for r in ("idtrack", "record") for c in
@@ -114,6 +125,10 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         "4.6": tuple(f"after.authority_record.changed.{r}_right" for r in (
             "exact", "release_walk", "ncbi_table", "committee", "idtrack", "files", "files_then_idtrack"))
         + ("after.authority_record.changed.files_then_idtrack_minus_files",),
+        "4.7": ("after.connected.ncbi.withdrawn_answered_release_walk",
+                "after.connected.uniprot_unreviewed.deleted_answered_release_walk")
+        + tuple(f"after.connected.uniprot_unreviewed.second_reading.{w}" for w in (
+            "in_a_gene", "idtrack_right", "release_walk_right", "idtrack_answered_none")),
     },
     "5.5": {
         "5.1": tuple(f"after.{w}.{o}" for o in _DEVELOPED for w in (
@@ -177,6 +192,9 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         + tuple(f"after.uc_lncrna.signatures_sealed.by_hand.{w}" for w in ("whole", "found_again")),
         "6.5": tuple(f"after.{e}.{w}" for e in ("uc_lncrna", "uc_gwas") for w in ("band_width_median",
                                                                                   "band_within_three")),
+        "6.6": tuple(f"after.uc_lncrna.{w}.{h}" for w in ("same_answer", "same_answer_differing_papers")
+                     for h in ("open", "sealed", "both"))
+        + ("after.uc_gwas.margin_points_open",),
     },
     "5.7": {
         "7.1": tuple(f"after.crossmodal.withdrawn.{r}.{w}" for r in ("idtrack", "coalesced")
@@ -213,6 +231,22 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         + ("after.expression_twice.idtrack_minus_recipe",),
         "8.8": tuple(f"after.integration.all_twelve.{r}.{w}" for r in ("name", "id", "idtrack", "idtrack_names")
                      for w in ("lost_pc", "lost_hvg", "wrong_hvg", "molecules_right")),
+        "8.9": tuple(f"after.uc_lists.rows.{o}.{c}" for o, cells in (
+            ("human", ("exact_target.wrong", "idtrack_undated.wrong", "idtrack_given.right", "idtrack_given.wrong",
+                       "table_right.wrong", "table_right_tiers.right")),
+            ("mouse", ("exact_target.wrong", "idtrack_undated.wrong", "idtrack_selfdated.wrong", "idtrack_given.right",
+                       "idtrack_given.wrong", "table_right.wrong", "table_right_tiers.right"))) for c in cells)
+        + tuple(f"after.uc_lists.vendor.{o}.{r}.{w}" for o in ("human", "mouse")
+                for r in ("exact_target", "idtrack_undated", "idtrack_selfdated", "table_right_tiers")
+                for w in ("right", "wrong")),
+        "8.10": tuple(f"after.integration.pairs.{r}.{w}" for r in ("name", "idtrack_names") for w in ("lost_pc",
+                                                                                                      "wrong_pc"))
+        + tuple(f"after.integration.paired.idtrack_names_minus_name.{w}" for w in ("lost", "wrong", "lost_pc",
+                                                                                  "wrong_pc")),
+        "8.11": tuple(f"after.portal.{h}.{r}.right" for h in ("human_both", "mouse_sealed")
+                      for r in ("idtrack_inferred", "sum_recorded_tiers", "portal"))
+        + ("after.portal.human_both.portal.answered", "after.portal.mouse_sealed.portal.answered",
+           "after.portal.removed_nonzero.all", "after.portal.removed_nonzero.merged_into_present"),
     },
     "5.9": {
         "9.1": tuple(f"after.record.lineages_{w}_by_development.{h}" for w in ("asked", "named") for h in ("open",
@@ -223,6 +257,17 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
                                                          "first_exception.chain.idtrack_id_itself",
                                                          "content_as_separator.chain.idtrack_record_tie")
                      for w in ("lines", "units")),
+        "9.5": tuple(f"after.joins.id_kept.{a}.years_{d}" for a, ds in (("grch37", ("1_2", "3_4", "4_5_5")),
+                                                                        ("grch38", ("1_2", "3_4", "4_5_5")))
+                     for d in ds)
+        + tuple(f"after.joins.id_kept.grch38.{w}" for w in ("min", "median", "max_years"))
+        + tuple(f"after.joins.id_kept.pair_{a}_{b}" for a, b in ((55, 75), (75, 76), (75, 98), (93, 116), (98, 116),
+                                                                (84, 116)))
+        + ("after.joins.id_kept.across_grch37_grch38.years_5",)
+        + tuple(f"after.joins.across_sealed.{r}" for r in ("id", "release_aware", "symbol", "idtrack"))
+        + tuple(f"after.joins.across_sealed.idtrack.{w}" for w in ("gene_history", "transcripts", "same_place")),
+        "9.6": tuple(f"after.scorecard.{w}.margin_{m}.{h}" for w in ("level_or_ahead", "behind") for m in (1, 2, 3)
+                     for h in ("sealed", "open", "both")),
     },
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""

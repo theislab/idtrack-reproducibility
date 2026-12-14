@@ -124,6 +124,11 @@ PRINTED_COLUMNS = ("kind", "call", "idtrack", "careful", "difference", "verdict"
 verdict; under each kind, a row across the table names its careful route and its population (`printed`)."""
 
 
+SET_MARK = "$^{\\ddagger}$"
+"""The mark of a row whose scored set was fixed after its rates had been read (`design.SCORECARD_PRINTED`,
+`set_after_rates`); the table's caption says what it means."""
+
+
 def _after_cell(name: str, interval: bool = False) -> str:
     """A number of the table of analyses made after the opening as the manuscript prints it, a difference with its
     interval (a share's interval is in that table; the row's first cell carries the mark of such a number)."""
@@ -138,7 +143,11 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     does not print in words keeps the scorecard's own. Under each kind's row, a row across the table (`tables.SPAN`)
     names its careful route and its population; under a kind whose database's own history file was read after the
     opening, two rows of that table: the file read first, and the file followed by IDTrack where it is silent (their
-    shares without the intervals that table gives, their differences with them)."""
+    shares without the intervals that table gives, their differences with them). A kind with a stronger careful route
+    scored after the opening (`careful_after`) prints that route's share in the careful column (its interval is in
+    the table of analyses made after the opening), and the row across the table gives, beside that route's words, the
+    route the scorecard names with its share; a kind whose scored set was fixed after its rates had been read carries
+    `SET_MARK`."""
     from idtrack_reproducibility.paper.tables import SPAN, latex_text
     from idtrack_reproducibility.paper.tasks import AFTER_MARK, latex_words, made_cell
 
@@ -153,9 +162,15 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                 out.append({SPAN: f"\\emph{{careful route:}} {latex_text(r['comparator'])}"})
             continue
         mark = AFTER_MARK if any(prefix.startswith("aft") for prefix, _ in _refs(p["population"])) else ""
-        out.append({"kind": latex_text(p["kind"]), "call": made_cell(p["call"], p.get("recorded", False)), **cells,
+        careful = f"{latex_words(p['careful']) or '--'}"
+        if p.get("careful_after"):
+            name, declared = p["careful_after"]
+            careful += f" ({latex_words(declared)}: {cells['careful']})"
+            cells["careful"] = _after_cell(name) + AFTER_MARK
+        out.append({"kind": latex_text(p["kind"]) + (SET_MARK if p.get("set_after_rates") else ""),
+                    "call": made_cell(p["call"], p.get("recorded", False)), **cells,
                     "verdict": latex_text(r["verdict"])})
-        out.append({SPAN: f"\\emph{{careful route:}} {latex_words(p['careful']) or '--'}; \\emph{{population:}} "
+        out.append({SPAN: f"\\emph{{careful route:}} {careful}; \\emph{{population:}} "
                           f"{latex_words(p['population'])}{mark}"})
         if p.get("files"):
             prefix, file = p["files"]
