@@ -4,7 +4,7 @@ two tables are judged by it, over every held-out gene, by what became of the gen
 expression.
 
 - a, every held-out gene with a partner: the genes each route does not join to their own partner, and those it puts
-  in another gene's row (`routes`);
+  in another gene's row (`routes`; its rows are drawn by `measured_twice`, which Fig. 3 calls for the same routes);
 - b, by what the later table did to the gene: its id gone from it, renamed, a new version, unchanged (`kinds`);
 - c, by decile of expression (`deciles`);
 - d, the truth itself by decile of expression: the share of its control it misses and of the genes nearby it accepts
@@ -26,7 +26,8 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "deciles", "draw", "kinds", "routes", "truth"]
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "ROUTES", "deciles", "draw", "kinds", "measured_twice", "routes",
+           "truth"]
 
 HEIGHT = 5.25
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -140,51 +141,73 @@ def _share_axis(ax, low: float, high: float, ticks: tuple[float, ...], axis: str
 # ---- a. every held-out gene with a partner ------------------------------------------------------------------------
 
 
-def routes(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Rows of routes on a logarithmic axis of the share of genes not joined to their own partner: the route's mark
-    with its interval, an orange mark at the share put in another gene's row; the share joined right printed."""
+def measured_twice(fig, src: Sources, left: float, right: float, top: float, bottom: float, *,
+                   labels: float | None, values: float = 0.62, words: dict[str, str] | None = None,
+                   xlabel: str = "genes not joined to their own row (logarithmic)",
+                   head: str = "joined right†") -> None:
+    """The routes as rows between `top` and `bottom`, on a logarithmic axis of the share of genes not joined to their
+    own partner: the route's mark with its interval, an orange mark at the share put in another gene's row, and the
+    share joined right printed in a column under `head` (a row of the table of analyses made after the opening).
+    With `labels` (inches from `left`) a route's words stand left of its row, its second line under them, and the
+    column of values takes `values` inches before `right`; without (`None`: a narrow panel) the axis runs from
+    `left` to `right` and a route's mark, its words and its value stand on a line over its row. `words` gives a
+    route other words than `ROUTES` does. The panel a of this figure, and the panel of Fig. 3 that shows these
+    routes."""
     rates = _rates(src)
-    y = _heading(fig, "a", src.words(
-        "IDTrack joins {aft:after.expression_twice.right.idtrack}† of genes measured twice to their own row; a join by "
-        "name {aft:after.expression_twice.right.sym}†"), left, right, top, src.words(
-        "GTEx’s samples counted at two releases; IDTrack minus the sources tried in turn "
-        "{aft:after.expression_twice.idtrack_minus_recipe}† points ({aftlow:after.expression_twice.idtrack_minus_recipe}"
-        " to {afthigh:after.expression_twice.idtrack_minus_recipe}); orange: in another gene’s row"))
-    x0 = left + INDENT
-    labels = 1.30
-    a_left, a_right = x0 + labels, right - 0.62
+    beside = labels is not None
+    a_left, a_right = (left + labels, right - values) if beside else (left + 0.05, right - 0.05)
     value_at = right - 0.02
     n = len(ROUTES)
-    rows_top, rows_bottom = y - 0.2, bottom + 0.3
-    ax = place(fig, a_left, rows_bottom, a_right - a_left, rows_top - rows_bottom)
+    ax = place(fig, a_left, bottom, a_right - a_left, top - bottom)
     ax.set_ylim(0, n)
     _share_axis(ax, 0.0008, 0.6, (0.001, 0.01, 0.1))
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
-    ax.set_xlabel("genes not joined to their own row (logarithmic)", labelpad=2)
-    canvas = blank(fig, 0, rows_bottom, style.WIDTH, rows_top - rows_bottom, xlim=(0, style.WIDTH), ylim=(0, n))
-    for i, (route, kind, dated, words, sub) in enumerate(ROUTES):
+    ax.set_xlabel(xlabel, labelpad=2)
+    canvas = blank(fig, 0, bottom, style.WIDTH, top - bottom, xlim=(0, style.WIDTH), ylim=(0, n))
+    for i, (route, kind, dated, named, sub) in enumerate(ROUTES):
         row = rates[(route, "all", "all")]
         after = src.after(f"after.expression_twice.right.{route}")
         if int(row["right"]) != after.k or int(row["decided"]) != after.n:
             raise ValueError(f"{route}: the table drawn is not the one the table of analyses states")
         yc = n - i - 0.5
         bold = route == "idtrack"
+        weight = "bold" if bold else "normal"
         grey = style.ROUTE_GREY[kind]
-        ax.plot([1 - float(row["right_hi"]), 1 - float(row["right_lo"])], [yc] * 2, color=grey,
+        named = (words or {}).get(route, named)
+        value = src.words(f"{{aft:after.expression_twice.right.{route}}}")
+        line = yc if beside else yc - 0.1  # the row's own line: under its words where they stand over it
+        ax.plot([1 - float(row["right_hi"]), 1 - float(row["right_lo"])], [line] * 2, color=grey,
                 linewidth=style.THREAD["focus"], zorder=3, solid_capstyle="butt")
-        ax.plot([0.0008, _missed(row)], [yc] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
-        D.mark(ax, _missed(row), yc, kind, dated, 3.8, z=6)
-        D.mark(ax, float(row["wrong_share"]), yc - 0.26, kind, dated, 2.6, color=style.HARM, z=6)
-        D.mark(canvas, a_left - 0.07, yc, kind, dated, 3.3)
-        ly = yc + (0.25 if sub else 0.0)
-        _text(canvas, a_left - 0.14, ly, words, "tick", ha="right", fontweight="bold" if bold else "normal")
-        if sub:
-            _text(canvas, a_left - 0.14, yc - 0.3, sub, "small", style.SECONDARY, ha="right")
-        _text(canvas, value_at, yc, src.words(f"{{aft:after.expression_twice.right.{route}}}"), "tick", ha="right",
-              fontweight="bold" if bold else "normal")
-    _text(canvas, value_at, n + 0.06, "joined right†", "small", style.SECONDARY, ha="right", va="bottom")
+        ax.plot([0.0008, _missed(row)], [line] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+        D.mark(ax, _missed(row), line, kind, dated, 3.8, z=6)
+        D.mark(ax, float(row["wrong_share"]), line - (0.26 if beside else 0.23), kind, dated, 2.6,
+               color=style.HARM, z=6)
+        if beside:
+            D.mark(canvas, a_left - 0.07, yc, kind, dated, 3.3)
+            ly = yc + (0.25 if sub else 0.0)
+            _text(canvas, a_left - 0.14, ly, named, "tick", ha="right", fontweight=weight)
+            if sub:
+                _text(canvas, a_left - 0.14, yc - 0.3, sub, "small", style.SECONDARY, ha="right")
+            _text(canvas, value_at, yc, value, "tick", ha="right", fontweight=weight)
+        else:
+            D.mark(canvas, a_left + 0.03, yc + 0.28, kind, dated, 3.3)
+            _text(canvas, a_left + 0.1, yc + 0.28, named, "tick", fontweight=weight)
+            _text(canvas, value_at, yc + 0.28, value, "tick", ha="right", fontweight=weight)
+    _text(canvas, value_at, n + 0.06, head, "small", style.SECONDARY, ha="right", va="bottom")
+
+
+def routes(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+    """Panel a: its heading, and the routes as rows (`measured_twice`)."""
+    _rates(src)  # where the rates are awaited, the panel says so before it draws a word
+    y = _heading(fig, "a", src.words(
+        "IDTrack joins {aft:after.expression_twice.right.idtrack}† of genes measured twice to their own row; a join by "
+        "name {aft:after.expression_twice.right.sym}†"), left, right, top, src.words(
+        "GTEx’s samples counted at two releases; IDTrack minus the sources tried in turn "
+        "{aft:after.expression_twice.idtrack_minus_recipe}† points ({aftlow:after.expression_twice.idtrack_minus_recipe}"
+        " to {afthigh:after.expression_twice.idtrack_minus_recipe}); orange: in another gene’s row"))
+    measured_twice(fig, src, left + INDENT, right, y - 0.2, bottom + 0.3, labels=1.30)
 
 
 # ---- b. by what the later table did to the gene -------------------------------------------------------------------

@@ -7,7 +7,8 @@ The figure takes apart what Figure 3e summarizes, on the published lists of the 
 - b, marker entries by the year of the paper each cites (`markers`);
 - c, entries that each symbol updater, the committee's file and the careful route turn into another gene's, list by
   list (`rewritten`);
-- d, gene sets whose genes did not change since 2017, read back whole (`genesets`);
+- d, gene sets whose genes did not change since 2017, read back whole (`genesets`; its rows are drawn by
+  `sets_read_back`, which Fig. 3 calls for three of the routes);
 - e, a subtype signature's calls on two cohorts when the join of its symbols changes (`signature`).
 
 Every truth is one IDTrack did not write: the committee's identifier for an approved symbol, the identifier written
@@ -30,7 +31,8 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "genesets", "lists", "markers", "rewritten", "signature"]
+__all__ = ["CALL", "COLUMN", "EXACT", "HEADLINE", "HEIGHT", "LISTS", "PANELS", "UPDATER", "draw", "genesets", "lists",
+           "markers", "rewritten", "sets_read_back", "sets_rows", "signature"]
 
 HEIGHT = 6.15
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -272,12 +274,18 @@ BANDS = (("until_2010", "until 2010"), ("2011_2015", "2011–2015"), ("since_201
 
 
 def markers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """Panel b: the entries of a marker collection not read right, by the year of the paper each entry cites and by
+    route. The title states the shares of the bars it names: exact matching's in the oldest and in the newest band,
+    read from the rows the bars draw (the held-out half)."""
     routes = (EXACT, UPDATER, COMMITTEE, CAREFUL, CALL, CALL_DATED)
-    y = D.heading(fig, "b", src.words(
-        "exact matching misses {knowledge.markers_missed_old} of marker entries\nof papers until 2010 and "
-        "{knowledge.markers_missed_recent} of those since 2016",
-        bare="exact matching misses more marker\nentries of older papers"), left, top,
-        "CellMarker 2.0, by the year of the paper each entry cites")
+    try:
+        old, recent = (_share(1.0 - float(_rate(src, "cellmarker2", EXACT[0], HELD_OUT, "year", band)["right_share"]))
+                       for band in (BANDS[0][0], BANDS[-1][0]))
+        title = (f"exact matching misses {old} of marker entries\nof papers until 2010 and {recent} of those "
+                 "since 2016")
+    except sources.Awaited:
+        title = "exact matching misses more marker\nentries of older papers"
+    y = D.heading(fig, "b", title, left, top, "CellMarker 2.0, by the year of the paper each entry cites")
     label_w, gap, room = 1.32, 0.04, 0.17
     width = (right - left - label_w - 2 * gap - 3 * room) / 3
     plot_top, plot_bottom = y - 0.2, bottom + 0.3
@@ -361,25 +369,27 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
 
 # ---- d: gene sets read back whole -------------------------------------------------------------------------------
 
-def genesets(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    routes = (EXACT, UPDATER, UPDATER_2019, SECOND, THIRD, CAREFUL, CALL)
-    try:
-        rows = [_one(src, GENESETS, route=r[0], members_half="sealed") for r in routes]
-    except sources.Awaited:
-        rows = None
-    # the title's words hold where exact matching reads fewer sets back whole than IDTrack, and the widely used
-    # updater leaves more sets with another gene than exact matching does
-    holds = rows is not None and float(rows[0]["kept_share"]) < float(rows[-1]["kept_share"]) and \
-        int(rows[1]["with_wrong_gene"]) > int(rows[0]["with_wrong_gene"])
-    title = ("gene sets unchanged since 2017 lose\nmembers to exact matching and gain\nother genes from Seurat’s "
-             "updater" if holds else "gene sets of 2017, read back in 2026")
-    y = D.heading(fig, "d", title, left, top, "orange: the sets that gain another gene")
-    label_w = 1.45
-    plot_top, plot_bottom = y - 0.2, bottom + 0.3
-    ax = place(fig, left + label_w, plot_bottom, right - left - label_w - COLUMN - 0.06, plot_top - plot_bottom)
-    _axis(ax, (0, 1.0), (0, 0.5, 1.0), "sets not read back whole")
+SETS = (EXACT, UPDATER, UPDATER_2019, SECOND, THIRD, CAREFUL, CALL)
+"""The routes of panel d, in its order."""
+
+
+def sets_rows(src: Sources, routes=SETS) -> list[dict[str, str]]:
+    """Each route's row of the gene sets' scores on the held-out members."""
+    return [_one(src, GENESETS, route=r[0], members_half="sealed") for r in routes]
+
+
+def sets_read_back(fig, src: Sources, routes, left: float, right: float, top: float, bottom: float, *,
+                   label_w: float, xlabel: str = "sets not read back whole") -> None:
+    """The gene sets of a collection of 2017 that each of `routes` does not read back whole, as rows between `top`
+    and `bottom`: a bar of the share of sets (its value after it), under it in orange the sets that gain another
+    gene, their count in a column of its own. The labels take `label_w` inches from `left`. The panel d of this
+    figure, and the strip of Fig. 3 that shows three of these routes."""
+    ax = place(fig, left + label_w, bottom, right - left - label_w - COLUMN - 0.06, top - bottom)
+    _axis(ax, (0, 1.0), (0, 0.5, 1.0), xlabel)
     ax.set_ylim(len(routes) - 0.5, -0.6)
-    if rows is None:
+    try:
+        rows = sets_rows(src, routes)
+    except sources.Awaited:
         D.awaiting(ax, "the gene sets’ scores")
         return
     for k, (row, route) in enumerate(zip(rows, routes)):
@@ -390,6 +400,22 @@ def genesets(fig, src: Sources, top: float, bottom: float, left: float, right: f
         _column(ax, k, D.count(int(row["with_wrong_gene"])))
     _column(ax, -0.62, "sets with\nanother gene", head=True)
     _labels(fig, ax, list(range(len(routes))), routes, room=label_w)
+
+
+def genesets(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """Panel d: its heading, and the routes as rows (`sets_read_back`)."""
+    try:
+        rows = sets_rows(src)
+    except sources.Awaited:
+        rows = None
+    # the title's words hold where exact matching reads fewer sets back whole than IDTrack, and the widely used
+    # updater leaves more sets with another gene than exact matching does
+    holds = rows is not None and float(rows[0]["kept_share"]) < float(rows[-1]["kept_share"]) and \
+        int(rows[1]["with_wrong_gene"]) > int(rows[0]["with_wrong_gene"])
+    title = ("gene sets unchanged since 2017 lose\nmembers to exact matching and gain\nother genes from Seurat’s "
+             "updater" if holds else "gene sets of 2017, read back in 2026")
+    y = D.heading(fig, "d", title, left, top, "orange: the sets that gain another gene")
+    sets_read_back(fig, src, SETS, left, right, y - 0.2, bottom + 0.3, label_w=1.45)
 
 
 # ---- e: a subtype signature's calls ------------------------------------------------------------------------------
