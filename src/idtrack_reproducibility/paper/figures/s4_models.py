@@ -5,7 +5,8 @@ against the gene lists of a portal and of the model itself.
 - b, per held-out human model, the absent features IDTrack finds a portal's name for, less the tables of every
   release (`reach`);
 - c, per deposit, the share of cells the classifier labels as their authors did, each route less the route under the
-  release the deposit states (`labels`);
+  release the deposit states; the call of IDTrack drawn is the one given that release, and the note states beside
+  its difference that of the call given no release, which Figure 7d draws (`labels`);
 - d, the tutorial's three seeds and each condition whose target exact matching pads: the model's output with the
   targets padded and with the targets read, and the differences pooled (`tutorial`).
 
@@ -27,7 +28,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.52
+HEIGHT = 6.62
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The lettered panels a to d."""
@@ -54,8 +55,13 @@ EVERY_RELEASE = "release_latest"
 """The route of the tables of every release (the classifier's names looked up in every release's table, the latest
 naming kept): the comparison of the after-opening rows `after.uc_models.reach_models_*`."""
 ONE_CALL = "idtrack_inferred:given"
+"""The call of IDTrack that panel c draws: given the release the deposit states (else the release its list dates
+to). Its difference from the reading at that release is the row `GIVEN`; the call given no release, which Figure 7d
+draws, is the row `UNDATED`."""
+GIVEN = "after.uc_models.labels_idtrack_minus_reference"
+UNDATED = "after.uc_models.labels.idtrack_undated.minus_reference"
 LABEL_ROUTES = (("exact", "usual", False, "exact matching"), ("updater", "other", True, "an updater"),
-                (ONE_CALL, "idtrack", True, "IDTrack"))
+                (ONE_CALL, "idtrack", True, "IDTrack, given the release"))
 """The routes of panel c beside its reference: (route, kind of mark, dated, words)."""
 METRIC = "pearson_de_delta"
 """The tutorial's endpoint fixed before the run: the correlation of the predicted change of the most changed genes."""
@@ -273,11 +279,9 @@ def _labels_words(src: Sources) -> tuple[str, str]:
     return src.words(
         "IDTrack labels cells as well as reading under the release a deposit states, which labels "
         "{valc:uc_models.accuracy_careful_minus_exact} points more as their authors did than exact matching"), src.words(
-        
-        "IDTrack minus the line {aft:after.uc_models.labels_idtrack_minus_reference}† "
-        "({aftlow:after.uc_models.labels_idtrack_minus_reference} to "
-        "{afthigh:after.uc_models.labels_idtrack_minus_reference}); the line minus exact matching "
-        "{valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
+        f"IDTrack given the release, minus the line {{aft:{GIVEN}}}† ({{aftlow:{GIVEN}}} to {{afthigh:{GIVEN}}}); "
+        f"given no release {{aft:{UNDATED}}}† ({{aftlow:{UNDATED}}} to {{afthigh:{UNDATED}}}); the line minus exact "
+        "matching {valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
         "{valhigh:uc_models.accuracy_careful_minus_exact})")
 
 
@@ -292,7 +296,7 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
             found.setdefault((row["unit"], row["route"]), row)
     units = sorted({u for u, _ in found})
     drawn = [u for u in units if (u, ONE_CALL) in found]
-    after = src.after("after.uc_models.labels_idtrack_minus_reference")
+    after = src.after(GIVEN)
     if len(drawn) != after.n:
         raise ValueError(f"{len(drawn)} deposits drawn, the after-opening row counts {after.n}")
     half = {u: found[(u, ONE_CALL)]["fold"] for u in drawn}

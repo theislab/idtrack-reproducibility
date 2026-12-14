@@ -1273,10 +1273,10 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
     assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
-    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper.tasks import FURTHER
 
-    # the sixteen tasks, and each row the design sets in under one of them
-    assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16 + len(design.TASK_ROWS)
+    assert tasks.name == "tasks" and sum(bool(r["task"]) for r in trows) == 16  # the tasks, and their further rows
+    assert len(tasks.rows(trows)) == 16 + len(FURTHER)
 
 
 def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2():
@@ -1310,38 +1310,46 @@ def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2
     assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
 
 
-def test_a_row_under_a_task_is_printed_by_extended_data_table_2_alone():
-    """A row of `design.TASK_ROWS` (a task counted on another set) stands right under its task in Extended Data
-    Table 2, set in from it, every number a key the manuscript fills; the tasks of Figure 8b stay the tasks of
-    `design.TASKS`; a row under no task, and a number that is not declared, are problems."""
+def test_a_further_row_of_extended_data_table_2_stands_under_its_task(tmp_path):
+    """A task's second outcome, or its outcome on another set, is a row of the table under the task's own, written
+    as a task's row with an empty first cell; every number it names is declared, and the tasks themselves are the
+    design's, unchanged."""
     import re
-    from pathlib import Path
 
     from idtrack_reproducibility.paper import design
     from idtrack_reproducibility.paper import tasks as T
 
-    assert len(T.UNDER) == len(design.TASK_ROWS) >= 1
-    assert len(T.TASKS) == len(design.TASKS)  # Figure 8b draws the tasks alone
-    table, rows = T.written(Path("."))
-    assert table.source.path == ["TASK_ROUTES", "TASK_ROWS"]
-    assert len(rows) == len(T.TASKS) + len(T.UNDER)
-    plain = T.records()
-    for where, row in T.UNDER:
-        at = next(i for i, t in enumerate(T.TASKS) if t.task == where)
-        k = rows.index(plain[at]) + 1
-        assert rows[k]["task"].startswith(T.INDENT) and "\\emph" not in rows[k]["task"]
-        assert rows[k]["unit"] == T.latex_words(row.unit) and rows[k]["made"] == T.made_cell(row.made)
-        for cell in rows[k].values():  # no number typed
-            assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
-    mouse = next(r for r in rows if "uc_lists.unread_idtrack_share_mouse" in r["call"])
-    assert mouse["n"] == "\\valn{uc_lists.unread_idtrack_share_mouse}"
+    assert {row["under"] for row in T.FURTHER} <= {task for _, task in design.TASKS}
+    table, rows = T.written(tmp_path)
+    assert len(rows) == len(T.records()) + len(T.FURTHER) and [r for r in rows if r["task"]] == T.records()
+    at = next(i for i, r in enumerate(rows) if r["task"].endswith("join a legacy tumor matrix to its re-quantified "
+                                                                  "matrix"))
+    under = rows[at + 1]
+    assert under["task"] == "" and under["n"] == rows[at]["n"] and under["made"] == rows[at]["made"]
+    assert under["usual"].endswith("\\val{crossmodal.legacy_symbol_supported}")
+    assert under["careful"].endswith("\\val{crossmodal.legacy_turn_supported}")
+    assert under["call"] == "\\val{crossmodal.legacy_idtrack_supported}"
+    at = next(i for i, r in enumerate(rows) if r["task"].endswith("give a count table deposited with symbols alone "
+                                                                  "its gene ids back"))
+    mouse = rows[at + 1]
+    assert mouse["task"] == "" and mouse["made"] == rows[at]["made"] and mouse["unit"].endswith("deposits of mouse")
+    assert mouse["n"] == "\\valn{uc_lists.unread_idtrack_share_mouse}" != rows[at]["n"]
     assert mouse["usual"].endswith("\\val{uc_lists.unread_updater_share_mouse}")
     assert mouse["careful"].endswith("\\val{uc_lists.unread_release_file_share_mouse}")
-    assert [r for r in rows if not r["task"].startswith(T.INDENT)] == plain
-    astray = ({**design.TASK_ROWS[0], "under": "no such task"},)
-    assert any("stands under no task" in p for p in T.problems(under=astray))
-    broken = ({**design.TASK_ROWS[0], "call": {"words": "", "key": "no.such_key"}},)
-    assert any("design.TASK_ROWS" in p and "no.such_key is not a stated key" in p for p in T.problems(under=broken))
+    assert mouse["call"] == "\\val{uc_lists.unread_idtrack_share_mouse}"
+    plain, further = T.records(), T.further_records()
+    assert len(further) == len(T.FURTHER) == 2
+    for task, record in zip(T.TASKS, plain):  # every further row: right under its task, named by its unit
+        own = [row for where, row in further if where == task.task]
+        k = rows.index(record)
+        assert rows[k + 1:k + 1 + len(own)] == own
+        for row in own:
+            assert row["task"] == "" and row["made"] == record["made"] and row["unit"] != record["unit"]
+            for cell in row.values():  # no number typed
+                assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
+    assert len(table.rows(rows)) == len(rows)
+    broken = ({**T.FURTHER[0], "under": "no such task"},)
+    assert [u for u, _ in T._further(broken)] == ["no such task"]
 
 
 def test_the_scorecard_s_verdicts_follow_its_margin():

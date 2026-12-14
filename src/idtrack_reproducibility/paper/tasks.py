@@ -6,8 +6,8 @@ IDTrack was called (`design.CALLS`). This module reads them as `Task` and `Way` 
 `design.TASKS` disagree or a key is not declared (`problems`), gives the share of its unit that a route misses
 (`missed`, which places Figure 8b's marks), and writes the rows of Extended Data Table 2 (`table`, `records`), every
 number a key of the list of stated numbers or a row of the table of analyses made after the opening (docs/paper.md,
-"The real tasks"). The table alone also prints the rows of `design.TASK_ROWS`, a task counted on another set, each
-right under its task (`UNDER`, `written`).
+"The real tasks"). What no figure draws of a task, a second outcome or the same outcome on another set, is a further
+row of the table under the task's own (`FURTHER`, `further_records`).
 """
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper.tables import Column, Table, latex_text
 from idtrack_reproducibility.paper.values import Source
 
-__all__ = ["FILE", "MARK_ONLY", "NO_MARK", "TASKS", "UNDER", "Task", "Way", "made_cell", "missed", "problems",
-           "records", "table", "written"]
+__all__ = ["FILE", "FURTHER", "MARK_ONLY", "NO_MARK", "TASKS", "Task", "Way", "further_records", "made_cell",
+           "missed", "problems", "records", "table", "written"]
 
 FILE = "src/idtrack_reproducibility/paper/design.py"
 """The module the tasks are read from (the source of Extended Data Table 2 in `generated/tables.json`)."""
@@ -84,17 +84,30 @@ TASKS = _read()
 """The real tasks, in the paper's order (`design.TASKS`), as Figure 8b draws them and Extended Data Table 2 prints
 them."""
 
+FURTHER = (
+    {"under": "join a legacy tumor matrix to its re-quantified matrix",
+     "unit": "rows the tumors support", "n": "{crossmodal.legacy_judged_rows}",
+     "usual": {"words": "a join by name", "key": "crossmodal.legacy_symbol_supported"},
+     "careful": {"words": "the sources tried in turn", "key": "crossmodal.legacy_turn_supported"},
+     "call": {"words": "", "key": "crossmodal.legacy_idtrack_supported"}, "made": "none"},
+    {"under": "give a count table deposited with symbols alone its gene ids back",
+     "unit": "rows exact matching does not read, deposits of mouse",
+     "n": "{valn:uc_lists.unread_idtrack_share_mouse}",
+     "usual": {"words": "a symbol updater", "key": "uc_lists.unread_updater_share_mouse"},
+     "careful": {"words": "the release’s own file", "key": "uc_lists.unread_release_file_share_mouse"},
+     "call": {"words": "", "key": "uc_lists.unread_idtrack_share_mouse"}, "made": "self"},
+)
+"""Further rows of Extended Data Table 2, each under the task it names (`under`, a task of `design.TASKS`): a second
+outcome of that task, counted on the same n, or the same outcome counted on another set, which its unit names, with
+its three routes as `design.TASK_ROUTES` writes them. Figure 8b draws the tasks of `design.TASK_ROUTES` alone."""
 
 
-def _read_under(rows=design.TASK_ROWS) -> tuple[tuple[str, Task], ...]:
-    return tuple((row["under"], Task("", row["task"], row["unit"], row["n"],
-                                     *(Way(**row[w]) for w in ("usual", "careful", "call")), "", "",
-                                     row.get("made", ""))) for row in rows)
+def _further(rows=FURTHER) -> tuple[tuple[str, Task], ...]:
+    """(the task it stands under, the further row read as a task without a group, a label or a noun)."""
+    return tuple((row["under"], Task("", "", row["unit"], row["n"], *(Way(**row[w]) for w in ("usual", "careful",
+                                                                                              "call")),
+                                     "", "", row.get("made", ""))) for row in rows)
 
-
-UNDER = _read_under()
-"""The rows of Extended Data Table 2 that stand under a task (`design.TASK_ROWS`): (the task's words, the row as a
-`Task` without a group and without words for Figure 8's sheet, which does not draw it)."""
 
 _BRACED = re.compile(r"\{(?:(val[a-z]*|aft[a-z]*):)?([a-z0-9_.]+)\}")
 
@@ -112,12 +125,10 @@ def _refs(task: Task) -> list[tuple[str, str]]:
     return out
 
 
-def problems(keys=None, rows=None, groups=design.TASKS, routes=design.TASK_ROUTES,
-             under=design.TASK_ROWS) -> list[str]:
-    """Where `design.TASK_ROUTES` and `design.TASKS` disagree (not the same tasks in the same order), where a row of
-    `design.TASK_ROWS` stands under no task, and the numbers the tasks and those rows name that are not declared
-    (`keys`: the stated keys, default `numbers.declarations`; `rows`: the names of the table of analyses made after
-    the opening, default its declaration)."""
+def problems(keys=None, rows=None, groups=design.TASKS, routes=design.TASK_ROUTES) -> list[str]:
+    """Where `design.TASK_ROUTES` and `design.TASKS` disagree (not the same tasks in the same order), and the numbers
+    the tasks name that are not declared (`keys`: the stated keys, default `numbers.declarations`; `rows`: the
+    names of the table of analyses made after the opening, default its declaration)."""
     if keys is None:
         from idtrack_reproducibility.paper import numbers
 
@@ -129,21 +140,27 @@ def problems(keys=None, rows=None, groups=design.TASKS, routes=design.TASK_ROUTE
     out = []
     if [t for _, t in groups] != [r["task"] for r in routes]:
         out.append("design.TASK_ROUTES: not the tasks of design.TASKS in their order")
-    for where, at in _read_under(under):
-        if where not in [t for _, t in groups]:
-            out.append(f"design.TASK_ROWS, {at.task}: it stands under no task of design.TASKS")
-    for constant, task in ([("design.TASK_ROUTES", t) for t in _read(groups, routes)]
-                           + [("design.TASK_ROWS", t) for _, t in _read_under(under)]):
+    for task in _read(groups, routes):
         if task.made not in design.CALLS:
-            out.append(f"{constant}, {task.task}: how IDTrack was called is not one of design.CALLS")
+            out.append(f"design.TASK_ROUTES, {task.task}: how IDTrack was called is not one of design.CALLS")
         for kind, name in _refs(task):
             if kind == "key" and name not in keys:
-                out.append(f"{constant}, {task.task}: {name} is not a stated key")
+                out.append(f"design.TASK_ROUTES, {task.task}: {name} is not a stated key")
             elif kind == "after" and name not in rows:
-                out.append(f"{constant}, {task.task}: {name} is not a row of the analyses after the opening")
+                out.append(f"design.TASK_ROUTES, {task.task}: {name} is not a row of the analyses after the opening")
         for way in (task.usual, task.careful, task.call):
             if way.key == MARK_ONLY and " of " not in way.place:
-                out.append(f"{constant}, {task.task}: a mark only is placed from no k of n")
+                out.append(f"design.TASK_ROUTES, {task.task}: a mark only is placed from no k of n")
+    for under, row in _further():  # the further rows of Extended Data Table 2
+        if under not in [t for _, t in groups]:
+            out.append(f"tasks.FURTHER, {under}: not a task of design.TASKS")
+        if row.made not in design.CALLS:
+            out.append(f"tasks.FURTHER, {under}: how IDTrack was called is not one of design.CALLS")
+        for kind, name in _refs(row):
+            if kind == "key" and name not in keys:
+                out.append(f"tasks.FURTHER, {under}: {name} is not a stated key")
+            elif kind == "after" and name not in rows:
+                out.append(f"tasks.FURTHER, {under}: {name} is not a row of the analyses after the opening")
     return out
 
 
@@ -258,40 +275,43 @@ def made_cell(made: str, recorded: bool = False) -> str:
     return latex_text(words.replace("’", "'"))
 
 
-INDENT = "\\quad "
-"""What sets a row that stands under a task in from the task's own words."""
-
-
-def _record(task: Task, prefix: str) -> dict[str, str]:
-    return {"task": prefix + latex_text(task.task.replace("’", "'")), "unit": latex_words(task.unit),
-            "n": latex_words(task.n), "usual": route_cell(task.usual), "careful": route_cell(task.careful),
-            "made": made_cell(task.made), "call": route_cell(task.call)}
-
-
-def records(tasks: tuple[Task, ...] = TASKS, under: tuple[tuple[str, Task], ...] = ()) -> list[dict[str, str]]:
+def records(tasks: tuple[Task, ...] = TASKS) -> list[dict[str, str]]:
     """The table's records, one per task, each cell already LaTeX: the task (the first of its group led by the
-    group's name), its unit, its n, the usual and the careful route, how IDTrack was called and what it read. Each
-    row of `under` (the words of a task, the row) follows its task, set in from it."""
+    group's name), its unit, its n, the usual and the careful route, how IDTrack was called and what it read."""
     out, group = [], None
     for task in tasks:
-        prefix = f"\\emph{{{latex_text(task.group)}}}\\newline " if task.group != group else ""
+        lead = f"\\emph{{{latex_text(task.group)}}}\\newline " if task.group != group else ""
         group = task.group
-        out.append(_record(task, prefix))
-        out.extend(_record(row, INDENT) for where, row in under if where == task.task)
+        out.append({"task": lead + latex_text(task.task.replace("’", "'")), "unit": latex_words(task.unit),
+                    "n": latex_words(task.n), "usual": route_cell(task.usual), "careful": route_cell(task.careful),
+                    "made": made_cell(task.made), "call": route_cell(task.call)})
     return out
 
 
+def further_records() -> list[tuple[str, dict[str, str]]]:
+    """The further rows of the table (`FURTHER`), each with the task it stands under: a record as `records` writes
+    one, its task's cell empty (the row continues the task above it)."""
+    return [(under, {"task": "", "unit": latex_words(row.unit), "n": latex_words(row.n),
+                     "usual": route_cell(row.usual), "careful": route_cell(row.careful),
+                     "made": made_cell(row.made), "call": route_cell(row.call)}) for under, row in _further()]
+
+
 def table() -> Table:
-    """Extended Data Table 2: its columns (each cell the record's LaTeX) and its source, the constants of the design
-    (`design.TASK_ROUTES`, and `design.TASK_ROWS` for the rows that stand under a task)."""
+    """Extended Data Table 2: its columns (each cell the record's LaTeX) and its source, the constant of the design
+    (`design.TASK_ROUTES`)."""
     def given(name: str):
         return lambda r: r[name]
 
     columns = tuple(Column(name, given(name)) for name in ("task", "unit", "n", "usual", "careful", "made", "call"))
-    return Table("tasks", columns, Source(FILE, ["TASK_ROUTES", "TASK_ROWS"]))
+    return Table("tasks", columns, Source(FILE, ["TASK_ROUTES"]))
 
 
 def written(repository: Path) -> tuple[Table, list[dict[str, str]]]:
-    """The table with its records, for `idtrack-repro paper values`: every task, and under it the rows of
-    `design.TASK_ROWS` that name it."""
-    return table(), records(under=UNDER)
+    """The table with its records, for `idtrack-repro paper values`: the tasks in their order, each followed by its
+    further rows."""
+    further = further_records()
+    rows = []
+    for task, record in zip(TASKS, records()):
+        rows.append(record)
+        rows.extend(row for under, row in further if under == task.task)
+    return table(), rows

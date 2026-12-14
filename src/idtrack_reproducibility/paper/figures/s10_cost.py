@@ -10,7 +10,7 @@ Four panels on one sheet:
   after the load, and the time of one conversion (the median, and the 99th percentile as a whisker);
 - c, one call on a whole gene list (`call`): the seconds of one call on the whole gene list of a release, against
   the strings in the list, for every pair of releases of the recounted libraries, read by gene id with recorded
-  links only, by gene id in the default call and by name; and the call without a release of Fig. 1e;
+  links only, by gene id in the default call and by name; and one call on a whole list given no release;
 - d, a list read at a range of releases (`range_`): the seconds and the peak memory of one call on one batch read at
   ranges of releases of growing width.
 
@@ -350,9 +350,9 @@ def _calls(src: Sources) -> dict[str, list[tuple[str, int, float]]]:
 
 def call(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Panel c: three small multiples on one axis of seconds, one per way of reading (`WAYS`), each a point per pair
-    of releases at the strings of its list (filled: the list's release given), human and mouse; in the middle one the
-    call of Fig. 1e, with no release given (open). The title's word is chosen from the seconds: "seconds" where every
-    call ends within a minute, "a few minutes" within five, else "minutes"."""
+    of releases at the strings of its list (filled: the list's release given), human and mouse; in the middle one a
+    call on a whole list with no release given (open). The title's word is chosen from the seconds: "seconds" where
+    every call ends within a minute, "a few minutes" within five, else "minutes"."""
     try:
         calls = _calls(src)
         undated = src.table(UNDATED, cores="1")
@@ -369,8 +369,8 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
                   left, top)
     y = D.note(fig, src.words(
         "filled: each recounted pair, the list read at its release; open:\n{cost.strings} gene ids against "
-        "{cost.releases} releases in {cost.seconds} seconds (Fig. 1e)",
-        bare="filled: each recounted pair, the list read at its release; open:\nthe list of Fig. 1e, no release "
+        "{cost.releases} releases in {cost.seconds} seconds",
+        bare="filled: each recounted pair, the list read at its release; open:\na whole list, no release "
              "given"), left + 0.16, y - 0.012)
     slowest = max(longest, float(undated["seconds"]))
     seconds_top = slowest * 1.08  # the axis ends just over the slowest call, its ticks at round seconds under it

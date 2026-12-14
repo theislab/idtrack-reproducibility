@@ -11,7 +11,10 @@ near all), with the share on another gene as a thin orange bar under it.
 - b, by the era of the identifier’s last attachment (`eras`; `summary_by_era_*`);
 - c, by what the database’s own record says of the identifier, and an NCBI gene id judged again by place
   (`records`; `summary_by_record_*`, `second_reading_*`);
-- d, identifiers their database withdrew or deleted, answered with the gene last attached (`declared`; rows 4.3);
+- d, identifiers their database withdrew or deleted, answered with the gene last attached (`declared`; rows 4.3),
+  and under them the probe sets of an expression array whose NCBI gene id is discontinued, as things: what IDTrack
+  answers, what the probes judge, and what is right or on another gene (`probe_sets`; the experiment `crossmodal`,
+  rows 7.1);
 - e, the check of the reading: at the last release one call returns the table’s own genes (`controls`;
   `controls/<label>/counts_*`).
 
@@ -33,7 +36,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.76
+HEIGHT = 7.0
 """The sheet’s height in inches; the width is the text’s (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
@@ -462,7 +465,7 @@ def declared(fig, src: Sources, top: float, bottom: float, right: float) -> None
         yy -= 0.07 if family == "ncbi_gene" else 0.13
         ax.text(label_x, yy, words, fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK)
         for organism, name in ORGANISMS:
-            yy -= 0.17 if organism == "homo_sapiens" else 0.2
+            yy -= 0.155 if organism == "homo_sapiens" else 0.175
             ax.text(label_x + 0.07, yy, name, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                     color=style.SECONDARY)
             for route, kind, dy in ((CALL, "idtrack", 0.0435), (CAREFUL, "careful", -0.0435)):
@@ -476,6 +479,52 @@ def declared(fig, src: Sources, top: float, bottom: float, right: float) -> None
                         else D.percent(share, 1))
                 _right(ax, at.x1 + 0.4, yy + dy, text, size="small", bold=kind == "idtrack")
     _axis(ax, at, yy - 0.08, (0.0, 0.5, 1.0), "share answered with a gene")
+
+
+def probe_sets(fig, src: Sources, top: float, bottom: float, right: float) -> None:
+    """Panel d, under its bars: the held-out probe sets of the most used expression array whose NCBI gene id is
+    discontinued (the experiment `crossmodal`), as things, one square each: those IDTrack answers right by the
+    probes' own sequences (blue: read through Ensembl's gene history) and on another gene (orange), those it answers
+    that the probes do not judge (grey) and those it does not answer (light). The counts of what it answers, of what
+    the probes judge and of what is on another gene are rows of the table of analyses made after the opening (7.1,
+    †)."""
+    h = top - bottom
+    ax = blank(fig, 0.0, bottom, right, h, xlim=(0, right), ylim=(0, h))
+    x = LEFT + 0.16
+    small = style.SIZE["small"]
+    ax.text(x, h - 0.035, src.words("{crossmodal.withdrawn_probe_sets} probe sets of an array carry a discontinued "
+                                    "NCBI gene id"), fontsize=small, fontweight="bold", ha="left",
+            va="center_baseline", color=style.INK)
+    ax.text(x, h - 0.12, src.words("IDTrack answers {aftk:after.crossmodal.withdrawn.idtrack.answered}†; the probes "
+                                   "decide {aftk:after.crossmodal.withdrawn.idtrack.judged}† of them"),
+            fontsize=small, ha="left", va="center_baseline", color=style.INK)
+    names = ("answered", "judged", "another")
+    total, right_ = src.raw("crossmodal.withdrawn_probe_sets"), src.raw("crossmodal.withdrawn_right")
+    answered, judged, another = (src.after(f"after.crossmodal.withdrawn.idtrack.{n}").value
+                                 if f"after.crossmodal.withdrawn.idtrack.{n}" in src.after_rows else None
+                                 for n in names)
+    if None in (total, right_, answered, judged, another):
+        return
+    groups = [(int(right_), "record", ""), (int(another), "another", ""),
+              (int(judged) - int(right_) - int(another), "light", ""), (int(answered) - int(judged), "grey", ""),
+              (int(total) - int(answered), "light", "")]
+    columns, pitch = 88, 0.0285
+    chart_top = h - 0.175
+    D.units(ax, x, chart_top, [g for g in groups if g[0] > 0], columns=columns, pitch=pitch, size=0.0215, key=None)
+    ky = chart_top - -(-int(total) // columns) * pitch - 0.055
+    keys = (("record", "{crossmodal.withdrawn_right}", "right"),
+            ("another", "{aftk:after.crossmodal.withdrawn.idtrack.another}†", "on another gene"),
+            ("grey", "", "answered, not judged"), ("light", "", "not answered"))
+    kx = x
+    for how, value, words in keys:
+        D.units(ax, kx, ky + 0.02, [(1, how, "")], columns=1, pitch=0.04, size=0.04, key=None)
+        kx += 0.06
+        if value:
+            label = ax.text(kx, ky, src.words(value), fontsize=small, fontweight="bold", ha="left", va="center",
+                            color=style.INK)
+            kx += _width(fig, label) + 0.025
+        label = ax.text(kx, ky, words, fontsize=small, ha="left", va="center", color=style.INK)
+        kx += _width(fig, label) + 0.1
 
 
 # ---- e: the check of the reading -------------------------------------------------------------------------------------
@@ -540,11 +589,13 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     top = HEIGHT - 0.045
-    a, b, c = 1.72, 1.16, 2.12
+    a, b, c = 1.58, 1.16, 2.12
     routes(fig, src, top, top - a)
     eras(fig, src, top - a - 0.08, top - a - b)
     records(fig, src, top - a - b - 0.08, top - a - b - c)
     split = 2.75
-    declared(fig, src, top - a - b - c - 0.08, 0.0, split)
+    foot = 0.47  # panel d's bars stand over its probe sets
+    declared(fig, src, top - a - b - c - 0.08, foot, split)
+    probe_sets(fig, src, foot - 0.03, 0.03, split)
     controls(fig, src, top - a - b - c - 0.08, 0.0, split)
     return fig
