@@ -8,13 +8,14 @@ Six panels on one sheet:
   date, with the census's medians drawn as spans under it; at the right the real case: a deposit that states one
   release and whose list dates itself to another, and the packaged reference that is, id for id, that list;
 - b, what deposits state (`stated`): every series of the universe as a unit chart, one mark for a fixed number of
-  series, in four groups;
+  series, in four groups, each with its share of the series;
 - c, the age of the lists by year of deposit (`census`): for each year a row of the releases its series' lists date
   to, the newest release of each year as a stepped line, and the median age at submission as a bar beside the row;
 - d, how narrowly a whole list dates (`widths`): the widths of the dated ranges, on a logarithmic count;
-- e, statements against lists (`statements`): the stated releases a series' own list contradicts, the packaged
+- e, statements against lists (`statements`): the stated releases a series' own list contradicts, the shared
   reference that settles them, series that mix releases and series deposited with symbols alone;
-- f, the lists that data are joined to (`joined`): each list as its range of releases in its lane.
+- f, the lists that data are joined to (`joined`): each list as its range of releases, one row a list in order of
+  date, the oldest of each kind named.
 
 Each panel is a function that takes the figure, the sources and the panel's place, so that the composition (`draw`)
 can change without a panel's code. Sources: the census of the experiment `survey` (its analysis and its table of
@@ -32,6 +33,7 @@ from matplotlib.patches import FancyArrowPatch, Rectangle
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.ed3_dating import LABELS
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
@@ -52,9 +54,10 @@ LANES = (("references and resources", ("resource", "vendor_reference", "referenc
                                        "portal_release")),
          ("gene sets and classifiers", ("collection", "classifier")),
          ("model vocabularies", ("model", "model_dictionary", "model_table")))
-"""The lanes of panel f: their words and the classes of list (the table's `cls`) each holds."""
+"""The kinds of list of panel f: their words and the classes of list (the table's `cls`) each holds. The panel names
+the oldest list of each kind."""
 MIXED_KEY = "vocabularies.mixed_ids"
-"""The key whose row of `dating/overlap.tsv` panel f draws as two spans joined by a bracket: the vocabulary whose
+"""The key whose row of `dating/overlap.tsv` panel f draws as two spans joined by a hairline: the vocabulary whose
 identifiers fit no single release. The figure takes the row from the key's own source, so that it names no list."""
 PER_MARK = 100
 """Series per mark of panel b's unit chart."""
@@ -184,8 +187,8 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     for months in (to_sub, to_public):
         ax.plot([at(months)] * 2, [axis_y, row + 0.02], color=style.SECONDARY, linewidth=style.LINE,
                 dashes=(1.0, 1.4), zorder=2)
-    D.stamp(ax, at(to_sub) + 0.1, row + 0.14, "submitted", width=0.46, height=0.13, angle=0)
-    D.stamp(ax, at(to_public) + 0.1, row - 0.03, "public", width=0.33, height=0.13, angle=0)
+    D.stamp(ax, at(to_sub) + 0.17, row + 0.13, "submitted", width=0.6, height=0.155, angle=0)
+    D.stamp(ax, at(to_public) + 0.12, row - 0.055, "public", width=0.44, height=0.155, angle=0)
 
     # ---- the real case
     try:
@@ -200,10 +203,10 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     organism = record["organism"].replace("_", " ").capitalize()
     _text(ax, cx + 0.05, 1.05, organism, "small", fontstyle="italic")
     _text(ax, cx + 0.05, 0.96, f"public {series['pdat'][:7]}", "small")
-    for k in range(3):
-        ax.plot([cx + 0.05, cx + 0.05 + (0.4, 0.32, 0.44)[k]], [0.91 - k * 0.05] * 2, color=style.MUTED,
+    for k in range(2):
+        ax.plot([cx + 0.05, cx + 0.05 + (0.4, 0.32)[k]], [0.91 - k * 0.05] * 2, color=style.MUTED,
                 linewidth=0.6, zorder=4)
-    D.stamp(ax, cx + 0.31, 0.71, src.words("release {fig1.dates.stated}"), "stated", width=0.56, height=0.17,
+    D.stamp(ax, cx + 0.31, 0.7, src.words("release {fig1.dates.stated}"), "stated", width=0.6, height=0.21,
             angle=0)
     # its list dating itself, under the page
     shown = list(range(record["band_hi"] - 7, record["band_hi"] + 8))
@@ -254,7 +257,8 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     """What the deposits of every public single-cell series state of their annotation, as a unit chart, one mark
     for `PER_MARK` series: in ink those that state the release, in grey those that name a reference from which it
     follows, and the series with no means to know it: in light grey those that state an assembly only, open the
-    rest. Each group named once with its key."""
+    rest. Each group named once with its key and its share of the series, the four in one unit, from the census's
+    counts (`stated` of its analysis)."""
     y = D.heading(fig, "b", src.words(
         "{survey.no_means_share} of {survey.universe}\npublic single-cell series give\nno means to know their "
         "release",
@@ -270,20 +274,18 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     cols = 28
     _, foot = D.units(ax, 0.16, h - 0.04, [(m, how, "") for m, how in groups], columns=cols, pitch=0.048,
                       size=0.036, sheet=True, key=None)
-    lines = ((groups[0][1], src.words("{survey.stated_share}"), ("state the release",)),
-             (groups[1][1], src.words("{survey.named_reference_share}"), ("name a reference", "from which it follows")),
-             (groups[2][1], src.words("{survey.stated_assembly_only}"), ("state an assembly only",)),
-             (groups[3][1], "", ("state neither",)))
+    lines = ((groups[0][1], a, ("state the release",)),
+             (groups[1][1], b, ("name a reference", "from which it follows")),
+             (groups[2][1], c, ("state an assembly only",)),
+             (groups[3][1], n - a - b - c, ("state neither",)))
     yy = foot - 0.085
-    for k, (how, value, words) in enumerate(lines):
+    for k, (how, count, words) in enumerate(lines):
         if k == 2:  # the two groups that give no means to know the release, under one head
             _text(ax, 0.16, yy, "no means to know the release:", "small")
             yy -= 0.095
         D.units(ax, 0.16, yy + 0.024, [(1, how, "")], columns=1, pitch=0.048, size=0.036, sheet=True, key=None)
-        x = 0.24
-        if value:
-            t = _text(ax, x, yy, value, "tick", color=style.INK, fontweight="bold")
-            x += D.text_width(t) + 0.035
+        t = _text(ax, 0.24, yy, D.percent(count / n, 1), "tick", color=style.INK, fontweight="bold")
+        x = 0.24 + D.text_width(t) + 0.035
         _text(ax, x, yy, words[0], "tick", color=style.INK)
         for more in words[1:]:
             yy -= 0.095
@@ -298,15 +300,15 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     """The releases the census's lists date to, by year of deposit (the year of the first public date): for each
     year a row with a bar at every release, as tall as that release's share of the year's dated series, and the
     newest release published by the end of the year as a stepped line, with the releases not yet published on a
-    grey ground: the horizontal gap from a year's bars to its step is the age of its lists. Beside each row the
-    median age at submission as a bar from zero, printed only for the first and the last year that a key states."""
+    grey ground: the horizontal gap from a year's bars to its step is the age of its lists (the bars and the step
+    are said once, over the rows). Beside each row the median age at submission as a bar from zero."""
     y = D.heading(fig, "c", src.words(
         "the lists are a median of {fig1.census.age.median} months older than their submission,\nand older by "
         "{survey.age_growth_months} months with every year",
         bare="the lists are years older than their submission,\nand older with every year"), left, top)
     y = D.note(fig, src.words(
         "{survey.series_dated} dated series; {survey.packaged_share} carry one of "
-        "{survey.packaged_references} packaged references",
+        "{survey.packaged_references} shared references",
         bare="series with a dated whole list"), left + 0.16, y - 0.012)
     rows = src.table(SERIES_TABLE, reads=("pdat", "release", "release_mixed"))
     by_year: dict[int, Counter] = defaultdict(Counter)
@@ -349,7 +351,10 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.plot(step_x, step_y, color=style.INK, linewidth=0.9, zorder=4, solid_joinstyle="miter")
     ax.annotate("public in", (scale.span[0], n + 0.15), xytext=(-4, 1.5), textcoords="offset points", ha="right",
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    # the step's words, over the sheet where the step begins
+    # how to read a row: the bars' words over the rows' left end, and the step's where the step begins
+    ax.annotate("bars: the releases\na year’s lists date to", (scale.span[0], n + 0.15), xytext=(3, 1.5),
+                textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
+                color=style.SECONDARY, annotation_clip=False, linespacing=1.05)
     ax.annotate("the newest release\nby the year’s end", (step_x[0], n + 0.15), xytext=(-2, 1.5),
                 textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
                 color=style.SECONDARY, annotation_clip=False, linespacing=1.05)
@@ -443,7 +448,7 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
     """Four strips, each a share as a bar from zero on its track, its count of its own denominator printed over it
     and what the denominator counts under that: the stated releases of series with a dated list that the series' own
     list contradicts; the cases of a list that contradicts a release its deposit states in which the list is, id for
-    id, a packaged reference (a list counts once for each stated release); the series with several dated lists that
+    id, a shared reference (a list counts once for each stated release); the series with several dated lists that
     mix releases; the series deposited with symbols alone."""
     y = D.heading(fig, "e", src.words(
         "one stated release in {survey.contradicted_in_word} is\ncontradicted by the series’\nown list",
@@ -451,7 +456,7 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
     v = src.values.values
     items = (("contradicted by the list", "of stated releases with a dated list",
               "survey.contradicted_series", "survey.contradicted_stated"),
-             ("are a packaged reference", "of lists that contradict a stated release",
+             ("are a shared reference", "of lists that contradict a stated release",
               "survey.arbiter_lists", "survey.arbiter_contradicted_lists"),
              ("the lists mix releases", "of series with several dated lists",
               "survey.mixed_series_count", "survey.mixed_series_of"),
@@ -481,83 +486,39 @@ def _range(text: str) -> tuple[int, int]:
     return int(low), int(high or low)
 
 
-def _pack(lists: list[dict], room: int = 2) -> list[list[dict]]:
-    """The lists of a lane in as few rows as their ranges allow: each list in the first row whose last range ends
-    `room` releases before its own begins."""
-    out: list[list[dict]] = []
-    for r in sorted(lists, key=lambda r: (r["low"], r["high"])):
-        for line in out:
-            if line[-1]["high"] + room < r["low"]:
-                break
-        else:
-            line = []
-            out.append(line)
-        line.append(r)
-    return out
-
-
-def _joined_key(fig, x: float, top: float, right: float) -> float:
-    """The key of panel f, from (x, top) in inches: what a span, its stroke, its sheet and the bracket say. Returns
-    the height under it."""
-    pitch = style.LEAD["small"] + 0.01
-    h = 3 * pitch
-    ax = blank(fig, x, top - h, right - x, h, xlim=(0, right - x), ylim=(0, h))
-    rows = h - pitch / 2, h - 1.5 * pitch, h - 2.5 * pitch
-
-    def say(at: float, y: float, text: str):
-        return _text(ax, at, y, text, "small", color=style.INK)
-
-    def sheet(at: float, y: float, color: str, filled: bool) -> None:
-        D.mark(ax, at, y, "list", filled, 2.3, color=color)
-
-    at = 0.0
-    for color, words in ((style.INK, "written six or more years ago"), (style.MUTED, "later")):
-        ax.plot([at, at + 0.16], [rows[0]] * 2, color=color, linewidth=1.0, solid_capstyle="butt")
-        sheet(at + 0.16, rows[0], color, False)
-        t = say(at + 0.22, rows[0], words)
-        at += 0.22 + D.text_width(t) + 0.12
-    at = 0.0
-    for filled, words in ((True, "the release its makers state"), (False, "none stated")):
-        sheet(at + 0.03, rows[1], style.INK, filled)
-        t = say(at + 0.09, rows[1], words)
-        at += 0.09 + D.text_width(t) + 0.12
-    ax.plot([0.0, 0.0, 0.16, 0.16], [rows[2] - 0.02, rows[2] + 0.02, rows[2] + 0.02, rows[2] - 0.02],
-            color=style.INK, linewidth=style.LINE)
-    say(0.22, rows[2], "one vocabulary, read at two releases")
-    return top - h
+def _free(scale, rows: list[tuple[float, dict]], y: float, reach: float) -> float:
+    """The x right of every span of the rows that stand within `reach` of the height `y`."""
+    return max(scale.x(r["high"]) + 0.17 for here, r in rows if abs(here - y) <= reach)
 
 
 def joined(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The lists that data are joined to: each dated list as the range of releases its identifiers fit, with a
-    sheet at the range's newest release (filled where its makers state one), in lanes by kind of list, each lane
-    headed by its words; the lists written six or more years before the current release in ink, the others in grey,
-    six years before it a dashed line; the oldest lists' years over the lanes. The vocabulary whose identifiers fit
-    no single release has a row of its own: its best range and the release that, with it, holds nearly all its ids,
-    joined by a bracket."""
+    """The lists that data are joined to, one row a list in order of date (the newest release its identifiers fit,
+    then the oldest): each as the range of releases its identifiers fit; the lists written six or more years before
+    the current release in ink, the others in grey, six years before it a dashed line beside them; the oldest
+    list's years over the rows. The oldest list of each kind (`LANES`) is named beside its row, clear of the
+    other rows' spans, with a hairline to its row where its name stands lower. The vocabulary whose identifiers fit
+    no single release is drawn at its best range and at the release that, with it, holds nearly all its ids,
+    joined by a hairline."""
     y = D.heading(fig, "f", src.words(
         "{vocabularies.six_years_or_more} of {vocabularies.lists_dated} references, gene sets\nand model vocabularies "
         "in use were\nwritten six or more years ago",
         bare="references, gene sets and model\nvocabularies in use were written\nyears ago"), left, top)
-    y = _joined_key(fig, left + 0.16, y - 0.03, right)
-    table = [r for r in src.table(K.TABLE, reads=("years_from_target", "cls", "dated_range"), status="read")
+    y = D.note(fig, "one line a list: the releases its identifiers fit", left + 0.16, y - 0.012)
+    table = [r for r in src.table(K.TABLE, reads=("years_from_target", "cls", "dated_range", "name"), status="read")
              if r["dated_range"]]
     for r in table:
         r["low"], r["high"] = _range(r["dated_range"])
     where = src.values.values[MIXED_KEY].source.path["where"]
     pair = src.table(K.OVERLAP, **where)[0]
     mixed = where["list_id"]
+    second = max(int(x) for x in pair["union2_pair"].split())
+    table.sort(key=lambda r: (r["high"], r["low"], r["list_id"] != mixed, r["list_id"]))
     first, last = min(r["low"] for r in table), TARGET
     ax_left, foot = left + 0.16, bottom + 0.17
-    ax = place(fig, ax_left, foot, right - ax_left - 0.02, y - 0.05 - foot)
+    ax = place(fig, ax_left, foot, right - ax_left - 0.02, y - 0.04 - foot)
     ax.set_axis_off()
-    lanes = []
-    for words, classes in LANES:
-        members = [r for r in table if r["cls"] in classes]
-        alone = [r for r in members if r["list_id"] == mixed]
-        lanes.append((words, [[r] for r in alone] + _pack([r for r in members if r["list_id"] != mixed], 1)))
-    pitch, head, gap = 1.0, 1.9, 0.5
-    total = sum(len(lines) * pitch + head for _, lines in lanes) + gap * (len(lanes) - 1) + 3.4
-    ax.set_ylim(-0.7, total)
+    n, head = len(table), 6.4
+    ax.set_ylim(-0.7, n + head)
     scale = D.ground(ax, first, last, y=-0.7, organism=None, labels="none", years=False)
     for r in (r for r in scale.shown if r % 10 == 0):  # every tenth release, as the shelf is labelled
         ax.annotate(str(r), (scale.x(r), -0.7), xytext=(0, -D.SPINE - 1.6), textcoords="offset points",
@@ -565,41 +526,50 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     annotation_clip=False)
     ax.annotate("release", (scale.span[0], -0.7), xytext=(-2, -D.SPINE - 1.6), textcoords="offset points",
                 ha="right", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    rows = [(n - 0.5 - k, r) for k, r in enumerate(table)]
+    old = [here for here, r in rows if float(r["years_from_target"]) >= 6]
+    for here, r in rows:
+        color = style.INK if float(r["years_from_target"]) >= 6 else style.MUTED
+        D.span(ax, scale, r["low"], r["high"], here, color=color, weight=0.9)
+        if r["list_id"] == mixed:
+            D.span(ax, scale, second, second, here, color=color, weight=0.9)
+            ax.plot([scale.x(r["high"]) + 0.17, scale.x(second) - 0.17], [here, here], color=color,
+                    linewidth=0.3, zorder=3)
+    # six years before the current release: a dashed line beside the rows it parts
     dates = _release_dates()
     six = max(r for r, d in dates.items() if (dates[last].year - d.year) * 12 + dates[last].month - d.month >= 72)
     edge = scale.x(six) + 0.5
-    ax.plot([edge, edge], [-0.7, total - 3.0], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
-            zorder=1)
-    ax.annotate("six years ago", (edge, total - 3.4 - head / 2), xytext=(2.5, 0), textcoords="offset points",
+    reach = min(old) + 2.6 if old else n
+    ax.plot([edge, edge], [-0.7, reach], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6), zorder=1)
+    ax.annotate("six years ago", (edge, reach - 1.4), xytext=(2.5, 0), textcoords="offset points",
                 ha="left", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     # the oldest list's age, as a span from its newest release to the release of today
     oldest = max(table, key=lambda r: float(r["years_from_target"]))
-    a, b, dim = scale.x(oldest["high"]), scale.x(last) + 0.5, total - 2.4
+    a, b, dim = scale.x(oldest["high"]), scale.x(last) + 0.5, n + 2.2
     ax.plot([a, b], [dim, dim], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
     for x in (a, b):
-        ax.plot([x, x], [dim - 0.3, dim + 0.3], color=style.INK, linewidth=style.LINE, zorder=4)
+        ax.plot([x, x], [dim - 0.5, dim + 0.5], color=style.INK, linewidth=style.LINE, zorder=4)
     ax.annotate(src.words("the oldest, {vocabularies.oldest_years} years"), ((a + b) / 2, dim), xytext=(0, 1.2),
                 textcoords="offset points", ha="center", va="bottom", fontsize=style.SIZE["small"],
                 color=style.INK, annotation_clip=False,
                 bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.3})
-    yy = total - 3.4
-    for li, (words, lines) in enumerate(lanes):
-        ax.annotate(words, (scale.span[0], yy - head / 2), ha="left", va="center", fontsize=style.SIZE["small"],
-                    color=style.SECONDARY, annotation_clip=False)
-        lane_top = yy - head
-        for k, line in enumerate(lines):
-            here = lane_top - (k + 0.5) * pitch
-            for r in line:
-                color = style.INK if float(r["years_from_target"]) >= 6 else style.MUTED
-                D.span(ax, scale, r["low"], r["high"], here, color=color, weight=1.0)
-                D.mark(ax, scale.x(r["high"]), here, "list", r["stated_kind"] in ("stated", "pin"), 2.3, color=color)
-                if r["list_id"] == mixed:
-                    b = max(int(x) for x in pair["union2_pair"].split())
-                    D.span(ax, scale, b, b, here, color=color, weight=1.0)
-                    xa, xb = scale.x(r["high"]) + 0.7, scale.x(b)
-                    ax.plot([xa, xa, xb, xb], [here, here + 0.45, here + 0.45, here], color=style.INK,
-                            linewidth=style.LINE, zorder=4)
-        yy = lane_top - len(lines) * pitch - gap
+    # the oldest list of each kind, named: beside its row where the rows near it leave room, else lower
+    per_inch = (n + head + 0.7) / (y - 0.04 - foot)       # rows in an inch
+    tall = style.LEAD["small"] * per_inch                  # a line of the names, in rows
+    wide = (scale.span[1] - scale.span[0]) / (right - ax_left - 0.02)  # releases in an inch
+    named = [next((row for row in rows if row[1]["cls"] in classes), None) for _, classes in LANES]
+    at = None
+    for here, r in sorted((row for row in named if row), key=lambda row: -row[0]):
+        at = here if at is None else min(here, at - tall)
+        ends = [(here, r)] + ([(here, {"high": second})] if r["list_id"] == mixed else [])
+        x = _free(scale, rows + ends, at, tall / 2 + 0.6) + 1.0
+        words = LABELS.get(r["list_id"]) or r["name"].split(" (")[0]
+        if x + D.measure(fig, words, "small", vector=True) * wide > scale.span[1]:
+            raise ValueError(f"panel f: no room beside its row for the name {words!r}")
+        ax.text(x, at, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK, zorder=5)
+        end = max(scale.x(e["high"]) for _, e in ends) + 0.17
+        if at < here - 0.3 or x - end > 2.0:
+            ax.plot([end + 0.4, x - 0.5], [here, at], color=style.SECONDARY, linewidth=0.3, zorder=2)
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------
