@@ -19,6 +19,6 @@ class Row:
     n: str  # the denominator or the population's size, else ""
     low: str  # the lower end of the 95 % interval, else ""
     high: str  # the upper end, else ""
-    interval: str  # "bootstrap over <units>", "wilson" or ""
+    interval: str  # "bootstrap over <units>", "wilson", "jeffreys" or ""
     definition: str  # the population, the numerator and the denominator, in one sentence
     source: str  # the stored files read, relative to the repository or to the data root, separated by "; "

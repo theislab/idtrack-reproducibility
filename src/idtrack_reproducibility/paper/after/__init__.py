@@ -34,13 +34,18 @@ COLUMNS = tuple(f.name for f in dataclasses.fields(Row))
 PARTS = {"5.1": "part1_survey", "5.2": "part2_recount_knowledge", "5.3": "part3_tools",
          "5.4": "part4_authority_connected", "5.5": "part5_record_sequence", "5.6": "part6_names",
          "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models", "5.9": "part9_fold_contests",
-         "5.10": "part10_shared_references", "5.11": "part11_opening_tests", "5.12": "part12_statements"}
+         "5.10": "part10_shared_references", "5.11": "part11_opening_tests", "5.12": "part12_statements",
+         "5.13": "part13_unstated", "5.14": "part14_shared_references_cut", "5.15": "part15_opening_toolkits"}
 """Each part of the table by the module that computes it."""
 STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv",
           "results/paper/after/shared_references_frame.tsv", "results/paper/after/shared_references.tsv",
           "results/paper/after/shared_references_pooled.tsv", "results/paper/after/shared_references_coverage.tsv",
           "results/paper/after/opening_tests.tsv", "results/paper/after/opening_tests_counts.tsv",
-          "results/paper/after/contradicted_statements.tsv")
+          "results/paper/after/contradicted_statements.tsv", "results/paper/after/unstated_entries.tsv",
+          "results/paper/after/unstated_population.tsv", "results/paper/after/dense_heads.tsv",
+          "results/paper/after/shared_references_cut.tsv", "results/paper/after/shared_references_cut_pooled.tsv",
+          "results/paper/after/shared_references_cut_dating.tsv", "results/paper/after/opening_toolkits.tsv",
+          "results/paper/after/opening_toolkits_runs.tsv")
 """The tables the parts store under `results/paper/after/` and read (each part's `tables()`), in this repository."""
 HALVES = ("sealed", "open", "both")
 UNITS = ("count", "percent", "points", "releases", "months", "share", "text")
@@ -67,6 +72,20 @@ def _opening_tests(series: str) -> tuple[str, ...]:
             + tuple(f"{s}.id.{r}" for r in _RANKINGS)
             + (f"{s}.intersection.marked_dropped", f"{s}.intersection.names_dropped", f"{s}.cells.older",
                f"{s}.cells.newer"))
+_UNSTATED_CLASSES = ("assembly_only", "neither")
+_JUDGEMENTS = ("states_release", "names_reference", "no", "undecided")
+_CUT_RELATIONS = ("same", "inside", "around", "overlapping", "apart", "cut_not_dated", "whole_not_dated",
+                  "neither_dated")
+_TOOLKIT_LISTS = ("scanpy_10000_older", "scanpy_10000_newer", "scanpy_median_older", "scanpy_median_newer",
+                  "seurat_findmarkers")
+
+
+def _opening_toolkits(series: str) -> tuple[str, ...]:
+    """The rows of one series of part 5.15."""
+    s = f"after.survey.opening_toolkits.{series}"
+    return (tuple(f"{s}.name.{t}{e}" for t in _TOOLKIT_LISTS for e in ("", ".genes", ".shared"))
+            + tuple(f"{s}.id.{t}{e}" for t in _TOOLKIT_LISTS for e in ("", ".shared"))
+            + (f"{s}.versions", f"{s}.scanpy_default"))
 _WRONG = ("part", "touch", "elsewhere")
 
 DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
@@ -308,6 +327,26 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
             "stated_for_this_list", "misread", "other_organism", "other_data", "other_step", "other_samples",
             "undecided", "population", "series_drawn")),
     },
+    "5.13": {
+        "13.1": tuple(f"after.survey.unstated_entries.{c}.{w}" for c in _UNSTATED_CLASSES
+                      for w in ("read", "dated_read") + _JUDGEMENTS)
+        + tuple(f"after.survey.unstated_entries.universe.{w}" for w in (
+            "states_release", "names_reference", "states_release_or_reference", "states_release_or_undecided"))
+        + tuple(f"after.survey.unstated_entries.dated.{w}" for w in ("states_release", "states_release_or_reference")),
+        "13.2": tuple(f"after.survey.dense_heads.{w}" for w in (
+            "read", "genes_as_rows", "ids", "names_with_ids", "names_alone", "names_alone.dates",
+            "names_alone.every_release", "names_alone.organism_not_dated", "names_alone.no_name_found",
+            "names_alone.bands")),
+    },
+    "5.14": {
+        "14.1": tuple(f"after.uc_lists.shared_references_cut.{o}.{r}.{w}" for o in ("all", "human", "mouse")
+                      for r in _SHARED_ROUTES for w in ("right", "right_weighted", "another_gene",
+                                                        "another_gene_weighted", "tie", "tie_weighted", "no_gene",
+                                                        "no_gene_weighted", "right_whole", "differ"))
+        + ("after.uc_lists.shared_references_cut.references", "after.uc_lists.shared_references_cut.rows_drawn")
+        + tuple(f"after.uc_lists.shared_references_cut.dating.{w}" for w in _CUT_RELATIONS + ("holds_r_star",)),
+    },
+    "5.15": {"15.1": _opening_toolkits("gse139249"), "15.2": _opening_toolkits("gse243981")},
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""
 
@@ -405,8 +444,9 @@ def problems(rows_: list[Row], stated_keys=frozenset(), declared: dict | None = 
             out.append(f"{r.name}: half {r.half!r} is none of {', '.join(HALVES)}")
         if r.unit not in UNITS:
             out.append(f"{r.name}: unit {r.unit!r} is none of {', '.join(UNITS)}")
-        if r.interval not in ("", "wilson") and not r.interval.startswith("bootstrap over "):
-            out.append(f"{r.name}: interval {r.interval!r} is not wilson, a bootstrap over its units or none")
+        if r.interval not in ("", "wilson", "jeffreys") and not r.interval.startswith("bootstrap over "):
+            out.append(f"{r.name}: interval {r.interval!r} is not wilson, jeffreys, a bootstrap over its units or "
+                       "none")
         if bool(r.low) != bool(r.high) or bool(r.low) != bool(r.interval):
             out.append(f"{r.name}: an interval needs its two ends and its kind")
         cells = ("k", "n", "low", "high") + (("value",) if r.unit != "text" else ())

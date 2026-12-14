@@ -100,6 +100,25 @@ python -m idtrack_reproducibility.experiments.uc_lists.shared_references score -
 
 The cost, measured on one core: one whole list takes about 45 seconds of `routes` and 7 to 9 minutes of `answers` (36,601 human rows: 8.6 minutes with the graph's load), under 5 GiB. The 172 lists take 9 minutes of `routes` per organism (7.7 GiB at most) and 23 core hours of `answers` (human 9.5 hours, mouse 13.2 hours, 4.2 GiB at most; `--shard i/n` runs them in parallel); `frame` takes 4 minutes and `score` a few minutes. They write `<store>/uc_lists/derived/shared_references/`: `frame.tsv` and `frame.json`, `reference/`, `routes/`, `answers/idtrack_<label>/<organism>/` and `scores/<label>/` (`references.tsv`, `pooled.tsv`). `idtrack-repro paper after` stores the frame, the two score tables and the frame's counts under `results/paper/after/` (`shared_references_frame.tsv`, `shared_references.tsv`, `shared_references_pooled.tsv`, `shared_references_coverage.tsv`) and reads its rows there.
 
+## A random cut of every tested shared reference
+
+An analysis made after the opening of the held-out half (`shared_references_cut.py`, whose docstring holds the rule; its rows are part 5.14 of [the table of analyses made after the opening](../paper.md#the-table-of-analyses-made-after-the-opening)). A deposit's list is often cut to the genes it kept; this analysis runs the test of [names alone on the census's shared references](#names-alone-on-the-censuss-shared-references) again on a random cut of each tested list.
+
+- **The cut.** For each of the tested references, 2,000 of the rows the test of the whole list scored, drawn with the seed 20261214 (all of them where fewer), in the list's order, with their names and truth; the references and their scored rows are counted again from the stored files of the whole lists and checked against their table.
+- **The routes and the scoring.** Those of the whole lists, unchanged, run by the experiment's own steps on the cut lists: the routes given a release read the cut at the release the census dates the whole list to; IDTrack dating the list by itself dates the cut from its names alone.
+- **What is reported.** Per reference and route, and pooled per organism and half as sums and as shares weighted by the series that carry each reference (2,000 resamples of references), the cut's rows right, on another gene, tied and with no gene, beside the whole list's stored answers on the same rows, and the rows whose answer differs between the two; per reference, the release or range IDTrack reads the cut and the whole list at, how the two stand (the same, inside, around, overlapping, apart, or one not dated), and whether the cut's range holds the release the census dates the list to.
+
+The steps, each continuing what it finds stored, with the configuration of record and the analysis' folder as for the whole lists:
+
+```
+python -m idtrack_reproducibility.experiments.uc_lists.shared_references_cut frame --label 0.2.0
+python -m idtrack_reproducibility.experiments.uc_lists.shared_references_cut routes --organism homo_sapiens    # and mus_musculus
+python -m idtrack_reproducibility.experiments.uc_lists.shared_references_cut answers --organism homo_sapiens --graph <graph> --label 0.2.0    # and mus_musculus; IDTrack's environment
+python -m idtrack_reproducibility.experiments.uc_lists.shared_references_cut score --label 0.2.0
+```
+
+They write `<store>/uc_lists/derived/shared_references_cut/` (`frame.json`, `reference/`, `routes/`, `answers/idtrack_<label>/<organism>/`, `scores/<label>/`: `references.tsv`, `pooled.tsv`, `dating.tsv`) and read the whole lists' files in `<store>/uc_lists/derived/shared_references/`. `idtrack-repro paper after` stores the three score tables under `results/paper/after/` (`shared_references_cut.tsv`, `shared_references_cut_pooled.tsv`, `shared_references_cut_dating.tsv`) and reads its rows there.
+
 ## What is stored
 
 - `raw/`: every file fetched or imported, never overwritten, with `raw/index.tsv` (address, time, bytes, sha256, Last-Modified, status, and for an imported file the source line it came from); a failed response (a body shorter than its announced length included) is kept under its own name, and any failure is asked again by the next fetch (only a stored file is not); every address the fetch asks is one a step reads, so one that cannot be had, whatever its status, ends the step with a non-zero exit, each address named with its status, after the other addresses were asked; a file found under its name without its row (a run stopped between the two) is recorded from its bytes, `how` `recovered`, and not asked again; an index row cut short by a stopped run stays as a line of its own, and the readers leave it out. A few files the store holds are read by no step (Ensembl's GTFs of 88, 105 and 115, GTEx's v8 and v10 tables, a series' gene lists and matrices that earlier work used, and the files of a first candidate for the end-to-end deposit): they came with the imported inputs or before the rule for the deposit was fixed, and are kept as fetched.

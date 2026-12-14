@@ -113,7 +113,9 @@ SEALED_RECORDS = ("derived/answers/idtrack_{label}/{organism}/*.tsv.gz",
 ENVIRONMENTS = {}
 
 HELPERS = {"shared_references": "an analysis made after the opening, run by hand (docs/experiments/uc_lists.md, "
-                                "\"Names alone on the census's shared references\")"}
+                                "\"Names alone on the census's shared references\")",
+           "shared_references_cut": "an analysis made after the opening, run by hand (docs/experiments/uc_lists.md, "
+                                    "\"A random cut of every tested shared reference\")"}
 
 # The store (raw/ 1.4 GB: GENCODE's files, the vendor's and GEO's matrices, the imported files) and the derived tables
 # (0.35 GB), as measured.

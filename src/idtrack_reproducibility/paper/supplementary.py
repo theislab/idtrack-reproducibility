@@ -89,6 +89,12 @@ PART_ASKS = {
     "5.11": "the opening example under the toolkits' default tests: the top genes that are one gene under two names, "
             "and what a join on the shared names drops",
     "5.12": "contradicted statements of a release read by hand: what each statement concerns",
+    "5.13": "entries in which the patterns found no release, read by hand: how many state one in other words, and "
+            "what the heads of dense tables show",
+    "5.14": "a random cut of every tested shared reference: whether a cut list still dates, and each route's rows "
+            "right, on another gene, tied and with no gene",
+    "5.15": "the opening example through the toolkits as shipped: the top genes of Scanpy's and Seurat's own tests "
+            "that are one gene under two names",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
@@ -170,8 +176,9 @@ TABLE3 = (("part", "the part of the table (one experiment or a group of them)"),
           ("n", "the denominator, or the units judged"),
           ("low", "the lower end of the 95% interval"),
           ("high", "the upper end of the 95% interval"),
-          ("interval", "how the interval was made: wilson (Wilson's score interval) or a bootstrap over the named "
-                       "units"),
+          ("interval", "how the interval was made: wilson (Wilson's score interval), jeffreys (a share estimated "
+                       "over strata of a sample, each stratum's share drawn from its Jeffreys distribution) or a "
+                       "bootstrap over the named units"),
           ("definition", "what the row counts, in words"),
           ("source", "the files it is read from (semicolon-separated)"))
 TOOLS = "results/g/v0.2.0/all/tool_task.tsv"
