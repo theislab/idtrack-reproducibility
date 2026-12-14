@@ -10,8 +10,8 @@ Panels: a, the method's four steps drawn on the shelf of releases and the lanes 
 happens to an identifier, a list dating itself, the release asked, the answers); b, the four hues and the greys, each
 in a drawing and in a panel of data; c, the objects (two pages joined, the open record, two cards and the four
 statements an answer can rest on, a source's tables, a gene model with its molecules); d, the marks of the routes,
-the bars and what fills them, the verdicts, the ties and the marks of a count; e, the forms of a panel; f, how a
-panel's words are read.
+the bars and the rule of what fills them, the marks of what a route makes of a case and the word a verdict is, the
+ties and the marks of a count; e, the forms of a panel; f, how a panel's words are read.
 """
 from __future__ import annotations
 
@@ -226,7 +226,7 @@ def _history(fig, top: float) -> float:
 
 def _hues(fig, top: float) -> float:
     y = D.heading(fig, "b", "four hues, each with one meaning; all else is grey", LEFT, top)
-    pitch = 0.125
+    pitch = 0.12
     height = 0.1 + 5 * pitch
     ax = _canvas(fig, y - 0.01, height)
     draw_x, data_x = 2.46, 3.86
@@ -235,7 +235,7 @@ def _hues(fig, top: float) -> float:
     _say(ax, draw_x, head, "in a drawing")
     _say(ax, data_x, head, "in a panel of data")
     rows = (("blue", style.HISTORY, "Ensembl’s record, and what rests on it"),
-            ("green", style.EXTERNAL, "a name or a database; dashed, inferred"),
+            ("green", style.EXTERNAL, "a name or a database"),
             ("orange", style.EVENT, "another gene"),
             ("magenta", style.HANDOFF, "a change of genome assembly"),
             ("greys", style.SECONDARY, "the routes, the lanes and tracks, the words"))
@@ -262,9 +262,11 @@ def _hues(fig, top: float) -> float:
             D.knot(ax, "inferred", x + 0.13, yc, size=4.8)
             _say(ax, x + 0.19, yc, "an id; a name")
             D.hop(ax, x + 0.74, yc + 0.025, x + 1.0, yc - 0.025, "path", size=4.2)
+            # one word between the dashed link of a drawing and the hatched bar of a panel of data: both are inferred
+            _say(ax, (x + 1.03 + d) / 2, yc, "inferred", ha="center")
             _bar(ax, d, yc, 0.3, 0.7, 0.056, style.ground("inferred"), hatch=True)
-            D.tinted(ax, d + 0.38, yc - 0.042, 0.86, 0.084, "inferred", "an inferred link", rounding=0.02)
-            _say(ax, d + 0.42, yc, "an inferred link", color=style.INK)
+            D.tinted(ax, d + 0.38, yc - 0.042, 0.86, 0.084, "inferred", "a name’s row, renamed", rounding=0.02)
+            _say(ax, d + 0.42, yc, "a name’s row, renamed", color=style.INK)
         elif word == "orange":
             D.knot(ax, "merge", x + 0.03, yc, size=6.0)
             _say(ax, x + 0.09, yc, "a merge")
@@ -347,7 +349,7 @@ def _objects(fig, top: float) -> float:
     _say(ax, far + 0.095, height - 0.07, "asked", color=style.INK)
     for k, kind in enumerate(D.STATEMENTS):
         D.tie(ax, kind, sx + card + 0.02, far - 0.02, height - 0.085 - k * 0.05)
-    words = {"record": "Ensembl’s gene history", "content": "the gene holding its transcripts",
+    words = {"record": "Ensembl’s gene history", "content": "the successor by transcripts",
              "place": "the gene at its place", "keys": "another database’s own record"}
     for k, kind in enumerate(D.STATEMENTS):
         yy = height - 0.4 - k * 0.1
@@ -383,20 +385,21 @@ def _marks(fig, top: float, height: float) -> float:
         for dated in fills:
             D.mark(ax, INDENT + (0.02 if dated or len(fills) == 1 else 0.13), yy, kind, dated, 3.6)
         _say(ax, INDENT + 0.22, yy, words, "small", style.INK, weight="bold" if kind == "idtrack" else "normal")
-        yy -= 0.086
+        yy -= 0.082
     _say(ax, INDENT, yy + 0.005, "filled, given the list’s date or a release; open, given none")
     # bars on their tracks, filled by what their answers rest on; orange beneath; an interval; a dashed ceiling
-    track, length = 0.66, 0.8
+    track, length = 0.66, 0.58
     bars = (("usual", "usual", 0.52, None, None, None), ("careful", "careful", 0.8, "record", 0.05, None),
             ("IDTrack", "idtrack", 0.9, "parts", 0.02, (0.86, 0.93)))
-    base = yy - 0.14
+    base = yy - 0.13
     for k, (label, kind, share, rests, harm, interval) in enumerate(bars):
-        by = base - k * 0.14
+        by = base - k * 0.125
         _say(ax, track - 0.12, by, label, "tick", style.INK, ha="right",
              weight="bold" if kind == "idtrack" else "normal")
         D.mark(ax, track - 0.06, by, kind, kind != "usual", 3.4)
         _bar(ax, track, by, length, share, 0.055, style.ROUTE_GREY[kind] if rests is None else style.HISTORY)
         if rests == "parts":
+            D.successor(ax, track + 0.62 * length, by - 0.0275, 0.14 * length, 0.055, z=3.1)
             ax.add_patch(Rectangle((track + 0.76 * length, by - 0.0275), (share - 0.76) * length, 0.055,
                                    facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL, hatch="//////",
                                    linewidth=0.5, zorder=3.2))
@@ -409,17 +412,20 @@ def _marks(fig, top: float, height: float) -> float:
             for v in (a, b):
                 ax.plot([v, v], [by - 0.018, by + 0.018], color=style.INK, linewidth=0.6, zorder=4)
     ceiling = track + 0.96 * length
-    ax.plot([ceiling, ceiling], [base - 0.32, base + 0.05], color=style.INK, linewidth=0.6, dashes=(2.0, 1.6),
+    ax.plot([ceiling, ceiling], [base - 0.3, base + 0.05], color=style.INK, linewidth=0.6, dashes=(2.0, 1.6),
             zorder=4)
-    D.fills(fig, track + length + 0.1, bottom + base + 0.075, (("record", "Ensembl’s record"),
-                                                              ("inferred", "an inferred link"),
-                                                              ("none", "reads no history"),
-                                                              ("harm", "another gene")))
-    note = base - 0.43
-    _say(ax, INDENT, note, "a bar starts at zero on its track; a whisker, its 95% interval;\ndashed, a ceiling or "
-                           "a bar to clear, named where it is drawn", va="top")
-    # what a route makes of a case; a tie; what was not run or could not be scored
-    vy = note - 0.25
+    under = D.fills(fig, track + length + 0.1, bottom + base + 0.085, (("record", "Ensembl’s record"),
+                                                                      ("successor", "the successor by transcripts"),
+                                                                      ("inferred", "an inferred link"),
+                                                                      ("none", "reads no history"),
+                                                                      ("harm", "another gene"))) - bottom
+    _say(ax, INDENT, base - 0.335, "a whisker, a 95% interval;\ndashed, a ceiling or a bar to clear", va="top")
+    # the rule of bars, and where a bar starts
+    note = under + 0.005
+    _say(ax, INDENT, note, "a bar of what a route reads right is filled by what its answers rest on;\nwhat it "
+                           "misses, by the route’s grey; bars start at zero or a log axis’s foot", va="top")
+    # what a route makes of a case; a tie; what was not run; what a verdict is
+    vy = note - 0.235
     x = INDENT
     for kind, words in (("right", "the right gene"), ("lost", "lost: no gene"), ("another", "another gene")):
         D.verdict(ax, kind, x + 0.02, vy, size=4.8)
@@ -427,15 +433,15 @@ def _marks(fig, top: float, height: float) -> float:
         x += 0.13 + 0.037 * len(words)
     _tie(ax, x + 0.02, vy, 0.06)
     _say(ax, x + 0.08, vy, "a tie that holds it", color=style.INK)
-    vy -= 0.1
+    vy -= 0.095
     D.knot(ax, "retirement", INDENT + 0.02, vy, size=6.0)
     D.knot(ax, "none", INDENT + 0.08, vy, size=4.4)
     _say(ax, INDENT + 0.14, vy, "the record ends", color=style.INK)
-    ax.plot([INDENT + 0.74, INDENT + 0.84], [vy, vy], color=style.SECONDARY, linewidth=0.8)
-    _say(ax, INDENT + 0.88, vy, "not run", color=style.INK)
-    _say(ax, INDENT + 1.2, vy, f"“{D.NOT_JUDGED}”: nothing scored it", color=style.INK)
+    ax.plot([INDENT + 0.7, INDENT + 0.8], [vy, vy], color=style.SECONDARY, linewidth=0.8)
+    _say(ax, INDENT + 0.84, vy, "not run", color=style.INK)
+    _say(ax, INDENT + 1.16, vy, f"a verdict is a word, as “{D.NOT_JUDGED}”", color=style.INK)
     # a count drawn one mark per thing
-    uy = vy - 0.11
+    uy = vy - 0.115
     groups = (("ink", 7), ("record", 5), ("tie", 3), ("another", 2), ("open", 4), ("light", 9))
     k = 0
     for how, count in groups:
@@ -597,6 +603,6 @@ def draw(repository: Path, data: Path | None = None):
     top = _history(fig, top) - GAP
     top = _hues(fig, top) - GAP
     top = _objects(fig, top) - GAP
-    bottom = min(_marks(fig, top, 1.66), _forms(fig, top, 1.66))
+    bottom = min(_marks(fig, top, 1.685), _forms(fig, top, 1.685))
     _reading(fig, bottom - 1.6 * GAP)
     return fig
