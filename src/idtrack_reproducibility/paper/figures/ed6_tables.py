@@ -1,10 +1,11 @@
-"""Extended Data Figure 6 of the paper: every table of nine tasks. It carries what Figure 5d summarizes (IDTrack
-beside an expert's sources tried in turn, task by task) table by table, and the three tasks that Figure 5 draws in no
-panel of their own.
+"""Extended Data Figure 6 of the paper: every table of nine tasks. It names the tables that Figure 5c draws as marks
+(IDTrack beside an expert's sources tried in turn), each with its interval, and draws in full the three kinds of
+table that Figure 5b draws as one row each. The readers of the experiment's tables, the tables' words and the
+scorecard's verdict of a table are Figure 5's (`fig5_across`).
 
 - a, IDTrack less the sources tried in turn in each of the seventy tables of nine tasks, by task, the tables where
-  IDTrack is behind named with their values (`tables`; `paired_sealed.tsv`, and the rows 7.2 and 7.3 of the table
-  of analyses made after the opening);
+  IDTrack is behind named with their values (`tables`; `paired_sealed.tsv`, and the rows 7.2, 7.3 and 7.6 of the
+  table of analyses made after the opening);
 - b, the mutation tables, study by study and by what a row carries, three routes (`mutations`; `rates.tsv` and its
   sealed twin, `mutations/breakdown_sealed.tsv`, `tables/mutations/studies.tsv`, and the rows 7.5);
 - c, the proteomes, pooled over their deposits, four routes (`proteomes`);
@@ -15,7 +16,6 @@ every number printed is a stated key or a row of the table of analyses made afte
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from matplotlib.lines import Line2D
@@ -24,6 +24,18 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.fig5_across import (
+    LEVEL,
+    SEALED,
+    STUDIES,
+    open_mark,
+    paired_tables,
+    rates,
+    slug,
+    table_label,
+    table_verdict,
+    table_words,
+)
 from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "antibodies", "draw", "mutations", "proteomes", "tables"]
@@ -40,15 +52,7 @@ LEFT = EDGE
 DAGGER = "\u2020"
 """The mark of a number of an analysis made after the held-out half was opened (the legends define it)."""
 
-OPEN = "results/experiments/crossmodal/scores/{label}"
-SEALED = "results/experiments/sealed/crossmodal/scores/{label}"
-PAIRED = f"{SEALED}/paired_sealed.tsv"
-RATES_OPEN = f"{OPEN}/rates.tsv"
-"""The routes that ask nothing of IDTrack (the usual ones, each source alone) are scored on both halves here."""
-RATES = f"{SEALED}/rates_sealed.tsv"
 BREAKDOWN = f"{SEALED}/mutations/breakdown_sealed.tsv"
-STUDIES = "results/experiments/crossmodal/tables/mutations/studies.tsv"
-PLATFORMS = "results/experiments/crossmodal/tables/arrays/platforms.tsv"
 
 
 # ---- reading ---------------------------------------------------------------------------------------------------
@@ -71,80 +75,6 @@ def _central(src: Sources, key: str) -> float | None:
 def _after(src: Sources, name: str):
     """A row of the table of analyses made after the opening by name, or None where the table has no such row."""
     return src.after(name) if name in src.after_rows else None
-
-
-def _slug(text: str) -> str:
-    """A table's name as a row's name of the table of analyses made after the opening writes it (lower case, every
-    run of other characters than letters and digits one underscore)."""
-    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
-
-
-def _rates(src: Sources, task: str, routes: tuple[str, ...], table: str = "all") -> dict[str, dict]:
-    """{route: row} of the held-out rows (per row) of one table of a task: the routes that ask IDTrack from the
-    sealed twin, the others from the published table, where they are scored on both halves."""
-    out = {}
-    for path in (RATES_OPEN, RATES):
-        for r in src.table(path, task=task, table=table, half="sealed", per="row", route=list(routes)):
-            out[r["route"]] = r
-    return out
-
-
-# ---- words of the tables ----------------------------------------------------------------------------------------
-
-
-ORGANISMS = {"homo_sapiens": "human", "mus_musculus": "mouse", "macaca_mulatta": "rhesus",
-             "macaca_fascicularis": "cynomolgus", "sus_scrofa": "pig"}
-"""The organisms of the tables, by the words the paper's figures use."""
-GENOMES = {"hg": "human", "mm": "mouse"}
-"""The organism of a genome assembly's short name (`hg38`, `mm10`), as the chromatin annotations name theirs."""
-LIBRARIES = {"avana": "Avana, human", "brunello": "Brunello, human", "brie": "Brie, mouse",
-             "geckov2_human": "GeCKO v2, human", "geckov2_mouse": "GeCKO v2, mouse"}
-"""The guide libraries by their published names; the tables name them in lower case."""
-SINGLE = {"legacy": "legacy tumor matrix", "pqtl": "proteomic platform", "antibodies": "antibody panel"}
-"""The tasks of one table each, by their words in Figure 5."""
-
-
-def _words(src: Sources) -> dict[tuple[str, str], str]:
-    """{(task, table): the table's words in a row of panel a}."""
-    out: dict[tuple[str, str], str] = {}
-    for r in src.table(STUDIES):  # a study by its year and its source, as the portal names it: "2015 TCGA"
-        source = r["name"].split("(")[-1].split(",")[0].strip() if "(" in r["name"] else r["study"]
-        out[("mutations", r["study"])] = f"{r['year']} {source}"
-    for r in src.table(PLATFORMS, chosen="1"):  # an array by its maker and organism: "Affymetrix, mouse"
-        maker = re.sub(r"^\[[^]]*\]\s*", "", r["title"]).split()[0]
-        out[("arrays", r["platform"])] = f"{maker}, {ORGANISMS.get(r['organism'], r['organism'])}"
-    return out
-
-
-def _label(words: dict, task: str, table: str, siblings: list[str]) -> str:
-    """The words of one table of a task (`siblings`: the task's tables, which a deposit's several tables are told
-    apart among)."""
-    if (task, table) in words:
-        return words[(task, table)]
-    if task in SINGLE:
-        return SINGLE[task]
-    if task == "network":
-        version, organism = table.split(":")
-        return f"{version} {ORGANISMS.get(organism, organism)}"
-    if task == "guides":
-        return LIBRARIES.get(table, table)
-    if task == "chromatin":
-        m = re.match(r"geneAnno([A-Za-z]+)(\d+)$", table)
-        if m:
-            genome = (m.group(1) + m.group(2)).lower()
-            return f"{GENOMES.get(m.group(1).lower(), genome)}, {genome}"
-    if task == "proteomes":  # a deposit by its accession; its several tables by the first word their files differ in
-        accession, _, file = table.partition(":")
-        others = [s.partition(":")[2] for s in siblings if s != table and s.partition(":")[0] == accession]
-        if not others:
-            return accession
-        mine = [w for w in re.split(r"_+", file) if w]
-        for k, word in enumerate(mine):
-            if any(k >= len([w for w in re.split(r"_+", o) if w]) or [w for w in re.split(r"_+", o) if w][k] != word
-                   for o in others):
-                return f"{accession} {word}"
-        return accession
-    return table
 
 
 # ---- small drawings of this figure ------------------------------------------------------------------------------
@@ -199,18 +129,6 @@ def _units(ax, x: float, y: float, groups, columns: int, pitch: float, size: flo
 def _decimal(value: float) -> str:
     """A difference in points to one decimal, as its neighbours in panel a print theirs, with a true minus sign."""
     return f"{value:.1f}".replace("-", "\u2212")
-
-
-def _mark(ax, x: float, y: float, kind: str, filled: bool, size: float, color: str | None = None,
-          z: float = 5) -> None:
-    """A route's mark (`draw.mark`); an open mark is drawn as its outline alone, so that a mark it lies on (the
-    careful route's square under IDTrack's circle) shows through it."""
-    if filled:
-        D.mark(ax, x, y, kind, True, size, color=color, z=z)
-        return
-    grey = color or style.ROUTE_GREY[kind]
-    ax.plot([x], [y], marker=style.MARKS[kind], markersize=size, linestyle="none", zorder=z, clip_on=False,
-            markerfacecolor="none", markeredgecolor=grey, markeredgewidth=0.7)
 
 
 def _plain(ax) -> None:
@@ -281,7 +199,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
         for r in mine:
             y -= 1.0
             yc = y + 0.5
-            name = f"after.crossmodal.behind.{r['task']}.{_slug(r['table'])}"
+            name = f"after.crossmodal.behind.{r['task']}.{slug(r['table'])}"
             ink = name in behind
             colour = style.INK if ink else style.MUTED
             est = 100 * float(r["right_diff"])
@@ -290,7 +208,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
             ax.plot([_fold(low), _fold(high)], [yc, yc], color=colour, linewidth=0.6, zorder=3,
                     solid_capstyle="butt")
             D.mark(ax, _fold(est), yc, "idtrack", False, 2.6, color=colour, z=4)
-            _at(ax, lo, yc, _label(words, r["task"], r["table"], siblings), -4, "small", ha="right",
+            _at(ax, lo, yc, table_label(words, r["task"], r["table"], siblings), -4, "small", ha="right",
                 color=style.INK if ink else style.SECONDARY)
             if ink:
                 _at(ax, hi, yc, _decimal(float(src.after(name).value)) + DAGGER, 3, "small")
@@ -304,25 +222,30 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     """IDTrack less the sources tried in turn, in points of held-out rows read right, in each table of the nine
     tasks with its interval over the table's units (the experiment's own), the tables of a task in the order of their
     difference. The band of the margin fixed beforehand is grey, one point either side dotted; the tables whose
-    interval lies wholly below zero (the rows 7.3 of
-    the table of analyses made after the opening, by their names) are in ink with their values; the axis is drawn
-    at full scale from −2.5 to 3 points and compressed eightfold beyond, so that every table stands at its value."""
-    within = "after.crossmodal.tables_within_2"
+    interval lies wholly below zero (the rows 7.3 of the table of analyses made after the opening, by their names)
+    are in ink with their values; the axis is drawn at full scale from −2.5 to 3 points and compressed eightfold
+    beyond, so that every table stands at its value. The title counts, of the tables with a verdict by the
+    scorecard's rule, those within the margin or ahead (row 7.6, as Figure 5c states it)."""
     one = "after.crossmodal.tables_within_1"
     below = "after.crossmodal.tables_below_zero"
     margin = src.raw("scorecard.margin_points") or 2
-    y = D.heading(fig, "a", src.words(
-        f"across nine tasks, IDTrack is within the margin of the sources tried in turn on {{aftk:{within}}}{DAGGER} "
-        f"of {{aftn:{within}}} tables", bare="across nine tasks, IDTrack against the sources tried in turn, "
-                                               "table by table"), LEFT, top)
+    rows = paired_tables(src)
+    # the title's count is Figure 5c's, and stands only where it is the count of the tables drawn
+    verdicts = [table_verdict(r) for r in rows]
+    level = src.after(LEVEL) if LEVEL in src.after_rows else None
+    if level is not None and (level.k, level.n) == (sum(v in ("ahead", "within") for v in verdicts),
+                                                    sum(v != "few" for v in verdicts)):
+        title = src.words(f"across nine tasks, IDTrack is within the margin or ahead on {{aftk:{LEVEL}}}{DAGGER} of "
+                          f"the {{aftn:{LEVEL}}} tables with a verdict")
+    else:
+        title = "across nine tasks, IDTrack against the sources tried in turn, table by table"
+    y = D.heading(fig, "a", title, LEFT, top)
     y = D.note(fig, src.words(f"grey ground: the margin, ±{{scorecard.margin_points}} points; dotted: one point, "
                               f"within it {{aftk:{one}}}{DAGGER}; in ink: the {{aftk:{below}}}{DAGGER} whose interval "
                               "lies below zero;\nthe axis is compressed eightfold beyond the strokes"),
                LEFT + 0.16, y - 0.012, "note")
-    rows = src.table(PAIRED, half="sealed", idtrack="idtrack", other="coalesced")
-    rows = [r for r in rows if r["table"] != "all"]
     behind = {n for n in src.after_rows if n.startswith("after.crossmodal.behind.")}
-    words = _words(src)
+    words = table_words(src)
     plot_top, plot_bottom = y - 0.05, bottom + 0.27
     counts = []
     for blocks in COLUMNS:
@@ -376,7 +299,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     y = D.heading(fig, "b", title, left, top)
     studies = {r["study"]: r for r in src.table(STUDIES)}
     order = sorted(studies, key=lambda s_: int(studies[s_]["year"]), reverse=True)
-    rates = {s_: _rates(src, "mutations", tuple(r for _, r, _, _ in MUTATION_ROUTES), s_) for s_ in order}
+    by_study = {s_: rates(src, "mutations", tuple(r for _, r, _, _ in MUTATION_ROUTES), s_) for s_ in order}
     kinds = {v: {x["route"]: x for x in src.table(BREAKDOWN, by="carries", value=v, half="sealed")}
              for v in ("symbol", "id")}
     x_axis, axis_w, gap, harm_w = left + 1.59, 0.62, 0.21, 0.27
@@ -416,7 +339,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         st = studies[s_]
         _at(ax, lo, yc, st["year"], to_label, "small", color=style.SECONDARY)
         _at(ax, lo, yc, st["name"].split("(")[0].strip().lower(), to_label + 17, "small")
-        got = rates[s_]
+        got = by_study[s_]
         shares = {kind: float(got[route]["right_share"]) for kind, route, _, _ in MUTATION_ROUTES if route in got}
         track(yc)
         if shares:
@@ -426,8 +349,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             if route not in got:
                 continue
             z = 5 if kind == "idtrack" else 4
-            _mark(ax, shares[kind], yc, kind, filled, 3.4 if kind == "usual" else 3.1, z=z)
-            _mark(hx, float(got[route]["another_share"]), yc, kind, filled, 2.6, color=style.HARM, z=z)
+            open_mark(ax, shares[kind], yc, kind, filled, 3.4 if kind == "usual" else 3.1, z=z)
+            open_mark(hx, float(got[route]["another_share"]), yc, kind, filled, 2.6, color=style.HARM, z=z)
     # under the rule: the rows by what they carry, the two routes the after table compares
     y -= 0.4
     ax.plot([lo, hi], [y, y], color=style.SECONDARY, linewidth=0.4, zorder=2)
@@ -453,8 +376,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             mine = kind_ == "idtrack"
             ax.plot([float(x["right_low"]), float(x["right_high"])], [yc, yc], color=style.ROUTE_GREY[kind_],
                     linewidth=0.9, zorder=3, solid_capstyle="butt")
-            _mark(ax, xs[r], yc, kind_, filled, 3.1, z=5 if mine else 4)
-            _mark(hx, float(x["another"]) / float(x["units"]), yc, kind_, filled, 2.6, color=style.HARM,
+            open_mark(ax, xs[r], yc, kind_, filled, 3.1, z=5 if mine else 4)
+            open_mark(hx, float(x["another"]) / float(x["units"]), yc, kind_, filled, 2.6, color=style.HARM,
                   z=5 if mine else 4)
             # each value after its route's mark, side by side under the leftmost mark, clear of the orange scale
             value = _at(ax, xs[leftmost], yc - 1.05, src.words(f"{{aft:{names[kind][r]}}}") + DAGGER, cursor,
@@ -492,7 +415,7 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
     else:
         title = "proteomes: IDTrack against the\nprotein groups’ own names"
     y = D.heading(fig, "c", title, left, top)
-    got = _rates(src, "proteomes", tuple(r for _, _, r, _ in PROTEOME_ROUTES))
+    got = rates(src, "proteomes", tuple(r for _, _, r, _ in PROTEOME_ROUTES))
     items = []
     for words, kind, route, filled in PROTEOME_ROUTES:
         r = got.get(route)
@@ -537,7 +460,7 @@ def antibodies(fig, src: Sources, top: float, bottom: float, left: float, right:
     else:
         title = "an antibody panel’s labels,\nby route"
     y = D.heading(fig, "d", title, left, top, "one square per label")
-    got = _rates(src, "antibodies", tuple(r for _, _, r, _ in ANTIBODY_ROUTES))
+    got = rates(src, "antibodies", tuple(r for _, _, r, _ in ANTIBODY_ROUTES))
     h = y - bottom
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     columns, pitch, size = 33, 0.037, 0.029

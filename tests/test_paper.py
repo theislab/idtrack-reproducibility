@@ -1273,7 +1273,10 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
     assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
-    assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
+    from idtrack_reproducibility.paper.tasks import FURTHER
+
+    assert tasks.name == "tasks" and sum(bool(r["task"]) for r in trows) == 16  # the tasks, and their further rows
+    assert len(tasks.rows(trows)) == 16 + len(FURTHER)
 
 
 def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2():
@@ -1305,6 +1308,31 @@ def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2
     assert rows[2]["usual"].endswith("\\valk{fig3.primers.today} of \\valn{fig3.primers.today}")  # a share of none
     assert T.route_cell(T.Way("", T.NO_MARK)) == "--"
     assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
+
+
+def test_a_further_row_of_extended_data_table_2_stands_under_its_task(tmp_path):
+    """A task's second outcome is a row of the table under the task's own, written as a task's row with an empty
+    first cell; every number it names is declared, and the tasks themselves are the design's, unchanged."""
+    import re
+
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import tasks as T
+
+    assert {row["under"] for row in T.FURTHER} <= {task for _, task in design.TASKS}
+    table, rows = T.written(tmp_path)
+    assert len(rows) == len(T.records()) + len(T.FURTHER) and [r for r in rows if r["task"]] == T.records()
+    at = next(i for i, r in enumerate(rows) if r["task"].endswith("join a legacy tumor matrix to its re-quantified "
+                                                                  "matrix"))
+    under = rows[at + 1]
+    assert under["task"] == "" and under["n"] == rows[at]["n"] and under["made"] == rows[at]["made"]
+    assert under["usual"].endswith("\\val{crossmodal.legacy_symbol_supported}")
+    assert under["careful"].endswith("\\val{crossmodal.legacy_turn_supported}")
+    assert under["call"] == "\\val{crossmodal.legacy_idtrack_supported}"
+    for cell in under.values():  # no number typed
+        assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
+    assert len(table.rows(rows)) == len(rows)
+    broken = ({**T.FURTHER[0], "under": "no such task"},)
+    assert [u for u, _ in T._further(broken)] == ["no such task"]
 
 
 def test_the_scorecard_s_verdicts_follow_its_margin():

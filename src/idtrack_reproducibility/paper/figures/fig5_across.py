@@ -7,12 +7,15 @@ do.
   by name; the sources tried in turn; IDTrack from the id column), the correlation of the row's tumors with what
   two of them answer, and four tables dating themselves (`opening`; `crossmodal/scores/{label}/cases.tsv`,
   `dating.tsv`);
-- b, six tables, three routes: rows left without their gene on one logarithmic axis (`six_tables`);
-- c, what the same tumors say of the legacy matrix's rows (`tumors`);
-- d, IDTrack less the sources in turn, table by table, with the margin tinted (`forest`);
-- e, the most used expression array against Ensembl's own mapping of its probe sets (`array`);
-- f, the rows only IDTrack answers, where no source tried in turn names a gene: how many, how often right, and the
-  probe sets whose NCBI gene id is discontinued (`graph_only`).
+- b, nine kinds of table, three routes, two outcomes side by side: the rows each route leaves without their gene on
+  a logarithmic axis, and the rows it puts on another gene (`nine_tables`);
+- c, IDTrack less the sources in turn, one mark per table of the nine kinds, with the margin tinted (`forest`);
+- d, the most used expression array against Ensembl's own mapping of its probe sets (`array`);
+- e, the rows only IDTrack answers, where no source tried in turn names a gene: how often right, by table
+  (`graph_only`).
+
+The readers of the experiment's tables and the words of its tables (`rates`, `paired_tables`, `table_verdict`,
+`table_words`, `table_label`, `open_mark`) are shared with Extended Data Figure 6, which draws every table by name.
 
 IDTrack's circle is open where the call is the default one, given no release (docs/experiments/crossmodal.md, "The
 default call"), and filled where the call dates the table itself (the chromatin scores, read at the table's date:
@@ -24,16 +27,21 @@ every number printed is a stated key or a row of the table of analyses made afte
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
 
+from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
+from idtrack_reproducibility.paper.keys.use import NETWORK_TABLE, PAIRED_ROUTES
 
-__all__ = ["HEADLINE", "HEIGHT", "array", "draw", "forest", "graph_only", "opening", "six_tables", "tumors"]
+__all__ = ["HEADLINE", "HEIGHT", "KINDS", "LEVEL", "PAIRED", "RATES", "RATES_OPEN", "SEALED", "STUDIES", "array",
+           "draw", "forest", "graph_only", "nine_tables", "open_mark", "opening", "outcomes", "paired_tables",
+           "rates", "slug", "table_label", "table_verdict", "table_words"]
 
 HEIGHT = 6.45
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -53,9 +61,19 @@ def _dated(task: str) -> bool:
     """Whether IDTrack's reading of a task was given a date: filled where it dates the table itself."""
     return task in SELF_DATED or DATED
 
-CASES = "results/experiments/crossmodal/scores/{label}/cases.tsv"
-EDGES = "results/experiments/sealed/crossmodal/scores/{label}/network/edges_sealed.tsv"
-CALLS = "results/experiments/sealed/crossmodal/scores/{label}/pqtl/calls_sealed.tsv"
+OPEN = "results/experiments/crossmodal/scores/{label}"
+SEALED = "results/experiments/sealed/crossmodal/scores/{label}"
+CASES = f"{OPEN}/cases.tsv"
+RATES_OPEN = f"{OPEN}/rates.tsv"
+"""The routes that ask nothing of IDTrack (the usual ones, each source alone) are scored on both halves here."""
+RATES = f"{SEALED}/rates_sealed.tsv"
+PAIRED = f"{SEALED}/paired_sealed.tsv"
+EDGES_OPEN = f"{OPEN}/network/edges.tsv"
+EDGES = f"{SEALED}/network/edges_sealed.tsv"
+CALLS_OPEN = f"{OPEN}/pqtl/calls.tsv"
+CALLS = f"{SEALED}/pqtl/calls_sealed.tsv"
+STUDIES = "results/experiments/crossmodal/tables/mutations/studies.tsv"
+PLATFORMS = "results/experiments/crossmodal/tables/arrays/platforms.tsv"
 
 
 # ---- reading ---------------------------------------------------------------------------------------------------
@@ -76,6 +94,16 @@ def _central(src: Sources, key: str) -> float | None:
     if value is None:
         return None
     return float(V.parts(value.format, value.raw)["c"].plain.replace("−", "-").replace(",", ""))
+
+
+def rates(src: Sources, task: str, routes: tuple[str, ...], table: str = "all") -> dict[str, dict]:
+    """{route: row} of the held-out rows (per row) of one table of a task: the routes that ask IDTrack from the
+    sealed twin, the others from the published table, where they are scored on both halves."""
+    out = {}
+    for path in (RATES_OPEN, RATES):
+        for r in src.table(path, task=task, table=table, half="sealed", per="row", route=list(routes)):
+            out[r["route"]] = r
+    return out
 
 
 # ---- small drawings of this figure ------------------------------------------------------------------------------
@@ -263,306 +291,375 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     D.axis_title(ax, sx0 - 0.04, base - 0.055, "release", ha="right", va="center")
 
 
-# ---- b: six tables, three routes --------------------------------------------------------------------------------
+# ---- b: nine kinds of table, three routes, two outcomes ---------------------------------------------------------
 
 
-def six_tables(fig, src: Sources, top: float, bottom: float) -> None:
-    """Six tables of other data types, each a row on one logarithmic axis of rows left without their gene: the usual
-    route (an open diamond), the sources tried in turn (a filled square), IDTrack (an open circle where given no
-    release, filled where it dates the table itself), the first and the last joined; under a mark, in orange, its
-    answers on another gene where a stated key counts them (for the chromatin scores, the span of the count over the
-    three orders in which the sources are tried). Where the sources in turn have no stated count (the network, the
-    platform), their count is read from the experiment's published table (`EDGES`, `CALLS`). The title's words
-    "most of the rows the usual join loses" stand only where, in every table, IDTrack leaves fewer than half as many
-    rows without their gene as the usual route (then it gives a gene to more than half of the rows that route loses,
-    whichever rows IDTrack itself loses)."""
-    edges = {r["route"]: r for r in src.table(EDGES, table="v11.0:homo_sapiens", half="sealed")}
-    calls = {r["route"]: r for r in src.table(CALLS, half="sealed")}
+KINDS = (("legacy tumor matrix", "legacy"), ("expression array", "arrays"), ("guides of a screen", "guides"),
+         ("chromatin scores", "chromatin"), ("protein network", "network"), ("proteomic platform", "pqtl"),
+         ("mutation tables", "mutations"), ("proteomes", "proteomes"), ("antibody panel", "antibodies"))
+"""The nine kinds of table, in the order of panels b and c: words, and the task of the experiment. The reading of
+IDTrack, the table and the usual route of each are those the text states (`paper.keys.use.PAIRED_ROUTES`)."""
+ROUTES = ("usual", "careful", "idtrack")
+"""The three routes of panels b and c, by the kind of their mark."""
+STATED = {
+    "legacy": ("legacy_judged_rows", ("legacy_symbol_lost", "legacy_turn_lost", "legacy_idtrack_lost"),
+               (None, "legacy_turn_contradicted", "legacy_idtrack_contradicted")),
+    "arrays": ("array_probe_sets", ("array_symbol_lost", "array_turn_lost", "array_idtrack_lost"), (None,) * 3),
+    "guides": ("guides_labels", ("guides_symbol_lost", "guides_turn_lost", "guides_idtrack_lost"), (None,) * 3),
+    "chromatin": ("chromatin_genes", ("chromatin_name_lost", "chromatin_turn_lost", "chromatin_idtrack_lost"),
+                  (None, "chromatin_turn_another", "chromatin_idtrack_another")),
+    "network": (None, ("network_id_lost", None, "network_idtrack_lost"),
+                ("network_id_another", None, "network_idtrack_another")),
+    "pqtl": ("pqtl_associations", ("pqtl_label_lost", None, "pqtl_idtrack_lost"), (None,) * 3)}
+"""The stated keys (`crossmodal.<key>`) that count a kind's rows: the rows judged, then per route (`ROUTES`) the rows
+left without their gene and the rows on another gene. Where a key states a count its mark stands at it; every other
+mark is read from the experiment's tables."""
 
-    def raw(k):
-        return src.raw(f"crossmodal.{k}")
 
-    items = (
-        ("legacy tumor matrix", "{crossmodal.legacy_judged_rows} judged rows", raw("legacy_symbol_lost"),
-         raw("legacy_turn_lost"), raw("legacy_idtrack_lost"), True, ()),
-        ("expression array", "{crossmodal.array_probe_sets} probe sets", raw("array_symbol_lost"),
-         raw("array_turn_lost"), raw("array_idtrack_lost"), True, ()),
-        ("guides of a screen", "{crossmodal.guides_labels} labels", raw("guides_symbol_lost"),
-         raw("guides_turn_lost"), raw("guides_idtrack_lost"), True, ()),
-        ("chromatin scores", "{crossmodal.chromatin_genes} genes", raw("chromatin_name_lost"),
-         raw("chromatin_turn_lost"), raw("chromatin_idtrack_lost"), True,
-         (("careful", raw("chromatin_turn_another"), "{crossmodal.chromatin_turn_another}"),
-          ("idtrack", raw("chromatin_idtrack_another"), "{crossmodal.chromatin_idtrack_another}"))),
-        ("protein network", "{valn:crossmodal.network_idtrack_kept_share} strongest links",
-         raw("network_id_lost"), int(edges["coalesced"]["lost"]), raw("network_idtrack_lost"), True,
-         (("usual", raw("network_id_another"), "{crossmodal.network_id_another}"),
-          ("idtrack", raw("network_idtrack_another"), "{crossmodal.network_idtrack_another}"))),
-        ("proteomic platform", "{crossmodal.pqtl_associations} associations", raw("pqtl_label_lost"),
-         int(calls["coalesced"]["no_call"]), raw("pqtl_idtrack_lost"), True, ()),
-    )
-    tasks = ("legacy", "arrays", "guides", "chromatin", "network", "pqtl")
-    if all(usual is not None and call is not None and 2 * call < usual for _, _, usual, _, call, _, _ in items):
+def outcomes(src: Sources) -> list[tuple[str, str, dict[str, list]]]:
+    """Per kind of table (words, task), for each route (`ROUTES`) its two outcomes as shares of the table's rows:
+    the rows left without their gene, and the rows on another gene (a pair of shares where a stated key gives a
+    span). The network is counted in its links and the proteomic platform in its associations (`EDGES`, `CALLS`),
+    every other kind in the rows of the experiment's rates; the three kinds of several tables are pooled over them."""
+    edges = {r["route"]: r for path in (EDGES_OPEN, EDGES) for r in src.table(path, table=NETWORK_TABLE,
+                                                                              half="sealed")}
+    calls = {r["route"]: r for path in (CALLS_OPEN, CALLS) for r in src.table(path, half="sealed")}
+    out = []
+    for words, task in KINDS:
+        reading, table, (turn, usual, *_) = PAIRED_ROUTES[task]
+        routes = dict(zip(ROUTES, (usual, turn, reading)))
+        if task == "network":
+            base = {k: edges.get(r) for k, r in routes.items()}
+            units = next((float(r["links"]) for r in base.values() if r), None)
+            cell = {k: [float(r["lost"]) / units, float(r["another"]) / units] if r else [None, None]
+                    for k, r in base.items()}
+        elif task == "pqtl":
+            base = {k: calls.get(r) for k, r in routes.items()}
+            units = next((float(r["rows"]) for r in base.values() if r), None)
+            cell = {k: [float(r["no_call"]) / units, float(r["other"]) / units] if r else [None, None]
+                    for k, r in base.items()}
+        else:
+            got = rates(src, task, tuple(routes.values()), table)
+            units = next((float(r["units"]) for r in got.values()), None)
+            cell = {k: [float(got[r]["none"]) / units, float(got[r]["another"]) / units] if r in got else [None, None]
+                    for k, r in routes.items()}
+        of, lost, another = STATED.get(task, (None, (None,) * 3, (None,) * 3))
+        stated_units = src.raw(f"crossmodal.{of}") if of else None
+        units = float(stated_units) if stated_units else units
+        for kind, lost_key, another_key in zip(ROUTES, lost, another):
+            for at, key in ((0, lost_key), (1, another_key)):
+                value = src.raw(f"crossmodal.{key}") if key else None
+                if value is None or not units:
+                    continue
+                cell[kind][at] = (tuple(float(v) / units for v in value) if isinstance(value, (list, tuple))
+                                  else float(value) / units)
+        out.append((words, task, cell))
+    return out
+
+
+def open_mark(ax, x: float, y: float, kind: str, filled: bool, size: float, color: str | None = None,
+              z: float = 5) -> None:
+    """A route's mark (`draw.mark`); an open mark is drawn as its outline alone, so that a mark it lies on (the
+    careful route's square under IDTrack's circle) shows through it."""
+    if filled:
+        D.mark(ax, x, y, kind, True, size, color=color, z=z)
+        return
+    grey = color or style.ROUTE_GREY[kind]
+    ax.plot([x], [y], marker=style.MARKS[kind], markersize=size, linestyle="none", zorder=z, clip_on=False,
+            markerfacecolor="none", markeredgecolor=grey, markeredgewidth=0.7)
+
+
+def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
+    """Nine kinds of table, each a row, the three routes on two axes side by side: at the left the share of the
+    table's rows each route leaves without their gene, on a logarithmic axis whose zero stands apart (the usual
+    route an open diamond, the sources tried in turn a filled square, IDTrack an open circle where given no release
+    and filled where it dates the table itself; the first and the last joined); at the right, in orange, the share
+    each puts on another gene, from zero, the three marks of a row a little apart in height (for the chromatin
+    scores' sources in turn, the span over the three orders in which they are tried). The title's words "most of the
+    rows the usual join loses" stand only where, in every table, IDTrack leaves fewer than half as many rows without
+    their gene as the usual route (then it gives a gene to more than half of the rows that route loses, whichever
+    rows IDTrack itself loses)."""
+    try:
+        rows = outcomes(src)
+    except sources.Awaited as e:
+        y = D.heading(fig, "b", "nine kinds of table, three routes: the rows each leaves without their gene", LEFT,
+                      top)
+        D.awaiting(blank(fig, LEFT, bottom, RIGHT - LEFT, y - bottom), e.what)
+        return
+    lost = [(cell["usual"][0], cell["idtrack"][0]) for _, _, cell in rows]
+    if all(usual is not None and call is not None and 2 * call < usual for usual, call in lost):
         title = "in every table IDTrack gives a gene to most of the rows the usual join loses"
     else:
-        title = "six tables, three routes: the rows each leaves without their gene"
+        title = "nine kinds of table, three routes: the rows each leaves without their gene"
     y = D.heading(fig, "b", title, LEFT, top)
-    usual_by = ("by name", "by name", "by name", "by name", "by protein id", "by label")
-    left, right = 1.6, 3.55
-    head = 0.2
-    ax = place(fig, left, bottom + 0.33, right - left, y - bottom - 0.33 - head)
-    lo, hi = 2.0, 40000.0
-    n = len(items)
+    # the routes' marks, named once in a line
+    kax = blank(fig, LEFT, y - 0.125, RIGHT - LEFT, 0.11, xlim=(0, RIGHT - LEFT), ylim=(0, 0.11))
+    key = [("usual", False, "the usual join"), ("careful", True, "the sources tried in turn"),
+           ("idtrack", DATED, "IDTrack")]
+    if any(_dated(task) != DATED for _, task, _ in rows):
+        key.append(("idtrack", True, "IDTrack, at the table’s date"))
+    kx = 0.16
+    for kind, filled, words in key:
+        D.mark(kax, kx + 0.035, 0.055, kind, filled, 3.6)
+        text = _t(kax, kx + 0.09, 0.055, words, fontweight="bold" if words == "IDTrack" else "normal")
+        kx += 0.09 + D.text_width(text) + 0.16
+    n = len(rows)
+    plot_top, plot_bottom = y - 0.17, bottom + 0.3
+    x0, x1, x2, x3 = 1.4, 3.42, 3.76, RIGHT - 0.06
+    ax = place(fig, x0, plot_bottom, x1 - x0, plot_top - plot_bottom)
+    hx = place(fig, x2, plot_bottom, x3 - x2, plot_top - plot_bottom)
+    zero, ticks = 2.5e-5, (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
     ax.set_xscale("log")
-    ax.set_xlim(lo, hi)
-    ax.set_ylim(0, n)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    ticks = (10, 100, 1000, 10000)
-    ax.set_xticks([lo, *ticks])
-    ax.set_xticklabels(["0", *[D.count(t) for t in ticks]])
+    ax.set_xlim(zero, 1.0)
+    ax.set_xticks([zero, *ticks])
+    ax.set_xticklabels(["0", "0.01%", "0.1%", "1%", "10%", "100%"])
     ax.minorticks_off()
-    ax.set_xlabel("rows left without their gene (logarithmic axis)", labelpad=1.5)
-    style.quiet(ax)
-    D.break_mark(ax, lo * 1.3, 0.0)
-    cols = {"usual": 36.0, "careful": 74.0, "idtrack": 110.0}
-    heads = {"usual": "usual", "careful": "in turn", "idtrack": "IDTrack"}
-    for kind, at in cols.items():
-        label = ax.annotate(heads[kind], (hi, n), xytext=(at, 9.0), textcoords="offset points", ha="right",
-                            va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
-                            fontweight="bold" if kind == "idtrack" else "normal")
-        wide = D.text_width(label) * 72
-        D.mark(ax, 0, 0, kind, {"usual": False, "careful": True, "idtrack": DATED}[kind], 3.4,
-               transform=D._points(ax, hi, n) + _shift(fig, at - wide - 4.0, 9.0))
-    # under the heads, the key of orange and of IDTrack's filled circle
-    key = ax.annotate("on another gene", (hi, n), xytext=(cols["idtrack"], 1.5), textcoords="offset points",
-                      ha="right", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                      annotation_clip=False)
-    at = cols["idtrack"] - D.text_width(key) * 72 - 4.5
-    # (the swatch's right edge at `at`; the dated key's words end 9 points left of it)
-    ax.add_patch(Rectangle((at - 3.0, 0.0), 3.0, 3.0, transform=D._points(ax, hi, n), facecolor=style.HARM,
-                           edgecolor="none", zorder=5, clip_on=False))
-    key = ax.annotate("at the table’s date", (hi, n), xytext=(at - 9.0, 1.5), textcoords="offset points",
-                      ha="right", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                      annotation_clip=False)
-    D.mark(ax, 0, 0, "idtrack", True, 3.4,
-           transform=D._points(ax, hi, n) + _shift(fig, at - 9.0 - D.text_width(key) * 72 - 4.8, 1.5))
+    ax.set_xlabel("rows left without their gene", labelpad=1.5)
+    hx.set_xlim(0, 0.04)
+    hx.set_xticks([0, 0.02, 0.04])
+    hx.set_xticklabels(["0%", "2%", "4%"])
+    hx.set_xlabel("rows on another gene", labelpad=1.5)
+    for a in (ax, hx):
+        a.set_ylim(0, n)
+        a.spines["left"].set_visible(False)
+        a.tick_params(axis="y", left=False, labelleft=False)
+        style.quiet(a)
+    D.break_mark(ax, zero * 1.75, 0.0)
+    for t in ticks[:-1]:  # the decades, so that a mark is read against its neighbours
+        ax.plot([t, t], [0, n], color=style.HAIRLINE, linewidth=0.3, zorder=0.4)
 
-    def where(v):
-        return lo if v <= 0 else v
+    def where(v: float) -> float:
+        return zero if v <= 0 else max(v, zero)
 
-    for k, (label, sub, usual, turn, call, turn_printed, harms) in enumerate(items):
-        dated = _dated(tasks[k])
-        yc = n - k - 0.38
-        ax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
-        ax.annotate(label, (lo, yc), xytext=(-10, 2.9), textcoords="offset points", ha="right", va="center",
+    for k, (words, task, cell) in enumerate(rows):
+        yc = n - k - 0.5
+        filled = {"usual": False, "careful": True, "idtrack": _dated(task)}
+        for a in (ax, hx):
+            a.plot([*a.get_xlim()], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=0.5)
+        ax.annotate(words, (zero, yc), xytext=(-9, 0), textcoords="offset points", ha="right", va="center",
                     fontsize=style.SIZE["label"], color=style.INK, annotation_clip=False)
-        ax.annotate(src.words(sub) + "; usual: " + usual_by[k], (lo, yc), xytext=(-10, -3.8),
-                    textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
-                    color=style.SECONDARY, annotation_clip=False)
-        ax.plot([where(usual), where(call)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
-                zorder=2, solid_capstyle="butt")
-        D.mark(ax, where(usual), yc, "usual", False, 4.4)
-        D.mark(ax, where(turn), yc, "careful", True, 3.8)
-        D.mark(ax, where(call), yc, "idtrack", dated, 4.0, z=7)
-        for value, kind in ((usual, "usual"), (turn if turn_printed else None, "careful"), (call, "idtrack")):
-            if value is not None:
-                ax.annotate(D.count(value), (hi, yc), xytext=(cols[kind], 0), textcoords="offset points",
-                            ha="right", va="center", fontsize=style.SIZE["tick"], color=style.INK,
-                            fontweight="bold" if kind == "idtrack" else "normal", annotation_clip=False)
-        for kind, value, words in harms:  # answers on another gene: the route's mark in orange, under its own
-            yy = yc - (0.34 if kind == "careful" else 0.5)
-            filled = {"usual": False, "careful": True, "idtrack": dated}[kind]
-            if isinstance(value, (list, tuple)):  # a span: the count lies between its ends
-                ax.plot([value[0], value[1]], [yy, yy], color=style.HARM, linewidth=0.8, solid_capstyle="butt",
+        ends = [cell[kind][0] for kind in ("usual", "idtrack") if cell[kind][0] is not None]
+        if len(ends) == 2:
+            ax.plot([where(ends[0]), where(ends[1])], [yc, yc], color=style.SECONDARY,
+                    linewidth=style.THREAD["focus"], zorder=2, solid_capstyle="butt")
+        for kind, size, z, dy in (("usual", 4.4, 4, 0.17), ("careful", 3.7, 5, 0.0), ("idtrack", 4.0, 7, -0.17)):
+            if cell[kind][0] is not None:
+                D.mark(ax, where(cell[kind][0]), yc, kind, filled[kind], size, z=z)
+            value = cell[kind][1]
+            if value is None:
+                continue
+            if isinstance(value, tuple):  # a span: the share lies between its ends
+                hx.plot([value[0], value[1]], [yc, yc], color=style.HARM, linewidth=0.9, solid_capstyle="butt",
                         zorder=4)
                 for end in value:
-                    ax.plot([end, end], [yy - 0.1, yy + 0.1], color=style.HARM, linewidth=0.8, zorder=4)
+                    hx.plot([end, end], [yc - 0.2, yc + 0.2], color=style.HARM, linewidth=0.9, zorder=4)
             else:
-                D.mark(ax, value, yy, kind, filled, 3.0, color=style.HARM)
-            yt = yc - 0.46
-            if isinstance(value, (list, tuple)):  # a span over the orders in which the sources are tried
-                printed = src.words(words).replace("–", " to ") + " by order"
-            else:
-                printed = src.words(words)
-            text = ax.annotate(printed, (hi, yt), xytext=(cols[kind], 0), textcoords="offset points",
-                               ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
-                               annotation_clip=False)
-            wide = D.text_width(text) * 72
-            D.mark(ax, 0, 0, kind, filled, 2.6, color=style.HARM,
-                   transform=D._points(ax, hi, yt) + _shift(fig, cols[kind] - wide - 5.0, 0.0))
-    D.note(fig, src.words("the network’s links kept on the right gene: by its protein ids "
-                          "{valc:crossmodal.network_id_kept_share}%, by its own alias file "
-                          "{valc:crossmodal.network_alias_kept_share}%, by IDTrack "
-                          "{valc:crossmodal.network_idtrack_kept_share}%"), LEFT + 0.16, bottom + 0.075, "small")
+                # the three marks of a row a little apart in height, so that three at one share all show
+                open_mark(hx, value, yc + dy, kind, filled[kind], size - 0.9, color=style.HARM, z=z)
 
 
-def _shift(fig, dx: float, dy: float):
-    """A shift of `dx`, `dy` points, added to a transform."""
-    from matplotlib.transforms import ScaledTranslation
-
-    return ScaledTranslation(dx / 72, dy / 72, fig.dpi_scale_trans)
+# ---- c: IDTrack less the sources in turn, table by table --------------------------------------------------------
 
 
-# ---- c: what the same tumors say ---------------------------------------------------------------------------------
-
-
-def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The legacy matrix's judged rows that the correlation with the matrix quantified again supports, per route,
-    from zero (IDTrack's bar in blue, keyed as rows read through Ensembl's gene history); in orange beneath, the rows it contradicts where a stated key counts them (the
-    sources in turn, IDTrack; the join by name's cell says it is not counted)."""
-    y = D.heading(fig, "c", D.wrap(fig, src.words(
-        "the tumors support {crossmodal.legacy_idtrack_supported} of the legacy matrix’s rows as IDTrack reads them"),
-        right - left - 0.17, "title", True, vector=True), left, top)
-
-    def raw(k):
-        return src.raw(f"crossmodal.{k}")
-
-    items = [D.Row("usual", "usual", raw("legacy_symbol_supported"), dated=False,
-                   text=D.count(raw("legacy_symbol_supported"))),
-             D.Row("in turn", "careful", raw("legacy_turn_supported"), raw("legacy_turn_contradicted"),
-                   dated=True, text=D.count(raw("legacy_turn_supported")),
-                   harm_text=D.count(raw("legacy_turn_contradicted"))),
-             D.Row("IDTrack", "idtrack", raw("legacy_idtrack_supported"), raw("legacy_idtrack_contradicted"),
-                   dated=DATED, bold=True, rests="record", text=D.count(raw("legacy_idtrack_supported")),
-                   harm_text=D.count(raw("legacy_idtrack_contradicted")))]
-    # what the blue of IDTrack's bar says: its rows are read through Ensembl's gene history (the hue's one meaning)
-    key = blank(fig, left + 0.16, y - 0.13, right - left - 0.16, 0.1, xlim=(0, right - left - 0.16), ylim=(0, 0.1))
-    key.add_patch(Rectangle((0.0, 0.02), 0.09, 0.06, facecolor=style.HISTORY, edgecolor="none"))
-    key.text(0.13, 0.05, "rows read through Ensembl’s gene history", fontsize=style.SIZE["small"], ha="left",
-             va="center", color=style.SECONDARY)
-    ax = place(fig, left + 0.5, bottom + 0.32, right - left - 0.5 - 0.8, min(0.7, y - bottom - 0.6))
-    heights = D.rows(ax, items, limits=(0, 10000), as_percent=False, ticks=(0, 10000), label_width=35,
-           columns={"value": (25, "supported"), "harm": (57, "contradicted")})
-    ax.set_xticklabels(["0", "10,000"])
-    ax.set_xlabel(src.words("rows supported, of {crossmodal.legacy_judged_rows}"), labelpad=1.5)
-    for row, yc in zip(items, heights):  # the contradicted rows' count, keyed in orange beside it
-        if not row.harm_text:  # no stated count of the join by name's contradicted rows: the cell says so
-            ax.annotate("not counted", (10000, yc), xytext=(57, 0), textcoords="offset points", ha="right",
-                        va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-        else:
-            probe = ax.annotate(row.harm_text, (0, 0), fontsize=style.SIZE["tick"])
-            wide = D.text_width(probe) * 72
-            probe.remove()
-            ax.add_patch(Rectangle((57 - wide - 5.6, -1.4), 2.8, 2.8, transform=D._points(ax, 10000, yc),
-                                   facecolor=style.HARM, edgecolor="none", zorder=5, clip_on=False))
-
-
-# ---- d: IDTrack less the sources in turn -------------------------------------------------------------------------
-
-
-FOREST = (("legacy matrix", "legacy"), ("expression array", "arrays"), ("guides", "guides"),
-          ("chromatin", "chromatin"), ("protein network", "network"), ("proteomes", "proteomes"),
-          ("proteomic platform", "pqtl"))
-"""The tables of the forest: words, and the task of the stated paired key `crossmodal.paired.<task>.coalesced.right`."""
-BEHIND = (("mouse array", "after.crossmodal.behind.arrays.gpl1261"),
-          ("mouse chromatin", "after.crossmodal.behind.chromatin.geneannomm10"),
-          ("macaque network", "after.crossmodal.behind.network.v11_5_macaca_fascicularis"))
-"""The three tables in which IDTrack is behind (rows of the table of analyses after the opening)."""
 LEVEL = "after.crossmodal.verdict.level_or_ahead_of_judged"
 """The row of the table of analyses after the opening that counts, of the tables with a verdict, those within the
 margin or ahead."""
+FRAME = (-2.5, 2.5)
+"""The frame of panel c, in points: a table beyond it is an arrow at its end."""
 
 
-def _forest(ax, rows, limits, margin, says):
-    """A forest with a tinted margin, on an axis of points from `limits[0]` to `limits[1]`: one row per (label, est,
-    low, high, text, rule_before, dated), the first at the top, its estimate IDTrack's circle (filled where the
-    reading was dated) with its interval and its value at the right; the band from minus to plus `margin` on the
-    grey ground (`says`: the words on it), and zero marked. An estimate off the axis is an arrow at the axis's end
-    with its value in the column of values. Returns the rows' heights."""
-    lo, hi = limits
-    gap = 0.5
-    total = len(rows) + sum(gap for r in rows if r[5])
-    ax.set_xlim(lo, hi)
-    ax.set_ylim(0, total)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    style.quiet(ax)
-    D.tinted(ax, -margin, 0, 2 * margin, total, "grey", says, z=0)
-    ax.plot([0, 0], [0, total], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
-    ys, y = [], total
-    for label, est, low, high, text, rule, dated in rows:
-        if rule:
-            y -= gap
-            ax.plot([lo, hi], [y + gap / 2] * 2, color=style.SECONDARY, linewidth=0.4, zorder=2)
-        y -= 1.0
-        yc = y + 0.5
-        ys.append(yc)
-        ax.annotate(label, (lo, yc), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
-                    fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-        if est is None:
-            continue
-        if est < lo:
-            ax.annotate("", (lo, yc), (lo + 0.5, yc), arrowprops={"arrowstyle": "-|>", "color": style.INK, "lw": 0.7,
-                                                                  "mutation_scale": 5, "shrinkA": 0, "shrinkB": 0},
-                        annotation_clip=False)
-            ax.annotate(text, (hi, yc), xytext=(17, 0), textcoords="offset points", ha="right", va="center",
-                        fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-            continue
-        ax.plot([max(low, lo), min(high, hi)], [yc, yc], color=style.INK, linewidth=0.9, zorder=3,
-                solid_capstyle="butt")
-        for end in (low, high):  # the interval's ends, so that it shows beyond the mark
-            if lo <= end <= hi:
-                ax.plot([end, end], [yc - 0.22, yc + 0.22], color=style.INK, linewidth=0.7, zorder=3)
-        D.mark(ax, est, yc, "idtrack", dated, 2.6)
-        ax.annotate(text, (hi, yc), xytext=(17, 0), textcoords="offset points", ha="right", va="center",
-                    fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    return ys
+def paired_tables(src: Sources) -> list[dict]:
+    """The held-out paired differences of IDTrack's default reading less the sources tried in turn on rows right,
+    one row per table of the nine tasks (`PAIRED`; the pooled row of a task aside)."""
+    return [r for r in src.table(PAIRED, half="sealed", idtrack="idtrack", other="coalesced") if r["table"] != "all"]
+
+
+def table_verdict(row: dict) -> str:
+    """The scorecard's verdict of one table (`paper.scorecard.verdict`, at the scorecard's margin, on the interval
+    over the fold's units), as the table of analyses made after the opening judges it."""
+    from idtrack_reproducibility.paper import scorecard
+
+    return scorecard.verdict((float(row["right_diff"]), float(row["right_diff_low_unit"]),
+                              float(row["right_diff_high_unit"])), int(row["judged_units"]))
+
+
+def slug(text: str) -> str:
+    """A table's name as a row's name of the table of analyses made after the opening writes it (lower case, every
+    run of other characters than letters and digits one underscore)."""
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+
+
+ORGANISMS = {"homo_sapiens": "human", "mus_musculus": "mouse", "macaca_mulatta": "rhesus",
+             "macaca_fascicularis": "cynomolgus", "sus_scrofa": "pig"}
+"""The organisms of the tables, by the words the paper's figures use."""
+GENOMES = {"hg": "human", "mm": "mouse"}
+"""The organism of a genome assembly's short name (`hg38`, `mm10`), as the chromatin annotations name theirs."""
+LIBRARIES = {"avana": "Avana, human", "brunello": "Brunello, human", "brie": "Brie, mouse",
+             "geckov2_human": "GeCKO v2, human", "geckov2_mouse": "GeCKO v2, mouse"}
+"""The guide libraries by their published names; the tables name them in lower case."""
+SINGLE = {"legacy": "legacy tumor matrix", "pqtl": "proteomic platform", "antibodies": "antibody panel"}
+"""The tasks of one table each, by their words in panel b."""
+
+
+def table_words(src: Sources) -> dict[tuple[str, str], str]:
+    """{(task, table): the table's words} for the tables named from a table of their own: a study by its year and
+    source, an array by its maker and organism."""
+    out: dict[tuple[str, str], str] = {}
+    for r in src.table(STUDIES):  # a study by its year and its source, as the portal names it: "2015 TCGA"
+        source = r["name"].split("(")[-1].split(",")[0].strip() if "(" in r["name"] else r["study"]
+        out[("mutations", r["study"])] = f"{r['year']} {source}"
+    for r in src.table(PLATFORMS, chosen="1"):  # an array by its maker and organism: "Affymetrix, mouse"
+        maker = re.sub(r"^\[[^]]*\]\s*", "", r["title"]).split()[0]
+        out[("arrays", r["platform"])] = f"{maker}, {ORGANISMS.get(r['organism'], r['organism'])}"
+    return out
+
+
+def table_label(words: dict, task: str, table: str, siblings: list[str]) -> str:
+    """The words of one table of a task (`siblings`: the task's tables, which a deposit's several tables are told
+    apart among)."""
+    if (task, table) in words:
+        return words[(task, table)]
+    if task in SINGLE:
+        return SINGLE[task]
+    if task == "network":
+        version, organism = table.split(":")
+        return f"{version} {ORGANISMS.get(organism, organism)}"
+    if task == "guides":
+        return LIBRARIES.get(table, table)
+    if task == "chromatin":
+        m = re.match(r"geneAnno([A-Za-z]+)(\d+)$", table)
+        if m:
+            genome = (m.group(1) + m.group(2)).lower()
+            return f"{GENOMES.get(m.group(1).lower(), genome)}, {genome}"
+    if task == "proteomes":  # a deposit by its accession; its several tables by the first word their files differ in
+        accession, _, file = table.partition(":")
+        others = [s.partition(":")[2] for s in siblings if s != table and s.partition(":")[0] == accession]
+        if not others:
+            return accession
+        mine = [w for w in re.split(r"_+", file) if w]
+        for k, word in enumerate(mine):
+            if any(k >= len([w for w in re.split(r"_+", o) if w]) or [w for w in re.split(r"_+", o) if w][k] != word
+                   for o in others):
+                return f"{accession} {word}"
+        return accession
+    return table
+
+
+def _swarm(xs: list[float], apart: float, step: float) -> list[float]:
+    """Heights for marks at `xs` (inches along a row) so that no two stand nearer than `apart`: each mark, from the
+    left, takes the height nearest the row's middle (0, one `step` up, one down, two up ...) that is free."""
+    placed: list[tuple[float, float]] = []
+    out = [0.0] * len(xs)
+    for i in sorted(range(len(xs)), key=lambda j: xs[j]):
+        level = 0
+        while True:
+            dy = step * ((level + 1) // 2) * (1 if level % 2 else -1)
+            if all((xs[i] - px) ** 2 + (dy - py) ** 2 >= apart ** 2 for px, py in placed):
+                break
+            level += 1
+        placed.append((xs[i], dy))
+        out[i] = dy
+    return out
 
 
 def forest(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """IDTrack less the sources tried in turn, in points of rows read right, per table, each with its interval (its
-    ends ticked, so that it shows beyond the mark); the scorecard's margin tinted; beneath the seven stated tables,
-    three further tables (†), the farthest behind among them. The title states what the stated tables show, and
-    stands only where all of them lie within the margin; the grey line counts, of the tables of every task with a
-    verdict, those within the margin or ahead (`LEVEL`, †, drawn whole in Extended Data Fig. 6a), where the farthest
-    table behind is among those drawn; else a title without a claim."""
-    keys = [f"crossmodal.paired.{task}.coalesced.right" for _, task in FOREST]
-    central = [_central(src, k) for k in keys]
-    margin = src.raw("scorecard.margin_points")
-    # every table behind (its interval wholly below zero), of every task: the farthest is named
-    behind = {name: row for name, row in ((n, src.after(n)) for n in src.after_rows
-                                          if n.startswith("after.crossmodal.behind.")) if row.value is not None}
-    worst = min(behind, key=lambda name: behind[name].value) if behind else None
-    level = src.after(LEVEL)
-    counted = {7: "seven", 6: "six", 5: "five", 4: "four", 3: "three"}
-    note = None
-    if margin == 2 and all(c is not None and abs(c) <= margin for c in central) and len(FOREST) in counted:
-        title = f"IDTrack is within the margin\non all {counted[len(FOREST)]} kinds of table"
-        if level.k is not None and worst is not None and worst in {name for _, name in BEHIND}:
-            note = src.words(f"{{aftk:{LEVEL}}}† of the {{aftn:{LEVEL}}} tables with a verdict within the margin or "
-                             "ahead (Extended Data Fig. 6a)", bare="")
+    """IDTrack less the sources tried in turn, in points of held-out rows read right: one mark per table, the tables
+    of a kind on one row (the kinds in panel b's order), a table at the same place as another set beside it; the
+    scorecard's margin tinted; a table beyond the frame an arrow beside its end. The tables within the margin or
+    ahead by the scorecard's rule are grey; every other table with a verdict is in ink and named under its kind,
+    beside its mark, with its difference (a row of the table of analyses made after the opening, †). The title's
+    count (`LEVEL`, †) stands only where it is the count of the grey tables that have a verdict."""
+    margin = src.raw("scorecard.margin_points") or 2
+    try:
+        tabs = paired_tables(src)
+        words = table_words(src)
+    except sources.Awaited as e:
+        y = D.heading(fig, "c", "IDTrack against the sources tried in turn, table by table", left, top)
+        D.awaiting(blank(fig, left, bottom, right - left, y - bottom), e.what)
+        return
+    verdicts = [table_verdict(r) for r in tabs]
+    level = src.after(LEVEL) if LEVEL in src.after_rows else None
+    held = sum(v in ("ahead", "within") for v in verdicts)
+    if level is not None and level.k == held and level.n == sum(v != "few" for v in verdicts):
+        title = src.words(f"IDTrack is within the margin or ahead on {{aftk:{LEVEL}}}† of the {{aftn:{LEVEL}}} "
+                          "tables with a verdict")
     else:
-        title = "against an expert’s sources tried in turn, table by table"
-    y = D.heading(fig, "d", title if "\n" in title else D.wrap(fig, title, right - left - 0.17, "title", True,
-                                                                vector=True), left, top,
-                  D.wrap(fig, note, right - left - 0.17, "small") if note else None)
-    rows = []
-    for (words, _), key in zip(FOREST, keys):
-        held = _held(src, key)
-        est, low, high = (100 * v for v in held) if held else (None, None, None)
-        rows.append((words, est, low, high, src.words(f"{{valc:{key}}}"), False, _dated(key.split(".")[2])))
-    for k, (words, name) in enumerate(BEHIND):
-        row = src.after(name)
-        rows.append((words, row.value, row.low, row.high, src.words(f"{{aft:{name}}}†"), k == 0,
-                     _dated(name.split(".")[3])))
-    ax = place(fig, left + 0.84, bottom + 0.25, right - left - 0.84 - 0.3, y - 0.15 - bottom - 0.25)
-    _forest(ax, rows, (-2.5, 2.5), margin or 2, "the margin of the scorecard")
+        title = "IDTrack against the sources tried in turn, table by table"
+    y = D.heading(fig, "c", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
+    label_w, name_w = 1.27, 0.2
+    plot_top, plot_bottom = y - 0.17, bottom + 0.27
+    width, height = right - left - label_w - name_w, plot_top - plot_bottom
+    ax = place(fig, left + label_w, plot_bottom, width, height)
+    lo, hi = FRAME
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(0, height)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", left=False, labelleft=False)
+    style.quiet(ax)
     ax.set_xticks([-2, 0, 2])
     ax.set_xticklabels(["−2", "0", "2"])
     ax.set_xlabel("points, IDTrack minus the sources in turn", labelpad=1.5)
-    ax.annotate(src.words("margin ±{scorecard.margin_points}"), (0, ax.get_ylim()[1]), xytext=(0, 1.5),
+    D.tinted(ax, -margin, 0, 2 * margin, height, "grey", "the margin of the scorecard", z=0)
+    ax.plot([0, 0], [0, height], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    ax.annotate(src.words("margin ±{scorecard.margin_points}"), (0, height), xytext=(0, 1.5),
                 textcoords="offset points", ha="center", va="bottom", fontsize=style.SIZE["small"],
                 color=style.SECONDARY, annotation_clip=False)
+    # each kind's tables as a swarm about the middle of its row; a row is as tall as its swarm asks
+    inch = width / (hi - lo)
+    size = 2.3
+    apart, step = 0.029, 0.029
+    swarms = []
+    for kind_words, task in KINDS:
+        mine = [(r, v) for r, v in zip(tabs, verdicts) if r["task"] == task]
+        named = [r for r, v in mine if v not in ("ahead", "within", "few")]
+        within = [(r, v) for r, v in mine if lo <= 100 * float(r["right_diff"]) <= hi]
+        beyond = {end: [(r, v) for r, v in mine if (100 * float(r["right_diff"]) < lo if end == lo
+                                                    else 100 * float(r["right_diff"]) > hi)] for end in (lo, hi)}
+        offsets = _swarm([100 * float(r["right_diff"]) * inch for r, _ in within], apart, step)
+        reach = max([abs(o) for o in offsets] + [step * (len(b) // 2) for b in beyond.values()]
+                    + [0.05 * len(named)])  # a row is no shorter than the lines of its label
+        swarms.append((kind_words, task, mine, within, offsets, beyond, named, reach))
+    spare = (height - sum(2 * s[-1] + 0.03 for s in swarms)) / len(swarms)
+    yy = height
+    line = 7.0  # points between the lines of a row's label
+    for kind_words, task, mine, within, offsets, beyond, named, reach in swarms:
+        tall = 2 * reach + 0.03 + spare
+        yc = yy - tall / 2
+        if yy < height:
+            ax.plot([lo, hi], [yy, yy], color=style.PAPER, linewidth=0.8, zorder=0.6)
+        yy -= tall
+        siblings = [r["table"] for r, _ in mine]
+        lines = [kind_words]
+        for r in named:  # the tables that are neither within the margin nor ahead, by name, under their kind
+            name = f"after.crossmodal.behind.{task}.{slug(r['table'])}"
+            value = src.words(f" {{aft:{name}}}†") if name in src.after_rows else ""
+            lines.append(table_label(words, task, r["table"], siblings) + value)
+        for k, text in enumerate(lines):
+            ax.annotate(text, (lo - 0.48, yc), xytext=(-2, line * ((len(lines) - 1) / 2 - k)),
+                        textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
+                        color=style.INK, annotation_clip=False)
+        for (r, verdict), dy in zip(within, offsets):
+            apart_ = verdict not in ("ahead", "within", "few")
+            D.mark(ax, 100 * float(r["right_diff"]), yc + dy, "idtrack", DATED, size + (0.6 if apart_ else 0.0),
+                   color=style.INK if apart_ else style.MUTED, z=6 if apart_ else 4)
+        for end, group in beyond.items():
+            for k, (r, verdict) in enumerate(group):  # a table beyond the frame: an arrow at the frame's end
+                apart_ = verdict not in ("ahead", "within", "few")
+                dy = step * ((k + 1) // 2) * (1 if k % 2 else -1)
+                tail, tip = (end - 0.07, end - 0.4) if end == lo else (end + 0.07, end + 0.4)
+                ax.annotate("", (tip, yc + dy), (tail, yc + dy), annotation_clip=False,
+                            arrowprops={"arrowstyle": "-|>", "color": style.INK if apart_ else style.MUTED,
+                                        "lw": 0.7, "mutation_scale": 4.5, "shrinkA": 0, "shrinkB": 0})
 
 
-# ---- e: against a source's own mapping ---------------------------------------------------------------------------
+# ---- d: against a source's own mapping ---------------------------------------------------------------------------
 
 
 def array(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """On the most used expression array, IDTrack less Ensembl's own mapping of its probe sets, in points: right
-    (IDTrack's circle) and on another gene (an orange square), each with its interval, as panel d draws a
-    difference; under them the probe sets each route
-    reads right. The title states both: the gain in probe sets right and the cost in probe sets on another gene."""
+    (IDTrack's circle) and on another gene (an orange square), each with its interval, as panel c draws a
+    difference; under them the probe sets each route reads right. The title states both: the gain in probe sets
+    right and the cost in probe sets on another gene."""
     key_right = "crossmodal.paired.arrays.ensembl_probeset.right"
     key_another = "crossmodal.paired.arrays.ensembl_probeset.another"
     gain = _central(src, key_right)
@@ -571,12 +668,10 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                           f"{{valc:{key_another}}} more on another gene")
     else:
         title = "against Ensembl’s own mapping of the array’s probe sets"
-    y = D.heading(fig, "e", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top,
-                  D.wrap(fig, src.words("the most used expression array, in {crossmodal.array_samples} public "
-                                        "samples"), right - left - 0.17, "small", vector=True))
+    y = D.heading(fig, "d", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
     pair_h = 0.28
     pair_top = y - 0.1
-    ax = place(fig, left + 0.58, pair_top - pair_h, right - left - 0.58 - 0.36, pair_h)
+    ax = place(fig, left + 0.72, pair_top - pair_h, right - left - 0.72 - 0.3, pair_h)
     ax.set_xlim(0, 3)
     ax.set_ylim(0, 2)
     ax.spines["left"].set_visible(False)
@@ -595,8 +690,8 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         if held is None:
             continue
         est, low, high = (100 * v for v in held)
-        # a difference, drawn as panel d draws one: its interval with ticked ends, IDTrack's circle at its estimate,
-        # and the answers on another gene in orange, a square as in panels a to c
+        # a difference: its interval with ticked ends, IDTrack's circle at its estimate, and the answers on another
+        # gene in orange, a square as in panel a
         ax.plot([0, 3], [yc] * 2, color=style.HAIRLINE, linewidth=0.6, zorder=1)
         ax.plot([low, high], [yc] * 2, color=colour, linewidth=0.9, zorder=3, solid_capstyle="butt")
         for end in (low, high):
@@ -622,125 +717,52 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         strong = "bold" if kind == "idtrack" else "normal"
         D.mark(ax2, 0.22, yy, kind, {"usual": False, "careful": True, "idtrack": DATED}[kind], 3.3)
         _t(ax2, 0.3, yy, words, fontweight=strong)
-        _t(ax2, 1.32, yy, D.count(raw(key)), "tick", ha="right", fontweight=strong)
+        _t(ax2, 1.42, yy, D.count(raw(key)), "tick", ha="right", fontweight=strong)
 
 
-# ---- f: what only the graph reads --------------------------------------------------------------------------------
+# ---- e: what only the graph reads --------------------------------------------------------------------------------
 
 
 GRAPH_ONLY = (("guides", "guides"), ("arrays", "arrays"), ("network", "network"), ("chromatin", "chromatin"),
               ("mutations", "mutations"), ("legacy matrix", "legacy"), ("proteomes", "proteomes"))
-"""The tables of the middle of panel f: words, and the task of `crossmodal.graph_only_<task>_right_share`."""
+"""The tables of panel e: words, and the task of `crossmodal.graph_only_<task>_right_share`."""
 
 
-def _points_right(ax, rows, x_value, x_n):
-    """Shares with their intervals, one per row from the top, on an axis from 0 to 1 (IDTrack's circle, filled where
-    the reading was dated, and its interval on a pale track; the label at the left, the share and the judged units
-    at the right, all in small type)."""
-    n = len(rows)
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, n)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    ax.set_xticks([0, 0.5, 1])
-    ax.set_xticklabels(["0%", "50%", "100%"])
-    style.quiet(ax)
-    for k, (label, est, low, high, text, judged, dated) in enumerate(rows):
-        yc = n - k - 0.5
-        ax.plot([0, 1], [yc, yc], color=style.LANE, linewidth=2.4, solid_capstyle="butt", zorder=1)
-        ax.plot([low, high], [yc, yc], color=style.INK, linewidth=0.7, zorder=3, solid_capstyle="butt")
-        D.mark(ax, est, yc, "idtrack", dated, 3.0)
-        for x, words, ha in ((-4, label, "right"), (x_value, text, "right"), (x_n, judged, "right")):
-            ax.annotate(words, (0 if x < 0 else 1, yc), xytext=(x, 0), textcoords="offset points", ha=ha,
-                        va="center", fontsize=style.SIZE["small"], color=style.INK if x != x_n else style.SECONDARY,
-                        annotation_clip=False)
-
-
-def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
-    """The rows only IDTrack answers, where no source tried in turn names a gene: their share of the legacy matrix's
-    rows, on an axis from zero to 5 % (a blue bar); how often such answers are right, by table; and, as things, the
-    probe sets of discontinued NCBI gene ids, with what IDTrack answers, what the probes judge, and what is right or
-    on another gene (counts after the opening, †). The title's words "under one in a hundred" stand only where
-    the upper end of the share's interval is under 1 %."""
-    share = _held(src, "crossmodal.graph_only_rows_share")
-    if share is not None and share[2] < 0.01:
-        title = "rows only IDTrack answers, no source in turn naming a gene: under one in a hundred, each marked"
-    else:
-        title = "rows only IDTrack answers, no source in turn naming a gene: few, each marked"
-    y = D.heading(fig, "f", D.wrap(fig, title, RIGHT - LEFT - 0.17, "title", True, vector=True), LEFT, top)
-    plot_top = y - 0.05
-    # left: the share of the legacy matrix's rows only IDTrack answers, one bar
-    D.note(fig, "rows of the legacy matrix\nthat only IDTrack answers", LEFT + 0.16, plot_top, "small",
-           color=style.INK)
-    ax = place(fig, LEFT + 0.2, plot_top - 0.52, 0.7, 0.12)
-    ax.set_xlim(0, 0.05)
-    ax.set_ylim(0, 1)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", left=False, labelleft=False)
-    ax.set_xticks([0, 0.05])
-    ax.set_xticklabels(["0%", "5%"])
-    style.quiet(ax)
-    if share is not None:
-        est, low, high = share
-        ax.add_patch(Rectangle((0, 0.15), 0.05, 0.7, facecolor=style.LANE, edgecolor="none", zorder=1))
-        ax.add_patch(Rectangle((0, 0.15), est, 0.7, facecolor=style.HISTORY, edgecolor="none", zorder=2))
-        ax.plot([low, high], [0.5, 0.5], color=style.PAPER, linewidth=1.8, zorder=3, solid_capstyle="butt")
-        ax.plot([low, high], [0.5, 0.5], color=style.INK, linewidth=style.LINE, zorder=4)
-        for end in (low, high):
-            ax.plot([end, end], [0.3, 0.7], color=style.INK, linewidth=style.LINE, zorder=4)
-        ax.annotate(src.words("{valc:crossmodal.graph_only_rows_share}%"), (est, 0.5), xytext=(10, 0),
-                    textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["tick"],
-                    fontweight="bold", color=style.INK, zorder=5)
-    D.note(fig, src.words("95% CI {vallow:crossmodal.graph_only_rows_share}–"
-                          "{valhigh:crossmodal.graph_only_rows_share}%"), LEFT + 0.16, plot_top - 0.27, "small")
-    # middle: such answers right, by table
+def graph_only(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """The rows only IDTrack answers, where no source tried in turn names a gene: how often such answers are right,
+    by table, on an axis from zero (IDTrack's circle, filled where the reading was dated, and its interval on a pale
+    track; the share at the right). The title names the lowest and the highest share drawn."""
     rows = []
     for words, task in GRAPH_ONLY:
         key = f"crossmodal.graph_only_{task}_right_share"
         held = _held(src, key)
         if held is not None:
-            rows.append((words, *held, src.words(f"{{valc:{key}}}%"), src.words(f"{{valn:{key}}}"), _dated(task)))
-    mid_left, mid_right = 1.66, 2.62
-    ax = place(fig, mid_left, bottom + 0.24, mid_right - mid_left, plot_top - bottom - 0.24 - 0.09)
-    _points_right(ax, rows, 24, 48)
-    ax.annotate("right", (1, len(rows)), xytext=(24, 2), textcoords="offset points", ha="right", va="bottom",
-                fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    ax.annotate("judged", (1, len(rows)), xytext=(48, 2), textcoords="offset points", ha="right", va="bottom",
-                fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    ax.set_xlabel("such answers that are right, by table", labelpad=1.5)
-    # right: the probe sets whose NCBI gene id is discontinued, as things
-    rx = 3.38
-    h = plot_top - bottom
-    ax = blank(fig, rx, bottom, RIGHT - rx, h, xlim=(0, RIGHT - rx), ylim=(0, h))
-    _t(ax, 0.0, h - 0.04, src.words("{crossmodal.withdrawn_probe_sets} probe sets of discontinued NCBI gene ids"),
-       fontweight="bold", va="center_baseline")
-    _t(ax, 0.0, h - 0.13, src.words("IDTrack answers {aftk:after.crossmodal.withdrawn.idtrack.answered}†; the probes "
-                                    "decide {aftk:after.crossmodal.withdrawn.idtrack.judged}† of them"),
-       va="center_baseline")
-    total, right = src.raw("crossmodal.withdrawn_probe_sets"), src.raw("crossmodal.withdrawn_right")
-    answered = src.after("after.crossmodal.withdrawn.idtrack.answered").value
-    judged = src.after("after.crossmodal.withdrawn.idtrack.judged").value
-    another = src.after("after.crossmodal.withdrawn.idtrack.another").value
-    if None in (total, right, answered, judged, another):
-        return
-    groups = [(int(right), "record", ""), (int(another), "another", ""),
-              (int(judged) - int(right) - int(another), "light", ""), (int(answered) - int(judged), "grey", ""),
-              (int(total) - int(answered), "light", "")]
-    columns, pitch = 52, 0.0305
-    chart_top = h - 0.2
-    D.units(ax, 0.0, chart_top, [g for g in groups if g[0] > 0], columns=columns, pitch=pitch, size=0.023, key=None)
-    ky = chart_top - -(-int(total) // columns) * pitch - 0.06
-    keys = (("record", "{crossmodal.withdrawn_right}", "right"),
-            ("another", "{aftk:after.crossmodal.withdrawn.idtrack.another}†", "on another gene"),
-            ("grey", "", "answered, not judged"), ("light", "", "not answered"))
-    for k, (how, value, words) in enumerate(keys):
-        kx, yy = ((0.0, ky), (0.45, ky), (0.0, ky - 0.085), (0.85, ky - 0.085))[k]
-        D.units(ax, kx, yy + 0.02, [(1, how, "")], columns=1, pitch=0.04, size=0.04, key=None)
-        at = kx + 0.06
-        if value:
-            label = _t(ax, at, yy, src.words(value), fontweight="bold")
-            at += D.text_width(label) + 0.025
-        _t(ax, at, yy, words)
+            rows.append((words, *held, src.words(f"{{valc:{key}}}%"), _dated(task), key))
+    if rows:
+        low_key, high_key = min(rows, key=lambda r: r[1])[-1], max(rows, key=lambda r: r[1])[-1]
+        title = src.words(f"answers only IDTrack gives: {{valc:{low_key}}}% to {{valc:{high_key}}}% right, by "
+                          "table")
+    else:
+        title = "the rows only IDTrack answers: how often right, by table"
+    y = D.heading(fig, "e", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
+    ax = place(fig, left + 0.72, bottom + 0.17, right - left - 0.72 - 0.36, y - 0.06 - bottom - 0.17)
+    n = len(rows)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, max(n, 1))
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", left=False, labelleft=False)
+    ax.set_xticks([0, 0.5, 1])
+    ax.set_xticklabels(["0%", "50%", "100%"])
+    style.quiet(ax)
+    for k, (label, est, low, high, text, dated, _) in enumerate(rows):
+        yc = n - k - 0.5
+        ax.plot([0, 1], [yc, yc], color=style.LANE, linewidth=2.4, solid_capstyle="butt", zorder=1)
+        ax.plot([low, high], [yc, yc], color=style.INK, linewidth=0.7, zorder=3, solid_capstyle="butt")
+        D.mark(ax, est, yc, "idtrack", dated, 3.0)
+        ax.annotate(label, (0, yc), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
+                    fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
+        ax.annotate(text, (1, yc), xytext=(25, 0), textcoords="offset points", ha="right", va="center",
+                    fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------
@@ -751,9 +773,9 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     opening(fig, src, top=HEIGHT - 0.03, bottom=4.94)
-    six_tables(fig, src, top=4.86, bottom=3.03)
-    tumors(fig, src, top=2.95, bottom=1.25, left=LEFT, right=1.665)
-    forest(fig, src, top=2.95, bottom=1.25, left=1.705, right=3.385)
-    array(fig, src, top=2.95, bottom=1.25, left=3.425, right=RIGHT)
-    graph_only(fig, src, top=1.17, bottom=EDGE)
+    nine_tables(fig, src, top=4.86, bottom=2.74)
+    split = 3.28
+    forest(fig, src, top=2.64, bottom=EDGE, left=LEFT, right=split - 0.06)
+    array(fig, src, top=2.64, bottom=1.24, left=split, right=RIGHT)
+    graph_only(fig, src, top=1.13, bottom=EDGE, left=split, right=RIGHT)
     return fig
