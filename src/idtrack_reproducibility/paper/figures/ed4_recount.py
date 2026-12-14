@@ -72,8 +72,8 @@ GRCm38."""
 KEPT = 93
 """The older release of the pair of the kept ids: 93 for both organisms, across the change of assembly for mouse."""
 
-ROUTES = (("exact_id", "by gene id", "other", False), ("release_aware_tiers", "Ensembl’s record", "careful", True),
-          ("idtrack", "IDTrack", "idtrack", True))
+ROUTES = (("exact_id", "by gene id", "other", False),
+          ("release_aware_tiers", "the record’s two tiers", "careful", True), ("idtrack", "IDTrack", "idtrack", True))
 """The routes of the panels by release and by library: the recount's route, its words, its kind and its fill. The
 join by gene id is the paper's triangle (another route, open: it reads no release); the careful route a filled
 square; IDTrack a filled circle (it was given the older release of each pair)."""
@@ -185,14 +185,14 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
     human = organism == "homo_sapiens"
     if human:
         title = src.words(
-            "human: the older the release, the more molecules\nleave their gene; IDTrack is level with Ensembl’s"
-            "\nrecord from 93 ({valc:recount.pooled.within_margin} points), ahead from 75 "
+            "human: the older the release, the more molecules\nleave their gene; IDTrack is level with the two"
+            "\ntiers from 93 ({valc:recount.pooled.within_margin} points), ahead from 75 "
             "({valc:recount.pooled.across_margin})",
             bare="human: the older the release, the more molecules\nleave their gene; IDTrack is level with "
-                 "Ensembl’s\nrecord within one assembly and ahead of it across")
+                 "the two\ntiers within one assembly and ahead of them across")
     else:
-        title = ("mouse: IDTrack is level with Ensembl’s record or\nahead of it; both keep molecules that a join "
-                 "by\ngene id loses across the change of assembly")
+        title = ("mouse: IDTrack is level with the two tiers or\nahead; both keep molecules a join by gene id\n"
+                 "loses across the change of assembly")
     y = D.heading(fig, letter, title, left, top)
     y -= 0.05
     if key:
@@ -241,11 +241,11 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
                 weight="focus" if kind == "idtrack" else "context")
     # on another gene
     at = strip("on another gene", 0.33, 0.12, (0, 0.001, 0.002), style.HARM, shown=(0, 0.002))
-    for k, (route, _, kind, dated) in enumerate(ROUTES):
+    for route, _, kind, dated in ROUTES:  # the open triangle over the square, so that it stays open where they meet
         _series(ax, xs, [at(float(rows[(route, a)]["another_gene_share"])) for a in releases], kind, dated,
-                color=style.HARM, z=6 + 0.1 * k)
+                color=style.HARM, z={"other": 6.15, "careful": 6.0, "idtrack": 6.3}[kind])
     # IDTrack less the record, on the right gene, with its interval
-    at = strip("IDTrack minus Ensembl’s record, points on the right gene", 0.02, 0.16, (-0.001, 0, 0.002),
+    at = strip("IDTrack minus the two tiers, points on the right gene", 0.02, 0.16, (-0.001, 0, 0.002),
                hi=0.0024, shown=(0, 0.002))
     for a in releases:
         r = paired[a]
@@ -282,8 +282,8 @@ def _labels(ax, rows, pitch: float, width: float) -> None:
 
 LABEL_C = 1.0
 """The room (inches) of the libraries' words of panel c."""
-LABEL_D = 0.98
-"""The room (inches) of the libraries' words of panel d."""
+LABEL_D = 0.02
+"""The room (inches) left of panel d's bars: its rows are panel c's, read from c's words."""
 
 
 def libraries(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -335,12 +335,11 @@ def kept_id(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
     def at(v):
         return x0 + (x1 - x0) * v
-    rows, pitch = _library_ys(h - HEADS, AXIS)
-    _labels(ax, rows, pitch, w)
+    rows, pitch = _library_ys(h - HEADS, AXIS)  # the rows of panel c, read from its words
     record_x, idtrack_x = w - columns + 0.3, w - 0.02
     renderer = fig.canvas.get_renderer()
     for (_, words, kind, dated), x in ((ROUTES[1], record_x), (ROUTES[2], idtrack_x)):
-        words = "record" if kind == "careful" else words
+        words = "two tiers" if kind == "careful" else words
         t = _text(ax, x, h - HEADS + 0.03, words, color=style.INK if kind == "idtrack" else style.SECONDARY,
                   ha="right", va="bottom", fontweight="bold" if kind == "idtrack" else "normal")
         _mark(ax, x - t.get_window_extent(renderer).width / fig.dpi - 0.05, h - HEADS + 0.068, kind, dated)
@@ -452,7 +451,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
         bare="one library: the detected genes that\nthe join puts on another gene"), color=style.SECONDARY,
         va="top")
     uy1, uy2 = height - 0.34, height - 0.55
-    _text(ax, ux, uy1 + 0.085, "Ensembl’s record walked")
+    _text(ax, ux, uy1 + 0.085, "the record’s two tiers")
     for k in range(int(rec.k)):
         _unit(ax, ux + 0.022 + k * step, uy1, size, "another")
     end = ux + 0.022 + int(rec.n) * step - 0.01
@@ -485,9 +484,9 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
 
 # ---- f: the second rule of assignment ---------------------------------------------------------------------------
 
-SECOND = (("exact_symbol", "by name", "usual", False), ("hgnchelper", "a symbol updater", "usual", False),
+SECOND = (("exact_symbol", "by name", "usual", False), ("hgnchelper", "HGNChelper", "usual", False),
           ("exact_id", "by gene id", "other", False), ("overlap", "by gene models", "careful", True),
-          ("release_aware_tiers", "Ensembl’s record", "careful", True), ("idtrack", "IDTrack", "idtrack", True),
+          ("release_aware_tiers", "the two tiers", "careful", True), ("idtrack", "IDTrack", "idtrack", True),
           ("oracle", BEST, None, None))
 """The routes of the panel of the second rule, in the order of Fig. 3c (the overlap of gene models as Fig. 3a
 draws it)."""
@@ -618,18 +617,18 @@ def draw(repository: Path, data: Path | None = None):
     by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.055, bottom=4.82, left=left, right=2.58, key=True)
     by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.055, bottom=4.82, left=2.68, right=right, key=False)
     # c and d: the libraries, each panel with its own words of the rows
-    split = 2.5
+    split = 2.95
     after = "after.recount.libraries_kept_id_every_gene"
     top_cd = 4.7
     y_c = D.heading(fig, "c", src.words(
-        "in all {recount.libraries_within_word} libraries, IDTrack and the record\nkeep more molecules than a "
+        "in all {recount.libraries_within_word} libraries, IDTrack and the two tiers\nkeep more molecules than a "
         "join by gene id",
-        bare="in every library, IDTrack and the record\nkeep more molecules on their gene than\na join by gene id"),
+        bare="in every library, IDTrack and the two tiers\nkeep more molecules on their gene than\na join by gene id"),
         left, top_cd)
     y_d = D.heading(fig, "d", src.words(
-        "where an id is kept while its molecules moved,\nthe record misplaces {aft:" + after +
+        "where an id is kept while its\nmolecules moved, the two tiers\nmisplace {aft:" + after +
         ".record_molecules_another_gene}†, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}†",
-        bare="where an id is kept while its molecules moved,\nthe record misplaces more of them than IDTrack"),
+        bare="where an id is kept while its\nmolecules moved, the two tiers\nmisplace more of them than IDTrack"),
         split + 0.1, top_cd)
     plot_top = min(y_c, y_d) - GAP
     libraries(fig, src, top=plot_top, bottom=2.6, left=left, right=split)
