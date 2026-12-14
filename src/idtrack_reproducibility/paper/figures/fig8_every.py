@@ -1,14 +1,14 @@
 """Figure 8: IDTrack in every situation in which data carry a gene identifier.
 
-- a, ten situations meet at one gene: the open record of RACK1 at the release asked, with the identifiers of the ten
-  situations of the scorecard that Ensembl attaches to its gene and protein, filled where the stored record holds
-  them, and RefSeq, the step by which Ensembl reaches the protein (`record`; the stored cases of `paper.cases`,
-  figure 1);
+- a, ten situations meet at one gene: the open record of RACK1 at the release asked, with the ten situations of the
+  scorecard in its order and its words, each with the identifier of its kind that the stored answers hold for the
+  gene, and in grey type where they hold none (`record`; the stored cases of `paper.cases`, figure 1);
 - b, sixteen real tasks, each in its own unit: for each task the share that the usual route, the careful route and
   IDTrack miss, on one logarithmic axis (`tasks`; the rows are `paper.tasks.TASKS`, from `design.TASK_ROUTES`);
 - c, the scorecard: for each situation IDTrack's share and the careful route's, their paired difference against the
   margin fixed beforehand and the verdict, with the database's own history file where it was read after the opening
-  (`scorecard`; `results/paper/scorecard.tsv`).
+  (`scorecard`; `results/paper/scorecard.tsv`; for the count tables the release's own file through the record's two
+  tiers, `POOLED`).
 
 IDTrack's circle is filled where the call was given the list's release or date (by the caller, or dated by the call
 itself from the whole list) and open where it was given none (`DATED`, `TASK_DATED`); the careful route's square is
@@ -29,6 +29,7 @@ from pathlib import Path
 from matplotlib.patches import Rectangle
 
 from idtrack_reproducibility.paper import cases as C
+from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, style
 from idtrack_reproducibility.paper.figures.panels import Columns, Sources, follow, lane_of
@@ -45,6 +46,9 @@ EDGE = 0.045
 LEFT = EDGE
 SCORECARD = "results/paper/scorecard.tsv"
 """The scorecard as `idtrack-repro paper scorecard` writes it (docs/paper.md, "The scorecard")."""
+POOLED = "results/experiments/sealed/uc_lists/derived/scores/{label}/pooled_sealed.tsv"
+"""The held-out count tables pooled by route (`uc_lists`): panel c reads from it the rows that the release's own file
+reads right when followed through the record's two tiers (the route `table_right_tiers`)."""
 
 # ---- b: the sixteen tasks ------------------------------------------------------------------------------------------
 
@@ -54,7 +58,7 @@ LOG = (0.0005, 1.0)
 TICKS = (0.001, 0.01, 0.1, 1.0)
 
 TASK_DATED = {
-    "uc_lists.instance_names_alone_own_rows": False,
+    "uc_lists.instance_names_alone_own_rows": True,
     "survey.idtrack_check_held": True,
     "uc_lncrna.primers_idtrack_right": False,
     "uc_gwas.idtrack_share": True,
@@ -74,7 +78,7 @@ TASK_DATED = {
 """How IDTrack's call of each task was made, by the key of its number (`design.TASK_ROUTES`, the call's `key`): True
 where it was given the list's release or date, or dated the whole list itself; False where it was given none. From
 each key's route in `results/paper/stated.tsv` and the experiment's document (docs/experiments): the names of the two
-samples read alone (`uc_lists`, `idtrack_names_only`); the dating of a list (`survey`); the names printed with primers
+samples read alone, each list dated by itself (`survey`, `idtrack_names_only`); the dating of a list (`survey`); the names printed with primers
 given no release (`uc_lncrna`); association papers' names given the paper's date (`uc_gwas`); the count table dated by
 itself (`uc_lists`, `idtrack_selfdated`); the portal's markers and the published signatures undated (`idtrack_undated`);
 the tables of other data types with no release (`crossmodal`, "The default call"), the chromatin scores read at
@@ -97,7 +101,7 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     width = style.WIDTH - left - EDGE
     ax = blank(fig, left, bottom, width, y - bottom, xlim=(0, width), ylim=(0, y - bottom))
     height = y - bottom
-    x0, x1 = 1.28, 2.42                                  # the axis, inches from the panel's left
+    x0, x1 = 1.27, 2.33                                  # the axis, inches from the panel's left
     foot = x0 - 0.1                                      # where a share of zero stands
     span = math.log10(LOG[1]) - math.log10(LOG[0])
 
@@ -123,24 +127,24 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             ax.text(0.0, yy + 0.045, task.group, fontsize=style.SIZE["note"], ha="left", va="center_baseline",
                     color=style.SECONDARY)
             if last is None:
-                ax.text(x1 + 0.09, yy + 0.045, "n, in the task’s unit", fontsize=style.SIZE["small"], ha="left",
+                ax.text(x1 + 0.09, yy + 0.045, "n, in the task’s unit", fontsize=style.SIZE["note"], ha="left",
                         va="center_baseline", color=style.SECONDARY)
             ax.plot([0.0, width], [yy + 0.115] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
             last = task.group
         yy -= pitch
         yc = yy + pitch / 2
         ax.plot([foot, x1], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
-        ax.text(foot - 0.07, yc, task.label, fontsize=style.SIZE["small"], ha="right", va="center_baseline",
+        ax.text(foot - 0.07, yc, task.label, fontsize=style.SIZE["note"], ha="right", va="center_baseline",
                 color=style.INK)
         placed = [at(v) for v in shares.values() if v is not None]
         if len(placed) > 1:
             ax.plot([min(placed), max(placed)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
                     zorder=2, solid_capstyle="butt")
         if any(v is not None and v <= 0 for v in shares.values()):
-            D.break_mark(ax, foot + 0.05, yc, rise=0.028)
+            D.break_mark(ax, foot + 0.062, yc, rise=0.028)
         if shares["usual"] is None and task.usual.key == NO_MARK and task.usual.words:
-            ax.text(x0 - 0.02, yc, src.words(task.usual.words, bare="few series state one"),
-                    fontsize=style.SIZE["small"],
+            ax.text(foot, yc, src.words(task.usual.words, bare="few series state one"),
+                    fontsize=style.SIZE["note"],
                     ha="left", va="center_baseline", color=style.SECONDARY,
                     bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
         for name, kind, dated, size in (("careful", "careful", True, 3.5), ("usual", "usual", False, 4.1),
@@ -148,7 +152,7 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             v = shares[name]
             if v is not None:
                 D.mark(ax, at(v), yc, kind, dated, size, z=6 if name != "call" else 7)
-        ax.text(x1 + 0.09, yc, f"{src.words(task.n, bare='n')} {task.noun}", fontsize=style.SIZE["small"],
+        ax.text(x1 + 0.09, yc, f"{src.words(task.n, bare='n')} {task.noun}", fontsize=style.SIZE["note"],
                 ha="left", va="center_baseline", color=style.INK)
     # the axis
     ax.plot([x0, x1], [axis_y, axis_y], color=style.SECONDARY, linewidth=style.LINE)
@@ -158,9 +162,9 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
                 fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
     ax.plot([foot] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
     ax.text(foot, axis_y - 0.04, "0", fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
-    D.break_mark(ax, foot + 0.05, axis_y, rise=0.028)
+    D.break_mark(ax, foot + 0.062, axis_y, rise=0.028)
     ax.text((foot + x1) / 2, axis_y - 0.15, "share missed: not read right, lost or left out (logarithmic)",
-            fontsize=style.SIZE["small"], ha="center", va="top", color=style.INK)
+            fontsize=style.SIZE["small"], ha="center", va="top", color=style.SECONDARY)
 
 
 def _key(ax, x: float, y: float, items, size: str = "small", gap: float = 0.1) -> float:
@@ -180,21 +184,23 @@ def _key(ax, x: float, y: float, items, size: str = "small", gap: float = 0.1) -
 
 KINDS = {
     "recount.pooled.within_idtrack": ("Ensembl gene ids within one assembly",
-                                      "Ensembl’s record walked through its tiers"),
+                                      "Ensembl’s gene history and the successor by transcripts"),
     "recount.pooled.across_idtrack": ("Ensembl gene ids across a change of assembly", "the same, across the change"),
     "tools.idtrack_recorded_share": ("retired gene ids", "Ensembl’s history service followed to its end"),
     "table1.protein.idtrack_inferred_share": ("UniProt accessions, unreviewed entries",
-                                              "the table of the accession’s own release, then Ensembl’s record"),
+                                              "the table of its own release, then Ensembl’s gene history"),
     "authority_record.idtrack_share": ("symbols the nomenclature authority knows", "HGNC’s own table"),
     "uc_gwas.idtrack_share": ("names in association papers", "a recipe of five sources tried in turn"),
     "uc_lncrna.primers_idtrack_share": ("names printed with primers", "the newest archived table"),
     "authority_record.one_database_idtrack_share": ("names that only one database used", "no careful route"),
     "uc_lists.table_idtrack_dated_share": ("the symbols of a count table",
-                                           "the deposit’s reference annotation, gene history walked"),
-    "table1.ncbi.idtrack_inferred_share": ("NCBI gene ids", "the table of the id’s own release, then Ensembl’s record"),
+                                           "the release’s file, through the record’s two tiers"),
+    "table1.ncbi.idtrack_inferred_share": ("NCBI gene ids", "the table of its own release, then Ensembl’s gene history"),
 }
 """The situations of the scorecard, by the key of IDTrack's share (the scorecard's `idtrack_key`): the situation and
-its careful route in the paper's words (manuscript notes/FIGURE_PLAN.md, Figure 8c)."""
+its careful route in the paper's words (manuscript notes/FIGURE_PLAN.md, Figure 8c). Panel a names the situations by
+the same words. The record's two tiers are named in full where the sheet first walks both (Ensembl's gene history
+and the successor by transcripts) and as the record's two tiers after."""
 
 DATED = {
     "recount.pooled.within_idtrack": True,
@@ -263,21 +269,37 @@ def _number(text: str) -> float | None:
     return float(text) if text not in ("", "nan", "None") else None
 
 
+def release_file(src: Sources) -> tuple[int, int] | None:
+    """The rows of the held-out human count tables that the release's own file reads right when it is followed
+    through the record's two tiers, and the rows asked (`POOLED`: the route `table_right_tiers`, the deposits read
+    by order, the held-out half); None where the table is awaited."""
+    try:
+        found = src.table(POOLED, reads=("right", "n"), input="deposit_order", organism="homo_sapiens",
+                          fold="sealed", route="table_right_tiers")
+    except sources.Awaited:
+        return None
+    if len(found) != 1:
+        raise ValueError(f"{POOLED}: {len(found)} rows of the release's file read by order")
+    return int(found[0]["right"]), int(found[0]["n"])
+
+
 def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel c: the scorecard as a drawn table, one row per situation in the scorecard's order: the situation and its
     careful route; IDTrack's share (circle, filled or open by how its call was made, `DATED`) and the careful route's
     (square) on a share axis from zero; their paired difference with its interval on an axis of points with the
-    margin tinted (`_forest`); the verdict in words. Under NCBI gene ids and UniProt accessions, two thin rows of the
-    analysis after the opening (†): the database's own history file read first, and the file followed by IDTrack
-    where it is silent."""
+    margin tinted (`_forest`); the verdict in words. The row of the count tables, which has no paired difference,
+    prints the rows read right by the release's own file through the record's two tiers (`release_file`) and by
+    IDTrack. Under NCBI gene ids and UniProt accessions, two thin rows of the analysis after the opening (†): the
+    database's own history file read first, and the file followed by IDTrack where it is silent."""
     rows = scorecard_rows(src.repository)
     level, judged = tally(src, rows)
     count = src.words("{scorecard.kinds}", bare="")
-    title = (f"IDTrack reads all {count} situations, each otherwise served by its own careful route; it is within the "
-             f"margin of that route or ahead of it in {_word(level)} of {_word(judged)}" if judged and count
-             else "IDTrack reads every situation, each otherwise served by its own careful route")
-    y = D.heading(fig, "c", D.wrap(fig, title, style.WIDTH - LEFT - 0.2, "title", True, vector=True), LEFT, top)
     margin_words = src.words("{scorecard.margin_points}", bare="a")
+    title = (f"across {count} situations, one call does what a different careful route does for each: within "
+             f"{margin_words} points of that route or ahead in {level} of the {judged} with a verdict"
+             if judged and count
+             else "across every situation, one call does what a different careful route does for each")
+    y = D.heading(fig, "c", D.wrap(fig, title, style.WIDTH - LEFT - 0.2, "title", True, vector=True), LEFT, top)
     height = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
     margin = _number(rows[0]["margin"]) or 0.02
@@ -296,9 +318,9 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     heads_y = height - 0.08
     for x, words, ha in ((kx, "situation, and its careful route", "left"),
                          ((s0 + s1) / 2, "share read right", "center"),
-                         (d0, "IDTrack minus the careful route, points (95% CI)", "left"),
+                         (d0, "IDTrack minus the careful route, points", "left"),
                          (vx, "verdict", "left")):
-        ax.text(x, heads_y, words, fontsize=style.SIZE["small"], ha=ha, va="center_baseline",
+        ax.text(x, heads_y, words, fontsize=style.SIZE["note"], ha=ha, va="center_baseline",
                 color=style.SECONDARY)
     axis_y, first = 0.255, heads_y - 0.05
     thin = sum(2 for r in rows if r["idtrack_key"] in FILE_ROWS)
@@ -309,11 +331,12 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     ax.plot([diff_x(0)] * 2, [axis_y, first], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
     yy = first
     values = src.values.values
+    file_right = release_file(src)
 
-    def two(y_: float, upper: str, lower: str, size: str = "tick") -> None:
+    def two(y_: float, upper: str, lower: str) -> None:
         """A cell of the difference's column: its value, and under it in grey what the value is."""
-        ax.text(tx, y_ + 0.03, upper, fontsize=style.SIZE[size], ha="right", va="center_baseline", color=style.INK)
-        ax.text(tx, y_ - 0.052, lower, fontsize=style.SIZE["small"], ha="right", va="center_baseline",
+        ax.text(tx, y_ + 0.034, upper, fontsize=style.SIZE["tick"], ha="right", va="center_baseline", color=style.INK)
+        ax.text(tx, y_ - 0.057, lower, fontsize=style.SIZE["note"], ha="right", va="center_baseline",
                 color=style.SECONDARY)
 
     for r in rows:
@@ -322,10 +345,12 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         dated = DATED.get(key, True)
         yy -= unit
         yc = yy + unit / 2
-        ax.text(kx, yc + 0.03, kind, fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK)
-        ax.text(kx, yc - 0.052, careful, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+        ax.text(kx, yc + 0.034, kind, fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK)
+        ax.text(kx, yc - 0.057, careful, fontsize=style.SIZE["note"], ha="left", va="center_baseline",
                 color=style.SECONDARY)
         call, other = _number(r["idtrack"]), _number(r["careful"])
+        if key == "uc_lists.table_idtrack_dated_share" and file_right:
+            other = file_right[0] / file_right[1]
         ax.plot([s0, s1], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
         if other is not None:
             D.mark(ax, share_x(other), yc, "careful", True, 3.3, z=5)
@@ -342,10 +367,11 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
             else:
                 text = src.words(f"{{valc:{dk}}} ({{vallow:{dk}}} to {{valhigh:{dk}}})", bare="")
             ax.text(tx, yc, text, fontsize=style.SIZE["tick"], ha="right", va="center_baseline", color=style.INK)
-        elif key == "uc_lists.table_idtrack_dated_share":
-            ck = r["comparator_key"]
-            two(yc, src.words(f"{{valk:{key}}} and {{valk:{ck}}}", bare=""),
-                src.words(f"of {{valn:{key}}} rows, IDTrack first", bare=""), size="small")
+        elif key == "uc_lists.table_idtrack_dated_share" and file_right:
+            if D.count(file_right[1]) != src.words(f"{{valn:{key}}}", bare=D.count(file_right[1])):
+                raise ValueError(f"{POOLED}: the release's file and IDTrack are not counted on the same rows")
+            two(yc, src.words(f"{D.count(file_right[0])} and {{valk:{key}}}", bare=""),
+                src.words(f"of {{valn:{key}}} rows, the file first", bare=""))
         else:
             two(yc, src.words(f"{{valc:{key}}}% ({{vallow:{key}}} to {{valhigh:{key}}})", bare=""),
                 "read right by IDTrack")
@@ -357,7 +383,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
             words = "no verdict"
             if r["verdict"] == "few":
                 words += f":\n{_word(int(float(r['units'])))} deposits"
-            ax.text(vx, yc, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY,
+            ax.text(vx, yc, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.SECONDARY,
                     linespacing=1.15)
         if key in FILE_ROWS:
             yy -= apart * unit
@@ -369,7 +395,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
                      f"{prefix}.history_then_idtrack_minus_history_first", "over the file: ")):
                 yy -= 0.56 * unit
                 yt = yy + 0.28 * unit
-                ax.text(kx + 0.1, yt, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+                ax.text(kx + 0.1, yt, words, fontsize=style.SIZE["note"], ha="left", va="center_baseline",
                         color=style.SECONDARY)
                 got, d = src.after(row), src.after(diff_row)
                 ax.plot([s0, s1], [yt, yt], color=style.HAIRLINE, linewidth=0.3, zorder=1)
@@ -377,19 +403,19 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
                 _forest(ax, diff_x, yt, d.value / 100, d.low / 100, d.high / 100, mark, thin=True)
                 ax.text(tx, yt, src.words(f"{diff_words}{{aft:{diff_row}}} ({{aftlow:{diff_row}}} to "
                                           f"{{afthigh:{diff_row}}})"),
-                        fontsize=style.SIZE["small"], ha="right", va="center_baseline", color=style.SECONDARY)
+                        fontsize=style.SIZE["note"], ha="right", va="center_baseline", color=style.SECONDARY)
             yy -= apart * unit
     # the two axes, and under them the key of their marks
     ax.plot([s0, s1], [axis_y, axis_y], color=style.SECONDARY, linewidth=style.LINE)
     for v in (0.0, 0.5, 1.0):
         ax.plot([share_x(v)] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
-        ax.text(share_x(v), axis_y - 0.035, D.percent(v), fontsize=style.SIZE["small"], ha="center", va="top",
+        ax.text(share_x(v), axis_y - 0.035, D.percent(v), fontsize=style.SIZE["note"], ha="center", va="top",
                 color=style.SECONDARY)
     ax.plot([d0, d1], [axis_y, axis_y], color=style.SECONDARY, linewidth=style.LINE)
     for v in (-0.08, -0.04, 0.0, 0.04, 0.08):
         ax.plot([diff_x(v)] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
         ax.text(diff_x(v), axis_y - 0.035, f"{round(v * 100):+d}".replace("+0", "0").replace("-", "−"),
-                fontsize=style.SIZE["small"], ha="center", va="top", color=style.SECONDARY)
+                fontsize=style.SIZE["note"], ha="center", va="top", color=style.SECONDARY)
     ky = 0.05
     x = _key(ax, kx + 0.04, ky, (("idtrack", True, "IDTrack, at the list’s date"), ("idtrack", False,
                                  "no release given"), ("careful", True, "the careful route"),
@@ -416,39 +442,55 @@ def _forest(ax, x_of, y: float, value: float, low: float | None, high: float | N
 # ---- a: ten situations meet at one gene ------------------------------------------------------------------------------
 
 
-ENTRIES = (
-    ("gene", "Ensembl gene id", "ensembl", "gene"),
-    ("gene", "", "ensembl", "older"),
-    ("gene", "a retired gene id", "ensembl", None),
-    ("gene", "an approved symbol", "external", "symbol"),
-    ("gene", "a count table’s name", "external", "table"),
-    ("gene", "a name in an association paper", "external", None),
-    ("gene", "a name printed with primers", "external", None),
-    ("gene", "a name one database used", "external", None),
-    ("gene", "NCBI gene id", "external", "NCBI gene"),
-    ("transcript", "RefSeq", "step", "RefSeq"),
-    ("protein", "UniProt accession", "external", "UniProt"),
+SITUATIONS = (
+    ("recount.pooled.within_idtrack", "ensembl", "gene"),
+    ("recount.pooled.across_idtrack", "ensembl", "older"),
+    ("tools.idtrack_recorded_share", "ensembl", None),
+    ("table1.protein.idtrack_inferred_share", "identifier", "UniProt"),
+    ("authority_record.idtrack_share", "name", "symbol"),
+    ("uc_gwas.idtrack_share", "name", None),
+    ("uc_lncrna.primers_idtrack_share", "name", None),
+    ("authority_record.one_database_idtrack_share", "name", None),
+    ("uc_lists.table_idtrack_dated_share", "name", "table"),
+    ("table1.ncbi.idtrack_inferred_share", "identifier", "NCBI gene"),
 )
-"""The entries of the open record of panel a, in order: its level (gene, transcript, protein), its words, whose it
-is (Ensembl's, or another database's or a name: green; "step": no situation of the scorecard, drawn without a
-square) and where the stored case fills it (None: a situation of the scorecard of which the stored record holds no
-identifier, drawn open). The ten situations of the scorecard are the entries of the gene and the protein (the second,
-the gene id on the older assembly, is named by that assembly); RefSeq, at the transcript, is the step by which Ensembl
-reaches the protein."""
+"""The entries of the open record of panel a, one for each situation of the scorecard and in its order: the key of
+IDTrack's share (the situation's words are those of panel c, `KINDS`, up to their first comma), what kind of identifier
+it is (Ensembl's own, an ink square; a name, the open square with a dot; another database's identifier, the filled
+square in the hue of other databases: the marks of Figure 1) and where the stored case fills it (None: the stored
+answers hold no identifier of this situation for the gene, and the entry stands in grey type)."""
+
+
+def _broken(fig, words: str, first: float, room: float) -> list[str]:
+    """`words` in lines of the note's size: the first no wider than `first` inches (the room left of an entry's
+    identifier), the others no wider than `room`."""
+    lines, line, limit = [], "", first
+    for word in words.split():
+        longer = f"{line} {word}".strip()
+        if line and D.measure(fig, longer, "note", vector=True) > limit:
+            lines.append(line)
+            line, limit = word, room
+        else:
+            line = longer
+    return lines + [line]
 
 
 def record(fig, src: Sources, top: float, bottom: float, right: float) -> None:
-    """Panel a, a drawing: RACK1's lane through the releases, the row of the older list read by its name at its
-    release and carried by Ensembl's record to the release asked, and under its answer the open record of the gene
-    with the identifiers of the ten kinds of the scorecard, each at the level where Ensembl attaches it, filled from
-    the stored record (`paper.cases`, figure 1: its thread, its reading and the field `levels`)."""
-    style.letter(fig, "a", LEFT, top + 0.012)
-    height = top - bottom
+    """Panel a, a drawing under its title: RACK1's lane through the releases, the row of the older list read by its
+    name at its release and carried by Ensembl's record to the release asked, and under its answer the open record
+    of the gene with the ten situations of the scorecard on one spine, in the scorecard's order and words
+    (`SITUATIONS`), each with the identifier of its kind that the stored answers hold for the gene (`paper.cases`,
+    figure 1: its thread, its reading and the field `levels`)."""
+    y = D.heading(fig, "a", "ten situations meet\nat one gene", LEFT, top)
+    height = y - bottom
     ax = blank(fig, 0.0, bottom, right, height, xlim=(0, right), ylim=(0, height))
     cases = C.load("fig1")
     if cases is None:
         D.awaiting(ax, "the cases of the illustrations (idtrack-repro paper cases)", frame=False)
         return
+    order = [r["idtrack_key"] for r in scorecard_rows(src.repository)]
+    if [key for key, _, _ in SITUATIONS] != order:
+        raise ValueError("panel a does not list the situations in the scorecard's order")
     rec = cases["record"]
     gene = rec["gene"].split(".")[0]
     thread = cases["threads"][gene]
@@ -458,7 +500,7 @@ def record(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     lx0, lx1 = 0.22, right - 0.12
     pitch = (lx1 - lx0) / (last - first + 1)
     at = Columns({0: pitch, **{r: lx0 + (r - first + 0.5) * pitch for r in range(first, last + 1)}})
-    ly = height - 0.19
+    ly = height - 0.17
     lane_of(ax, at, thread, ly, first, last)
     change = min((r for r in assemblies if r > first and assemblies[r] != assemblies[r - 1]), default=None)
     if change is not None:
@@ -490,64 +532,42 @@ def record(fig, src: Sources, top: float, bottom: float, right: float) -> None:
             color=style.INK, fontweight="bold", zorder=5)
     ax.text(ex1 - 0.05, etop - 0.035, f"release {rec['release']}, {years.get(rec['release'], '')}",
             fontsize=style.SIZE["small"], ha="right", va="top", color=style.SECONDARY, zorder=5)
-    ax.text(ex0 + 0.06, etop - 0.15, "ten situations meet at its gene;\nopen: none in the stored record",
-            fontsize=style.SIZE["small"], ha="left", va="top", color=style.SECONDARY, zorder=5, linespacing=1.2)
+    ax.text(ex0 + 0.06, etop - 0.15, "grey: none for it in the stored answers", fontsize=style.SIZE["small"],
+            ha="left", va="top", color=style.SECONDARY, zorder=5)
     levels = {lv["database"]: lv for lv in rec["levels"]}
     older = next(((v, a) for v, a, _ in thread["versions"] if assemblies.get(a) != assemblies.get(last)), None)
     filled = {"gene": rec["gene"], "older": older[0] if older else None, "symbol": rec["name"], "table": old_name,
               **{db: ", ".join(lv["ids"]) for db, lv in levels.items()}}
-    ensembl = {"transcript": levels.get("RefSeq", {}).get("ensembl"),
-               "protein": levels.get("UniProt", {}).get("ensembl")}
-    lines: list[tuple] = []
-    for level, words, whose, fill in ENTRIES:
-        if not lines or lines[-1][0] != level:
-            lines.append((level, None, None, None))
-        lines.append((level, words, whose, fill))
-    rows_top, rows_bottom = etop - 0.37, 0.1
-    step = (rows_top - rows_bottom) / (len(lines) - 1)
-    gx, wx, ix = ex0 + 0.13, ex0 + 0.18, ex1 - 0.05
-    spine = ex0 + 0.075
-    ends: dict[str, list[float]] = {}
-    for k, (level, words, whose, fill) in enumerate(lines):
-        yc = rows_top - k * step
-        ends.setdefault(level, []).append(yc)
-        if words is None:  # the level's head: the level and Ensembl's id there
-            ax.text(gx - 0.035, yc, level, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
-                    color=style.SECONDARY, fontstyle="italic", zorder=6)
-            if ensembl.get(level):
-                ax.text(ix, yc, ensembl[level], fontsize=style.SIZE["small"], ha="right", va="center_baseline",
-                        color=style.SECONDARY, zorder=6)
-            continue
+    gx, wx, ix = ex0 + 0.1, ex0 + 0.145, ex1 - 0.04
+    spine = ex0 + 0.05
+    entries = []
+    for key, whose, fill in SITUATIONS:
         value = filled.get(fill) if fill else None
-        if whose == "step":
-            # no situation of its own: the step to the protein, a line without a square, in grey
-            ax.plot([spine, gx + 0.02], [yc, yc], color=style.SECONDARY, linewidth=style.LINE, zorder=5)
-            ax.text(wx, yc, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
-                    color=style.SECONDARY, zorder=6)
-            if value:
-                ax.text(ix, yc, value, fontsize=style.SIZE["small"], ha="right", va="center_baseline",
-                        color=style.SECONDARY, zorder=6)
-            continue
+        beside = D.measure(fig, value, "note", bold=True, vector=True) + 0.04 if value else 0.0
+        words = KINDS[key][0].split(",")[0]
+        entries.append((whose, value, fill, _broken(fig, words, ix - wx - beside, ix - wx)))
+    rows_top, rows_bottom, line = etop - 0.32, 0.09, style.LEAD["note"]
+    extra = sum(len(lines) - 1 for _, _, _, lines in entries)
+    step = (rows_top - rows_bottom - extra * line) / (len(entries) - 1)
+    yc = rows_top
+    ends = []
+    for whose, value, fill, lines in entries:
+        ends.append(yc)
         ax.plot([spine, gx - 0.025], [yc, yc], color=style.SECONDARY, linewidth=style.LINE, zorder=5)
-        hue = style.EXTERNAL if whose == "external" else style.INK
-        h = 0.02
-        ax.add_patch(Rectangle((gx - h, yc - h), 2 * h, 2 * h, facecolor=hue if value else style.PAPER,
-                               edgecolor=hue, linewidth=0.6, zorder=6))
-        if fill == "older" and older:
-            # the gene id on the older assembly: the assembly's glyph and name stand for the situation's words
-            D.knot(ax, "assembly", wx + 0.045, yc + 0.012, size=3.8, z=8)
-            words = f"on {assemblies.get(older[1], '')}"
-            ax.text(wx + 0.095, yc, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
-                    color=style.INK, zorder=6)
+        if whose == "ensembl":
+            ax.add_patch(Rectangle((gx - 0.02, yc - 0.02), 0.04, 0.04, facecolor=style.INK, edgecolor=style.INK,
+                                   linewidth=0.6, zorder=6))
         else:
-            ax.text(wx, yc, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+            D.knot(ax, "inferred" if whose == "name" else "answer_external", gx, yc, size=4.4, z=6)
+        for k, text in enumerate(lines):
+            ax.text(wx, yc - k * line, text, fontsize=style.SIZE["note"], ha="left", va="center_baseline",
                     color=style.INK if value else style.SECONDARY, zorder=6)
         if value:
-            ax.text(ix, yc, value, fontsize=style.SIZE["small"], ha="right", va="center_baseline", color=style.INK,
+            ax.text(ix, yc, value, fontsize=style.SIZE["note"], ha="right", va="center_baseline", color=style.INK,
                     fontweight="bold", zorder=6)
-    for ys in ends.values():
-        ax.plot([spine, spine], [max(ys) + 0.02, min(ys)], color=style.INK, linewidth=1.4, solid_capstyle="butt",
-                zorder=5)
+        yc -= step + (len(lines) - 1) * line
+    ax.plot([spine, spine], [max(ends) + 0.02, min(ends)], color=style.INK, linewidth=1.4, solid_capstyle="butt",
+            zorder=5)
 
 
 # ---- the sheet ------------------------------------------------------------------------------------------------------
