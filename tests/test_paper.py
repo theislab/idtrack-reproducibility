@@ -1265,12 +1265,14 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
     assert not N.not_printed("table1.retired_ids.margin") and not N.not_printed("tools.walk")
     assert halves.source.path["where"] == {"key": {"not": ["tools.converter_all_margin"]}}
     rows = card.rows(crows)
-    assert len(rows) == 5 and rows[0].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert len(rows) == 6 and rows[0].startswith("\\idtspan{\\textit{Judged by a database's own record}")
     assert rows[1].startswith("NCBI gene ids & no release & ") and rows[1].endswith("& ahead \\\\")
     assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the id's release") and \
         "\\emph{population:} gene ids an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
+    assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
     assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
+    assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
     assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
 
 

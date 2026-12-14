@@ -1,4 +1,4 @@
-"""Part 5.7 of the table of analyses made after the opening: one call across modalities (rows 7.1 to 7.5 of the
+"""Part 5.7 of the table of analyses made after the opening: one call across modalities (rows 7.1 to 7.7 of the
 paper's note), from the experiment `crossmodal`'s published tables and sealed twins and, for the mutation tables by
 kind of row, its per-unit verdicts.
 
@@ -135,6 +135,36 @@ def tables_rows() -> list[Row]:
     return out
 
 
+VERDICTS = ("ahead", "within", "between", "behind", "few")
+"""Row 7.6: the scorecard's verdicts (`paper.scorecard.verdict`)."""
+
+
+def verdict_rows() -> list[Row]:
+    """Row 7.6: the tables of row 7.2 judged by the scorecard's own rule (`paper.scorecard.verdict`, at the scorecard's
+    margin, on the difference's interval over the fold's units): those ahead or within the margin, and those ahead,
+    within, between and behind (and with under thirty judged units, `few`), over every task and per task."""
+    from idtrack_reproducibility.paper import scorecard as SCORE
+
+    tabs = _tables()
+    verdicts = [(r["task"], SCORE.verdict((float(r["right_diff"]), float(r["right_diff_low_unit"]),
+                                           float(r["right_diff_high_unit"])), int(r["judged_units"]))) for r in tabs]
+    pop = ("the tables of every task with a held-out paired difference of one call less the sources in turn on rows "
+           "right, judged by the scorecard's rule at its margin")
+    out = []
+    for task in [None] + sorted({t for t, _ in verdicts}):
+        mine = [v for t, v in verdicts if task is None or t == task]
+        stem = "after.crossmodal.verdict" + ("" if task is None else f".{task}")
+        tpop = pop if task is None else f"{pop}, task {task}"
+        k = sum(v in ("ahead", "within") for v in mine)
+        out.append(row(PART, "7.6", f"{stem}.level_or_ahead", "crossmodal", "sealed", "count", k,
+                       f"{tpop}: those ahead or within the margin", PAIRED, k=k, n=len(mine)))
+        for v in VERDICTS:
+            k = sum(x == v for x in mine)
+            out.append(row(PART, "7.6", f"{stem}.{v}", "crossmodal", "sealed", "count", k,
+                           f"{tpop}: those whose verdict is {v}", PAIRED, k=k, n=len(mine)))
+    return out
+
+
 # --- row 7.4: proteins shared by the network's halves ---------------------------------------------------------------
 
 
@@ -198,7 +228,28 @@ def mutations_rows() -> list[Row]:
     return out
 
 
+LEGACY_ROUTES = (("idtrack", "one call"), ("symbol_exact", "a join by name"), ("coalesced", "the sources in turn"))
+"""Row 7.7: the routes of the legacy tumour matrix the text names, by their names in `design.tsv`."""
+
+
+def legacy_rows() -> list[Row]:
+    """Row 7.7: the rows of the legacy tumour matrix (task legacy, every table, the sealed half), per route: those
+    right, those on another gene and those with no gene, as the experiment's rates count them."""
+    rates = read_tsv(REPOSITORY / f"{OPEN}/rates.tsv") + read_tsv(REPOSITORY / f"{SEALED}/rates_sealed.tsv")
+    src = f"{OPEN}/rates.tsv; {SEALED}/rates_sealed.tsv"
+    out = []
+    for route, words in LEGACY_ROUTES:
+        r = one(rates, task="legacy", table="all", per="row", half="sealed", route=route)
+        n = int(r["units"])
+        pop = f"the rows of the legacy tumour matrix of the sealed half ({r['undecided']} of them undecided)"
+        for what, col, cwords in (("right", "right", "right"), ("another", "another", "on another gene"),
+                                  ("none", "none", "with no gene")):
+            out.append(row(PART, "7.7", f"after.crossmodal.legacy.{route}.{what}", "crossmodal", "sealed", "count",
+                           int(r[col]), f"{pop}: those {words} reads {cwords}", src, k=int(r[col]), n=n))
+    return out
+
+
 def rows() -> list[Row]:
     """Every row of part 5.7, in the order of the note."""
-    out = withdrawn_rows() + tables_rows() + network_rows() + mutations_rows()
+    out = withdrawn_rows() + tables_rows() + network_rows() + mutations_rows() + verdict_rows() + legacy_rows()
     return sorted(out, key=lambda r: tuple(int(x) for x in r.row.split(".")))

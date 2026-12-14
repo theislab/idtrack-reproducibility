@@ -1,5 +1,5 @@
 """Part 5.8 of the table of analyses made after the opening: lists, a portal, models and pooled datasets (rows 8.1 to
-8.11 of the paper's note), from the published tables and sealed twins of the experiments `uc_lists`, `portal`,
+8.14 of the paper's note), from the published tables and sealed twins of the experiments `uc_lists`, `portal`,
 `uc_models`, `integration` and `expression_twice`, the survey's record of the census's instance, and, for the lists
 behind the count tables, the deposits' own rows.
 
@@ -357,15 +357,15 @@ def tables_rows() -> list[Row]:
     return out
 
 
-def _table_cell(r: dict, name: str, half: str, what: str, pop: str, units: str) -> Row:
+def _table_cell(r: dict, name: str, half: str, what: str, pop: str, units: str, row_: str = "8.9") -> Row:
     """A cell of row 8.9: the rows read right, as a share with the experiment's own interval (its bootstrap over
     `units` where the cell holds several, Wilson's over rows where it holds one), or the rows put on another gene, a
     count."""
     k, n = int(r[what]), int(r["n"])
     if what == "wrong":
-        return count(PART, "8.9", name, "uc_lists", half, k, n, f"{pop}: the rows put on another gene", POOLED_S)
+        return count(PART, row_, name, "uc_lists", half, k, n, f"{pop}: the rows put on another gene", POOLED_S)
     interval = {"bootstrap_series": f"bootstrap over {units}", "wilson_rows": "wilson"}[r["interval"]]
-    return row(PART, "8.9", name, "uc_lists", half, "share", share(k, n), f"{pop}: the share of the rows given their "
+    return row(PART, row_, name, "uc_lists", half, "share", share(k, n), f"{pop}: the share of the rows given their "
                "own gene id", POOLED_S, k=k, n=n, low=float(r["lo"]), high=float(r["hi"]), interval=interval)
 
 
@@ -441,8 +441,242 @@ def portal_more_rows() -> list[Row]:
     return out
 
 
+# --- row 8.12: names alone, every held-out deposit -----------------------------------------------------------------
+
+
+DEPOSITS = "results/experiments/uc_lists/derived/reference/deposits.tsv"
+"""Each symbol-only content with the reference list that holds its rows and how (`mode`: `order`, `set`, or empty
+where no reference holds it)."""
+DATING = f"results/experiments/uc_lists/derived/scores/{LABEL}/dating.tsv"
+HELD_INPUTS = ("deposit_order", "deposit_set")
+"""Row 8.12: the held-out deposits a reference holds, by order and by set."""
+CUTS = (("vendor_detected", "the genes detected in at least three cells"),
+        ("vendor_variable", "the 2,000 detected genes of largest variance"),
+        ("vendor_random", "2,000 genes drawn at random"))
+"""Row 8.12: the vendor's lists cut to part of their genes (`uc_lists`' step `vendor`)."""
+HELD_ROUTES = ("exact_target", "idtrack_undated", "idtrack_selfdated", "idtrack_given", "table_right",
+               "table_right_tiers")
+
+
+def names_rows() -> list[Row]:
+    """Row 8.12: the count tables read from names alone, summed over every held-out deposit that a reference holds
+    by order or by set, human and mouse (input `deposit_order` and `deposit_set`, fold `sealed`): the series and the
+    deposit lists, and per route the rows right and on another gene; the published table of unknown reference (input
+    `published`, held out), per route; the vendor's lists cut to detected, variable and random genes (both halves,
+    the lists seen before the freeze left out, as the experiment pools them), per organism, IDTrack dating each list
+    by itself (its rows right with the experiment's interval, on another gene) beside exact matching and the release's
+    file through both tiers, and the lists whose band by IDTrack's own dating holds the reference's release; and the
+    symbol-only contents of the frame that no reference holds."""
+    pooled = read_tsv(REPOSITORY / POOLED_S)
+    words = dict(LIST_ROUTES)
+    out = []
+    held = [r for r in pooled if r["input"] in HELD_INPUTS and r["fold"] == "sealed"]
+    pop = ("the rows of every held-out deposit of human and mouse that a reference holds by order or by set (their "
+           "names alone)")
+    units = sum(int(r["units"]) for r in held if r["route"] == "idtrack_selfdated")
+    deposits = read_tsv(REPOSITORY / DEPOSITS)
+    held_contents = [d for d in deposits if d["input"] == "deposit" and d["fold"] == "sealed"
+                     and d["mode"] in ("order", "set")]
+    out.append(count(PART, "8.12", "after.uc_lists.held_out_all.series", "uc_lists", "sealed", units, None,
+                     f"{pop}: the series that deposited them (the experiment's units)", POOLED_S))
+    out.append(count(PART, "8.12", "after.uc_lists.held_out_all.deposits", "uc_lists", "sealed", len(held_contents),
+                     None, f"{pop}: the distinct deposited lists (contents)", DEPOSITS))
+    for route in HELD_ROUTES:
+        cells = [r for r in held if r["route"] == route]
+        n = sum(int(r["n"]) for r in cells)
+        for what, desc in (("right", "the rows given their own gene id"), ("wrong", "the rows put on another gene")):
+            k = sum(int(r[what]) for r in cells)
+            out.append(count(PART, "8.12", f"after.uc_lists.held_out_all.{route}.{what}", "uc_lists", "sealed", k,
+                             n, f"{pop}, read by {words[route]}: {desc}", POOLED_S))
+    for route in ("exact_target", "idtrack_undated", "idtrack_selfdated", "table_right_tiers"):
+        r = one(pooled, input="published", organism="homo_sapiens", fold="sealed", route=route)
+        ppop = (f"the rows of the held-out published table whose reference is unknown (its names alone), read by "
+                f"{words[route]}")
+        for what in ("right", "wrong"):
+            out.append(_table_cell(r, f"after.uc_lists.published.{route}.{what}", "sealed", what, ppop, "tables",
+                                   "8.12"))
+    dating = [d for d in read_tsv(REPOSITORY / DATING) if d["fold"] == "open"]
+    for cut, cwords in CUTS:
+        for org, word in (("homo_sapiens", "human"), ("mus_musculus", "mouse")):
+            cpop = (f"the vendor's own {word} reference lists cut to {cwords}, both halves (the lists seen before the "
+                    "freeze left out), their gene ids hidden")
+            for route in ("exact_target", "idtrack_selfdated", "table_right_tiers"):
+                r = one(pooled, input=cut, organism=org, fold="both", route=route)
+                for what in (("right", "wrong") if route == "idtrack_selfdated" else ("right",)):
+                    out.append(_table_cell(r, f"after.uc_lists.cut.{cut.removeprefix('vendor_')}.{word}.{route}."
+                                              f"{what}", "both", what, f"{cpop}, their names read by {words[route]}",
+                                           "lists", "8.12"))
+            lists = [d for d in dating if d["input"] == cut and d["organism"] == org]
+            scored = int(one(pooled, input=cut, organism=org, fold="both", route="idtrack_selfdated")["units"])
+            if len(lists) != scored:
+                raise ValueError(f"{cut} {org}: {len(lists)} lists dated, {scored} scored")
+            holds = sum(d["idtrack_band_holds"] == "1" for d in lists)
+            out.append(count(PART, "8.12", f"after.uc_lists.cut.{cut.removeprefix('vendor_')}.{word}.dated_holds",
+                             "uc_lists", "both", holds, len(lists), f"{cpop}: the lists whose band by IDTrack's own "
+                             "dating of their names holds the release of their reference", DATING))
+    frame = [d for d in deposits if d["input"] == "deposit"]
+    none = sum(d["mode"] == "" for d in frame)
+    out.append(count(PART, "8.12", "after.uc_lists.no_reference", "uc_lists", "both", none, len(frame),
+                     "the distinct symbol-only lists of human and mouse in the survey's store (contents, both halves): "
+                     "those that no reference of the library holds, by order or by set (not scored)", DEPOSITS))
+    return out
+
+
+# --- row 8.13: the pooled datasets by span of releases and step by step ---------------------------------------------
+
+
+SPACE = f"{INTEGRATION}/space.tsv"
+POOL_PAIRS = f"{INTEGRATION}/pairs.tsv"
+WRONG_KEYS = f"{INTEGRATION}/wrong_keys.tsv"
+SPANS = (0, 5, 9, 12, 14, 17, 26)
+"""Row 8.13: the distances in releases between two of the twelve datasets (`pairs.tsv`, `distance`), checked against
+the table."""
+SPAN_ROUTES = ("name", "id", "idtrack", "idtrack_names")
+STEPS = 12
+"""Row 8.13: the datasets pooled, one at a time in the order of their release (`space.tsv`, order `release`)."""
+DATASETS = "experiments/integration/derived/datasets/datasets.tsv"
+DATASET_ROWS = "experiments/integration/derived/rows/{series}.tsv.gz"
+NAMES_ANSWERS = f"experiments/integration/derived/answers/idtrack_names_{LABEL}/{{series}}.tsv.gz"
+
+
+def one_symbol_two_records(keys: list[dict], rows_: dict, answers: dict) -> int:
+    """Of the keys whose rows join two genes when the names alone are read (`keys`, `wrong_keys.tsv`), those where a
+    dataset writes one symbol on two rows whose own gene ids are two of the key's genes, both read to the key's gene:
+    two gene records under one symbol, the second made unique with a suffix (`rows_`: each dataset's rows with the
+    truth's gene; `answers`: each dataset's answers by row)."""
+    n = 0
+    for k in keys:
+        genes = set(k["genes"].split(";"))
+        found = False
+        for series, rs in rows_.items():
+            by_symbol: dict[str, set] = {}
+            for r in rs:
+                if r["gene"] in genes and answers[series][r["row"]]["gene"] == k["key"]:
+                    by_symbol.setdefault(r["symbol"], set()).add(r["gene"])
+            found = found or any(len(g) > 1 for g in by_symbol.values())
+        n += found
+    return n
+
+
+def pool_rows() -> list[Row]:
+    """Row 8.13: the twelve pooled datasets (open half). Per pair, by the distance in releases between the two
+    datasets: the pairs, and per route the genes of the pair's truth space lost, the mean over the pairs (for pairs of
+    one release also the named protein-coding genes lost and the keys whose rows join two genes); the least distance
+    from which, at every distance of the table, IDTrack's harmonizer loses fewer genes than the join by gene id. The
+    pool step by step (datasets added in the order of their release): genes lost by name, by gene id and by the
+    harmonizer at each step, and the first step from which the harmonizer loses fewer than the join by gene id to the
+    last. Of the keys whose rows join two genes when the names alone are read, at all twelve, those that are two gene
+    records under one symbol (`one_symbol_two_records`); and the named protein-coding genes lost by Ensembl's record
+    walked."""
+    pairs = read_tsv(REPOSITORY / POOL_PAIRS)
+    seen = sorted({int(r["distance"]) for r in pairs})
+    if tuple(seen) != SPANS:
+        raise ValueError(f"the distances of the pairs are {seen}, not {SPANS}")
+    words = dict(INTEGRATION_ROUTES)
+    out = []
+    mean = {}
+    for d in SPANS:
+        for route in SPAN_ROUTES:
+            got = [r for r in pairs if int(r["distance"]) == d and r["route"] == route]
+            pop = (f"the pairs of the twelve datasets {d} releases apart" if d else
+                   "the pairs of the twelve datasets read at one release")
+            cols = (("lost", "lost_pc", "wrong") if d == 0 else ("lost",))
+            for c in cols:
+                what = {"lost": "genes of the pair's truth space lost",
+                        "lost_pc": "named protein-coding genes of the pair's truth space lost",
+                        "wrong": "keys whose rows join two genes"}[c]
+                v = sum(float(r[c]) for r in got) / len(got)
+                mean[(d, route, c)] = v
+                out.append(row(PART, "8.13", f"after.integration.span_{d}.{route}.{c}", "integration", "open", "count",
+                               v, f"{pop}, by {words[route]}: the {what}, mean over the pairs", POOL_PAIRS,
+                               n=len(got)))
+    fewer = [d for d in SPANS if mean[(d, "idtrack", "lost")] < mean[(d, "id", "lost")]]
+    start = next(d for d in SPANS if all(x in fewer for x in SPANS if x >= d))
+    out.append(row(PART, "8.13", "after.integration.span.harmonizer_fewer_from", "integration", "open", "releases",
+                   start, "the pairs of the twelve datasets: the least distance in releases from which, at every "
+                   "distance the pairs hold, IDTrack's harmonizer loses fewer genes of the pair's truth space than the "
+                   "join by gene id (means over the pairs of each distance)", POOL_PAIRS))
+    space = [r for r in read_tsv(REPOSITORY / SPACE) if r["order"] == "release"]
+    lost = {}
+    for k in range(1, STEPS + 1):
+        for route in ("name", "id", "idtrack"):
+            r = one(space, k=str(k), route=route)
+            lost[(k, route)] = int(r["lost"])
+            out.append(count(PART, "8.13", f"after.integration.step_{k}.{route}.lost", "integration", "open",
+                             int(r["lost"]), int(r["truth_shared"]), f"the twelve datasets added one at a time in the "
+                             f"order of their release, after {k} (the last of release {r['added_release']}), by "
+                             f"{words[route]}: the genes of the truth's shared space lost", SPACE))
+    ahead = [k for k in range(1, STEPS + 1) if lost[(k, "idtrack")] < lost[(k, "id")]]
+    first = next(k for k in range(1, STEPS + 1) if all(x in ahead for x in range(k, STEPS + 1)))
+    out.append(count(PART, "8.13", "after.integration.step.harmonizer_fewer_from", "integration", "open", first, STEPS,
+                     "the twelve datasets added one at a time in the order of their release: the first step from which "
+                     "to the last IDTrack's harmonizer loses fewer genes of the truth's shared space than the join by "
+                     "gene id", SPACE))
+    keys = [r for r in read_tsv(REPOSITORY / WRONG_KEYS) if r["route"] == "idtrack_names"]
+    series = [d["series"] for d in read_tsv(data_root() / DATASETS)]
+    rows_ = {s: read_tsv(data_root() / DATASET_ROWS.format(series=s)) for s in series}
+    answers = {s: {a["row"]: a for a in read_tsv(data_root() / NAMES_ANSWERS.format(series=s))} for s in series}
+    k = one_symbol_two_records(keys, rows_, answers)
+    out.append(count(PART, "8.13", "after.integration.all_twelve.idtrack_names.wrong_one_symbol", "integration", "open",
+                     k, len(keys), "the keys whose rows join two genes when IDTrack reads the twelve datasets' names "
+                     "alone, at all twelve: those where a dataset writes one symbol on two rows of two of the key's "
+                     "genes, the second made unique with a suffix and read as the first (two gene records under one "
+                     "symbol)", f"{WRONG_KEYS}; {DATASET_ROWS.format(series='<series>')}; "
+                     f"{NAMES_ANSWERS.format(series='<series>')}"))
+    s = _json(f"{INTEGRATION}/summary.json")["at_all"]["release_aware"]
+    out.append(count(PART, "8.13", "after.integration.all_twelve.release_aware.lost_pc", "integration", "open",
+                     int(s["lost_pc"]), int(s["truth_shared_pc"]), "the genes of the twelve datasets of one tissue, "
+                     "joined by Ensembl's record walked: named protein-coding genes of the truth's shared space lost "
+                     "at all twelve", f"{INTEGRATION}/summary.json"))
+    return out
+
+
+# --- row 8.14: the classifier's labels per route ----------------------------------------------------------------------
+
+
+LABEL_ROUTES = (("idtrack_given", "idtrack_inferred:given", "IDTrack given the release"),
+                ("idtrack_undated", "idtrack_inferred:undated", "IDTrack given no release"),
+                ("updater", "updater", "the updater"),
+                ("release_stated", "release_stated", "the table of the release the deposit states"),
+                ("release_dated", "release_dated", "the table of the release its list dates to"))
+"""Row 8.14: the routes of the classifier's labels the supplementary figure of the models reads, by a word of a row's
+name."""
+
+
+def labels_rows() -> list[Row]:
+    """Row 8.14: the share of cells the classifier labels as their authors did (lineage, both halves, the deposits
+    seen before the freeze left out), per route: the deposits it is read on, its difference from exact matching and
+    from the reference route (the release the deposit states, else the release its list dates to), in points, mean
+    over those deposits with the experiment's bootstrap over deposits; and the deposits left out as seen."""
+    src = f"{MODELS_S}/classify_pooled_sealed.tsv"
+    table = read_tsv(REPOSITORY / src)
+    out = []
+    pop = ("the share of cells the classifier labels as their authors did (lineage), both halves, the deposits seen "
+           "before the freeze left out")
+    for word, route, words in LABEL_ROUTES:
+        r = one(table, reading="cell", level="lineage", route=route, fold="both")
+        n = int(r["deposits"])
+        out.append(row(PART, "8.14", f"after.uc_models.labels.{word}.deposits", "uc_models", "both", "count", n,
+                       f"{pop}: the deposits {words} is read on", src, n=n))
+        for what, col, against in (("minus_exact", "minus_exact", "exact matching"),
+                                   ("minus_reference", "minus_reference", "the reference route (the release the "
+                                    "deposit states, else the release its list dates to)")):
+            lo, hi = ci(r[f"{col}_ci"])
+            out.append(row(PART, "8.14", f"after.uc_models.labels.{word}.{what}", "uc_models", "both", "points",
+                           points(r[col]), f"{pop}: {words} less {against}, in points, mean over its deposits", src,
+                           n=n, low=points(lo), high=points(hi), interval="bootstrap over deposits"))
+    seen = {int(one(table, reading="cell", level="lineage", route=route, fold="both")["seen_left_out"])
+            for _, route, _ in LABEL_ROUTES}
+    if len(seen) != 1:
+        raise ValueError(f"the routes leave out {sorted(seen)} deposits as seen")
+    out.append(row(PART, "8.14", "after.uc_models.labels.seen_left_out", "uc_models", "both", "count", seen.pop(),
+                   f"{pop}: the deposits left out as seen", src))
+    return out
+
+
 def rows() -> list[Row]:
     """Every row of part 5.8, in the order of the note."""
     out = (lists_rows() + portal_rows() + models_rows() + integration_rows() + instance_rows() + twice_rows()
-           + among_rows() + tables_rows() + pairs_rows() + portal_more_rows())
+           + among_rows() + tables_rows() + pairs_rows() + portal_more_rows() + names_rows() + pool_rows()
+           + labels_rows())
     return sorted(out, key=lambda r: tuple(int(x) for x in r.row.split(".")))

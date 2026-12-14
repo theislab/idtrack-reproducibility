@@ -136,25 +136,89 @@ def _after_cell(name: str, interval: bool = False) -> str:
     return f"\\aft{{{name}}}{ends}"
 
 
+PERIOD_MARK = "$^{\\S}$"
+"""The mark of a row whose halves differ in period (`design.SCORECARD_PRINTED`, `period`); the table's caption says
+how."""
+JUDGED = ("ahead", "within", "between", "behind")
+"""The verdicts of a row judged at the margin; a row of another verdict (few, none) stands apart, last."""
+NOTHING = 0.005
+"""Half the last place of a difference printed with two decimals, in points: an interval whose two ends both lie
+closer to zero rounds to nothing, and the row prints the share of identical answers in its place."""
+
+
+def _group(r: dict[str, str], p: dict | None) -> str | None:
+    """A row's group in Extended Data Table 1 (`design.JUDGE_WORDS`): what judges it, or the empty word where it has
+    no verdict at the margin; None for a row the design does not print in words (last, under no heading)."""
+    if p is None:
+        return None
+    return p.get("judge", "") if r["verdict"] in JUDGED else ""
+
+
+def _concordance(p: dict) -> str:
+    """The words of a row's comparison item by item (`design.SCORECARD_PRINTED`, `concordance`), its numbers rows of
+    the table of analyses made after the opening."""
+    from idtrack_reproducibility.paper.tables import latex_text
+
+    word, items = p["concordance"]
+    stem = f"after.scorecard.concordance.{word}"
+    return (f"; \\emph{{identical answers:}} \\aftk{{{stem}.identical}} of \\aftn{{{stem}.identical}} "
+            f"{latex_text(items)}, right by IDTrack alone \\aft{{{stem}.idtrack_only}}, by the careful route alone "
+            f"\\aft{{{stem}.careful_only}}")
+
+
+def _undated(p: dict) -> str:
+    """The words of IDTrack given no release on a row's items (`design.SCORECARD_PRINTED`, `undated`): its share (a
+    stated key) and, where stored, its paired difference from the careful route (a row of the table of analyses made
+    after the opening)."""
+    key, difference = p["undated"]
+    out = f"; \\emph{{IDTrack given no release:}} \\val{{{key}}}"
+    if difference:
+        out += f", {_after_cell(difference, True)} points against the careful route"
+    return out
+
+
+def _nothing(r: dict[str, str]) -> bool:
+    """Whether a row's difference and both ends of its interval, in points, round to nothing at two decimals."""
+    try:
+        ends = [float(r[f]) * 100 for f in ("difference", "difference_low", "difference_high")]
+    except (KeyError, ValueError):
+        return False
+    return all(abs(x) < NOTHING for x in ends)
+
+
 def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[str, str]]:
     """The records of Extended Data Table 1, each cell LaTeX: one per row of the stored scorecard (`rows`), its words
     from `design.SCORECARD_PRINTED` (the kind, how IDTrack was called, the careful route and the population) and its
     numbers by the functions of `numbers` (a row's cell of `idtrack`, `careful` and `difference`); a row the design
-    does not print in words keeps the scorecard's own. Under each kind's row, a row across the table (`tables.SPAN`)
-    names its careful route and its population; under a kind whose database's own history file was read after the
-    opening, two rows of that table: the file read first, and the file followed by IDTrack where it is silent (their
-    shares without the intervals that table gives, their differences with them). A kind with a stronger careful route
-    scored after the opening (`careful_after`) prints that route's share in the careful column (its interval is in
-    the table of analyses made after the opening), and the row across the table gives, beside that route's words, the
-    route the scorecard names with its share; a kind whose scored set was fixed after its rates had been read carries
-    `SET_MARK`."""
+    does not print in words keeps the scorecard's own. The rows stand in groups by what judges them
+    (`design.JUDGE_WORDS`, each group opened by a row across the table with its words), in the order of the scorecard
+    within a group; the rows without a verdict at the margin come last, and after them, under no heading, a row the
+    design does not print in words. Under each kind's row, a row across the table
+    (`tables.SPAN`) names its careful route and its population, and where stored its answers compared item by item
+    with the careful route's (`concordance`) and IDTrack given no release (`undated`); under a kind whose database's
+    own history file was read after the opening, two rows of that table: the file read first, and the file followed
+    by IDTrack where it is silent (their shares without the intervals that table gives, their differences with them).
+    A kind with a stronger careful route scored after the opening (`careful_after`) prints that route's share in the
+    careful column (its interval is in the table of analyses made after the opening), and the row across the table
+    gives, beside that route's words, the route the scorecard names with its share; a kind whose scored set was fixed
+    after its rates had been read carries `SET_MARK`, a kind whose halves differ in period `PERIOD_MARK`. A
+    difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its interval, the
+    share of identical answers."""
     from idtrack_reproducibility.paper.tables import SPAN, latex_text
     from idtrack_reproducibility.paper.tasks import AFTER_MARK, latex_words, made_cell
 
     words = {p["idtrack"]: p for p in design.SCORECARD_PRINTED}
+    order = list(design.JUDGE_WORDS) + [None]
+    ranked = sorted(enumerate(rows), key=lambda x: (order.index(_group(x[1], words.get(x[1].get("idtrack_key", "")))),
+                                                    x[0]))
     out = []
-    for r in rows:
+    group = None
+    for _, r in ranked:
         p = words.get(r.get("idtrack_key", ""))
+        g = _group(r, p)
+        if g != group and g is not None:
+            out.append({SPAN: f"\\textit{{{latex_text(design.JUDGE_WORDS[g]).capitalize()}}}"})
+            group = g
         cells = {name: numbers[name](r) for name in ("idtrack", "careful", "difference")}
         if p is None:
             out.append({"kind": latex_text(r["kind"]), "call": "--", **cells, "verdict": latex_text(r["verdict"])})
@@ -167,11 +231,17 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
             name, declared = p["careful_after"]
             careful += f" ({latex_words(declared)}: {cells['careful']})"
             cells["careful"] = _after_cell(name) + AFTER_MARK
-        out.append({"kind": latex_text(p["kind"]) + (SET_MARK if p.get("set_after_rates") else ""),
+        if p.get("concordance") and _nothing(r):
+            stem = f"after.scorecard.concordance.{p['concordance'][0]}"
+            cells["difference"] = (cells["difference"].split(" (")[0]
+                                   + f" (identical answers: \\aft{{{stem}.identical}}){AFTER_MARK}")
+        extra = (_concordance(p) if p.get("concordance") else "") + (_undated(p) if p.get("undated") else "")
+        out.append({"kind": latex_text(p["kind"]) + (SET_MARK if p.get("set_after_rates") else "")
+                    + (PERIOD_MARK if p.get("period") else ""),
                     "call": made_cell(p["call"], p.get("recorded", False)), **cells,
                     "verdict": latex_text(r["verdict"])})
         out.append({SPAN: f"\\emph{{careful route:}} {careful}; \\emph{{population:}} "
-                          f"{latex_words(p['population'])}{mark}"})
+                          f"{latex_words(p['population'])}{extra}{mark or (AFTER_MARK if extra else '')}"})
         if p.get("files"):
             prefix, file = p["files"]
             out.append({"kind": f"\\hspace{{1em}}{latex_text(file)}{AFTER_MARK}",

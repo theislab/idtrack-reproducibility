@@ -1,5 +1,7 @@
 """Part 5.9 of the table of analyses made after the opening: the fold and the rules not applied (rows 9.1 to 9.4),
-gene ids by era (row 9.5) and the scorecard's verdicts at other margins (row 9.6).
+gene ids by era (row 9.5), the scorecard's verdicts at other margins (row 9.6), its rows item by item and its
+verdicts with each database's own history file first (row 9.7), the bin of the stated share kept by gene id and the
+fates of the genes a join loses (row 9.8), and the stated numbers whose halves differ (row 9.9).
 
 Rows 9.1 and 9.2 measure how much of a held-out half the development set of questions names. That set is the modest
 set of the accuracy harness's families A and A* (`<families>/<family>/panels/<organism>/modest_v<k>.parquet`), drawn
@@ -26,7 +28,9 @@ twin): the genes kept over the genes asked, IDTrack's in its three parts.
 
 Row 9.6 gives the scorecard's verdicts (`paper.scorecard.verdict`, each row's sign of `design.SCORECARD`) at margins of
 1, 2 and 3 points on each half, from the table of the halves (`results/paper/halves.tsv`): the rows ahead or within
-the margin, and the rows behind.
+the margin, and the rows behind. Row 9.7 reads each row's judged items of the sealed half from the experiment's
+stored answers, taken as its own score takes them, and checks their number against the stated difference's judged
+units where the item is the unit.
 
 A share of lineages, each lineage counted once, takes the paper's Wilson interval (`paper.values.wilson`). A count of
 lines takes none.
@@ -37,11 +41,13 @@ from __future__ import annotations
 import collections
 import functools
 import gzip
+import os
 import re
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.paper.after.base import Row
-from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, iter_tsv, read_tsv, rel, row, share
+from idtrack_reproducibility.paper.after.common import (REPOSITORY, count, data_root, iter_tsv, one, read_tsv, rel, row,
+                                                        share, slug)
 from idtrack_reproducibility.paper.sources import LABEL
 from idtrack_reproducibility.target import TARGET
 
@@ -415,6 +421,348 @@ def tally_rows() -> list[Row]:
     return out
 
 
+# ---- row 9.7: the scorecard's rows item by item, and the tally with each database's own file first -----------------
+
+
+
+def answer_set(text: str) -> frozenset:
+    """An answer as a set of genes, whatever separator its file writes between them (`;`, `|` or `,`); none is the
+    empty set."""
+    return frozenset(t for t in re.split(r"[;|,]", text or "") if t)
+
+
+def discordance(pairs) -> tuple[int, int, int, int]:
+    """(items, identical answers, right by IDTrack alone, right by the careful route alone) of `pairs`, each item as
+    (IDTrack's answer, the careful route's answer, IDTrack right, the careful route right); answers are sets of
+    genes."""
+    pairs = list(pairs)
+    return (len(pairs), sum(a == b for a, b, _, _ in pairs), sum(x and not y for _, _, x, y in pairs),
+            sum(y and not x for _, _, x, y in pairs))
+
+
+def _recount(pair: dict):
+    """The genes of a recount row of the scorecard (`pair`: the stated keys' rule and releases, `paper.keys.routes`),
+    pooled over every library of the organism, part main, the sealed half as `recount.intervals` pools them: per gene
+    the two routes' answers, and which route places more of its molecules right (the difference is weighted by
+    molecules)."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.recount import intervals as IV
+    from idtrack_reproducibility.experiments.recount import layout as LY
+    from idtrack_reproducibility.experiments.recount import score as SC
+    from idtrack_reproducibility.experiments.recount import sources as S
+
+    idt, care = f"idtrack_{LABEL}", "release_aware_tiers"
+    rule, a, b = pair["rule"], pair["a"], pair["b"]
+    loaded = []
+    for lib, s in S.LIBRARIES.items():
+        if s["organism"] != ORGANISM:
+            continue
+        td = LY.path("truth", lib, rule, f"{a}_{b}")
+        if os.path.exists(os.path.join(td, f"scores_{LABEL}.tsv")):
+            loaded.append(IV.load_pair(td, LABEL))
+    x = pd.concat([SC.part(v[1], "main", v[2]) for v in loaded], ignore_index=True)
+    sealed = {h: y for h, y, _ in SC.halves(x)}["sealed"]
+    g = sealed.groupby("a_gene", sort=True)[[f"right:{idt}", f"right:{care}"]].sum()
+    answers = {}
+    for route in (idt, care):
+        t = pd.read_csv(LY.path("routes", ORGANISM, f"{a}_{b}", f"{route}.tsv"), sep="\t", dtype=str,
+                        keep_default_na=False)
+        answers[route] = dict(zip(t["a_gene"], t["answers"]))
+    src = (f"experiments/recount/truth/<library>/{rule}/{a}_{b}/genes_<route>.tsv; "
+           f"experiments/recount/routes/{ORGANISM}/{a}_{b}/<route>.tsv")
+    return [(answer_set(answers[idt].get(gene, "")), answer_set(answers[care].get(gene, "")), ri > rc, rc > ri)
+            for gene, ri, rc in zip(g.index, g[f"right:{idt}"], g[f"right:{care}"])], src
+
+
+def _tools():
+    """The kept lines of the scorecard's row of retired gene ids (task history, families A1 and A*, the sealed half as
+    `tools.score.paired` takes it): IDTrack on recorded links against Ensembl's service followed to its end."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments import sealed_twin as ST
+    from idtrack_reproducibility.experiments.tools import score as SC
+
+    idt, care = f"idtrack_{LABEL}_recorded", "rest_followed"
+    runs = f"experiments/tools/runs/{{route}}/{ORGANISM}/outcomes.parquet"
+    frames = []
+    for route in (idt, care):
+        d = pd.read_parquet(data_root() / runs.format(route=route))
+        frames.append(d[d["kept"] & (d["block"] == "history")].assign(route=route))
+    df = pd.concat(frames, ignore_index=True)
+    sealed = {h: x for h, x, _ in ST.frame_halves(df, SC.EXPERIMENT, "unit", "fold")}["sealed"]
+    a, b = (sealed[sealed["route"] == r].set_index("qid") for r in (idt, care))
+    j = a.join(b[["kind", "got"]], rsuffix="_care", how="inner")
+    return [(answer_set(str(x)), answer_set(str(y)), k == "right", kc == "right")
+            for x, y, k, kc in zip(j["got"], j["got_care"], j["kind"], j["kind_care"])], runs.format(route="<route>")
+
+
+def _connected(family: str):
+    """The units of the scorecard's rows of other databases' identifiers (stratum main, the sealed half, truth a
+    gene): IDTrack's default call against the release's table walked."""
+    from idtrack_reproducibility.experiments import sealed_twin as ST
+    from idtrack_reproducibility.experiments.connected import common as C
+    from idtrack_reproducibility.experiments.connected import score as SC
+
+    path = f"{C.derived_dir('score')}/units_{ORGANISM}_idtrack-{LABEL}.tsv.gz"
+    units = C.read_tsv(path)
+    whole = units[(units["family"] == family) & (units["stratum"] == "main")]
+    part = {h: d for h, d, _ in ST.frame_halves(whole, SC.EXPERIMENT, "identifier", "fold")}["sealed"]
+    g = part[part["truth_kind"] == "genes"]
+    return [(answer_set(x), answer_set(y), cx == "right", cy == "right") for x, y, cx, cy in
+            zip(g["idtrack_inferred_answer"], g["release_walk_answer"], g["idtrack_inferred_class"],
+                g["release_walk_class"])], rel(path)
+
+
+def _committee():
+    """The lines of the scorecard's row of symbols HGNC knows (reading truth, the changed symbols HGNC's file reads,
+    the sealed half as `authority_record.score.paired` takes them): IDTrack against HGNC's table (`updater`). Every
+    line is of the changed stratum, whose weight is one."""
+    from idtrack_reproducibility.experiments.authority_record import score as SC
+    from idtrack_reproducibility.experiments.authority_record import store as S
+    from idtrack_reproducibility.experiments.authority_record.lines import read_gz
+
+    by = collections.defaultdict(dict)
+    for f in (f"symbols_{ORGANISM}.tsv.gz", f"symbols_{ORGANISM}_sealed.tsv.gz"):
+        for r in read_gz(f"{S.exp_dir()}/scores/{f}"):
+            r["updater_answers"] = int(r["updater_answers"] or 0)
+            if r["reading"] == "truth" and SC.committee_knows(r) and r["outcome"] in SC.SCORED:
+                by[r["qid"]][r["route"]] = r
+    pairs = [(v["idtrack_inferred"], v["updater"]) for v in by.values() if "idtrack_inferred" in v and "updater" in v]
+    sealed, _ = SC.halves(pairs, lambda p: p[0]["unit"], lambda p: p[0]["fold"])["sealed"]
+    return [(answer_set(x["targets"]), answer_set(y["targets"]), x["outcome"] == "right", y["outcome"] == "right")
+            for x, y in sealed], f"experiments/authority_record/scores/symbols_{ORGANISM}[_sealed].tsv.gz"
+
+
+def _gwas(idtrack: str = "idtrack_date"):
+    """The names of the scorecard's row of association papers (the changed names of the sealed half as
+    `uc_gwas.score.halves` takes them): IDTrack (`idtrack`) against the authors' recipe of five sources, right
+    within a megabase of the paper's lead variant."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.uc_gwas import paths as P
+    from idtrack_reproducibility.experiments.uc_gwas import score as SC
+
+    path = P.scores(LABEL, "lines.tsv.gz")
+    df = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+    sealed = {s: d for s, d, _ in SC.halves(df)}["sealed"]
+    d = dict(SC.subsets(sealed))["changed"]
+    x, y = SC.flags(d, idtrack)["right_1mb"], SC.flags(d, "composite")["right_1mb"]
+    return [(answer_set(a), answer_set(b), bool(p), bool(q)) for a, b, p, q in
+            zip(d[idtrack], d["composite"], x, y)], rel(path)
+
+
+def _primers():
+    """The names printed with primers of the sealed half (`uc_lncrna.score.halves`): IDTrack given no release
+    against the newest archived table, right by the primers."""
+    from idtrack_reproducibility.experiments.uc_lncrna import paths as P
+    from idtrack_reproducibility.experiments.uc_lncrna import score as SC
+
+    path = P.scores(LABEL, "lines.tsv")
+    lines = SC.read_tsv(path)
+    sealed = {h: p for h, p, _ in SC.halves(lines)}["sealed"]
+    by = collections.defaultdict(dict)
+    for ln in sealed:
+        if ln["truth"] == "primer":
+            by[(ln["unit"], ln["name"])][ln["route"]] = ln
+    return [(answer_set(v["idtrack_undated"]["answer"]), answer_set(v["newest"]["answer"]),
+             v["idtrack_undated"]["outcome"] == "right", v["newest"]["outcome"] == "right")
+            for v in by.values() if "idtrack_undated" in v and "newest" in v], rel(path)
+
+
+def concordance_rows() -> list[Row]:
+    """Row 9.7: per row of the scorecard with a paired difference, on its judged items of the sealed half, the items
+    to which IDTrack and the careful route give the identical answer (the same genes, or both none), and the two
+    discordant counts: items IDTrack reads right and the careful route does not, and the reverse, by the experiment's
+    own outcome (in the recount, a gene of which one route places more molecules right). Each item count is checked
+    against the judged units of the stated difference where the item is the unit. And for the association papers,
+    IDTrack given no release against the recipe, as the experiment's paired table stores it."""
+    from idtrack_reproducibility.paper import design
+
+    halves = {r["key"]: r for r in read_tsv(REPOSITORY / HALVES)}
+    from idtrack_reproducibility.paper.keys import routes as KR
+
+    readers = {"within": lambda: _recount(KR.WITHIN), "across": lambda: _recount(KR.ACROSS),
+               "retired": _tools, "uniprot": lambda: _connected("uniprot_unreviewed"), "committee": _committee,
+               "gwas": _gwas, "primers": _primers, "ncbi": lambda: _connected("ncbi_gene")}
+    item = {"within": "genes (each weighted by its molecules in the difference)", "across": "genes (each weighted by "
+            "its molecules in the difference)", "retired": "lines", "uniprot": "accessions", "committee": "lines",
+            "gwas": "names", "primers": "names", "ncbi": "gene ids"}
+    judged = {"within": True, "across": True, "uniprot": True, "ncbi": True}
+    words = {p["idtrack"]: p.get("concordance", ("",))[0] for p in design.SCORECARD_PRINTED}
+    keyed = [(words.get(r["idtrack"], ""), r) for r in design.SCORECARD["rows"] if r.get("difference")]
+    if sorted(w for w, _ in keyed) != sorted(readers):
+        raise ValueError("the scorecard's rows with a difference are not those of row 9.7 "
+                         "(`design.SCORECARD_PRINTED`, `concordance`)")
+    out = []
+    for word, r in keyed:
+        pairs, src = readers[word]()
+        n, same, idt, care = discordance(pairs)
+        if judged.get(word) and n != int(halves[r["difference"]]["sealed_units"]):
+            raise ValueError(f"{word}: {n} items, not the {halves[r['difference']]['sealed_units']} judged units")
+        pop = f"the judged {item[word]} of the scorecard's row '{r['kind']}', the sealed half"
+        stem = f"after.scorecard.concordance.{word}"
+        out.append(row(PART, "9.7", f"{stem}.identical", "scorecard", "sealed", "share", share(same, n),
+                       f"{pop}: those to which IDTrack and the careful route give the identical answer (the same "
+                       "genes, or both none)", src, k=same, n=n))
+        out.append(count(PART, "9.7", f"{stem}.idtrack_only", "scorecard", "sealed", idt, n,
+                         f"{pop}: those IDTrack reads right and the careful route does not", src))
+        out.append(count(PART, "9.7", f"{stem}.careful_only", "scorecard", "sealed", care, n,
+                         f"{pop}: those the careful route reads right and IDTrack does not", src))
+    src = f"results/experiments/sealed/uc_gwas/scores/{LABEL}/paired_sealed.tsv"
+    p = one(read_tsv(REPOSITORY / src), scope="sealed", a="idtrack_none", b="composite", subset="changed")
+    out.append(row(PART, "9.7", "after.scorecard.undated.gwas_minus_recipe", "uc_gwas", "sealed", "points",
+                   100 * float(p["right_1mb_diff"]), "the changed names of association papers of the sealed half: the "
+                   "share IDTrack given no release reads right (a gene within a megabase of the paper's lead variant) "
+                   "less the share the authors' recipe of five sources reads right, paired, in points", src,
+                   n=int(p["papers"]), low=100 * float(p["right_1mb_diff_lo"]),
+                   high=100 * float(p["right_1mb_diff_hi"]), interval="bootstrap over papers"))
+    return out
+
+
+FILE_ROWS = {"table1.protein.margin": "uniprot_unreviewed", "table1.ncbi.margin": "ncbi"}
+"""Row 9.7: the scorecard's rows whose database's own history file was read after the opening (part 5.4, rows 4.1
+and 4.2), by the stated key of their difference and the word of the rows of part 5.4."""
+
+
+def files_first_rows() -> list[Row]:
+    """Row 9.7: the scorecard's verdicts with each database's own history file as the careful route of its two rows
+    (part 5.4's route A, on the same units: IDTrack less the file read first) and the declared careful route of every
+    other row, by the scorecard's own rule at its margin on the sealed half: the verdict of each of the two rows, and
+    the rows ahead, within, between and behind, and ahead or within."""
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import scorecard as SCORE
+    from idtrack_reproducibility.paper.after import part4_authority_connected as P4
+
+    files = {r.name: r for r in P4.connected()}
+    halves = {r["key"]: r for r in read_tsv(REPOSITORY / HALVES)}
+    verdicts = []
+    out = []
+    for r in design.SCORECARD["rows"]:
+        if not r.get("difference"):
+            continue
+        if r["difference"] in FILE_ROWS:
+            word = FILE_ROWS[r["difference"]]
+            d = files[f"after.connected.{word}.idtrack_minus_history_first"]
+            v = SCORE.verdict((float(d.value) / 100, float(d.low) / 100, float(d.high) / 100), int(d.n))
+            out.append(row(PART, "9.7", f"after.scorecard.files_first.{word}.verdict", "scorecard", "sealed", "text",
+                           v, f"the scorecard's row '{r['kind']}' with the database's own history file read first as "
+                           "its careful route (part 5.4): its verdict by the scorecard's rule at its margin", HALVES))
+        else:
+            h = halves[r["difference"]]
+            sign = r.get("sign", 1)
+            est, lo, hi = (float(h[f"sealed_{c}"]) for c in ("estimate", "low", "high"))
+            v = SCORE.verdict((sign * est, *sorted((sign * lo, sign * hi))), int(h["sealed_units"]))
+        verdicts.append(v)
+    judged = [v for v in verdicts if v in ("ahead", "within", "between", "behind")]
+    pop = ("the scorecard's rows with a verdict, on the sealed half at its margin, with each database's own history "
+           "file as the careful route of the rows of NCBI gene ids and unreviewed UniProt accessions")
+    for name, test, words in (("level_or_ahead", lambda v: v in ("ahead", "within"), "ahead or within the margin"),
+                              ("ahead", lambda v: v == "ahead", "ahead"), ("within", lambda v: v == "within",
+                                                                            "within the margin"),
+                              ("between", lambda v: v == "between", "between"),
+                              ("behind", lambda v: v == "behind", "behind")):
+        k = sum(map(test, judged))
+        out.append(count(PART, "9.7", f"after.scorecard.files_first.{name}", "scorecard", "sealed", k, len(judged),
+                         f"{pop}: those with IDTrack {words}", f"{HALVES}; part 5.4, rows 4.1 and 4.2"))
+    return out
+
+
+# ---- row 9.8: the bin of the stated share kept by gene id, and the fates of the genes the join loses ----------------
+
+
+JOINS_SEALED = f"results/experiments/sealed/joins/{ORGANISM}/{LABEL}/pairs_sealed.tsv.gz"
+FATES = (("renamed", "lost_renamed"), ("other_version", "lost_other_version"), ("no_symbol", "lost_no_symbol"),
+         ("replaced_gene_record", "lost_replaced"), ("replaced_transcript_record", "lost_replaced_t2"),
+         ("retired_gene_there", "lost_retired_gene_there"), ("retired_no_gene_there", "lost_retired_no_gene_there"),
+         ("retired_undecided", "lost_retired_undecided"), ("left_out_by_filter", "lost_left_out_by_filter"))
+"""Row 9.8: the fates of a gene the join loses, by the joins' columns: the gene a later id holds by Ensembl's gene
+history or by the successor by transcripts, or retired with or without a gene at its place in the newer release."""
+
+
+def bin_rows() -> list[Row]:
+    """Row 9.8: the pairs of releases the stated key `joins.id_kept_share` pools (protein-coding genes joined by gene
+    id, both halves, no change of assembly, five years apart within half a year, as `record.facts` takes them): how
+    many, the least and the most years apart, how many on each assembly, and the least share kept; and for each pair
+    of row 9.5, the genes the join loses by their fate."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.record import facts as RF
+
+    p = pd.concat([pd.read_csv(REPOSITORY / f, sep="\t") for f in (JOINS, JOINS_SEALED)], ignore_index=True)
+    p = RF.rates(p[(p.route == "id") & (p.gene_set == "protein_coding") & (p.list == "all")])
+    events = pd.read_csv(REPOSITORY / EVENTS, sep="\t")
+    assembly = dict(zip(events.release, events.assembly))
+    both = p[p.stratum == "fold:both"].assign(a1=lambda x: x.r1.map(assembly))
+    w = both[((both.years_apart - ERA_YEARS).abs() <= 0.5) & (both.assembly_change == 0)]
+    src = f"{JOINS}; {JOINS_SEALED}; {EVENTS}"
+    pop = (f"the pairs of releases the stated share kept by gene id pools (protein-coding genes, both halves, both "
+           f"releases on one assembly, {ERA_YEARS} years apart within half a year)")
+    out = [row(PART, "9.8", "after.joins.id_kept_bin.pairs", "joins", "both", "count", len(w), pop, src, n=len(w)),
+           row(PART, "9.8", "after.joins.id_kept_bin.years_least", "joins", "both", "count",
+               float(w.years_apart.min()), f"{pop}: the least distance in years", src, n=len(w)),
+           row(PART, "9.8", "after.joins.id_kept_bin.years_most", "joins", "both", "count",
+               float(w.years_apart.max()), f"{pop}: the largest distance in years", src, n=len(w)),
+           row(PART, "9.8", "after.joins.id_kept_bin.median", "joins", "both", "share",
+               float(w.kept_all_share.median()), f"{pop}: the median share kept (the stated key)", src, n=len(w))]
+    for asm, x in w.groupby("a1"):
+        out.append(count(PART, "9.8", f"after.joins.id_kept_bin.{asm.lower()}", "joins", "both", len(x), len(w),
+                         f"{pop}: those on {asm}", src))
+    least = w.loc[w.kept_all_share.idxmin()]
+    out.append(row(PART, "9.8", "after.joins.id_kept_bin.least", "joins", "both", "share",
+                   float(least.kept_all_share), f"{pop}: the least share kept, of release {int(least.r1)} "
+                   f"({least.a1}) to {int(least.r2)}, {least.years_apart} years apart", src, k=int(least.kept_all),
+                   n=int(least.asked)))
+    rest = w.drop(index=least.name)
+    out.append(row(PART, "9.8", "after.joins.id_kept_bin.least_of_the_rest", "joins", "both", "share",
+                   float(rest.kept_all_share.min()), f"{pop}, every pair but that of the least share: the least share "
+                   "kept", src, n=len(rest)))
+    allp = p[p.stratum == "all:all"]
+    for r1, r2 in ERA_PAIRS:
+        x = allp[(allp.r1 == r1) & (allp.r2 == r2)]
+        if len(x) != 1:
+            raise ValueError(f"{len(x)} rows of the joins for the pair {r1} to {r2}")
+        x = x.iloc[0]
+        lost = int(sum(int(x[c]) for _, c in FATES))
+        out.append(count(PART, "9.8", f"after.joins.id_lost.pair_{r1}_{r2}", "joins", "both", lost, int(x.asked),
+                         f"the protein-coding genes of release {r1} joined by gene id to release {r2}: those the "
+                         "join loses", JOINS))
+        for name, column in FATES:
+            out.append(count(PART, "9.8", f"after.joins.id_lost.pair_{r1}_{r2}.{name}", "joins", "both",
+                             int(x[column]), lost, f"the protein-coding genes of release {r1} the join by gene id to "
+                             f"release {r2} loses: those of fate {column[5:]}", JOINS))
+    return out
+
+
+# ---- row 9.9: the stated numbers whose halves differ -----------------------------------------------------------------
+
+
+def halves_rows() -> list[Row]:
+    """Row 9.9: of the stated numbers with an interval of the difference of their halves (`paper.halves`), those
+    whose interval excludes zero; and for each of them its value on the open half and on the sealed half, and the
+    difference, sealed less open, as `paper.halves` stores them (a share)."""
+    rows_ = read_tsv(REPOSITORY / HALVES)
+    with_interval = [r for r in rows_ if r["difference_low"] not in ("", "nan")]
+    differ = [r for r in with_interval if r["differs"] == "1"]
+    out = [count(PART, "9.9", "after.halves.differ", "paper", "both", len(differ), len(with_interval),
+                 "the stated numbers with an interval of the difference of their halves: those whose interval "
+                 "excludes zero", HALVES)]
+    for r in sorted(differ, key=lambda r: r["key"]):
+        stem = f"after.halves.{slug(r['key'])}"
+        pop = f"the stated number {r['key']} ({r['experiment']})"
+        out.append(row(PART, "9.9", f"{stem}.open", r["experiment"], "open", "share", float(r["open_estimate"]),
+                       f"{pop}: its value on the open half (its interval as `paper.halves` stores it)", HALVES,
+                       n=int(r["open_units"])))
+        out.append(row(PART, "9.9", f"{stem}.sealed", r["experiment"], "sealed", "share", float(r["sealed_estimate"]),
+                       f"{pop}: its value on the sealed half (its interval as `paper.halves` stores it)", HALVES,
+                       n=int(r["sealed_units"])))
+        out.append(row(PART, "9.9", f"{stem}.sealed_minus_open", r["experiment"], "both", "share",
+                       float(r["difference"]), f"{pop}: its value on the sealed half less that on the open half "
+                       "(its interval, from the two halves' intervals, as `paper.halves` stores it)", HALVES))
+    return out
+
+
 def rows() -> list[Row]:
     """Every row of part 5.9."""
-    return development_rows() + expression_rows() + contests_rows() + era_rows() + tally_rows()
+    return (development_rows() + expression_rows() + contests_rows() + era_rows() + tally_rows()
+            + concordance_rows() + files_first_rows() + bin_rows() + halves_rows())
