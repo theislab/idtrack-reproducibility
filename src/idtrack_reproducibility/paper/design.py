@@ -79,7 +79,7 @@ SCORECARD_PRINTED = (
     {"idtrack": "recount.pooled.within_idtrack", "kind": "Ensembl gene ids within one assembly",
      "population": "molecules of gene ids with at least twenty molecules in nine human libraries, recounted at "
                    "both releases",
-     "call": "release", "careful": "Ensembl's record walked, given the release"},
+     "call": "release", "careful": "Ensembl's gene history and the successor by transcripts, given the release"},
     {"idtrack": "recount.pooled.across_idtrack", "kind": "Ensembl gene ids across a change of assembly",
      "population": "the same libraries, older assembly to newer",
      "call": "release", "careful": "the same, across the change"},
@@ -92,7 +92,7 @@ SCORECARD_PRINTED = (
      "population": "accessions an earlier Ensembl release attached to a human gene and the last attaches to none; "
                    "truth: UniProt's record, else the sequence; scored where it names a gene: "
                    "{valn:table1.protein.idtrack_inferred_share} of {aftn:after.connected.uniprot_unreviewed.deleted}",
-     "call": "none", "careful": "the table of the accession's release, then Ensembl's record",
+     "call": "none", "careful": "the table of the accession's release, then Ensembl's gene history",
      "files": ("after.connected.uniprot_unreviewed", "UniProt's history file")},
     {"idtrack": "authority_record.idtrack_share", "kind": "symbols the nomenclature authority knows",
      "population": "human symbols of dated files: every changed symbol, unchanged ones sampled per date, weighted; "
@@ -114,14 +114,14 @@ SCORECARD_PRINTED = (
      "population": "the rows of {aftn:after.uc_lists.held_out_human_lists} held-out human deposits "
                    "({aft:after.uc_lists.held_out_human_lists} distinct gene lists), read by order against their own "
                    "reference",
-     "call": "self", "careful": "the annotation file of the deposit's reference release, through both tiers of "
-                                "Ensembl's record",
+     "call": "self", "careful": "the annotation file of the deposit's reference release, through the record's two "
+                                "tiers",
      "careful_after": ("after.uc_lists.rows.human.table_right_tiers.right", "gene history alone, as fixed")},
     {"idtrack": "table1.ncbi.idtrack_inferred_share", "kind": "NCBI gene ids",
      "population": "gene ids an earlier Ensembl release attached to a human gene and the last attaches to none; "
                    "truth: NCBI's history and pairing, else the sequence or the place; scored where it names a gene: "
                    "{valn:table1.ncbi.idtrack_inferred_share} of {aftn:after.connected.ncbi.withdrawn}",
-     "call": "none", "careful": "the table of the id's release, then Ensembl's record",
+     "call": "none", "careful": "the table of the id's release, then Ensembl's gene history",
      "files": ("after.connected.ncbi", "NCBI's history file")},
 )
 """The scorecard as Extended Data Table 1 prints it, one entry per row of `SCORECARD` by its key `idtrack`: the kind
@@ -132,8 +132,8 @@ analyses made after the opening, and the file's name), two rows stand under the 
 the file followed by IDTrack where it is silent. Where a stronger careful route was scored after the opening
 (`careful_after`: the row of that table that gives its share, and the words of the route `SCORECARD` names), the
 careful column prints the stronger route's share, `careful` gives its words, and the row across the table gives the
-route `SCORECARD` names beside them, with its share. `set_after_rates` marks a row whose scored set was fixed after its rates
-had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated numbers."""
+route `SCORECARD` names beside them, with its share. `set_after_rates` marks a row whose scored set was fixed after
+its rates had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated numbers."""
 
 HALVES_NOT_PRINTED = (
     ("tools.converter_", "a route composed from the documented data of Ensembl's ID History Converter, not run as a "
@@ -182,7 +182,7 @@ TASK_ROUTES = (
      "label": "join two samples of one series", "noun": "rows"},
     {"task": "know which release a deposit used",
      "unit": "lists of series that state a release, the statement held", "n": "{valn:survey.idtrack_check_held}",
-     "usual": {"words": "{valc:survey.stated_share}% of series state one", "key": "no mark"},
+     "usual": {"words": "fewer than 1 in 10 series state one", "key": "no mark"},
      "careful": {"words": "a published guesser",
                  "key": "survey.guessers_held of aftn:after.survey.lists_held_by_overlap"},
      "call": {"words": "its dating of the list", "key": "survey.idtrack_check_held"}, "made": "self",
@@ -256,7 +256,7 @@ TASK_ROUTES = (
     {"task": "move a portal's pinned release",
      "unit": "removed ids of held-out lineages, restored", "n": "{portal.judged}",
      "usual": {"words": "the portal’s rule", "key": "portal.rule_restored"},
-     "careful": {"words": "Ensembl’s record walked", "key": "portal.walk_restored"},
+     "careful": {"words": "the record’s two tiers walked", "key": "portal.walk_restored"},
      "call": {"words": "", "key": "portal.idtrack_restored"}, "made": "release",
      "label": "move a portal’s pinned release", "noun": "removed ids"},
     {"task": "apply a classifier under a portal's names",
