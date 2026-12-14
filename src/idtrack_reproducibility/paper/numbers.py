@@ -387,6 +387,14 @@ def _as_points(fmt: V.Format) -> V.Format:
     return V.Format("number", fmt.decimals, scale=100 if fmt.kind == "percent" else fmt.scale)
 
 
+def _difference_places(r: dict[str, str]) -> V.Format:
+    """The format of a difference of Extended Data Table 1, in points: one decimal, and two where an end of its
+    interval would print as zero with one (it lies within a tenth of a point of zero), so that the interval says on
+    which side of zero it ends."""
+    ends = [float(r[f]) * 100 for f in ("difference_low", "difference_high") if r.get(f)]
+    return V.Format("number", 2 if any(abs(x) < 0.1 for x in ends) else 1, scale=100)
+
+
 def not_printed(key: str) -> bool:
     """Whether Extended Data Table 3 leaves a row of the table of the halves out (`design.HALVES_NOT_PRINTED`: a key,
     or the start of keys)."""
@@ -433,7 +441,7 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
             rows = list(csv.DictReader(fh, delimiter="\t"))
         cells = {"idtrack": _interval(("idtrack", "idtrack_low", "idtrack_high"), share),
                  "careful": _interval(("careful", "careful_low", "careful_high"), share),
-                 "difference": _interval(("difference", "difference_low", "difference_high"), _as_points(share))}
+                 "difference": _interval(("difference", "difference_low", "difference_high"), _difference_places)}
         columns = tuple(Column(name, (lambda field: lambda r: r[field])(name)) for name in scorecard.PRINTED_COLUMNS)
         out.append((Table("scorecard", columns, V.Source(scorecard.FILE, {"where": {},
                                                                           "column": list(scorecard.COLUMNS)})),

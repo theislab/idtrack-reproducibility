@@ -1,4 +1,4 @@
-"""Part 5.6 of the table of analyses made after the opening: names read through time (rows 6.1 to 6.6 of the paper's
+"""Part 5.6 of the table of analyses made after the opening: names read through time (rows 6.1 to 6.7 of the paper's
 note), from the published sealed twins of the experiments `uc_lncrna` and `uc_gwas`, from IDTrack's own datings of
 each paper's names, from the primers experiment's scored lines and from the table of the halves.
 
@@ -7,7 +7,9 @@ route, the same names read with the release IDTrack finds for the paper's own na
 release, the published signatures computed again, the names association studies report judged by the place of the
 paper's lead variant, and the band of releases a paper's names date to. The intervals are the experiments' own (a
 bootstrap over papers). Row 6.6 compares, name by name, the answers of the two routes of the scorecard's row of
-primers, and gives the open half of the scorecard's difference for the association papers.
+primers, and gives the open half of the scorecard's difference for the association papers. Row 6.7 reads the
+association papers' scored lines: by NCBI's symbol at the paper's date per route and kind of name, and the scorecard's
+difference on the papers held out by their hash, with the experiment's bootstrap over papers.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ import json
 import statistics
 
 from idtrack_reproducibility.paper.after.base import Row
-from idtrack_reproducibility.paper.after.common import REPOSITORY, data_root, one, read_tsv, row
+from idtrack_reproducibility.paper.after.common import REPOSITORY, data_root, one, read_tsv, rel, row
 from idtrack_reproducibility.paper.sources import LABEL
 
 PART = "5.6"
@@ -227,7 +229,76 @@ def same_answer_rows() -> list[Row]:
     return out
 
 
+# --- row 6.7: association names judged by NCBI's dated symbol; the papers held out by the hash alone ----------------
+
+
+NCBI_OUTCOMES = ("right", "wrong", "tie", "none")
+"""Row 6.7: the outcomes of a route by NCBI's dated symbol (`uc_gwas.score.flags`; a name NCBI's dated table does not
+decide is undecided and not judged)."""
+NAME_KINDS = (("all", "every kind of name", lambda d: d["kind"] == d["kind"]),
+              ("loc", "the placeholder (LOC) names", lambda d: d["kind"] == "loc"),
+              ("other", "the names that are no placeholder (LOC) name", lambda d: d["kind"] != "loc"))
+LATER_PART = "added_2021_on"
+"""Row 6.7: the part of the catalogue whose names are held out whatever the paper's hash (`uc_gwas`)."""
+
+
+def gwas_ncbi_rows() -> list[Row]:
+    """Row 6.7: the changed names of the association papers of the sealed half (seen papers left out, as
+    `uc_gwas.score.halves` takes them) that NCBI's symbol at the paper's date decides, per route (IDTrack given the
+    paper's date, the authors' recipe of five sources) and kind of name: right, wrong, a tie and none; and the paired
+    difference of the shares right, IDTrack less the recipe, with the experiment's bootstrap over papers
+    (`uc_gwas.score.boot_diff`). And the paired difference within a megabase of the lead variant (the scorecard's
+    row) on the papers held out by their hash: every such paper, and those with no name of the later part of the
+    catalogue; and on the papers held out only for a name of that part."""
+    import pandas as pd
+
+    from idtrack_reproducibility.experiments.uc_gwas import paths as P
+    from idtrack_reproducibility.experiments.uc_gwas import score as SC
+
+    path = P.scores(LABEL, "lines.tsv.gz")
+    df = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+    sealed = {s: d for s, d, _ in SC.halves(df)}["sealed"]
+    changed = dict(SC.subsets(sealed))["changed"]
+    src = f"{rel(path)} (the sealed half, the changed names)"
+    judged = changed[changed["idtrack_date_ncbi"] != "undecided"]
+    if (judged["composite_ncbi"] == "undecided").any():
+        raise ValueError("NCBI's dated symbol decides a name for one route and not the other")
+    out = []
+    pop = ("the changed names of the association papers of the sealed half that NCBI's symbol at the paper's date "
+           "decides")
+    for kind, kwords, pick in NAME_KINDS:
+        d = judged[pick(judged)]
+        for route, rwords in GWAS_ROUTES:
+            for outcome in NCBI_OUTCOMES:
+                k = int((d[f"{route}_ncbi"] == outcome).sum())
+                out.append(row(PART, "6.7", f"after.uc_gwas.ncbi.{kind}.{route}.{outcome}", "uc_gwas", "sealed",
+                               "count", k, f"{pop}, {kwords}: those {rwords} reads {outcome} by that symbol", src,
+                               k=k, n=len(d)))
+        diff, lo, hi = SC.boot_diff(d, "idtrack_date", "composite", "ncbi_right")
+        out.append(row(PART, "6.7", f"after.uc_gwas.ncbi.{kind}.idtrack_minus_recipe", "uc_gwas", "sealed", "points",
+                       100 * diff, f"{pop}, {kwords}: the share IDTrack given the paper's date reads right by that "
+                       "symbol less the share the authors' recipe reads right, paired, in points", src,
+                       n=int(d["pmid"].nunique()), low=100 * lo, high=100 * hi, interval="bootstrap over papers"))
+    papers = changed.groupby("pmid").agg(fold=("fold", "first"),
+                                         later=("part", lambda s: bool((s == LATER_PART).any())))
+    pop = ("the changed names of the association papers of the sealed half: the share IDTrack given the paper's date "
+           "reads as a gene within a megabase of the lead variant less the share the authors' recipe does, paired, in "
+           "points")
+    for name, words, keep in (
+            ("hash", "the papers held out by their hash", papers["fold"] == "sealed"),
+            ("hash_alone", "the papers held out by their hash with no name of the catalogue's later part",
+             (papers["fold"] == "sealed") & ~papers["later"]),
+            ("later_part_alone", "the papers held out only for a name of the catalogue's later part",
+             (papers["fold"] != "sealed") & papers["later"])):
+        d = changed[changed["pmid"].isin(papers.index[keep])]
+        diff, lo, hi = SC.boot_diff(d, "idtrack_date", "composite", "right_1mb")
+        out.append(row(PART, "6.7", f"after.uc_gwas.place.{name}.idtrack_minus_recipe", "uc_gwas", "sealed",
+                       "points", 100 * diff, f"{pop}; {words}", src, n=int(d["pmid"].nunique()), low=100 * lo,
+                       high=100 * hi, interval="bootstrap over papers"))
+    return out
+
+
 def rows() -> list[Row]:
     """Every row of part 5.6, in the order of the note."""
-    out = primers_rows() + gwas_rows() + signatures_rows() + bands_rows() + same_answer_rows()
+    out = primers_rows() + gwas_rows() + signatures_rows() + bands_rows() + same_answer_rows() + gwas_ncbi_rows()
     return sorted(out, key=lambda r: tuple(int(x) for x in r.row.split(".")))
