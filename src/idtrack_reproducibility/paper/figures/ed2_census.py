@@ -550,7 +550,6 @@ def draw(repository: Path, data: Path | None = None):
     collections(fig, src, top=1.6, bottom=0.04, left=_LEFT, right=_MID - 0.1)
     releases(fig, src, top=1.6, bottom=0.04, left=_MID, right=_RIGHT)
     _no_faint_type(fig)
-    axis_titles(fig)
     return fig
 
 
@@ -563,12 +562,3 @@ def _no_faint_type(fig) -> None:
     for t in fig.findobj(Text):
         if to_hex(t.get_color()) == style.MUTED:
             t.set_color(style.SECONDARY)
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

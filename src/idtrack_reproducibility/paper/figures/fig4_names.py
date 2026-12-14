@@ -513,8 +513,7 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.plot([x0 + t * unit] * 2, [ry, ry - 0.025], color=style.SECONDARY, linewidth=style.LINE)
         ax.text(x0 + t * unit, ry - 0.04, str(t), fontsize=style.SIZE["tick"], ha="center", va="top",
                 color=style.SECONDARY)
-    ax.text(x0 + top_release * unit / 2, ry - 0.13, "releases the names fit", fontsize=style.SIZE["note"],
-            ha="center", va="top", color=style.SECONDARY)
+    D.axis_title(ax, x0 + top_release * unit / 2, ry - 0.13, "releases the names fit")
 
 
 # ---- f: by the kind of name ------------------------------------------------------------------------------------------
@@ -648,14 +647,4 @@ def draw(repository: Path, data: Path | None = None):
     signatures(fig, src, top=4.6, bottom=2.5, left=3.62, right=RIGHT)
     reused(fig, src, top=2.42, bottom=foot, left=LEFT, right=1.72)
     kinds(fig, src, top=2.42, bottom=foot, left=1.82, right=RIGHT)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

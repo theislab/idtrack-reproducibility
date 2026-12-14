@@ -163,8 +163,7 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     ax.plot([foot] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
     ax.text(foot, axis_y - 0.04, "0", fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
     D.break_mark(ax, foot + 0.062, axis_y, rise=0.028)
-    ax.text((foot + x1) / 2, axis_y - 0.15, "share missed: not read right, lost or left out (logarithmic)",
-            fontsize=style.SIZE["small"], ha="center", va="top", color=style.SECONDARY)
+    D.axis_title(ax, (foot + x1) / 2, axis_y - 0.15, "share missed: not read right, lost or left out (logarithmic)")
 
 
 def _key(ax, x: float, y: float, items, size: str = "small", gap: float = 0.1) -> float:

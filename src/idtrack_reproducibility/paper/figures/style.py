@@ -5,8 +5,8 @@ Sizes. A figure is drawn at the size it is printed: as wide as the journal's tex
 Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
 TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
 without grids but one hairline reference, legends without frames; the title of an axis is set in the smallest size
-and the secondary grey, in every figure (the defaults of `use`). Every figure is written as a vector PDF (what the
-paper includes) and a PNG of 300 dpi beside it (`save`).
+and the secondary grey, in every figure (`AXIS_TITLE`: the defaults of `use`, and `draw.axis_title` for an axis drawn
+by hand). Every figure is written as a vector PDF (what the paper includes) and a PNG of 300 dpi beside it (`save`).
 
 Colour. Four hues, the web app's four step colours (idtrack-web `web/src/styles/tokens.css`, light theme), each with
 one meaning, on warm greys for ink, secondary text, muted marks and hairlines:
@@ -87,8 +87,8 @@ from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
            "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
-           "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR", "WIDTH",
-           "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "quiet", "save", "tint", "use"]
+           "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
+           "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -179,6 +179,9 @@ LINE = 0.5
 """Axes, ticks, rules (pt)."""
 MARGIN = 0.03
 """The least distance (in) of any text from the sheet's edge, so that a cropped or converted file shaves none."""
+AXIS_TITLE = "small"
+"""The size (a key of `SIZE`) of the title of every axis, in every figure, set in the secondary grey: matplotlib's
+axis labels take it from `use`, an axis drawn by hand from `draw.axis_title`. No figure sets its own."""
 LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.088}
 """The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
@@ -265,7 +268,7 @@ def use() -> None:
     family = face()
     mpl.rcParams.update({
         "font.family": "sans-serif", "font.sans-serif": [family], "font.size": SIZE["label"],
-        "axes.titlesize": SIZE["title"], "axes.labelsize": SIZE["small"], "xtick.labelsize": SIZE["tick"],
+        "axes.titlesize": SIZE["title"], "axes.labelsize": SIZE[AXIS_TITLE], "xtick.labelsize": SIZE["tick"],
         "ytick.labelsize": SIZE["tick"], "legend.fontsize": SIZE["tick"], "axes.linewidth": LINE,
         "xtick.major.width": LINE, "ytick.major.width": LINE, "xtick.minor.width": LINE, "ytick.minor.width": LINE,
         "xtick.major.size": 2.2, "ytick.major.size": 2.2, "xtick.major.pad": 2, "ytick.major.pad": 2,

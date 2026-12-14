@@ -572,14 +572,4 @@ def draw(repository: Path, data: Path | None = None):
     recipe(fig, src, top=4.40, bottom=2.43, left=3.16, right=RIGHT)
     signatures(fig, src, top=2.30, bottom=0.03, left=LEFT, right=3.25)
     halves(fig, src, top=2.30, bottom=0.03, left=3.33, right=RIGHT)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

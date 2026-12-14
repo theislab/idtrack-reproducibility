@@ -236,7 +236,7 @@ def classes(fig, src: Sources, top: float) -> float:
     ids.spines["left"].set_visible(False)
     ids.set_yticks([])
     style.quiet(ids)
-    ids.set_xlabel("removed ids", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1)
+    ids.set_xlabel("removed ids", labelpad=1)
     if most > 1300:
         raise ValueError("a change removed more ids than the axis holds")
     weights = place(fig, x0 + count_w + gap, plot_bottom, share_w, plot_h)
@@ -247,7 +247,7 @@ def classes(fig, src: Sources, top: float) -> float:
     weights.spines["left"].set_visible(False)
     weights.set_yticks([])
     style.quiet(weights)
-    weights.set_xlabel("their non-zero values", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1)
+    weights.set_xlabel("their non-zero values", labelpad=1)
     for k, change in enumerate(CHANGES):
         yc = len(CHANGES) - k - 0.5
         found = rows[change]
@@ -453,7 +453,7 @@ def cases(fig, src: Sources, top: float) -> float:
         bars.patch.set_visible(False)
         bars.set_yticks([])
         style.quiet(bars)
-        bars.set_xlabel("non-zero values, millions", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1)
+        bars.set_xlabel("non-zero values, millions", labelpad=1)
         columns = [name_w + 0.04 + bar_w + 0.19 + k * 0.29 for k in range(len(CASE_ROUTES))]
         _text(ax, 0, height + 0.13, ORGANISM[organism], "tick", va="bottom", fontweight="bold")
         for (_, kind, dated, words), cx in zip(CASE_ROUTES, columns):

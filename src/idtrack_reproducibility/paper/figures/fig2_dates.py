@@ -222,7 +222,7 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     for release in (record["band_hi"], record["stated"]):
         _text(ax, xs[shown.index(release)], base - 0.03, str(release), "small", color=style.INK, ha="center",
               va="top", fontweight="bold" if release == record["band_hi"] else "normal")
-    _text(ax, cx - 0.04, base + strip / 2, "ids not\nfound (log)", "small", ha="right")
+    D.axis_title(ax, cx - 0.04, base + strip / 2, "ids not\nfound (log)", ha="right", va="center", linespacing=1.12)
     _text(ax, cx + cw + 0.07, base + strip / 2 + 0.01,
           src.words("every id found at {survey.case_best};\n{survey.case_fewer} missing at the\nstated "
                     "{fig1.dates.stated}"), "small", color=style.INK)
@@ -349,8 +349,8 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     ha="right", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
                     annotation_clip=False)
     ax.plot(step_x, step_y, color=style.INK, linewidth=0.9, zorder=4, solid_joinstyle="miter")
-    ax.annotate("public in", (scale.span[0], n + 0.15), xytext=(-4, 1.5), textcoords="offset points", ha="right",
-                va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    D.axis_title(ax, scale.span[0], n + 0.15, "public in", xytext=(-4, 1.5), textcoords="offset points", ha="right",
+                 va="bottom", annotation_clip=False)
     # how to read a row: the bars' words over the rows' left end, and the step's where the step begins
     ax.annotate("bars: the releases\na year’s lists date to", (scale.span[0], n + 0.15), xytext=(3, 1.5),
                 textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
@@ -389,9 +389,8 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         bx.annotate(f"{m:.0f}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
                     bbox={"facecolor": style.LANE if m < 66 else style.PAPER, "edgecolor": "none", "pad": 0.2})
-    bx.annotate("median age at\nsubmission, months", (72, n + 0.15), xytext=(0, 2), textcoords="offset points",
-                ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False,
-                linespacing=1.05)
+    D.axis_title(bx, 72, n + 0.15, "median age at\nsubmission, months", xytext=(0, 2), textcoords="offset points",
+                 ha="right", va="bottom", annotation_clip=False, linespacing=1.05)
 
 
 # ---- d: how narrowly a whole list dates ------------------------------------------------------------------------
@@ -426,9 +425,8 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_xticklabels(["1", "5", "10", "15", "20"])
     ax.set_yticks([1, 10, 100, 1000, 10000])
     ax.set_yticklabels(["1", "10", "100", "1,000", "10,000"])
-    ax.set_xlabel("width (releases)", fontsize=style.SIZE["small"], labelpad=1.5,
-                  color=style.SECONDARY)
-    ax.set_ylabel("whole lists (log)", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_xlabel("width (releases)", labelpad=1.5)
+    ax.set_ylabel("whole lists (log)", labelpad=1.5)
     side.spines["left"].set_visible(False)
     side.tick_params(axis="y", left=False, labelleft=False)
     side.set_xlim(-0.8, 0.8)
@@ -524,8 +522,8 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.annotate(str(r), (scale.x(r), -0.7), xytext=(0, -D.SPINE - 1.6), textcoords="offset points",
                     ha="center", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY,
                     annotation_clip=False)
-    ax.annotate("release", (scale.span[0], -0.7), xytext=(-2, -D.SPINE - 1.6), textcoords="offset points",
-                ha="right", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    D.axis_title(ax, scale.span[0], -0.7, "release", xytext=(-2, -D.SPINE - 1.6), textcoords="offset points",
+                 ha="right", annotation_clip=False)
     rows = [(n - 0.5 - k, r) for k, r in enumerate(table)]
     old = [here for here, r in rows if float(r["years_from_target"]) >= 6]
     for here, r in rows:

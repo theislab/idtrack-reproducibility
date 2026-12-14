@@ -143,7 +143,7 @@ def _axis(ax, xlabel: str) -> None:
     """A quiet axis with small grey ticks and its x label."""
     style.quiet(ax)
     ax.tick_params(labelsize=style.SIZE["small"], length=2, pad=1.5, colors=style.SECONDARY)
-    ax.set_xlabel(xlabel, fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_xlabel(xlabel, labelpad=1.5)
 
 
 def _rowless(ax) -> None:
@@ -258,8 +258,8 @@ def published(fig, src: Sources, top: float, bottom: float, left: float, right: 
                     ax.annotate(words_, (scale.x(max(r["high"], releases[-1])) + 0.5, here), xytext=(1.5, 0),
                                 textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
                                 color=style.SECONDARY, annotation_clip=False)
-        ax.annotate("release", (scale.span[0], -0.4), xytext=(-3, -D.SPINE - 1.6), textcoords="offset points",
-                    ha="right", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+        D.axis_title(ax, scale.span[0], -0.4, "release", xytext=(-3, -D.SPINE - 1.6), textcoords="offset points",
+                     ha="right", annotation_clip=False)
 
 
 # ---- b: by the width of the range ------------------------------------------------------------------------------
@@ -296,7 +296,7 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_xticks([1, 5, 10, 15, 20])
     ax.set_yticks([1, 10, 100, 1000, 10000])
     ax.set_yticklabels(["1", "10", "100", "1,000", "10,000"])
-    ax.set_ylabel("stated releases", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_ylabel("stated releases", labelpad=1.5)
     for k, (face, words) in enumerate(((style.INK, "the range holds the release"),
                                        (style.PAPER, "the list contradicts it"))):
         yy = 0.9 - k * 0.11
@@ -348,7 +348,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
     ax_left, foot = left + 0.48, bottom + 0.27
     ax = place(fig, ax_left, foot, right - ax_left - key_w - 0.06, y - 0.07 - foot)
     _axis(ax, "release stated")
-    ax.set_ylabel("release the list dates to", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_ylabel("release the list dates to", labelpad=1.5)
     ax.set_xlim(lo_axis - 6, TARGET + 1)
     ax.set_ylim(lo_axis, TARGET + 1)
     ticks = [r for r in range(lo_axis, TARGET + 1) if r % 10 == 0]
@@ -578,14 +578,4 @@ def draw(repository: Path, data: Path | None = None):
     once(fig, src, top=2.28, bottom=1.74, left=LEFT, right=RIGHT)
     own_dating(fig, src, top=1.66, bottom=0.02, left=LEFT, right=middle - 0.08)
     guessers(fig, src, top=1.66, bottom=0.02, left=middle, right=RIGHT)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

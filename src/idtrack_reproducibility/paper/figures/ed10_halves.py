@@ -91,8 +91,8 @@ def _scatter(fig, rows, left: float, bottom: float, size: float, limits: tuple[f
         ax.spines[side].set_visible(False)
     style.quiet(ax)
     if axes_words:
-        ax.set_xlabel("open half", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
-        ax.set_ylabel("held-out half", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+        ax.set_xlabel("open half", labelpad=2)
+        ax.set_ylabel("held-out half", labelpad=2)
     shown = [r for r in rows if all(limits[0] <= float(r[c]) <= limits[1] for c in ("open_estimate",
                                                                                    "sealed_estimate"))]
     _points(ax, shown)
@@ -150,7 +150,7 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
     for side in ("top", "right", "bottom"):
         ax.spines[side].set_visible(False)
     style.quiet(ax)
-    ax.set_ylabel("points", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    ax.set_ylabel("points", labelpad=2)
     ax.text(0.0, -0.06, "each accuracy, from the largest fall to the largest rise", transform=ax.transAxes,
             fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="top")
     return y - 0.06 - height - 0.16

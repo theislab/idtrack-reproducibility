@@ -249,8 +249,8 @@ def illustration(ax, c: dict, src: Sources) -> float:
                 ha="right", va="center", color=style.INK)
         ax.text(x_end + 0.07, strip_bases[k] + g["strip"] / 2, f"0 of {D.count(lst['ids'])} at {span}",
                 fontsize=style.SIZE["tick"], ha="left", va="center", color=style.INK)
-    ax.text(SHELF_X[0] - 0.36, strip_bases[1] + g["strip"] + g["strip_gap"] / 2, "ids not\nfound (log)",
-            fontsize=style.SIZE["small"], ha="right", va="center", color=style.SECONDARY, linespacing=1.3)
+    D.axis_title(ax, SHELF_X[0] - 0.36, strip_bases[1] + g["strip"] + g["strip_gap"] / 2, "ids not\nfound (log)",
+                 ha="right", va="center", linespacing=1.3)
 
     # ---- the lanes: one gene id each, the rows followed on them, and what each passes
     y = lanes_top
@@ -602,8 +602,7 @@ def instance(fig, src: Sources, top: float, left: float, right: float) -> float:
     tall = 0.48
     # the slope, left: the named gene under two names and as one gene id
     sl = blank(fig, left, panel_top - tall, 1.12, tall, xlim=(0, 1.12), ylim=(0, tall))
-    sl.text(0.0, tall - 0.005, "molecules", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
-            va="top")
+    D.axis_title(sl, 0.0, tall - 0.005, "molecules", ha="left")
     _slope(sl, 0.47, 0.83, 0.1, 0.23, fold[old_name]["molecules"]["older"], fold[new_name]["molecules"]["newer"],
            (old_name, new_name), (src.words("{uc_lists.instance_old_name_molecules}"),
                                   src.words("{uc_lists.instance_new_name_molecules}")))
@@ -677,7 +676,7 @@ def dates(fig, src: Sources, top: float, left: float, right: float) -> float:
     ax.set_yticklabels(["0", "100", "10,000"])
     ax.spines["left"].set_bounds(-0.8, 4)
     style.quiet(ax)
-    ax.set_ylabel("not found (log)", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    ax.set_ylabel("not found (log)", labelpad=2)
     try:
         case = [d for d in src.json(numbers.SURVEY, "validation", "disagreements") if d["kind"] == "ids"][0]
         row = [r for r in src.jsonl(RECORDS + "series_datings_mus_musculus.jsonl")
