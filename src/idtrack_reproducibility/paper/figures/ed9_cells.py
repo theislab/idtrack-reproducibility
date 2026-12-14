@@ -1,8 +1,8 @@
 """Extended Data Figure 9: the evidence group by group. What Figure 6g summarizes, drawn whole: every group of the
 held-out answers that the call gives in the two situations it answers where Ensembl's gene history names no
-successor, each with
-the truth that judges it and its verdict at the bar fixed beforehand; Ensembl's transcript events walked plainly
-beside the call on the same retired ids; and the record rebuilt from the gene models of two releases.
+successor, each with the truth that judges it and its verdict at the bar fixed beforehand, the bands that Figure 6g
+draws among them; Ensembl's transcript events walked plainly beside the call on the same retired ids, of which
+Figure 6c draws the first two blocks; and the record rebuilt from the gene models of two releases.
 
 - a, the situations the call answers, group by group: the successor by transcripts where the gene history names
   no successor and the identical place where the record ends, by relation of the assemblies, organism, class of the
@@ -10,7 +10,8 @@ beside the call on the same retired ids; and the record rebuilt from the gene mo
   judged answers, its count for a smaller one, every class of place pooled on a band (`_groups`);
 - b, the human retired ids that only Ensembl's transcript events carry on across a change of assembly: what the
   plain walk of those events names, whether the call answers or stays silent, and what its answers are (`_walked`);
-- c, on the same ids, the share right where the sequence names one gene: the plain walk beside the call (`_judged`);
+- c, on the same ids, the share right where the sequence names one gene: the plain walk beside the call
+  (`_judged`, which draws `fig6_evidence.plain_walk` with every block);
 - d, every human release step rebuilt from the gene models of its two releases, against the successions the gene's
   own record names (`_rebuilt`);
 - e, the successor by transcripts scored as a rule of the rebuild, by organism (`_second_tier`).
@@ -31,12 +32,13 @@ from matplotlib.textpath import TextToPath
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, style
 from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.fig6_evidence import WALK_BLOCKS, plain_walk
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.target import TARGET
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.62
+HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
@@ -458,56 +460,10 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """On the ids of panel b judged where the sequence names one gene (a tie of k genes that holds it counting
     1/k): the plain walk of Ensembl's transcript events and the call, on every id, on those the call answers, on
-    its answers decided by the successor by transcripts and on its answers equal to the walk's."""
-    rule = "after.sequence.tier2_rule.both."
-    y = _head(fig, "c", src.words(
-        f"where IDTrack answers, it is right for {{aft:{rule}answered_idtrack_right{_H}}}†; the plain walk, "
-        f"{{aft:{rule}answered_walk_right{_H}}}†"), left, right, top,
-        "the ids of b where the sequence names one gene")
-    width, height = right - left, y - bottom
-    ax = _canvas(fig, left, bottom, width, height)
-    rows = (("every id, answered or not", "lines", None), ("where IDTrack answers", "answered", "answered"),
-            ("where the successor by transcripts decides", "holder", "holder"),
-            ("where its answer is the walk’s", "equal", "equal"))
-    nums = {}
-    for _, key, _ in rows:
-        nums[key] = (_row(src, f"{rule}{key}_walk_right{_H}"), _row(src, f"{rule}{key}_idtrack_right{_H}")
-                     if key != "lines" else None)
-    if nums["lines"][0] is None:
-        D.awaiting(ax, "the table of analyses made after the opening, row 5.8", frame=False)
-        return
-    a0, a1 = 0.05, width - 0.42
-    c_val = width - 0.03
-    x = _scale(a0, a1, 0.5, 1.0)
-    lead = style.LEAD["small"]
-    key_y = height - 0.05
-    kx = a0
-    for kind, words in (("careful", "the plain walk"), ("idtrack", "IDTrack")):
-        D.mark(ax, kx + 0.03, key_y, kind, True, 3.0)
-        t = _t(ax, kx + 0.08, key_y, words, color=style.SECONDARY, va="center_baseline")
-        kx += 0.08 + t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi + 0.14
-    head = key_y - 0.06
-    pitch = (head - 0.13) / len(rows)
-    yy = head
-    for words, key, _ in rows:
-        walk, call = nums[key]
-        _t(ax, a0, yy - 0.01, src.words(f"{words}, {{aftn:{rule}{key}_walk_right{_H}}} judged"), va="top",
-           bold=key == "answered")
-        lane = yy - 0.02 - lead - 0.075
-        ax.add_patch(Rectangle((a0, lane - 0.075), a1 - a0, 0.15, facecolor=style.LANE, edgecolor="none", zorder=1))
-        last = lane - 0.075
-        for r, kind, dy in ((walk, "careful", 0.044), (call, "idtrack", -0.044)):
-            if r is None:
-                continue
-            _interval(ax, [x(max(r.low, 0.5)), x(r.high)], lane + dy, style.ROUTE_GREY[kind])
-            D.mark(ax, x(r.value), lane + dy, kind, True, 3.0)
-            route = "walk" if kind == "careful" else "idtrack"
-            name = f"{rule}{key}_{route}_right{_H}"
-            _t(ax, c_val, lane + dy, src.words("{aft:" + name + "}"), ha="right", va="center_baseline",
-               bold=kind == "idtrack", color=style.INK if kind == "idtrack" else style.SECONDARY)
-        yy -= pitch
-    foot = last - 0.01
-    _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "75", "100%"), lo=0.5, hi=1.0, broken=True)
+    its answers decided by the successor by transcripts and on its answers equal to the walk's. The panel of
+    Figure 6c (`fig6_evidence.plain_walk`) with every block."""
+    plain_walk(fig, src, left, right, top, bottom, letter="c", blocks=WALK_BLOCKS, silent=False,
+               note="the ids of b where the sequence names one gene", size=_NOTE, inset=0.05)
 
 
 # ---- d: the release steps rebuilt from two gene sets -----------------------------------------------------------------
@@ -626,9 +582,9 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     m = style.MARGIN + 0.015  # no glyph within 0.04 in of the trim
-    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.045, bottom=3.70)
-    _walked(fig, src, left=m, right=3.12, top=3.62, bottom=1.90)
-    _judged(fig, src, left=3.20, right=_W - m, top=3.62, bottom=1.90)
+    _groups(fig, src, left=m, right=_W - m, top=HEIGHT - 0.045, bottom=3.77)
+    _walked(fig, src, left=m, right=3.12, top=3.69, bottom=1.90)
+    _judged(fig, src, left=3.20, right=_W - m, top=3.69, bottom=1.90)
     _rebuilt(fig, src, left=m, right=3.12, top=1.82, bottom=0.04)
     _second_tier(fig, src, left=3.20, right=_W - m, top=1.82, bottom=0.04)
     return fig
