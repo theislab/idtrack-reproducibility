@@ -63,6 +63,9 @@ MIXED_KEY = "vocabularies.mixed_ids"
 identifiers fit no single release. The figure takes the row from the key's own source, so that it names no list."""
 PER_MARK = 100
 """Series per mark of panel b's unit chart."""
+AFTER_YEAR = "after.survey.age_by_year.{year}"
+"""The row of the table of analyses made after the opening that holds one year's median age, where the table has
+one: panel c marks that year's number."""
 SAME_CASE = "the deposit of Fig. 1c, whole"
 """Panel a's real case is the deposit whose list Figure 1c dates (the keys' `CASE`): said once, under the case."""
 
@@ -310,8 +313,8 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     year a row with a bar at every release, as tall as that release's share of the year's dated series, and the
     newest release published by the end of the year as a stepped line, with the releases not yet published on a
     grey ground: the horizontal gap from a year's bars to its step is the age of its lists (the bars and the step
-    are said once, over the rows). Beside each row the median age at submission as a bar from zero, the yearly
-    medians made after the opening under one mark on their head. Where the median fell in one year only, the title
+    are said once, over the rows). Beside each row the median age at submission as a bar from zero; a year's
+    median that the table of analyses made after the opening holds carries the mark. Where the median fell in one year only, the title
     says so, and the row of that year names what its lists moved to: the release that gained the largest share of
     the year's lists, where it is one that the vendor's packaged references are made from."""
     medians = src.json(K.CENSUS, "age", "to_submission_by_year")
@@ -416,10 +419,11 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             continue
         bx.add_patch(Rectangle((0, base + 0.22), 72, 0.5, facecolor=style.LANE, edgecolor="none", zorder=1))
         bx.add_patch(Rectangle((0, base + 0.22), m, 0.5, facecolor=style.SECONDARY, edgecolor="none", zorder=2))
-        bx.annotate(f"{m:.0f}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
+        mark = "†" if AFTER_YEAR.format(year=year) in src.after_rows else ""
+        bx.annotate(f"{m:.0f}{mark}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
                     bbox={"facecolor": style.LANE if m < 66 else style.PAPER, "edgecolor": "none", "pad": 0.2})
-    D.axis_title(bx, 72, n + 0.15, "median age at\nsubmission, months†", xytext=(0, 2), textcoords="offset points",
+    D.axis_title(bx, 72, n + 0.15, "median age at\nsubmission, months", xytext=(0, 2), textcoords="offset points",
                  ha="right", va="bottom", annotation_clip=False, linespacing=1.05)
 
 
