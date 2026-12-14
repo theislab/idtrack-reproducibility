@@ -4,8 +4,8 @@ Scanpy and to Seurat themselves, each at the version an environment file of this
 rankings judged as the default tests' are (docs/experiments/survey.md, "The opening example through the toolkits as
 shipped").
 
-    python -m idtrack_reproducibility.experiments.survey.opening_toolkits --rscript <Rscript> [--series <accession> ...] \
-        [--store <folder>]
+    python -m idtrack_reproducibility.experiments.survey.opening_toolkits --rscript <Rscript> \
+        [--series <accession> ...] [--store <folder>]
 
 Run in the environment of `environments/exp_integration.yml` (Scanpy and AnnData); `--rscript` is the `Rscript` of
 the environment of `environments/g_r.yml` (Seurat).
@@ -25,7 +25,7 @@ The rule, fixed before any toolkit was run:
   `tl.rank_genes_groups(adata, groupby="sample")` with every other argument at its default (the method the version
   takes by default is recorded with its parameters). Its two lists: the older sample's genes and the newer's, in the
   order `rank_genes_groups` gives them.
-- **Seurat** (`opening_toolkits.R`): each sample `CreateSeuratObject(counts=...)` with its defaults; `merge` of the two;
+- **Seurat** (`R_CODE`): each sample `CreateSeuratObject(counts=...)` with its defaults; `merge` of the two;
   `NormalizeData` with its defaults; `JoinLayers` (which Seurat's documentation asks before a differential test on a
   merged object); `FindMarkers(ident.1 = <older>, ident.2 = <newer>)` with every other argument at its default. Its
   list: the table's rows in the order `FindMarkers` returns them. A feature Seurat renames is read back by its input
@@ -62,8 +62,59 @@ from idtrack_reproducibility.experiments.survey import census as CE
 from idtrack_reproducibility.experiments.survey import instance as IN
 from idtrack_reproducibility.experiments.survey import opening_tests as OT
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-R_SCRIPT = os.path.join(HERE, "opening_toolkits.R")
+R_CODE = r"""
+# The two samples of one series joined and compared by Seurat as shipped (docs/experiments/survey.md, "The opening
+# example through the toolkits as shipped"; the rule is the docstring of opening_toolkits.py, which writes this
+# script and the inputs and reads what this writes).
+#   Rscript opening_toolkits.R <folder>
+# <folder> holds, per sample (older, newer), <sample>.mtx (features by cells, Matrix Market), <sample>.features.tsv
+# and <sample>.cells.tsv (one name per line). Writes <folder>/markers.tsv (FindMarkers' table in its own order, with
+# the feature's name), <folder>/features.tsv (each input feature beside the name Seurat gives it) and
+# <folder>/session.json (the versions, and every message and warning the calls gave).
+suppressPackageStartupMessages({
+  library(Matrix)
+  library(Seurat)
+  library(jsonlite)
+})
+args <- commandArgs(trailingOnly = TRUE)
+folder <- args[1]
+said <- character(0)
+keep <- function(expr) {
+  withCallingHandlers(expr,
+    message = function(m) { said <<- c(said, paste("message:", conditionMessage(m))); invokeRestart("muffleMessage") },
+    warning = function(w) { said <<- c(said, paste("warning:", conditionMessage(w))); invokeRestart("muffleWarning") })
+}
+objects <- list()
+named <- list()
+for (role in c("older", "newer")) {
+  m <- as(readMM(file.path(folder, paste0(role, ".mtx"))), "CsparseMatrix")
+  feats <- readLines(file.path(folder, paste0(role, ".features.tsv")))
+  cells <- readLines(file.path(folder, paste0(role, ".cells.tsv")))
+  dimnames(m) <- list(feats, paste0(role, "_", cells))
+  o <- keep(CreateSeuratObject(counts = m, project = role))
+  named[[role]] <- data.frame(sample = role, input = feats, seurat = rownames(o), stringsAsFactors = FALSE)
+  objects[[role]] <- o
+}
+obj <- keep(merge(x = objects[["older"]], y = objects[["newer"]]))
+obj <- keep(NormalizeData(obj))
+obj <- keep(JoinLayers(obj))
+Idents(obj) <- "orig.ident"
+markers <- keep(FindMarkers(obj, ident.1 = "older", ident.2 = "newer"))
+out <- cbind(feature = rownames(markers), markers)
+write.table(out, file.path(folder, "markers.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+write.table(do.call(rbind, named), file.path(folder, "features.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+versions <- list(R = R.version.string, Seurat = as.character(packageVersion("Seurat")),
+                 SeuratObject = as.character(packageVersion("SeuratObject")),
+                 Matrix = as.character(packageVersion("Matrix")),
+                 presto = requireNamespace("presto", quietly = TRUE),
+                 limma = if (requireNamespace("limma", quietly = TRUE)) as.character(packageVersion("limma")) else "")
+writeLines(toJSON(list(versions = versions, said = said, cells = as.list(table(obj$orig.ident)),
+                       features = nrow(obj)), auto_unbox = TRUE, pretty = TRUE),
+           file.path(folder, "session.json"))
+"""
+"""Seurat's run (module docstring), written beside its inputs as `opening_toolkits.R` and run there. It is kept in this
+module, not as a file beside it, because a step's code includes every file of its experiment's folder that is not
+Python's (`spine.code_files`): a file there would change the code of every step of the survey."""
 TARGETS = (("10000", 1e4), ("median", None))
 """Scanpy's two normalizations: the tutorial's target of 10,000, and `normalize_total`'s default (the median)."""
 BESIDE = {"scanpy.10000.older": "ttest.10000.older", "scanpy.10000.newer": "ttest.10000.newer",
@@ -112,7 +163,7 @@ def scanpy_lists(sides: list[dict], key: int) -> tuple[dict, dict]:
 
 
 def seurat_lists(sides: list[dict], key: int, rscript: str) -> tuple[dict, dict]:
-    """({list: ranked features}, what was run) of Seurat on the two samples (module docstring, `opening_toolkits.R`)."""
+    """({list: ranked features}, what was run) of Seurat on the two samples (module docstring, `R_CODE`)."""
     folder = tempfile.mkdtemp(prefix="opening_toolkits_")
     try:
         for role, s in zip(IN.ROLES, sides):
@@ -122,7 +173,10 @@ def seurat_lists(sides: list[dict], key: int, rscript: str) -> tuple[dict, dict]
                 fh.write("".join(f"{k}\n" for k in keys))
             with open(os.path.join(folder, f"{role}.cells.tsv"), "w") as fh:
                 fh.write("".join(f"c{i}\n" for i in range(m.shape[1])))
-        done = subprocess.run([rscript, "--vanilla", R_SCRIPT, folder], capture_output=True, text=True)
+        script = os.path.join(folder, "opening_toolkits.R")
+        with open(script, "w") as fh:
+            fh.write(R_CODE)
+        done = subprocess.run([rscript, "--vanilla", script, folder], capture_output=True, text=True)
         if done.returncode != 0:
             raise SystemExit(f"opening_toolkits: Seurat's run failed:\n{done.stderr[-4000:]}")
         with open(os.path.join(folder, "session.json")) as fh:
