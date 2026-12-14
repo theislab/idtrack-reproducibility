@@ -32,9 +32,14 @@ COLUMNS = tuple(f.name for f in dataclasses.fields(Row))
 """The table's columns: the fields of a row, in their order."""
 PARTS = {"5.1": "part1_survey", "5.2": "part2_recount_knowledge", "5.3": "part3_tools",
          "5.4": "part4_authority_connected", "5.5": "part5_record_sequence", "5.6": "part6_names",
-         "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models", "5.9": "part9_fold_contests"}
+         "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models", "5.9": "part9_fold_contests",
+         "5.10": "part10_shared_references", "5.11": "part11_opening_tests", "5.12": "part12_statements"}
 """Each part of the table by the module that computes it."""
-STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv")
+STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv",
+          "results/paper/after/shared_references_frame.tsv", "results/paper/after/shared_references.tsv",
+          "results/paper/after/shared_references_pooled.tsv", "results/paper/after/shared_references_coverage.tsv",
+          "results/paper/after/opening_tests.tsv", "results/paper/after/opening_tests_counts.tsv",
+          "results/paper/after/contradicted_statements.tsv")
 """The tables the parts store under `results/paper/after/` and read (each part's `tables()`), in this repository."""
 HALVES = ("sealed", "open", "both")
 UNITS = ("count", "percent", "points", "releases", "months", "share", "text")
@@ -47,6 +52,20 @@ _DEVELOPED = ("homo_sapiens", "mus_musculus")
 _HELD_OUT = ("rattus_norvegicus", "callithrix_jacchus", "pan_troglodytes", "gorilla_gorilla", "oryctolagus_cuniculus",
              "microcebus_murinus", "danio_rerio")
 _GROUPS = ("answered", "holder", "equal")
+_SHARED_ROUTES = ("exact_target", "table_right", "table_right_tiers", "idtrack_undated", "idtrack_selfdated",
+                  "idtrack_given")
+_RANKINGS = ("wilcoxon_seurat4_abs", "wilcoxon_seurat4_signed", "wilcoxon_seurat5_abs", "wilcoxon_seurat5_signed",
+             "ttest_10000_older", "ttest_10000_newer", "ttest_10000_abs", "ttest_median_older", "ttest_median_newer",
+             "ttest_median_abs")
+
+
+def _opening_tests(series: str) -> tuple[str, ...]:
+    """The rows of one series of part 5.11."""
+    s = f"after.survey.opening_tests.{series}"
+    return (tuple(f"{s}.name.{r}{e}" for r in _RANKINGS for e in ("", ".genes"))
+            + tuple(f"{s}.id.{r}" for r in _RANKINGS)
+            + (f"{s}.intersection.marked_dropped", f"{s}.intersection.names_dropped", f"{s}.cells.older",
+               f"{s}.cells.newer"))
 _WRONG = ("part", "touch", "elsewhere")
 
 DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
@@ -223,6 +242,25 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
                                                          "first_exception.chain.idtrack_id_itself",
                                                          "content_as_separator.chain.idtrack_record_tie")
                      for w in ("lines", "units")),
+    },
+    "5.10": {
+        "10.1": tuple(f"after.uc_lists.shared_references.{o}.{r}.{w}" for o in ("all", "human", "mouse")
+                      for r in _SHARED_ROUTES for w in ("right", "right_weighted", "another_gene",
+                                                        "another_gene_weighted", "tie", "tie_weighted", "no_gene",
+                                                        "no_gene_weighted", "right_at_issue"))
+        + ("after.uc_lists.shared_references.references_tested",
+           "after.uc_lists.shared_references.references_tested.human",
+           "after.uc_lists.shared_references.references_tested.mouse",
+           "after.uc_lists.shared_references.not_tested.organism",
+           "after.uc_lists.shared_references.not_tested.no_named_list",
+           "after.uc_lists.shared_references.series_covered",
+           "after.uc_lists.shared_references.series_covered_by_any"),
+    },
+    "5.11": {"11.1": _opening_tests("gse139249"), "11.2": _opening_tests("gse243981")},
+    "5.12": {
+        "12.1": tuple(f"after.survey.contradicted_statements.{c}" for c in (
+            "stated_for_this_list", "misread", "other_organism", "other_data", "other_step", "other_samples",
+            "undecided", "population", "series_drawn")),
     },
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""
