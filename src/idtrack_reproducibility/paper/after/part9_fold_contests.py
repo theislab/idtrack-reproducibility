@@ -55,6 +55,8 @@ from idtrack_reproducibility.target import TARGET
 
 PART = "5.9"
 ORGANISM = "homo_sapiens"
+RECOUNT_CEILING = "oracle"
+"""The recount's route whose per-gene table holds every gene of a pair, in the order the pooled genes are read in."""
 FAMILIES = ("a", "astar")
 """The families of the development set of questions whose modest selections are read."""
 GENE_ID = re.compile(r"ENS[A-Z]*G\d+")
@@ -444,15 +446,23 @@ def discordance(pairs) -> tuple[int, int, int, int]:
 
 def _recount(pair: dict):
     """The genes of a recount row of the scorecard (`pair`: the stated keys' rule and releases, `paper.keys.routes`),
-    pooled over every library of the organism, part main, the sealed half as `recount.intervals` pools them: per gene
-    the two routes' answers, and which route places more of its molecules right (the difference is weighted by
-    molecules)."""
+    pooled over every library of the organism, part main, the sealed half as the recount's intervals pool them (the
+    per-gene tables are read here, each with its sealed twin, in the order of the ceiling's table: the module of the
+    intervals is a step that no other module imports): per gene the two routes' answers, and which route places more
+    of its molecules right (the difference is weighted by molecules)."""
     import pandas as pd
 
-    from idtrack_reproducibility.experiments.recount import intervals as IV
+    from idtrack_reproducibility.experiments import sealed_twin as ST
     from idtrack_reproducibility.experiments.recount import layout as LY
     from idtrack_reproducibility.experiments.recount import score as SC
     from idtrack_reproducibility.experiments.recount import sources as S
+
+    def genes(folder, route):
+        """A route's per-gene table of one library, with its sealed twin beside it, read as one table."""
+        path = os.path.join(folder, f"genes_{route}.tsv")
+        parts = [pd.read_csv(q, sep="\t", keep_default_na=False, low_memory=False)
+                 for q in (path, ST.twin_path(path)) if os.path.exists(q)]
+        return pd.concat(parts, ignore_index=True).set_index("a_gene")
 
     idt, care = f"idtrack_{LABEL}", "release_aware_tiers"
     rule, a, b = pair["rule"], pair["a"], pair["b"]
@@ -462,8 +472,15 @@ def _recount(pair: dict):
             continue
         td = LY.path("truth", lib, rule, f"{a}_{b}")
         if os.path.exists(os.path.join(td, f"scores_{LABEL}.tsv")):
-            loaded.append(IV.load_pair(td, LABEL))
-    x = pd.concat([SC.part(v[1], "main", v[2]) for v in loaded], ignore_index=True)
+            base = genes(td, RECOUNT_CEILING)
+            frame = base.reset_index()
+            for route in (idt, care):
+                table = genes(td, route)
+                if len(table) != len(base) or not table.index.isin(base.index).all():
+                    raise ValueError(f"{td}: the genes of {route} are not those of the ceiling's table")
+                frame[f"right:{route}"] = table["right"].reindex(base.index).to_numpy(dtype=float)
+            loaded.append(frame)
+    x = pd.concat([SC.part(frame, "main") for frame in loaded], ignore_index=True)
     sealed = {h: y for h, y, _ in SC.halves(x)}["sealed"]
     g = sealed.groupby("a_gene", sort=True)[[f"right:{idt}", f"right:{care}"]].sum()
     answers = {}
