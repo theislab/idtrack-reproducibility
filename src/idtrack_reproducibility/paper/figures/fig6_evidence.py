@@ -529,7 +529,7 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     _bar(ax, c1 - 0.2, h2 - 0.005, 0.2, 0.028, "inferred")
     _s(ax, c2, h1, "agree", color=style.SECONDARY, ha="right")
     D.mark(ax, c2 - 0.1, h2 - 0.005, "idtrack", True, 3.0)
-    t = _s(ax, c3, h1, "no gene:", color=style.SECONDARY, ha="right")
+    _s(ax, c3, h1, "no gene:", color=style.SECONDARY, ha="right")
     D.knot(ax, "none", c3 - D.measure(fig, "no gene:", "small") - 0.06, h1, size=3.4, z=6)
     _s(ax, c3, h2, "unanswered", color=style.SECONDARY, ha="right")
     ys = _rows(h3 - 0.04, len(DEVELOPED), pitch)

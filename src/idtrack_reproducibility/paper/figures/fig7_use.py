@@ -5,14 +5,17 @@ vocabulary are gene lists with a date; IDTrack reads data of another date into t
   what the usual route and IDTrack make of one real case at each pin (`opening`);
 - b, a portal's change of pinned release: the removed gene ids by what Ensembl's record says of them, and the ids
   each route restores to the right gene (`portal`);
-- c, pooling public datasets of one tissue: the genes lost from the shared space as datasets are added, the mean
-  over pairs of datasets, and what an analysis of the twelve pooled loses by each route (`pooling`);
+- c, pooling public datasets of one tissue, in two halves: all twelve pooled, gene by gene (the genes lost from the
+  shared space as datasets are added, and the variable genes lost), then a pair of datasets read from their names
+  alone and from their gene ids (the mean over every pair) (`pooling`);
 - d, a cell-type classifier under a portal's names: its absent weight and the absent features each route finds a
   name of the portal for (`classifier`);
 - e, a model's own perturbation tutorial: its padded targets, the targets each route reads into the vocabulary, and
   the model's output with the targets read and with the padding (`tutorial`);
 - f, symbol-keyed model vocabularies: the counts of three datasets they do not receive, and the part Ensembl's
   record puts back (`counts`).
+
+The key at the sheet's foot names the routes' marks and the fills of a bar.
 
 Sources: the experiments `portal`, `integration`, `uc_models` and `vocabularies` (docs/experiments); the numbers
 of panel c and the named case of panel a are rows of the table of analyses made after the opening
@@ -114,7 +117,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     """Three frozen lists pinned on one shelf of releases; for each, on two lines, what the usual route makes of one
     real case at the pin (a grey thread to a dashed open square) and what IDTrack makes of it (the ribbon of
     Ensembl's record to the answer). Each pin's dotted line starts under the years, so that they read clear."""
-    style.letter(fig, "a", LEFT, top + 0.012)
+    top = _heading(fig, "a", "each frozen list loses an identifier of another date that IDTrack reads", LEFT, RIGHT,
+                   top) + 0.04
     height = top - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
 
@@ -136,7 +140,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     names = {r: assembly for r in shown}
     for release, name in changes:
         names.update({r: name for r in shown if r >= release})
-    x0, x1, board = 1.64, 4.06, height - 0.26
+    x0, x1, board = 1.64, 3.8, height - 0.26
     at = Columns(D.shelf(ax, x0, x1, board, first, final, years, names, height=0.16,
                          raised={new_pin: 0.03, features_at: 0.03, vocabulary_at: 0.03}))
     half = at.half
@@ -151,7 +155,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     ky -= 0.1
     D.ribbon(ax, [kx, kx + 0.16], [ky, ky], "record", "path", z=4)
     D.knot(ax, "answer", kx + 0.16, ky, size=5.6, z=7)
-    _text(ax, kx + 0.24, ky, "IDTrack", "small", style.SECONDARY)
+    _text(ax, kx + 0.24, ky, "IDTrack, on Ensembl’s record", "small", style.SECONDARY)
     ky -= 0.1
     _merge(ax, kx + 0.1, ky)
     _text(ax, kx + 0.24, ky, "a merge in the record", "small", style.SECONDARY)
@@ -230,29 +234,12 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 # ---- b. a portal's change of pinned release -----------------------------------------------------------------------
 
 
-def _fills_line(fig, left: float, y: float) -> None:
-    """The key of a bar's fills in one line from (`left`, `y`) inches: Ensembl's record, an inferred link, a route
-    that reads no history, an answer on another gene (as `draw.fills` draws them, laid out in one line)."""
-    w, h = fig.get_size_inches()
-    x = left
-    for kind, words in (("record", "Ensembl’s record"), ("inferred", "an inferred link"),
-                        ("harm", "another gene")):
-        box_h = 0.03 if kind == "harm" else 0.06
-        face = {"record": style.HISTORY, "harm": style.HARM, "none": style.MUTED,
-                "inferred": style.ground("inferred")}[kind]
-        fig.add_artist(Rectangle((x / w, (y - box_h / 2) / h), 0.12 / w, box_h / h, transform=fig.transFigure,
-                                 linewidth=0.0 if kind != "inferred" else 0.5, facecolor=face,
-                                 edgecolor=style.EXTERNAL if kind == "inferred" else "none",
-                                 hatch="//////" if kind == "inferred" else None))
-        fig.text((x + 0.16) / w, y / h, words, fontsize=style.SIZE["small"], color=style.SECONDARY, va="center",
-                 ha="left")
-        x += 0.16 + D.measure(fig, words, "small") + 0.12
-
-
 def portal(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """A portal's change of pinned release. The title: the removed ids IDTrack restores to the right gene, of those
-    judged. Under it the removed ids as one bar by what Ensembl's record says of them, each part named under it;
-    then each route's ids restored, of the judged."""
+    judged. Under it the removed ids as one bar by what Ensembl's record says of them: a successor in the gene history
+    (solid blue; the part merged into a gene still present named under it), a successor only by transcripts (the
+    second tier's fill), none (grey); then each route's ids restored, of the judged, at the weight of panel d's
+    rows. The fills are in the sheet's key at its foot."""
     y = _heading(fig, "b", src.words(
         "IDTrack restores {portal.idtrack_restored} of {portal.judged} gene ids that a portal’s change of release "
         "removed"), left, right, top)
@@ -260,26 +247,24 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     classes = src.table(CLASSES, **PORTAL, half="both")
     total = float(classes[0]["of"])
     merged = sum(float(r["ids"]) for r in classes if r["record_class"] == "merged_into_present")
-    other = sum(float(r["ids"]) for r in classes if not r["record_class"].startswith("no_successor")) - merged
-    none = total - merged - other
+    second = sum(float(r["ids"]) for r in classes if r["record_class"].startswith("tx_"))
+    gene = sum(float(r["ids"]) for r in classes if not r["record_class"].startswith(("no_successor", "tx_")))
+    none = total - gene - second
     x0 = left + INDENT
     width = right - x0 - 0.02
     tally = blank(fig, x0, y - 0.36, width, 0.3, xlim=(0, total), ylim=(-0.16, 0.14))
-    tally.add_patch(Rectangle((0, -0.03), merged, 0.06, facecolor=style.HISTORY, edgecolor="none", zorder=3))
-    D.tinted(tally, merged, -0.03, other, 0.06, "record", "another successor the record names")
-    tally.add_patch(Rectangle((merged + other, -0.03), none, 0.06, facecolor=style.MUTED, edgecolor="none",
+    tally.add_patch(Rectangle((0, -0.03), gene, 0.06, facecolor=style.HISTORY, edgecolor="none", zorder=3))
+    tally.plot([merged, merged], [-0.03, 0.03], color=style.PAPER, linewidth=0.6, zorder=4)
+    part = Rectangle((gene, -0.03), second, 0.06, facecolor=style.ground("record"), edgecolor=style.HISTORY,
+                     linewidth=0.4, zorder=3)
+    part.set_gid("ground:record:the successor by transcripts")
+    tally.add_patch(part)
+    tally.add_patch(Rectangle((gene + second, -0.03), none, 0.06, facecolor=style.MUTED, edgecolor="none",
                               zorder=3))
-    _text(tally, 0, 0.065, src.words("the {portal.removed} removed ids, by what Ensembl’s record says of them"),
+    _text(tally, 0, 0.065, src.words("the {portal.removed} removed ids, by what the record says"),
           "small", style.SECONDARY, va="bottom")
     _text(tally, 0, -0.06, src.words("merged into a gene still present: {portal.merged}"), "small", va="top")
-    # the two other parts, named under the bar's right end by their fills
-    per = total / width
-    t = _text(tally, total, -0.06, "none", "small", style.SECONDARY, ha="right", va="top")
-    sx = total - (D.text_width(t) + 0.14) * per
-    tally.add_patch(Rectangle((sx, -0.115), 0.1 * per, 0.04, facecolor=style.MUTED, edgecolor="none", zorder=3))
-    t = _text(tally, sx - 0.06 * per, -0.06, "another successor", "small", style.SECONDARY, ha="right", va="top")
-    sx -= (D.text_width(t) + 0.2) * per
-    D.tinted(tally, sx, -0.115, 0.1 * per, 0.04, "record", "another successor, in the key")
+    _text(tally, total, -0.06, "none", "small", style.SECONDARY, ha="right", va="top")
 
     # the routes: ids restored to the right gene, of the judged
     found = {r["policy"]: r for r in src.table(POLICIES, **PORTAL, half="sealed")}
@@ -295,63 +280,63 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     items = [
         D.Row("the portal’s own rule", "usual", count("portal"), dated=False,
               text=src.words("{portal.rule_restored}"), **ends("portal")),
-        D.Row("Ensembl’s record", "careful", count("sum_recorded_tiers"), rests="record", dated=True,
-              sub="walked, both tiers, from the pin", text=src.words("{portal.walk_restored}"),
-              **ends("sum_recorded_tiers")),
+        D.Row("the record’s two tiers", "careful", count("sum_recorded_tiers"), rests="record", dated=True,
+              sub="walked from the pin", text=src.words("{portal.walk_restored}"), **ends("sum_recorded_tiers")),
         D.Row("IDTrack", "idtrack", count("idtrack_inferred"), bold=True, dated=True,
               parts=((recorded, "record"), (count("idtrack_inferred") - recorded, "inferred")),
               harm=count("idtrack_inferred", "other_gene_at_place") + count("idtrack_inferred", "elsewhere"),
               text=src.words("{portal.idtrack_restored}"), harm_text=src.words("{portal.idtrack_another_gene}"),
               **ends("idtrack_inferred")),
     ]
-    labels = 1.08
-    # the rows in the middle of the room between the tally and the key at the panel's foot, at most 1.05 in tall
-    room_top, room_bottom = y - 0.62, bottom + 0.4
-    tall = min(1.05, room_top - room_bottom)
-    rows_top = room_top - (room_top - room_bottom - tall) / 2
+    labels = 0.98
+    # the rows at the weight of panel d's, in the middle of the room under the tally
+    tall = 0.62
+    rows_top = y - 0.5 - (y - 0.5 - bottom - 0.2 - tall) * 0.6
     rows_bottom = rows_top - tall
-    ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.6, rows_top - rows_bottom)
-    D.rows(ax, items, limits=(0, judged), as_percent=False, ticks=(0, 300, 600), label_width=labels * 72 - 4,
+    ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.56, tall)
+    D.rows(ax, items, limits=(0, judged), as_percent=False, ticks=(0, 600), label_width=labels * 72 - 4,
            columns={"value": (20, src.words("restored,\nof {portal.judged}")), "harm": (40, "another\ngene")})
-    _fills_line(fig, x0, bottom + 0.06)
 
 
 # ---- c. pooling public datasets of one tissue ---------------------------------------------------------------------
 
 
 ROUTES_C = (("name", "usual", False, "by name"), ("id", "other", False, "by gene id"),
-            ("release_aware", "careful", True, "record walked"), ("idtrack", "idtrack", True, "IDTrack"))
-"""The routes of panel c's curves: the join by name (the usual route), by gene id, Ensembl's record walked from each
-dataset's dated release (the careful route), and IDTrack's harmonizer, given each dataset's release."""
-LOSSES = (("name", "usual", False, "by name"), ("id", "other", False, "by gene id"),
-          ("idtrack", "idtrack", True, "IDTrack, given each\ndataset’s release"),
-          ("idtrack_names", "idtrack", True, "IDTrack, names alone"))
-"""The routes of panel c's table of what an analysis of the twelve pooled datasets loses (rows 8.8 of the table of
-analyses made after the opening; Ensembl's record walked has no such rows): IDTrack's harmonizer given each
-dataset's release, and the same reading the names alone, each dataset at the release its names date it to."""
+            ("release_aware", "careful", True, "gene history walked"), ("idtrack", "idtrack", True, "IDTrack"))
+"""The routes of panel c's curves: the join by name (the usual route), by gene id, Ensembl's gene history walked
+from each dataset's dated release (the careful route), and IDTrack's harmonizer, given each dataset's release."""
+VARIABLE = (("name", "usual", False), ("id", "other", False), ("idtrack", "idtrack", True))
+"""The routes whose variable genes lost the table of analyses made after the opening holds (rows 8.8)."""
+PAIRS = (("from names alone", (("name", "usual", False, "by name"), ("idtrack_names", "idtrack", True, "IDTrack"))),
+         ("from gene ids", (("id", "other", False, "by gene id"), ("idtrack", "idtrack", True, "IDTrack"))))
+"""Panel c's second half, a pair of datasets: read from their names alone (IDTrack dating each list by itself), then
+from their gene ids (IDTrack's harmonizer given each dataset's release), each route's mean over the pairs."""
 
 
 def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Pooling twelve public datasets of one tissue. The title: what a pooling by name loses that an analysis reads
-    (named protein-coding genes and variable genes), what IDTrack loses, and that the label of a cell does not move.
-    Left, the genes lost from the shared space as datasets are added, per route, on a logarithmic axis; right, the
-    mean over every pair of datasets, IDTrack's harmonizer and the join by gene id. Under them, per route, the named
-    protein-coding genes lost, the variable genes lost (and joined to another gene) and the share of molecules on
-    rightly joined rows; under the table, in plain type, the classifier trained on the pooled genes. Every number
-    is an analysis after the opening (†)."""
-    pc = "after.integration.all_twelve.{}.lost_pc"
+    """Pooling twelve public datasets of one tissue, in two halves. The title: what a pooling by name loses gene by
+    gene, of all genes and of the variable genes, against IDTrack. First half, all twelve pooled: the genes lost
+    from the shared space as datasets are added, per route, on a logarithmic axis, the datasets as pages under it,
+    and beside it the variable genes lost. Second half, a pair of datasets (the mean over every pair, with its
+    interval): read from their names alone, the join by name against IDTrack, then from their gene ids, the join by
+    gene id against IDTrack's harmonizer; genes lost on a logarithmic axis, and the keys joined to two genes. Every
+    number is an analysis after the opening: one dagger, on the grey line."""
+    lost = "after.integration.all_twelve.{}.lost"
     hvg = "after.integration.all_twelve.{}.lost_hvg"
-    title = src.words("pooled by name, twelve datasets lose {aftk:" + pc.format("name") + "}† protein-coding and "
-                      "{aftk:" + hvg.format("name") + "}† variable genes, by IDTrack {aftk:" + pc.format("idtrack")
-                      + "}† and {aftk:" + hvg.format("idtrack") + "}†; cell labels do not move")
-    y = _heading(fig, "c", title, left, right, top)
+    title = src.words("pooled by name, twelve datasets lose {aftk:" + lost.format("name") + "} genes and {aftk:"
+                      + hvg.format("name") + "} of {aftn:" + hvg.format("name") + "} variable genes; by IDTrack, "
+                      "{aftk:" + lost.format("idtrack") + "} and {aftk:" + hvg.format("idtrack") + "}")
+    y = _heading(fig, "c", title, left, right, top, "twelve public datasets of human blood, open half†")
+    x0 = left + INDENT
+    # ---- first half: all twelve pooled, gene by gene
+    D.note(fig, "all twelve pooled, gene by gene", x0, y - 0.035, size="note", color=style.INK)
     space = src.table(SPACE, order="release")
     order = sorted({(int(r["k"]), r["added"], int(r["added_release"])) for r in space})
     ks = [k for k, _, _ in order]
     lo, hi = 8.0, 30000.0
-    plot_left, plot_w = left + INDENT + 0.36, 0.86
-    chart_top = y - 0.1
-    base = chart_top - 0.64
+    plot_left, plot_w = x0 + 0.36, 1.0
+    chart_top = y - 0.2
+    base = chart_top - 0.6
     ax = place(fig, plot_left, base, plot_w, chart_top - base)
     ax.set_yscale("log")
     ax.set_ylim(lo, hi)
@@ -362,7 +347,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     ax.set_xticks([])
     ax.spines["bottom"].set_visible(False)
     style.quiet(ax)
-    ax.set_ylabel("genes lost†", fontsize=style.SIZE["small"], labelpad=2)
+    ax.set_ylabel("genes lost (log)", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
     labels = []
     for route, kind, dated, words in ROUTES_C:
         mine = sorted((int(r["k"]), float(r["lost"])) for r in space if r["route"] == route and int(r["k"]) >= 2)
@@ -370,19 +355,19 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         if min(ys) <= 0:
             raise ValueError(f"{route}: a loss of zero cannot stand on the logarithmic axis")
         D.series(ax, xs, ys, kind, dated, size=2.6, weight="path" if kind == "idtrack" else "focus")
-        row = f"after.integration.all_twelve.{route}.lost"
-        number = "{aftk:" + row + "} of {aftn:" + row + "}" if route == "name" else "{aftk:" + row + "}"
+        row = lost.format(route)
         if route == "name":  # the one line far above the others: its words over it
-            ax.annotate(src.words(f"{words}, {number}"), (xs[0], ys[0]), xytext=(-2, 4), textcoords="offset points",
-                        ha="left", va="bottom", fontsize=style.SIZE["small"], color=style.INK)
+            ax.annotate(src.words(f"{words}, {{aftk:{row}}} of {{aftn:{row}}}"), (xs[0], ys[0]), xytext=(-2, 4),
+                        textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
+                        color=style.INK)
         else:
-            labels.append((xs[-1], ys[-1], src.words(f"{words} {number}")))
+            labels.append((xs[-1], ys[-1], src.words(f"{words} {{aftk:{row}}}")))
     D.direct_labels(ax, labels, dx=4.0, gap=6.6, size=style.SIZE["small"])
     # the datasets as pages under the axis, in the order they are added, each group with its release
-    under = blank(fig, plot_left, base - 0.3, plot_w, 0.3, xlim=(0.5, max(ks) + 0.5), ylim=(0, 0.3))
+    under = blank(fig, plot_left, base - 0.31, plot_w, 0.3, xlim=(0.5, max(ks) + 0.5), ylim=(0, 0.3))
     groups: dict[int, list[int]] = {}
     for k, _, release in order:
-        D.sheet(under, k, 0.25, width=4.6, height=6.2, lines=2)
+        D.sheet(under, k, 0.25, width=4.2, height=6.0, lines=2)
         groups.setdefault(release, []).append(k)
     for release, members in groups.items():
         a, b = min(members), max(members)
@@ -391,61 +376,58 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         _text(under, (a + b) / 2, 0.16, str(release), "small", style.SECONDARY, ha="center", va="top")
     _text(under, 0.5 - 0.3, 0.16, "release", "small", style.SECONDARY, ha="right", va="top")
     _text(under, 0.5, 0.03, "datasets pooled, in order of their release", "small", style.SECONDARY)
+    # beside the chart: the variable genes lost
+    vx = right - 0.02
+    vax = blank(fig, vx - 0.62, base, 0.62, chart_top - base, xlim=(0, 0.62), ylim=(0, chart_top - base))
+    hh = chart_top - base
+    _text(vax, 0.62, hh - 0.01, src.words("variable genes\nlost, of {aftn:" + hvg.format("name") + "}"), "small",
+          style.SECONDARY, ha="right", va="top")
+    for k, (route, kind, dated) in enumerate(VARIABLE):
+        yy = hh - 0.26 - k * 0.11
+        D.mark(vax, 0.2, yy, kind, dated, 3.0)
+        _text(vax, 0.62, yy, src.words("{aftk:" + hvg.format(route) + "}"), "small", ha="right",
+              fontweight="bold" if kind == "idtrack" else "normal")
 
-    # every pair of datasets: the harmonizer against the join by gene id
-    px = right - 0.3
-    pair = place(fig, px, base, 0.12, chart_top - base)
-    pair.set_yscale("log")
-    pair.set_ylim(lo, hi)
-    pair.set_xlim(-0.5, 0.5)
-    pair.set_axis_off()
-    for route, kind, dated in (("idtrack", "idtrack", True), ("id", "other", False)):
-        row = src.after(f"after.integration.pairs.{route}.lost")
-        pair.plot([0, 0], [row.low, row.high], color=style.ROUTE_GREY[kind], linewidth=style.LINE, zorder=2)
-        D.mark(pair, 0, row.value, kind, dated, 3.4, z=6)
-        pair.annotate(src.words(f"{{aft:after.integration.pairs.{route}.lost}}"), (0, row.value), xytext=(4, 0),
-                      textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
-                      color=style.INK, annotation_clip=False)
-    pair.text(0.62, hi * 0.8, src.words("a pair of datasets:\ngenes lost, mean\nof {aftn:after.integration.pairs."
-                                        "idtrack.lost} pairs†"), ha="right", va="top", fontsize=style.SIZE["small"],
-              color=style.INK, linespacing=1.15)
-
-    # what an analysis of the twelve pooled loses, by route
-    tab_top = base - 0.34
-    x0 = left + INDENT
+    # ---- second half: a pair of datasets, the mean over every pair
+    half = base - 0.4
+    D.note(fig, src.words("a pair of datasets, mean of {aftn:after.integration.pairs.idtrack.lost} pairs"), x0,
+           half, size="note", color=style.INK)
+    pair_top = half - style.LEAD["note"]
+    room = pair_top - bottom
+    pax = blank(fig, x0, bottom, right - x0, room, xlim=(0, right - x0), ylim=(0, room))
     width = right - x0
-    tab = blank(fig, x0, bottom, width, tab_top - bottom, xlim=(0, width), ylim=(0, tab_top - bottom))
-    h = tab_top - bottom
-    lab, c1, c2, c3 = 0.96, 1.2, 1.66, width - 0.02
-    lead = style.LEAD["small"]
-    for x, words in ((c1, "protein-\ncoding genes\nlost†"), (c2, "variable\ngenes lost†,\n+ on another\ngene†"),
-                     (c3, "molecules on\nrightly joined\nrows†")):
-        _text(tab, x, h - 0.01, words, "small", style.SECONDARY, ha="right", va="top")
-    yy = h - 0.01 - 4 * lead - 0.03
-    for route, kind, dated, words in LOSSES:
-        two = "\n" in words
-        pitch = 0.1 + (lead if two else 0.0)
-        yc = yy - pitch / 2
-        D.mark(tab, lab - 0.04, yc, kind, dated, 3.0)
-        _text(tab, lab - 0.1, yc, words, "small", ha="right", fontweight="bold" if route == "idtrack" else "normal")
-        bold = {"fontweight": "bold"} if route == "idtrack" else {}
-        _text(tab, c1, yc, src.words("{aftk:" + pc.format(route) + "}"), "small", ha="right", **bold)
-        t = _text(tab, c2, yc, src.words("+ {aftk:after.integration.all_twelve." + route + ".wrong_hvg}"), "small",
-                  style.SECONDARY, ha="right")
-        _text(tab, c2 - D.text_width(t) - 0.03, yc, src.words("{aftk:" + hvg.format(route) + "}"), "small",
-              ha="right", **bold)
-        _text(tab, c3, yc, src.words("{aft:after.integration.all_twelve." + route + ".molecules_right}"), "small",
-              ha="right", **bold)
-        yy -= pitch
-    _text(tab, c1, yy - 0.02, src.words("of {aftn:" + pc.format("name") + "}"), "small", style.SECONDARY,
-          ha="right", va="top")
-    _text(tab, c2, yy - 0.02, src.words("of {aftn:" + hvg.format("name") + "}"), "small", style.SECONDARY,
-          ha="right", va="top")
-    _text(tab, 0.0, yy - 0.06 - lead, D.wrap(fig, src.words(
-        "cells a classifier trained on the pooled genes labels right: IDTrack minus by name, "
-        "{aft:after.integration.classifier_harmonizer_minus_name}† points "
-        "({aftlow:after.integration.classifier_harmonizer_minus_name} to "
-        "{afthigh:after.integration.classifier_harmonizer_minus_name})"), width - 0.02, "small"), "small", va="top")
+    a0, a1 = 1.02, 1.72
+    c_lost, c_two = 2.06, width - 0.02
+
+    def at(v: float) -> float:
+        import math
+        return a0 + (math.log10(max(v, 1.0)) - 0.0) / 4.0 * (a1 - a0)
+
+    _text(pax, c_lost, room - 0.01, "genes lost", "small", style.SECONDARY, ha="right", va="top")
+    _text(pax, c_two, room - 0.01, "keys on two genes", "small", style.SECONDARY, ha="right", va="top")
+    yy = room - 0.05 - style.LEAD["small"]
+    pitch = 0.1
+    for group, routes in PAIRS:
+        _text(pax, 0.0, yy, group, "small", style.SECONDARY)
+        for route, kind, dated, words in routes:
+            row = f"after.integration.pairs.{route}"
+            r = src.after(row + ".lost")
+            bold = {"fontweight": "bold"} if kind == "idtrack" else {}
+            _text(pax, a0 - 0.1, yy, words, "small", ha="right", **bold)
+            pax.plot([a0, a1], [yy, yy], color=style.HAIRLINE, linewidth=0.4, zorder=1)
+            pax.plot([at(r.low), at(r.high)], [yy, yy], color=style.ROUTE_GREY[kind], linewidth=style.LINE,
+                     zorder=2, solid_capstyle="butt")
+            D.mark(pax, at(r.value), yy, kind, dated, 3.0)
+            _text(pax, c_lost, yy, src.words("{aft:" + row + ".lost}"), "small", ha="right", **bold)
+            _text(pax, c_two, yy, src.words("{aft:" + row + ".wrong}"), "small", ha="right", **bold)
+            yy -= pitch
+    foot = yy + pitch / 2 - 0.01
+    pax.plot([a0, a1], [foot, foot], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
+    for v, words in ((1, "1"), (10, ""), (100, "100"), (1000, ""), (10000, "10,000")):
+        pax.plot([at(v)] * 2, [foot, foot - 0.025], color=style.SECONDARY, linewidth=style.LINE)
+        if words:
+            _text(pax, at(v), foot - 0.035, words, "small", style.SECONDARY, ha="center", va="top")
+    _text(pax, a0 - 0.1, foot - 0.035, "(log)", "small", style.SECONDARY, ha="right", va="top")
 
 
 # ---- d. a classifier under a portal's names ----------------------------------------------------------------------
@@ -561,8 +543,8 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
 
 def counts(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     y = _heading(fig, "f", src.words(
-        "symbol-keyed vocabularies miss {vocabularies.counts_missed_old} of the counts of a dataset of 2016"), left,
-        right, top)
+        "symbol-keyed vocabularies miss up to {valhigh:vocabularies.counts_missed_later}% of a dataset’s counts, "
+        "{vocabularies.counts_missed_old} of one of 2016"), left, right, top)
     x0 = left + INDENT
     labels = 0.52
     span = right - x0 - labels - 0.02
@@ -622,23 +604,51 @@ def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: 
         framed(fig, left + INDENT, bottom + 0.2, right - left - INDENT - 0.05, top - bottom - 0.45, what)
 
 
+def _foot_key(fig, top: float) -> None:
+    """The sheet's key at its foot, as Figures 1, 3, 4 and 8 have: the routes' marks on one line, the fills of a
+    bar on the next."""
+    w, h = fig.get_size_inches()
+    ax = blank(fig, 0.0, 0.0, w, top, xlim=(0, w), ylim=(0, top))
+    x, y = LEFT + 0.05, top - 0.05
+    for kind, dated, words in (("usual", False, "the usual route"), ("careful", True, "the careful route"),
+                               ("other", False, "a join by gene id"), ("idtrack", True, "IDTrack, given a release")):
+        D.mark(ax, x, y, kind, dated, 3.2)
+        t = _text(ax, x + 0.08, y, words, "note", style.SECONDARY)
+        x += 0.08 + D.text_width(t) + 0.2
+    x, y = LEFT + 0.0, y - style.LEAD["note"] - 0.02
+    for kind, words in (("record", "rests on Ensembl’s record"), ("inferred", "an inferred link"),
+                        ("harm", "another gene")):
+        box_h = 0.03 if kind == "harm" else 0.06
+        patch = Rectangle((x, y - box_h / 2), 0.12, box_h, linewidth=0.5 if kind == "inferred" else 0.0,
+                          facecolor={"record": style.HISTORY, "harm": style.HARM,
+                                     "inferred": style.ground("inferred")}[kind],
+                          edgecolor=style.EXTERNAL if kind == "inferred" else "none",
+                          hatch="//////" if kind == "inferred" else None)
+        if kind == "inferred":
+            patch.set_gid("ground:inferred:an inferred link")
+        ax.add_patch(patch)
+        t = _text(ax, x + 0.16, y, words, "note", style.SECONDARY)
+        x += 0.16 + D.text_width(t) + 0.2
+
+
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    d = 6.45 - HEIGHT                         # the sheet is shorter at its foot row; the rows above move down
-    top, a_bottom, b_bottom = HEIGHT - 0.06, 5.12 - d, 2.40 - d
+    top, a_bottom, b_bottom, foot = HEIGHT - 0.06, 4.8, 2.4, 0.3
+    split = 2.12
     _or_awaited(fig, "a", (LEFT, RIGHT, top, a_bottom), "the cases of the frozen lists", opening, src, top,
                 a_bottom)
-    _or_awaited(fig, "b", (LEFT, 2.62, a_bottom - 0.08, b_bottom), "the portal’s removed ids", portal, src, LEFT,
-                2.62, a_bottom - 0.08, b_bottom)
-    _or_awaited(fig, "c", (2.68, RIGHT, a_bottom - 0.08, b_bottom), "the pooled datasets", pooling, src, 2.68,
-                RIGHT, a_bottom - 0.08, b_bottom)
-    _or_awaited(fig, "d", (LEFT, 1.795, b_bottom - 0.08, EDGE), "the classifier’s genes", classifier, src, LEFT,
-                1.795, b_bottom - 0.08, EDGE)
-    _or_awaited(fig, "e", (1.835, 3.435, b_bottom - 0.08, EDGE), "the model’s tutorial", tutorial, src, 1.835,
-                3.435, b_bottom - 0.08, EDGE)
-    _or_awaited(fig, "f", (3.475, RIGHT, b_bottom - 0.08, EDGE), "the vocabularies’ counts", counts, src, 3.475,
-                RIGHT, b_bottom - 0.08, EDGE)
+    _or_awaited(fig, "b", (LEFT, split, a_bottom - 0.08, b_bottom), "the portal’s removed ids", portal, src, LEFT,
+                split, a_bottom - 0.08, b_bottom)
+    _or_awaited(fig, "c", (split + 0.06, RIGHT, a_bottom - 0.08, b_bottom), "the pooled datasets", pooling, src,
+                split + 0.06, RIGHT, a_bottom - 0.08, b_bottom)
+    _or_awaited(fig, "d", (LEFT, 1.795, b_bottom - 0.08, foot), "the classifier’s genes", classifier, src, LEFT,
+                1.795, b_bottom - 0.08, foot)
+    _or_awaited(fig, "e", (1.835, 3.435, b_bottom - 0.08, foot), "the model’s tutorial", tutorial, src, 1.835,
+                3.435, b_bottom - 0.08, foot)
+    _or_awaited(fig, "f", (3.475, RIGHT, b_bottom - 0.08, foot), "the vocabularies’ counts", counts, src, 3.475,
+                RIGHT, b_bottom - 0.08, foot)
+    _foot_key(fig, foot - 0.02)
     return fig
