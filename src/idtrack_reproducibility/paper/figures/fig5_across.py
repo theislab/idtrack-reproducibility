@@ -159,7 +159,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, px + 0.05 + D.text_width(name) + 0.004, yr, f"|{gene_id}", "tick", va="center_baseline")
 
     # the correlation of the row's tumors with each gene answered, under the page
-    _t(ax, px, 0.38, src.words("its tumors correlate {crossmodal.case_rho_dated} with\nthe gene IDTrack reads it "
+    _t(ax, px, 0.38, src.words("its tumors correlate {crossmodal.case_rho_dated} with\nthe gene IDTrack matches it "
                                "to"), va="center", linespacing=1.15)
     cx0, cx1, cy = px + 0.08, px + pw - 0.08, 0.14
     ax.plot([cx0, cx1], [cy, cy], color=style.SECONDARY, linewidth=style.LINE, zorder=3)

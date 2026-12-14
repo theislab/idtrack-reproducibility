@@ -212,9 +212,9 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     what the answers rest on, and the answers on another gene under each bar; the counts printed are stated keys or a
     row of the table of analyses made after the opening."""
     y = D.heading(fig, "b", src.words(
-        "given no release, IDTrack reads\n{uc_lncrna.primers_idtrack_right} of {uc_lncrna.primers_names} names "
-        "printed with\nprimers to the primers’ gene",
-        bare="given no release, IDTrack reads\nnames printed with primers\nto the primers’ gene"),
+        "IDTrack matches {uc_lncrna.primers_idtrack_right} of {uc_lncrna.primers_names}\nnames printed with primers "
+        "to the\nprimers’ gene, given no release",
+        bare="IDTrack matches names printed\nwith primers to the primers’\ngene, given no release"),
         left, top)
     routes = (  # words, sub, kind, dated, route, the counts printed (right, another gene: a stated key, a row of the
         # table of analyses made after the opening marked †, or the count of the route's row), what the answers rest on
@@ -242,13 +242,13 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                                text=src.words(right_text), harm_text=harm_words, bold=kind == "idtrack",
                                rests=rests))
     except sources.Awaited as e:
-        framed(fig, *box, e.what, "names read to the primers’ gene")
+        framed(fig, *box, e.what, "names matched to the primers’ gene")
         return
     ax = place(fig, *box)
     ys = D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=label_w * 72 - 2,
                 columns={"value": (17.0, "right\ngene"), "harm": (40.0, "another\ngene")})
     whiskers(ax, items, ys)
-    ax.set_xlabel("read to the primers’ gene", labelpad=2.5)
+    ax.set_xlabel("matched to the primers’ gene", labelpad=2.5)
 
 
 def whiskers(ax, items, ys) -> None:
@@ -272,9 +272,10 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     committee's checker (with its fitted slope), the recipe of five sources and IDTrack; under it the three shares
     over every year, with the names each of the two reads far from the variant where the other does not."""
     y = D.heading(fig, "c", src.words(
-        "IDTrack leads {valc:uc_gwas.idtrack_share}% of names that\nare no approved symbol near the\nlead variant, "
-        "HGNC’s table {valc:uc_gwas.committee_share}%",
-        bare="IDTrack leads more names that\nare no approved symbol near the\nlead variant than HGNC’s table"),
+        "IDTrack matches {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol to a\ngene near the "
+        "lead variant,\nHGNC’s table {valc:uc_gwas.committee_share}%",
+        bare="IDTrack matches more names that\nare no approved symbol to a gene\nnear the lead variant than HGNC’s "
+             "table"),
         left, top)
     rows_h = 0.6
     plot_left = left + 0.27
@@ -457,8 +458,8 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     number of the table of analyses made after the opening is marked †."""
     y = D.heading(fig, "e", src.words(
         "given no release, {uc_lncrna.primers_reused_undated_right} of {uc_lncrna.primers_reused_names} names\nthat "
-        "named several genes are\nread to the primers’ gene",
-        bare="given no release, names that named\nseveral genes are read to the\nprimers’ gene"), left, top,
+        "named several genes are\nmatched to the primers’ gene",
+        bare="given no release, names that named\nseveral genes are matched to the\nprimers’ gene"), left, top,
         "dated from a paper’s few names, most\nof the others are ties that hold it")
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))

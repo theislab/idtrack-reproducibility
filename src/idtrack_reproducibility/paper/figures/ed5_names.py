@@ -131,8 +131,8 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     beside it: each route's share read to the right gene from zero, with its interval and its value (the experiment's
     table), a tie that holds the gene after it as the mark of a tie and the names read as another gene in orange
     under it."""
-    y = D.heading(fig, "a", "given no release, IDTrack reads as many printed names as the newest archive,\nin every "
-                  "kind of name and by either truth", left, top, src.words(
+    y = D.heading(fig, "a", "given no release, IDTrack matches as many printed names to their gene as the newest\n"
+                  "archive, in every kind of name and by either truth", left, top, src.words(
                       "held-out names of {uc_lncrna.primers_papers} papers; whiskers: 95% intervals over papers",
                       bare="held-out names; whiskers: 95% intervals over papers"))
     _fill_key(fig, left + 0.16, y - 0.03, (("record", "the right gene"), ("tie", "a tie that holds it†"),
@@ -213,8 +213,8 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     variant, by the year of the paper, with each year's interval, and the route's share over every year as a dashed
     line (its value printed at the right where a stated key holds it); under the first column the names of each
     year, to scale."""
-    y = D.heading(fig, "b", src.words("IDTrack leads names of every year alike near the\n"
-                                      "lead variant: {valc:uc_gwas.idtrack_share}%; the recipe of five sources "
+    y = D.heading(fig, "b", src.words("IDTrack matches names of every year alike to a gene near\n"
+                                      "the lead variant: {valc:uc_gwas.idtrack_share}%; the recipe of five sources "
                                       "{valc:uc_gwas.recipe_share}%",
                                       bare="association names by the year of the paper, every route"), left, top,
                   src.words("{uc_gwas.names} held-out names of {uc_gwas.papers} papers; whiskers: 95% intervals;\n"
@@ -289,7 +289,7 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     recipe tries them, by the five tried in turn and by IDTrack: the share within a megabase of its lead variant
     from zero, with its interval, and the names read to a gene far from it in orange under the bar. The shares
     printed are stated keys."""
-    y = D.heading(fig, "c", "IDTrack alone reads nearly as many\nas the five sources tried in turn;\neach source "
+    y = D.heading(fig, "c", "IDTrack alone matches nearly as many\nas the five sources tried in turn;\neach source "
                   "alone falls short", left, top,
                   "the names of b; orange: far from the variant")
     label_w, value_w = 1.3, 0.27

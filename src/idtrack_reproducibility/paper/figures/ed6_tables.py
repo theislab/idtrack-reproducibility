@@ -370,7 +370,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
                    for r, n in v.items()} for k, v in names.items()}
     s, n = printed["symbol_only"], printed["ncbi_id"]
     if None not in (*s.values(), *n.values()) and s["idtrack"] > s["coalesced"] and n["idtrack"] < n["coalesced"]:
-        title = "mutation tables: IDTrack reads more\nof the rows that carry a name only"
+        title = "mutation tables: IDTrack matches more of the\nrows that carry a name only to their gene"
     else:
         title = "mutation tables, study by study and by\nwhat a row carries"
     y = D.heading(fig, "b", title, left, top)
@@ -481,8 +481,8 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
     key = "crossmodal.paired.proteomes.name_exact.right"
     gain = _central(src, key)
     if gain is not None and gain > 0:
-        title = src.words(f"proteomes: IDTrack reads {{valc:{key}}} points more\nprotein groups right than "
-                          "their first name")
+        title = src.words(f"proteomes: IDTrack matches {{valc:{key}}} points more\ngroups to their gene than their "
+                          "first name")
     else:
         title = "proteomes: IDTrack against the\nprotein groups’ own names"
     y = D.heading(fig, "c", title, left, top)
@@ -526,7 +526,8 @@ def antibodies(fig, src: Sources, top: float, bottom: float, left: float, right:
     key = "crossmodal.paired.antibodies.name_exact.right"
     gain = _central(src, key)
     if gain is not None and gain > 0:
-        title = src.words(f"antibodies: IDTrack reads {{valc:{key}}} points more\nlabels right than a join by name")
+        title = src.words(f"antibodies: IDTrack matches {{valc:{key}}} points more\nlabels to their gene than a "
+                          "join by name")
     else:
         title = "an antibody panel’s labels,\nby route"
     y = D.heading(fig, "d", title, left, top, "one square per label")
