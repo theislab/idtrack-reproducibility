@@ -118,15 +118,17 @@ def _updated(ax, x: float, y: float, size: float) -> None:
 
 
 def _part(ax, x: float, y: float, width: float, height: float, rests: str, z: float = 2) -> None:
-    """A part of a bar of genes kept, filled by what carries them: Ensembl's gene record solid blue, its record of
-    transcripts blue with thin white strokes (the three strokes of the transcripts' statement), an identical place
-    with no record hatched green on its tint (an inferred link)."""
+    """A part of a bar of genes kept, filled by what carries them: Ensembl's gene history solid blue, the successor by
+    transcripts (the record's second tier) in the record's tint with a blue edge, an identical place with no record
+    hatched green on its tint (an inferred link)."""
     if rests == "record":
         ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor=style.PAPER, linewidth=0.3,
                                zorder=z))
     elif rests == "transcripts":
-        ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor=style.PAPER, linewidth=0.3,
-                               hatch="-----", zorder=z))
+        part = Rectangle((x, y), width, height, facecolor=style.ground("record"), edgecolor=style.HISTORY,
+                         linewidth=0.5, zorder=z)
+        part.set_gid("ground:record:the successor by transcripts")
+        ax.add_patch(part)
     else:
         ax.add_patch(Rectangle((x, y), width, height, facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL,
                                linewidth=0.5, hatch="//////", zorder=z))
@@ -189,11 +191,11 @@ def _small(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.set_xticks([t for t in (0, 5, 10, 15) if t <= YEARS[changed]])
         _percent_axis(ax.yaxis, [t for t in (0, 0.2, 0.4, 0.6) if t <= TOP[changed]], labels=k == 0)
         if k == 0:
-            ax.set_ylabel("genes not kept", labelpad=1.5)
+            ax.set_ylabel("genes not kept", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
         else:
             ax.tick_params(axis="y", labelleft=False)
         if k == 2:
-            ax.set_xlabel("years apart", labelpad=1.5)
+            ax.set_xlabel("years apart", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
         if changed:
             D.tinted(ax, 0, 0, YEARS[changed], TOP[changed], "assembly", "across a change of assembly", z=0)
         ax.text(0.0, TOP[changed] * 1.03, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left",
@@ -287,7 +289,8 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
             D.tinted(ax, 0, -0.8, limit, len(ORGANISMS) + 0.3, "assembly", "across a change", z=0)
         ax.text(0.0, -0.75, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="bottom")
         if b == 0:
-            ax.set_xlabel("in a wrong row", labelpad=1.5, loc="left")
+            ax.set_xlabel("in a wrong row", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5,
+                          loc="left")
         if table is None:
             D.awaiting(ax, "the table of joins")
             continue
@@ -310,12 +313,12 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 # ---- d: what IDTrack keeps beyond a join by gene id --------------------------------------------------------------
 
 CARRIED = (("gene", "the gene history", "record"),
-           ("kept_transcript_record_share", "its transcripts’ record", "transcripts"),
+           ("kept_transcript_record_share", "the successor by transcripts", "transcripts"),
            ("matched_without_record_same_place_share", "its place alone", "inferred"))
 """What carries a gene IDTrack keeps and a join by gene id does not, with its fill (`_part`): the gene-level record
 walked past the id a join by gene id reads (IDTrack's genes kept by the gene-level record beyond the join's), the
-transcript- and translation-level record (both Ensembl's record: blue), and the gene's place where no record names a
-partner (an inferred link: hatched green)."""
+successor by transcripts from the transcript- and translation-level record (the second tier: pale blue with a blue
+edge), and the gene's place where no record names a partner (an inferred link: hatched green)."""
 
 
 def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -346,7 +349,8 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
     ax.set_ylim(len(ORGANISMS) - 0.5, -0.8)
-    ax.set_xlabel("genes kept beyond a join by gene id", labelpad=1.5)
+    ax.set_xlabel("genes kept beyond a join by gene id", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                  labelpad=1.5)
     if table is None or not holds:
         D.awaiting(ax, "the table of joins")
         return

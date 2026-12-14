@@ -51,7 +51,7 @@ ORGANISM = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 CLASS_GROUPS = (
     ("merged", "merged into a gene still present", ("merged_into_present",)),
     ("successor", "another successor in the gene history", ("replaced", "split", "successor_not_in_pin")),
-    ("second", "a successor only by its transcripts or proteins",
+    ("second", "only the successor by transcripts",
      ("tx_merged_into_present", "tx_replaced", "tx_split", "tx_successor_not_in_pin")),
     ("place_one", "no successor; one gene at its place", ("no_successor_place_one",)),
     ("place_other", "no successor; no single gene at its place",
@@ -149,16 +149,21 @@ def _change(releases: dict[str, tuple[int, int]], migration: str, organism: str)
 
 
 def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> None:
-    """A segment of a removed ids' class (`CLASS_GROUPS`), its lower left corner at (x, y): the gene record's merge
-    solid blue, its other successors on the blue tint, a successor by transcripts or proteins open with a blue edge,
-    one gene at the place in the muted grey, none or several in the light grey of a track."""
+    """A segment of a removed ids' class (`CLASS_GROUPS`), its lower left corner at (x, y): the gene history's merge
+    solid blue, its other successors solid blue at half the height, a successor only by transcripts or proteins (the
+    successor by transcripts, the record's second tier) in the record's tint with a blue edge, one gene at the place
+    in the muted grey, none or several in the light grey of a track."""
     if group == "successor":
-        D.tinted(ax, x, y, width, height, "record", "another successor in the gene history", z=3)
+        ax.add_patch(Rectangle((x, y + height / 4), width, height / 2, facecolor=style.HISTORY, edgecolor="none",
+                               zorder=3))
         return
-    face, edge = {"merged": (style.HISTORY, "none"), "second": (style.PAPER, style.HISTORY),
+    face, edge = {"merged": (style.HISTORY, "none"), "second": (style.ground("record"), style.HISTORY),
                   "place_one": (style.MUTED, "none"), "place_other": (style.SPINES[1], "none")}[group]
-    ax.add_patch(Rectangle((x, y), width, height, facecolor=face, edgecolor=edge,
-                           linewidth=0.6 if edge != "none" else 0.0, zorder=3))
+    patch = Rectangle((x, y), width, height, facecolor=face, edgecolor=edge, linewidth=0.5 if edge != "none" else 0.0,
+                      zorder=3)
+    if group == "second":
+        patch.set_gid("ground:record:the successor by transcripts")
+    ax.add_patch(patch)
 
 
 def _key(fig, left: float, right: float, top: float, items) -> float:
@@ -231,7 +236,7 @@ def classes(fig, src: Sources, top: float) -> float:
     ids.spines["left"].set_visible(False)
     ids.set_yticks([])
     style.quiet(ids)
-    ids.set_xlabel("removed ids", fontsize=style.SIZE["small"], labelpad=1)
+    ids.set_xlabel("removed ids", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1)
     if most > 1300:
         raise ValueError("a change removed more ids than the axis holds")
     weights = place(fig, x0 + count_w + gap, plot_bottom, share_w, plot_h)
@@ -242,7 +247,7 @@ def classes(fig, src: Sources, top: float) -> float:
     weights.spines["left"].set_visible(False)
     weights.set_yticks([])
     style.quiet(weights)
-    weights.set_xlabel("their non-zero values", fontsize=style.SIZE["small"], labelpad=1)
+    weights.set_xlabel("their non-zero values", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1)
     for k, change in enumerate(CHANGES):
         yc = len(CHANGES) - k - 0.5
         found = rows[change]
@@ -448,7 +453,7 @@ def cases(fig, src: Sources, top: float) -> float:
         bars.patch.set_visible(False)
         bars.set_yticks([])
         style.quiet(bars)
-        bars.set_xlabel("non-zero values, millions", fontsize=style.SIZE["small"], labelpad=1)
+        bars.set_xlabel("non-zero values, millions", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1)
         columns = [name_w + 0.04 + bar_w + 0.19 + k * 0.29 for k in range(len(CASE_ROUTES))]
         _text(ax, 0, height + 0.13, ORGANISM[organism], "tick", va="bottom", fontweight="bold")
         for (_, kind, dated, words), cx in zip(CASE_ROUTES, columns):

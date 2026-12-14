@@ -1,7 +1,7 @@
 """Extended Data Figure 8: retired gene ids in full. The held-out questions on retired human gene ids of the
 comparison with Ensembl's own history service (Figure 6f), taken apart: what each route answers that is not right,
 by kind; the two forms of the set on which IDTrack is judged; the same shares weighted to every retired id; the
-split by whether the gene record names a successor; the routes by distance, region and tier of the record; and the
+split by whether the gene history names a successor; the routes by distance, region and tier of the record; and the
 default call with inferred links.
 
 - a, both forms of the judged set: the questions each route does not read right, by kind (`forms`);
@@ -74,7 +74,7 @@ GROUPS = {
     "distance": (("1-5", "1–5"), ("6-15", "6–15"), ("16-30", "16–30"), ("31+", "31 or more")),
     "region": (("primary", "primary assembly"), ("patch", "patch or haplotype"),
                ("not in the release's GTF", "not in its release’s annotation")),
-    "tier": (("gene", "the gene history"), ("transcript", "the record of transcripts"), ("none", "none names one")),
+    "tier": (("gene", "the gene history"), ("transcript", "the successor by transcripts"), ("none", "none names one")),
 }
 """The groups each small multiple draws, by the table's own value and the words printed. The tier of the record of
 translations names a successor for a single question; it is left out and the note says so."""
@@ -140,6 +140,7 @@ def _t(ax, x: float, y: float, text: str, size: str = "small", color: str = styl
 
 
 FILLS = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
+         "second": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.5},
          "inferred": {"facecolor": style.ground("inferred"), "edgecolor": style.EXTERNAL, "hatch": "//////",
                       "linewidth": 0.5},
          "harm": {"facecolor": style.HARM, "edgecolor": "none"},
@@ -147,7 +148,8 @@ FILLS = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
          "grey": {"facecolor": style.MUTED, "edgecolor": "none"},
          "ink": {"facecolor": style.INK, "edgecolor": "none"},
          "undecided": {"facecolor": style.PAPER, "edgecolor": style.SECONDARY, "linewidth": 0.5}}
-"""A bar's fills: "record" (solid blue: Ensembl's record), "inferred" (hatched green on its tint: an inferred link),
+"""A bar's fills: "record" (solid blue: Ensembl's gene history), "second" (the tint of the record with a blue edge:
+the successor by transcripts, the record's second tier), "inferred" (hatched green on its tint: an inferred link),
 "harm" (orange: another gene), "track" (an axis's pale track), "grey" (more genes than the truth), "ink", and
 "undecided" (open: a question the truth cannot decide, counted as not right)."""
 
@@ -156,7 +158,10 @@ def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: flo
     """A bar from (x, y - height / 2) to the right, in one of `FILLS`."""
     if length <= 0:
         return
-    ax.add_patch(Rectangle((x, y - height / 2), length, height, zorder=z, **FILLS[fill]))
+    patch = Rectangle((x, y - height / 2), length, height, zorder=z, **FILLS[fill])
+    if fill == "second":
+        patch.set_gid("ground:record:the successor by transcripts")
+    ax.add_patch(patch)
 
 
 def _tied(ax, x0: float, x1: float, y: float, height: float) -> None:
@@ -380,7 +385,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     y = _head(fig, "c", src.words(
         f"where the gene history names a successor, IDTrack and the service followed are {level}; where it names "
         "none, IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene}" + DAGGER + " questions, "
-        f"{most} from Ensembl’s record of transcripts"), left, right, top)
+        f"{most} through the successor by transcripts"), left, right, top)
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
     try:
@@ -439,12 +444,12 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     at = sx0
     for k, name in enumerate(parts):
         size = float(src.after(name).k) * scale
-        _bar(ax, at, sy, size, 0.04, "record")
+        _bar(ax, at, sy, size, 0.04, "second" if name.endswith("transcript_tier") else "record")
         if k:
             ax.plot([at, at], [sy - 0.02, sy + 0.02], color=style.PAPER, linewidth=0.8, zorder=4)
         at += size
     _t(ax, sx0, sy - 0.04, _wrap(fig, src.words(
-        "{aftk:after.tools.no_successor.idtrack_names_gene.transcript_tier} Ensembl’s record of transcripts, "
+        "{aftk:after.tools.no_successor.idtrack_names_gene.transcript_tier} the successor by transcripts, "
         "{aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} the gene history as a walk reads it, "
         "{aftk:after.tools.no_successor.idtrack_names_gene.id_not_in_annotation} an id its release’s annotation "
         "lacks; by the truth: {aftk:after.tools.no_successor.idtrack_names_gene.undetermined} undecided, "
@@ -458,7 +463,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
 def _finding(src: Sources, by: str, plain: str) -> str:
     """The title of one small multiple: a finding its own table bears out, else `plain`. Distance: the service asked
     once misses the most of every mark at the farthest distance. Region: every route misses the most where the id is
-    not in its release's annotation. Tier: where only the record of transcripts names a successor, the truth cannot
+    not in its release's annotation. Tier: where only the successor by transcripts names one, the truth cannot
     decide more than half of IDTrack's answers (on recorded links)."""
     path, column = BY[by]
     try:
@@ -477,7 +482,7 @@ def _finding(src: Sources, by: str, plain: str) -> str:
         elif by == "tier":
             r = rows[("transcript", RECORDED)]
             if float(r["undetermined"]) > float(r["lines"]) / 2:
-                return "the truth cannot decide most of IDTrack’s transcript-only answers"
+                return "the truth cannot decide most of IDTrack’s answers by transcripts"
     except (sources.Awaited, KeyError, ValueError):
         pass
     return plain
@@ -527,7 +532,8 @@ def groups(fig, src: Sources, by: str, left: float, right: float, top: float, bo
 def default(fig, src: Sources, top: float, bottom: float) -> None:
     """IDTrack on recorded links beside the default call, with inferred links, on the same questions: the
     questions each does not read right by kind, its share right and its questions on another gene; then the answers
-    the default call gives beyond the gene record, by what each rests on: Ensembl's record of transcripts (blue),
+    the default call gives beyond the gene history, by what each rests on: the successor by transcripts (the
+    second tier's tint with a blue edge),
     the identical place and an identifier another database shares (inferred links, hatched green), ties (half
     filled; a stored tie keeps no note of what it rests on). Analyses after the held-out half was opened."""
     left, right = EDGE, W - style.MARGIN
@@ -567,7 +573,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     _kinds_key(ax, 0.17, foot - 0.2, gap=0.08)
     # the answers beyond the gene record, by what each rests on
     beyond = src.after("after.tools.default.beyond_record")
-    parts = (("after.tools.default.beyond_record.transcript_record", "record", "Ensembl’s record of transcripts"),
+    parts = (("after.tools.default.beyond_record.transcript_record", "second", "the successor by transcripts"),
              ("after.tools.default.beyond_record.same_coordinates", "inferred", "the identical place"),
              ("after.tools.default.beyond_record.shared_identifier", "inferred",
               "an identifier another database shares"),

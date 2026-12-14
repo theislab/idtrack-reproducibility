@@ -1,18 +1,18 @@
 """Extended Data Figure 9: the evidence group by group. What Figure 6g summarizes, drawn whole: every group of the
 held-out answers that the call gives in the two situations it answers where Ensembl's record is silent, each with
-the truth that judges it and its verdict at the bar fixed beforehand; Ensembl's record of transcripts walked plainly
+the truth that judges it and its verdict at the bar fixed beforehand; Ensembl's transcript events walked plainly
 beside the call on the same retired ids; and the record rebuilt from the gene models of two releases.
 
-- a, the situations the call answers, group by group: the holder of the gene's transcripts where the record is
+- a, the situations the call answers, group by group: the successor by transcripts where the gene history is
   silent and the identical place where the record ends, by relation of the assemblies, organism, class of the
   holder's place and truth; a point with its Wilson interval and the verdict at the bar for every group of thirty
   judged answers, its count for a smaller one, every class of place pooled on a band (`_groups`);
-- b, the human retired ids that only the record of transcripts carries on across a change of assembly: what the
-  plain walk of that record names, whether the call answers or stays silent, and what its answers are (`_walked`);
+- b, the human retired ids that only Ensembl's transcript events carry on across a change of assembly: what the
+  plain walk of those events names, whether the call answers or stays silent, and what its answers are (`_walked`);
 - c, on the same ids, the share right where the sequence names one gene: the plain walk beside the call (`_judged`);
 - d, every human release step rebuilt from the gene models of its two releases, against the successions the gene's
   own record names (`_rebuilt`);
-- e, the record of transcripts scored as a rule of the rebuild, by organism (`_second_tier`).
+- e, the successor by transcripts scored as a rule of the rebuild, by organism (`_second_tier`).
 
 Sources: the experiments `contests`, `rebuild` (docs/experiments) and the table of analyses made after the held-out
 half was opened (`results/paper/after_opening.tsv`, rows 5.6 and 5.8), whose rows of 5.8 the sequence experiment's
@@ -130,26 +130,15 @@ def _interval(ax, xs, y: float, color: str = style.INK) -> None:
         ax.plot([x, x], [y - 0.013, y + 0.013], color=color, linewidth=style.LINE, zorder=5)
 
 
-def _verdict(ax, x: float, y: float, size: float, how: str) -> None:
-    """The mark of a group's verdict at the bar: "holds" a filled square in ink, "short" a square in the muted grey,
-    "fails" an open square, the key's mark of a unit that fails what the others hold (orange is another gene only)."""
-    h = size / 2
-    face = {"holds": style.INK, "short": style.MUTED, "fails": style.PAPER}[how]
-    ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=face,
-                           edgecolor=style.INK if how == "fails" else face, linewidth=0.5, zorder=4))
-
-
-def _box(ax, x: float, y0: float, y1: float, width: float, how: str, says: str = "") -> None:
+def _box(ax, x: float, y0: float, y1: float, width: float, how: str) -> None:
     """One part of a stacked column from y0 to y1: "record" solid blue (an answer of Ensembl's record that holds the
-    gene), "record_part" the tint of the record with its edge (an answer of the record that holds part of it),
     "ink" (the call's answer that is exactly the gene), "tie" (half filled: a tie that holds it), "copy" the lane's
-    grey, "part" the muted grey, "another" orange (another gene), "nogene" an open box with an orange edge (a gene
+    grey, "part" the muted grey (an answer that holds part of the gene), "another" orange (another gene), "nogene" an open box with an orange edge (a gene
     named where the old sequence lies in no gene), "answered" an open box in ink, "silent" a dashed open box (no
     answer)."""
     if y1 - y0 <= 0:
         return
     kw = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
-          "record_part": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.5},
           "ink": {"facecolor": style.INK, "edgecolor": "none"},
           "tie": {"facecolor": style.PAPER, "edgecolor": style.INK, "linewidth": 0.5},
           "copy": {"facecolor": style.LANE, "edgecolor": "none"},
@@ -159,10 +148,7 @@ def _box(ax, x: float, y0: float, y1: float, width: float, how: str, says: str =
           "answered": {"facecolor": style.PAPER, "edgecolor": style.INK, "linewidth": 0.6},
           "silent": {"facecolor": style.PAPER, "edgecolor": style.INK, "linewidth": 0.6,
                      "linestyle": (0, (1.6, 1.1))}}[how]
-    patch = Rectangle((x, y0), width, y1 - y0, zorder=4, **kw)
-    if how == "record_part":
-        patch.set_gid(f"ground:record:{says}")
-    ax.add_patch(patch)
+    ax.add_patch(Rectangle((x, y0), width, y1 - y0, zorder=4, **kw))
     if how == "tie":
         ax.add_patch(Polygon([(x, y0), (x + width, y0), (x, y1)], closed=True, facecolor=style.INK,
                              edgecolor="none", zorder=4))
@@ -189,7 +175,7 @@ def _row(src: Sources, name: str):
 
 
 _GROUPS = (
-    ("content", "the holder of the gene’s transcripts, where the record is silent", (
+    ("content", "the successor by transcripts, where the gene history is silent", (
         ("within one assembly, human", "content_where_record_silent", "same", "homo_sapiens", (
             ("every class of place", "committees", "pooled", "after.contests.holder.homo_sapiens.within"),
             ("identical place", "committees", "identical", None),
@@ -229,16 +215,16 @@ _SITUATION = {"content_where_record_silent": "content", "identical_place": "ends
 
 def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Every group of the held-out answers the call gives in the two situations it answers where the record is
-    silent (the holder of the gene's transcripts; the identical place), by relation, organism, class of place and
-    truth: a point with its Wilson interval on an axis from 50 % with the bar fixed beforehand, the answers right of
-    those judged, and the verdict at the bar (a group of thirty judged answers); a smaller group as its count; every
-    class of place pooled on a band."""
+    silent (the successor by transcripts; the identical place), by relation, organism, class of place and truth: a
+    point with its Wilson interval on an axis from 50 % with the bar fixed beforehand, the answers right of those
+    judged, and the verdict at the bar in words (a group of thirty judged answers); a smaller group as its count;
+    every class of place pooled on a band; under the axis, what each verdict means."""
     cells = "after.contests.situations_cells_"
     y = _head(fig, "a", src.words(
-        f"in the two situations IDTrack answers where the record is silent, {{aftk:{cells}holds}}† of the "
+        f"in the two situations IDTrack answers where the gene history is silent, {{aftk:{cells}holds}}† of the "
         f"{{aftn:{cells}holds}} groups of answers hold at the bar fixed beforehand, {{aftk:{cells}short}}† fall short "
         f"of it and {{aftk:{cells}fails}}† fails",
-        bare="the two situations IDTrack answers where the record is silent, group by group, against the bar "
+        bare="the two situations IDTrack answers where the gene history is silent, group by group, against the bar "
              "fixed beforehand"), left, right, top,
               "a point with its 95% interval and a verdict where a group has thirty judged answers, else its count; "
               "on a band, every class of place together")
@@ -252,7 +238,7 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     head = height - 0.185
     for at, words, ha in ((c1, "relation,\norganism", "right"), (c2, "its place against\nthe old gene’s", "right"),
                           (c3, "judged by", "left"), (c_kn, "right of judged", "right"),
-                          (c_mark - 0.03, "at the bar", "left")):
+                          (c_mark, "at the bar", "left")):
         _t(ax, at, head, words, color=style.SECONDARY, ha=ha, va="bottom")
     bar = float(src.values.values["contests.bar"].raw) if "contests.bar" in src.values.values else None
     if bar is not None:
@@ -288,13 +274,12 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         ax.plot([bx, bx], [foot, head + 0.07], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
                 zorder=2)
     _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "75", "100%"), lo=0.5, hi=1.0, broken=True)
-    # the key of the verdicts, beside the axis
+    # what each verdict means, beside the axis
     ky = foot - 0.06
-    for i, (how, words) in enumerate((("holds", "holds: the interval’s lower end at the bar or above"),
-                                      ("short", "short of it: the interval spans the bar"),
-                                      ("fails", "fails: the interval’s upper end under the bar"))):
-        _verdict(ax, 0.06, ky - i * style.LEAD["small"], 0.046, how)
-        _t(ax, 0.11, ky - i * style.LEAD["small"], words, color=style.SECONDARY, va="center_baseline")
+    for i, words in enumerate(("holds: the interval’s lower end at the bar or above",
+                               "short of it: the interval spans the bar",
+                               "fails: the interval’s upper end under the bar")):
+        _t(ax, 0.06, ky - i * style.LEAD["small"], words, color=style.SECONDARY, va="center_baseline")
 
 
 _TRUTH = {"committees": "the authority’s record", "molecules": "recounting"}
@@ -337,24 +322,23 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
        bold=cls == "pooled")
     if cls != "pooled":
         how = str(row.value)
-        _verdict(ax, c_mark + 0.025, yy, 0.046, how)
-        _t(ax, c_mark + 0.07, yy, {"holds": "holds", "short": "short of it", "fails": "fails"}[how],
+        _t(ax, c_mark, yy, {"holds": "holds", "short": "short of it", "fails": "fails"}[how],
            va="center_baseline", color=style.INK)
 
 
-# ---- b: the record of transcripts walked plainly, and what the call does on the same ids ------------------------
+# ---- b: Ensembl's transcript events walked plainly, and what the call does on the same ids ---------------------
 
 
 def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """The human retired ids, across a change of assembly, that the gene's own record leaves without a successor and
-    for which a walk of the record of transcripts names one: what the walk names (left column), whether the call
+    """The human retired ids, across a change of assembly, that the gene history leaves without a successor and for
+    which a plain walk of Ensembl's transcript events names one: what the walk names (left column), whether the call
     answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks."""
     y = _head(fig, "b", src.words(
-        "walked plainly, Ensembl’s record of transcripts names the gene of the old sequence for "
+        "walked plainly, Ensembl’s transcript events name the gene of the old sequence for "
         f"{{aftk:{_T2}walk_right{_H}}}† of {{aftn:{_T2}walk_right{_H}}} human ids; IDTrack answers "
         f"{{aftk:{_T2}walk_idtrack_answers{_H}}}† of them"), left, right, top,
-        "retired human ids across a change of assembly that the gene history leaves and its record of "
-        "transcripts carries on")
+        "retired human ids across a change of assembly that the gene history leaves and Ensembl’s transcript "
+        "events carry on")
     width, height = right - left, y - bottom - 0.02
     ax = _canvas(fig, left, bottom, width, height)
     n = {k: _row(src, f"{_T2}{k}{_H}") for k in (
@@ -372,7 +356,7 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     xl, xm, xr, bw = 0.98, 1.60, 2.14, 0.07
     top_y, gap = height - 0.21, 0.03
     unit = (top_y - 0.02 - 3 * gap) / total
-    for at, words in ((xl, "the record walked\nnames"), (xm, "IDTrack"), (xr, "IDTrack\nnames")):
+    for at, words in ((xl, "the plain walk\nnames"), (xm, "IDTrack"), (xr, "IDTrack\nnames")):
         _t(ax, at + bw / 2, height - 0.02, words, color=style.SECONDARY, ha="center", va="top")
 
     def stack(parts, x0, start, gaps=True):
@@ -409,9 +393,8 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
                   color=style.SPINES[1] if strong else style.LANE)
             out_at[key] -= c
             in_at[side] -= c
-    for key, how, says in (("right", "record", ""), ("part", "record_part", "part of the gene"),
-                           ("elsewhere", "another", ""), ("no_gene", "nogene", "")):
-        _box(ax, xl, *left_spans[key], bw, how, says)
+    for key, how in (("right", "record"), ("part", "part"), ("elsewhere", "another"), ("no_gene", "nogene")):
+        _box(ax, xl, *left_spans[key], bw, how)
     for key, how in (("answered", "answered"), ("silent", "silent")):
         _box(ax, xm, *mid_spans[key], bw, how)
     answers = (("exact", k["idtrack_answered_exact"], "ink"), ("tie", k["idtrack_answered_tie"], "tie"),
@@ -472,8 +455,8 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 
 def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """On the ids of panel b judged where the sequence names one gene (a tie of k genes that holds it counting
-    1/k): the plain walk of the record of transcripts and the call, on every id, on those the call answers, on its
-    answers decided by the holder of the transcripts and on its answers equal to the walk's."""
+    1/k): the plain walk of Ensembl's transcript events and the call, on every id, on those the call answers, on
+    its answers decided by the successor by transcripts and on its answers equal to the walk's."""
     rule = "after.sequence.tier2_rule.both."
     y = _head(fig, "c", src.words(
         f"where IDTrack answers, it is right for {{aft:{rule}answered_idtrack_right{_H}}}†; the plain walk, "
@@ -482,7 +465,7 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
     rows = (("every id, answered or not", "lines", None), ("where IDTrack answers", "answered", "answered"),
-            ("where the holder decides its answer", "holder", "holder"),
+            ("where the successor by transcripts decides", "holder", "holder"),
             ("where its answer is the walk’s", "equal", "equal"))
     nums = {}
     for _, key, _ in rows:
@@ -497,7 +480,7 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     lead = style.LEAD["small"]
     key_y = height - 0.05
     kx = a0
-    for kind, words in (("careful", "the record of transcripts walked"), ("idtrack", "IDTrack")):
+    for kind, words in (("careful", "the plain walk"), ("idtrack", "IDTrack")):
         D.mark(ax, kx + 0.03, key_y, kind, True, 3.0)
         t = _t(ax, kx + 0.08, key_y, words, color=style.SECONDARY, va="center_baseline")
         kx += 0.08 + t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi + 0.14
@@ -516,7 +499,8 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
                 continue
             _interval(ax, [x(max(r.low, 0.5)), x(r.high)], lane + dy, style.ROUTE_GREY[kind])
             D.mark(ax, x(r.value), lane + dy, kind, True, 3.0)
-            name = f"{rule}{key}_{'walk' if kind == 'careful' else 'idtrack'}_right{_H}"
+            route = "walk" if kind == "careful" else "idtrack"
+            name = f"{rule}{key}_{route}_right{_H}"
             _t(ax, c_val, lane + dy, src.words("{aft:" + name + "}"), ha="right", va="center_baseline",
                bold=kind == "idtrack", color=style.INK if kind == "idtrack" else style.SECONDARY)
         yy -= pitch
@@ -528,16 +512,16 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 
 
 def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Every human release step: the retired gene ids of the primary assembly that the gene's own record carries on
-    (a blue outline, on a logarithmic axis), and those of them that the rules of place and transcripts find again
-    from the two releases' gene models alone (grey inside it); the last ten steps, which the title counts, on a
+    """Every human release step: the retired gene ids of the primary assembly that the gene history carries on (solid
+    blue, on a logarithmic axis), and those of them that the rules of place and transcripts find again from the two
+    releases' gene models alone (grey inside it); the last ten steps, which the title counts, on a
     band."""
     y = _head(fig, "d", src.words(
         "rebuilt from the gene models of two releases alone, {rebuild.rebuilt_found} of {rebuild.rebuilt_recorded} "
         "successions recorded in the last ten human steps are found again",
         bare="rebuilt from the gene models of two releases alone, the successions recorded in the last ten human "
              "steps are found again"), left, right, top,
-        "each step: the retired human ids the gene history carries on (blue outline; logarithmic axis) and "
+        "each step: the retired human ids the gene history carries on (blue; logarithmic axis) and "
         "those found again from the two releases’ gene models (grey)")
     width, height = right - left, y - bottom
     ax = blank(fig, left + 0.34, bottom + 0.27, width - 0.38, height - 0.27 - 0.17)
@@ -566,8 +550,7 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
             continue
         xc, w = scale.between(int(r["new_release"])), 0.62
         h = math.log10(n) if n > 1 else 0.06
-        ax.add_patch(Rectangle((xc - w / 2, 0), w, h, facecolor=style.PAPER, edgecolor=style.HISTORY,
-                               linewidth=0.6, zorder=3))
+        ax.add_patch(Rectangle((xc - w / 2, 0), w, h, facecolor=style.HISTORY, edgecolor="none", zorder=3))
         if found:
             hf = math.log10(found) if found > 1 else 0.06
             ax.add_patch(Rectangle((xc - w / 2 + 0.14, 0), w - 0.28, hf, facecolor=style.SECONDARY,
@@ -576,16 +559,25 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- e: the record of transcripts as a rule of the rebuild, by organism ---------------------------------------------
+# ---- e: the successor by transcripts as a rule of the rebuild, by organism -----------------------------------------
+
+
+def _successor(ax, x: float, y: float, length: float) -> None:
+    """A bar of the successor by transcripts, the record's second tier: the tint of the record with a blue edge."""
+    bar = Rectangle((x, y - 0.03), length, 0.06, facecolor=style.ground("record"), edgecolor=style.HISTORY,
+                    linewidth=0.5, zorder=3)
+    bar.set_gid("ground:record:the successor by transcripts")
+    ax.add_patch(bar)
 
 
 def _second_tier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """The record of transcripts scored as a rule of the rebuild, within one assembly, by organism: the share of
-    retired ids without a successor in the gene's own record that it gives one (a blue bar), and the share of ids
-    with one for which it names a successor of the gene's own record (a point)."""
+    """The successor by transcripts scored as a rule of the rebuild, within one assembly, by organism: the share of
+    retired ids without a successor in the gene history that it gives one, and the share of ids with one for which
+    it names a successor of the gene history (both in the second tier's tint with a blue edge)."""
     y = _head(fig, "e", src.words(
-        "the record of transcripts gives a successor to {rebuild.tier2_human_share} of human ids that lack one",
-        bare="the record of transcripts gives a successor to human ids that lack one"),
+        "where the gene history names none, the successor by transcripts names one for "
+        "{rebuild.tier2_human_share} of human ids",
+        bare="where the gene history names none, the successor by transcripts names one for human ids"),
         left, right, top,
         "retired gene ids within one assembly, every step")
     width, height = right - left, y - bottom
@@ -614,11 +606,9 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
         yy -= pitch
         _t(ax, label_r, yy, words, "label", ha="right", va="center_baseline")
         ax.add_patch(Rectangle((b0, yy - 0.03), b1 - b0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
-        ax.add_patch(Rectangle((b0, yy - 0.03), xb(proposes) - b0, 0.06, facecolor=style.HISTORY, edgecolor="none",
-                               zorder=3))
+        _successor(ax, b0, yy, xb(proposes) - b0)
         ax.add_patch(Rectangle((p0, yy - 0.03), p1 - p0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
-        ax.add_patch(Rectangle((p0, yy - 0.03), xp(agree) - p0, 0.06, facecolor=style.HISTORY, edgecolor="none",
-                               zorder=3))
+        _successor(ax, p0, yy, xp(agree) - p0)
         if organism == "homo_sapiens":
             _t(ax, xb(proposes) + 0.03, yy, src.words("{rebuild.tier2_human_share}", bare=""))
             _t(ax, p1 + 0.03, yy, src.words("{rebuild.tier2_agree_share}", bare=""))

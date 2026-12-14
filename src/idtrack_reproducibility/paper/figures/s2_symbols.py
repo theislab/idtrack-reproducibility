@@ -102,7 +102,8 @@ def _axis(ax, at: Scale, y: float, ticks: Sequence[float], label: str | None = N
         ax.text(at(t), y - 0.045, form(t), fontsize=style.SIZE["tick"], ha="center", va="top", color=style.INK)
     y -= 0.045 + style.LEAD["tick"]
     if label:
-        ax.text((at.x0 + at.x1) / 2, y, label, fontsize=style.SIZE["small"], ha="center", va="top", color=style.INK)
+        ax.text((at.x0 + at.x1) / 2, y, label, fontsize=style.SIZE["small"], ha="center", va="top",
+                color=style.SECONDARY)
         y -= style.LEAD["small"]
     return y
 
@@ -292,9 +293,9 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
             for x, yv in zip(xs, ys):
                 D.mark(ax, x, yv, kind, dated, 3.0 if kind == "usual" else 2.6, z=7 if kind == "idtrack" else 6)
     ax.text(LEFT + 0.12, base + plot_h / 2, "share read right", fontsize=style.SIZE["small"], ha="center",
-            va="center", color=style.INK, rotation=90)
+            va="center", color=style.SECONDARY, rotation=90)
     ax.text(style.WIDTH / 2, base - 0.035 - style.LEAD["small"], "year of the dated file",
-            fontsize=style.SIZE["small"], ha="center", va="top", color=style.INK)
+            fontsize=style.SIZE["small"], ha="center", va="top", color=style.SECONDARY)
 
 
 # ---- c: by class ----------------------------------------------------------------------------------------------------

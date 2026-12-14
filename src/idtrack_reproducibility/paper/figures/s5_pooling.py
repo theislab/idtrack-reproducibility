@@ -41,17 +41,20 @@ INDENT = 0.16
 """Where a panel's title stands right of its letter (`draw.heading`)."""
 
 PAIRS = "results/experiments/integration/scored_{label}/pairs.tsv"
+UNMAPPED = 0.05
+"""Panel c: a held-out dataset labeled right by name less often than this has labels the shared classes do not take
+in (its bar is empty), and the bar says so in words."""
 DOWNSTREAM = "results/experiments/integration/scored_{label}/downstream.tsv"
 DATASETS = "results/experiments/integration/derived/datasets/datasets.tsv"
 ROUTES = (("name", "usual", False, "by name"),
           ("id", "other", False, "by gene id"),
-          ("release_aware", "careful", True, "Ensembl’s record walked"),
+          ("release_aware", "careful", True, "Ensembl’s gene history walked"),
           ("idtrack", "idtrack", True, "IDTrack’s harmonizer"),
           ("idtrack_names", "idtrack", True, "the harmonizer, names alone"))
 """The routes of the pairs (the experiment's names): the join by name (the usual route), the join by gene id, each
-dataset's table of its own release with Ensembl's record walked (the careful route), IDTrack's harmonizer in one call,
-and the same call given the datasets' names alone (each dataset dated by its names). Each is (route, kind of mark,
-whether it reads a dataset at its release, words)."""
+dataset's table of its own release with Ensembl's gene history walked (the careful route), IDTrack's harmonizer in
+one call, and the same call given the datasets' names alone (each dataset dated by its names). Each is (route, kind
+of mark, whether it reads a dataset at its release, words)."""
 FOOT = 0.42
 """Where a count of zero stands on a logarithmic axis of counts: a foot left of 1, cut from it by a break."""
 
@@ -109,7 +112,7 @@ def _counts_axis(ax, top: float, ticks: tuple[float, ...], label: str | None = N
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
     if label:
-        ax.set_xlabel(label, fontsize=style.SIZE["small"], labelpad=2)
+        ax.set_xlabel(label, fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
     # the break between the foot and 1, on the axis's line
     gap = (FOOT * 1.0) ** 0.5
     t = ax.get_xaxis_transform()
@@ -232,7 +235,7 @@ def distance(fig, src: Sources, left: float, right: float, top: float, bottom: f
     ax.set_xticks(range(len(distances)))
     ax.set_xticklabels([str(d) for d in distances])
     style.quiet(ax)
-    ax.set_ylabel("genes lost", fontsize=style.SIZE["small"], labelpad=2)
+    ax.set_ylabel("genes lost", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
     gap = FOOT ** 0.5
     t = ax.get_yaxis_transform()
     ax.add_patch(Rectangle((-0.02, gap * 0.9), 0.04, gap * 0.22, transform=t, facecolor=style.PAPER,
@@ -274,7 +277,9 @@ def distance(fig, src: Sources, left: float, right: float, top: float, bottom: f
 def classifier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """For each dataset held out in turn: the share of its cells labeled as their authors did in the join by name's
     space (a bar), and that share in the harmonizer's space less in the join by name's, in points (a dot per seed,
-    the mean as a mark); under them the mean over the held-out datasets with its interval, printed."""
+    the mean as a mark); under them the mean over the held-out datasets with its interval, printed. A dataset whose
+    cells the join by name's space labels right under `UNMAPPED` of the time is one whose authors' labels the shared
+    classes do not take in: its empty bar says so in words, for the legend to explain."""
     row = "after.integration.classifier_harmonizer_minus_name"
     y = _heading(fig, "c", src.words(
         "a cell-type classifier labels cells alike in the harmonizer’s space and by name, each dataset held out "
@@ -307,12 +312,12 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     bars.set_xlim(0, 1)
     bars.set_xticks([0, 1])
     bars.set_xticklabels(["0", "100%"])
-    bars.set_xlabel("labeled right", fontsize=style.SIZE["small"], labelpad=2)
+    bars.set_xlabel("labeled right", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
     lo_d, hi_d = -4.0, 8.0
     diff.set_xlim(lo_d, hi_d)
     diff.set_xticks([-4, 0, 4, 8])
     diff.set_xticklabels(["−4", "0", "4", "8"])
-    diff.set_xlabel("harmonizer minus name, points", fontsize=style.SIZE["small"], labelpad=2)
+    diff.set_xlabel("harmonizer minus name, points", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
     diff.plot([0, 0], [0, n], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
     _text(canvas, 0, n + 0.15, "held out", "small", style.SECONDARY, va="bottom")
     _text(canvas, names_w - 0.04, n + 0.15, "release", "small", style.SECONDARY, va="bottom", ha="right")
@@ -324,6 +329,8 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
         bars.add_patch(Rectangle((0, yc - 0.28), 1, 0.56, facecolor=style.LANE, edgecolor="none", zorder=1))
         bars.add_patch(Rectangle((0, yc - 0.28), by_name, 0.56, facecolor=style.ROUTE_GREY["usual"],
                                  edgecolor="none", zorder=2))
+        if by_name < UNMAPPED:
+            _text(bars, 0.04, yc, "unmapped", "small", style.SECONDARY)
         seeds = sorted({r["seed"] for r in runs if r["held_out"] == dataset})
         per_seed = [100 * (score(dataset, "idtrack", s)[0] - score(dataset, "name", s)[0]) for s in seeds]
         for j, v in enumerate(per_seed):
