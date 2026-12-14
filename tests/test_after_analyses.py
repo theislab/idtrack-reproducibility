@@ -93,3 +93,70 @@ def test_the_sentence_holding_the_statement_is_found():
     text = "Reads were aligned with Cell Ranger. Genes were annotated with Ensembl 93. Cells were filtered."
     assert SR.sentence(text, "ensembl 93") == "Genes were annotated with Ensembl 93."
     assert SR.CLASSES[0] == "stated_for_this_list" and "undecided" in SR.CLASSES
+
+
+def test_the_draw_gives_the_smaller_class_its_least_and_the_rest_in_proportion():
+    from idtrack_reproducibility.experiments.survey import unstated_read as UR
+
+    assert UR.allocation({"a": 23814, "b": 5337}) == {"b": 50, "a": 150}
+    assert UR.allocation({"a": 100, "b": 100}) == {"a": 100, "b": 100}
+    assert UR.allocation({"a": 300, "b": 100}) == {"b": 50, "a": 150}
+
+
+def test_the_stratified_interval_holds_the_estimate_and_widens_with_fewer_entries():
+    from idtrack_reproducibility.experiments.survey import unstated_read as UR
+
+    est, lo, hi = UR.stratified(100, 1000, [(600, 0, 150), (300, 0, 50)], draws=20000)
+    assert est == lo == 0.1 and hi > est
+    est, lo, hi = UR.stratified(100, 1000, [(600, 15, 150), (300, 5, 50)], draws=20000)
+    assert abs(est - 0.19) < 1e-12 and lo < est < hi
+    _, lo2, hi2 = UR.stratified(100, 1000, [(600, 3, 30), (300, 1, 10)], draws=20000)
+    assert hi2 - lo2 > hi - lo
+
+
+def test_an_entry_is_read_without_the_fields_that_hold_no_text_and_without_tables():
+    from idtrack_reproducibility.experiments.survey import unstated_read as UR
+
+    soft = "\n".join(["^SERIES = GSE1", "!Series_title = A study", "!Series_contact_email = x@y",
+                      "!Series_summary = Reads were aligned to GRCh38 (Ensembl 98).", "^SAMPLE = GSM1",
+                      "!Sample_title = cell line 1", "!Sample_data_processing = Cell Ranger 7.1",
+                      "!sample_table_begin", "ID_REF\tVALUE", "g1\t3", "!sample_table_end", "^SAMPLE = GSM2",
+                      "!Sample_title = cell line 2", "!Sample_data_processing = Cell Ranger 7.1",
+                      "^PLATFORM = GPL1", "!Platform_title = an instrument"]).encode()
+    records, cut = UR.soft_records(soft)
+    assert not cut and not any(t.startswith("g1") for *_x, t in records)
+    text, n = UR.packet("GSE1", records)
+    assert "contact" not in text and "instrument" not in text and "Ensembl 98" in text
+    assert "!Sample_data_processing (2 of 2): Cell Ranger 7.1" in text
+    assert "(2 variants in digits, 2 lines; the first): cell line 1" in text
+    assert n == 6
+
+
+def test_a_cut_draws_the_scored_rows_by_its_seed_in_the_lists_order():
+    from idtrack_reproducibility.experiments.uc_lists import shared_references_cut as SC
+
+    truth = ([dict(row=str(i), token=f"G{i}", truth_class="alive") for i in range(3000)]
+             + [dict(row="3000", token="G1", truth_class="alive"), dict(row="3001", token="X", truth_class="none")])
+    rows = SC.scored_rows(truth)
+    assert "1" not in rows and "3000" not in rows and "3001" not in rows and len(rows) == 2999
+    a, b = SC.cut(rows, "c1"), SC.cut(rows, "c1")
+    assert a == b and len(a) == SC.N and a == sorted(a, key=int) and SC.cut(rows, "c2") != a
+    assert SC.cut(rows[:10], "c1") == rows[:10]
+
+
+def test_the_cuts_dating_is_set_against_the_whole_lists():
+    from idtrack_reproducibility.experiments.uc_lists import shared_references_cut as SC
+
+    assert [SC.relation(c, w) for c, w in (("98", "98"), ("98", "93-98"), ("93-98", "98"), ("90-95", "93-98"),
+                                           ("80", "98"), ("", "98"), ("98", ""), ("", ""))] == list(SC.RELATIONS)
+
+
+def test_a_sample_goes_to_the_toolkits_with_one_feature_per_name_summed():
+    from idtrack_reproducibility.experiments.survey import opening_toolkits as OK
+
+    side = dict(feats=[("E1", "A"), ("E2", "B"), ("E3", "A")],
+                matrix=sp.csr_matrix(np.array([[1.0, 0.0], [2.0, 3.0], [4.0, 5.0]])))
+    m, keys = OK.per_sample(side, 1)
+    assert keys == ["A", "B"] and m.toarray().tolist() == [[5.0, 5.0], [2.0, 3.0]]
+    m, keys = OK.per_sample(side, 0)
+    assert keys == ["E1", "E2", "E3"] and m.shape == (3, 2)

@@ -35,7 +35,12 @@ from idtrack_reproducibility.paper.after.common import REPOSITORY, count, read_t
 PART = "5.13"
 EXPERIMENT = "survey"
 JUDGED = Path(__file__).with_name("unstated_entries_judged.tsv")
-"""The judgements, one per entry drawn, written by a person who read each entry whole."""
+"""The judgements, one per entry drawn. Each entry's packet (`unstated_read.sheet`) was read through a view of it that
+shows whole every line holding a word of a genome, an annotation, a version or a counting tool, the first 200
+characters of every other line, and the samples' lines of description (characteristics, source, organism, molecule,
+library, instrument, growth, treatment) only where they hold such a word; then every packet of an entry judged `no` or
+`undecided` was searched whole for the words of a release, a reference package or an annotation, and each hit read in
+its context. The search changed no judgement."""
 ENTRIES = "results/paper/after/unstated_entries.tsv"
 POPULATION = "results/paper/after/unstated_population.tsv"
 HEADS = "results/paper/after/dense_heads.tsv"
@@ -129,9 +134,9 @@ def rows() -> list[Row]:
     for cls in UR.CLASSES:
         mine = [e for e in entries if e["class"] == cls]
         dated = [e for e in mine if e["dated"] == "1"]
-        base = f"{CLASS_WORDS[cls]}: the entries drawn (seeded) and read whole by hand"
+        base = f"{CLASS_WORDS[cls]}: the entries drawn (seeded) and read by hand"
         out.append(count(PART, "13.1", f"after.survey.unstated_entries.{cls}.read", EXPERIMENT, "both", len(mine),
-                         pop[cls]["all"], f"{CLASS_WORDS[cls]}: those drawn (seeded) and read whole by hand",
+                         pop[cls]["all"], f"{CLASS_WORDS[cls]}: those drawn (seeded) and read by hand",
                          f"{ENTRIES}; {POPULATION}"))
         out.append(count(PART, "13.1", f"after.survey.unstated_entries.{cls}.dated_read", EXPERIMENT, "both",
                          len(dated), pop[cls]["dated"], f"{CLASS_WORDS[cls]} that are dated (a dated whole list): "

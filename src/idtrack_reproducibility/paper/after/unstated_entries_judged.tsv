@@ -1,1 +1,201 @@
 series	class	judgement	words	reason
+GSE102077	assembly_only	no		single-cell replication profiling of DNA mapped to mm10; no gene expression data and no annotation named
+GSE102139	assembly_only	no		bulk RNA-seq mapped to Ensembl's GRCh38.p10 with StrandNGS; an assembly patch, no release of the annotation
+GSE113014	assembly_only	no		RNA-seq mapped to mm9 with TopHat and quantified with kallisto; no annotation or release named
+GSE114313	assembly_only	no		Cell Ranger v2.0.0 against UCSC mm10; a software version and an assembly, no reference package or release
+GSE115208	assembly_only	no		bulk ATAC-seq aligned to hg19; no gene expression data and no annotation named
+GSE119229	assembly_only	no		Drop-seq pipeline with STAR on mm10; no annotation or release named
+GSE120221	assembly_only	no		Cell Ranger V2.0.0 on GRCh38; a software version, no reference package or release named
+GSE121292	assembly_only	no		QuasR alignment to mm10 and gene-level counting; no annotation named
+GSE128916	assembly_only	no		HISAT2 and StringTie on UCSC mm10; no annotation or release named
+GSE133097	assembly_only	no		STAR on hg19 with RefSeq genes quantified by StringTie; RefSeq without a version, no Ensembl release
+GSE135406	assembly_only	no		STAR on GRCm38/mm10 and GRCz10/danRer10 with counts to FPKM; no annotation or release named
+GSE137869	assembly_only	no		Cell Ranger 2.2.1 on rat6.0 and HISAT2 with featureCounts on hg19; no reference package or release named
+GSE138120	assembly_only	no		TopHat 2.0.10 on hg19 with Cuffquant and featureCounts; no annotation or release named
+GSE139328	assembly_only	no		Cell Ranger v3.1.0 on mm10; a software version, no reference package or release named
+GSE140946	assembly_only	no		STAR 2.4.2a on mm10 with rpkmforgenes; no annotation or release named
+GSE144430	assembly_only	no		CellRanger v2.0.1 against hg38; a software version, no reference package or release named
+GSE144735	assembly_only	no		CellRanger 2.1.0 on GRCh38; a software version, no reference package or release named
+GSE146123	assembly_only	no		STAR with featureCounts on mm10 or GRCh38, CellRanger 2.2.0 or 3.0.2; no annotation or release named
+GSE146437	assembly_only	no		GSNAP (2013-10-10) on GRCm38 with exon counting; the date is the aligner's, no annotation or release named
+GSE152467	assembly_only	no		nf-core/rnaseq v1.4.2 with STAR on mm9; a pipeline version, no annotation or release named
+GSE159844	assembly_only	states_release	Genome_build: mm10 (GRCm38 release 101)	the genome build line gives release 101 of GRCm38, which is an Ensembl release number
+GSE160472	assembly_only	no		single-nucleus ATAC-seq aligned to hg19; no gene expression data and no annotation named
+GSE164464	assembly_only	no		MARS-seq on mm9; no annotation or release named
+GSE164716	assembly_only	no		Cell Ranger 3.0 (its release notes linked) on hg38 and hg19, STAR, bowtie and bwa for chromatin and exome data; no annotation or release named
+GSE166166	assembly_only	no		Partek Flow with STAR on mm10; no annotation or release named
+GSE166555	assembly_only	no		cellranger version 3.0.2 with reference GRCh38; a software version and an assembly, the reference package not named
+GSE166676	assembly_only	no		Cell Ranger on GRCh37; no reference package or release named
+GSE166935	assembly_only	no		Cell Ranger 3.1 on a custom hg38 reference; the annotation is not named
+GSE167958	assembly_only	no		Cell Ranger v2.1.0 with a reference built by mkgtf and mkref from UCSC mm10 plus transgenes; the annotation file is not named
+GSE171256	assembly_only	no		HISAT2 and StringTie on GRCh38 genome and transcriptome; no annotation or release named
+GSE171557	assembly_only	no		HISAT2 and HTSeq on mm10 with a gene model 'downloaded from genome website'; no source or release named
+GSE179115	assembly_only	no		SureCell software with STAR 2.5.2b on UCSC hg19-mm10; no annotation or release named
+GSE179841	assembly_only	no	Homo Sapiens genome (Ensembl archive GRCh37)	kallisto against Ensembl's GRCh37 without a release; GRCh37 was annotated by several releases, so none follows
+GSE180859	assembly_only	no		Cellranger v3.1.0 on mm10; a software version, no reference package or release named
+GSE181160	assembly_only	no		Cell Ranger and PacBio tools on hg38; no reference package or release named
+GSE182098	assembly_only	no		Cell Ranger v3.0.2 on mm10; a software version, no reference package or release named
+GSE183877	assembly_only	no		cellranger v3.1.0 on GRCm38; a software version, no reference package or release named
+GSE185790	assembly_only	no		Cell Ranger on a custom mm10 with transgenes; no annotation or release named
+GSE190060	assembly_only	no		Cell Ranger v5.0.0 on the mm10 transcriptome; a software version, no reference package or release named
+GSE191075	assembly_only	no		Cellranger count on mm10; no reference package or release named
+GSE193299	assembly_only	states_release	hg38 reference genome with GENCODE human v37 gene annotation	the RNA reads are counted with GENCODE's release 37
+GSE194364	assembly_only	no		ChIP-seq aligned with Bowtie2 to hg38 or mm10; no gene expression data and no annotation release named
+GSE198236	assembly_only	no		TopHat2 v2.1.0 on the mm10 transcriptome with HTSeq-count; no annotation or release named
+GSE200230	assembly_only	no		CellRanger v.2.1.0 and TopHat 2.0.6 on mm9; no annotation or release named
+GSE200417	assembly_only	no		Cell Ranger and Cell Ranger ARC on GRCh38; no reference package or release named
+GSE201402	assembly_only	no		CellRanger pipeline on mm10; no reference package or release named
+GSE207313	assembly_only	no	Ensembl Genome Reference Consortium mouse reference 38 (GRCm38) primary assembly	HISAT2 and StringTie on Ensembl's GRCm38 primary assembly; the assembly's source is Ensembl but no release or annotation is named
+GSE208780	assembly_only	no		single-nucleus DNA methylation mapped with Bismark to a donor-substituted hg38; no gene expression data and no annotation named
+GSE209878	assembly_only	no		CellRanger ARC 2.0.0 on GRCh38 with the GTF it provides; a software version, the reference package not named
+GSE210087	assembly_only	no		TopHat2 or Bowtie with featureCounts on GRCm38 (mm10); no annotation or release named
+GSE210453	assembly_only	no		Cell Ranger v2.1.1 on mm10; a software version, no reference package or release named
+GSE211429	assembly_only	no		Cell Ranger version 4.0.0 on GRCh38; a software version, no reference package or release named
+GSE212078	assembly_only	no		Cellranger count on mm10; no reference package or release named
+GSE212505	assembly_only	no		Cellranger count version 4.0.0 on hg38; a software version, no reference package or release named
+GSE216175	assembly_only	no		single-cell ATAC with Cell Ranger ATAC v1.0.2 on GRCh38; no gene expression data and no annotation release named
+GSE217194	assembly_only	no		Cell Ranger ARC v2.0.0 and Cell Ranger v7.0 on mm10; software versions, no reference package or release named
+GSE217886	assembly_only	no		Cell Ranger v3.0.2 on the mm10 transcriptome; a software version, no reference package or release named
+GSE218331	assembly_only	no		STAR v.2.7.0 on GRCh38 with exon counting; no annotation or release named
+GSE218457	assembly_only	no		Cell Ranger v3.1.0 on hg19; a software version, no reference package or release named
+GSE219184	assembly_only	no		HISAT2 and StringTie with 'the official database annotation' on mm10, STAR on GRCm38; no source or release named
+GSE222661	assembly_only	no		Cell Ranger v6.0.0 on mm10; a software version, no reference package or release named
+GSE223092	assembly_only	no		BWA 0.7.15 to a reference transcriptome (Hg19 written, mm10 as assembly); no annotation or release named
+GSE223860	assembly_only	no		Cellranger v3.1.0 on mm10; a software version, no reference package or release named
+GSE225496	assembly_only	no		Cell Ranger v4.0.0 on GRCm38; a software version, no reference package or release named
+GSE225928	assembly_only	no		cell ranger version 6.0.1 on mm10; a software version, no reference package or release named
+GSE226597	assembly_only	no		Cell Ranger v2.0 on mm10; a software version, no reference package or release named
+GSE228938	assembly_only	no		STAR v2.7.9a on GRCm38/mm10; no annotation or release named
+GSE230239	assembly_only	no		Cell Ranger on a custom reference of GRCh38 with viral genomes; the human annotation is not named
+GSE230326	assembly_only	no		STAR 2.7.9 and Rsubread on GRCh38; no annotation or release named
+GSE230511	assembly_only	no		STAR and featureCounts on mm10 and hg38; no annotation or release named
+GSE232774	assembly_only	no		single-nucleus ATAC with Cellranger ATAC v1.1.0 on GRCm38; no gene expression data and no annotation release named
+GSE233188	assembly_only	no		Cell Ranger v7.1.0 on GRCh38.p13; a software version and an assembly patch, no reference package or release named
+GSE234963	assembly_only	no		CellRanger 3.01 count on GRCh38; a software version, no reference package or release named
+GSE235206	assembly_only	names_reference	Cell Ranger, GRCh38database (version2020-A) as the human genome reference	the vendor's GRCh38 reference of version 2020-A, whose release is fixed
+GSE236788	assembly_only	no		small RNA sequencing processed by miRMaster 2.0 on mm10; miRNA counts, no gene annotation release named
+GSE236939	assembly_only	no		kallisto against hg38; no transcriptome annotation or release named
+GSE237375	assembly_only	no		Cellranger v5.0.1 count on mm10; a software version, no reference package or release named
+GSE239795	assembly_only	no		CellRanger v6.1.2 on hg19 and mm10; a software version, no reference package or release named
+GSE241770	assembly_only	no		HISAT2 V2.1.0 with featureCounts on GRCm38/mm10 and Cellranger v3.1.0; no annotation, reference package or release named
+GSE241783	assembly_only	no		cell ranger v6.0.0 on hg38; a software version, no reference package or release named
+GSE242941	assembly_only	no		Cell Ranger v7.1.0 and the CEL-Seq2 pipeline on GRCh38; a software version, no reference package or release named
+GSE243662	assembly_only	no		cellranger count on mm10 (GRCm38p6); an assembly patch, no reference package or release named
+GSE246987	assembly_only	no		Cell Ranger suite on GRCh38; no reference package or release named
+GSE248553	assembly_only	no		Cell Ranger with default parameters on mm10; no reference package or release named
+GSE248584	assembly_only	no		STAR on mm10 with barcode counting; no annotation or release named
+GSE251774	assembly_only	no		Cell Ranger v5.0.1 on the mm10 transcriptome; a software version, no reference package or release named
+GSE253718	assembly_only	no		Cell Ranger 3.1.0 on GRCh38; a software version, no reference package or release named
+GSE253936	assembly_only	no		Cell Ranger v. 6.0.0 on GRCh38; a software version, no reference package or release named
+GSE254657	assembly_only	no		Cell Ranger v2.1.1 or v.4.0.0 on hg38; software versions, no reference package or release named
+GSE255385	assembly_only	no		Cell Ranger v7.1.0 on mm10; a software version, no reference package or release named
+GSE256210	assembly_only	no		STAR 2.7.10a with RSEM and STARsolo on hg38; no annotation or release named
+GSE261475	assembly_only	no		Cell Ranger with reference transcriptomes GRCh38 and mm10; no reference package or release named
+GSE261686	assembly_only	no		Cell Ranger v 6.1.1 on GRCh38; a software version, no reference package or release named
+GSE262440	assembly_only	no		BD Rhapsody pipeline on Seven Bridges with hg38; no annotation or release named
+GSE264086	assembly_only	no		STAR 2.7.9a on mm10 with summarizeOverlaps; no annotation or release named
+GSE267636	assembly_only	no		Cell Ranger v6.1.2 on mm10; a software version, no reference package or release named
+GSE268427	assembly_only	names_reference	hg38 & FFPE Visium probe set v2.0	spaceranger v2.0.0 with the vendor's probe set of version 2.0, which is keyed to one reference whose release is fixed
+GSE273827	assembly_only	states_release	reference genome Homo sapiens (hg38 version 96)	a version number of 96 for the human reference with featureCounts can only be an Ensembl release
+GSE273853	assembly_only	no		Cell Ranger v3.0.2 with a modified intronic reference on mm10; the reference's annotation is not named
+GSE274110	assembly_only	no		PRO-seq aligned with Bowtie 1.2.2 to hg38; nascent RNA coverage, no annotation or release named
+GSE276574	assembly_only	no		Cell Ranger v 6.1.2 on mm10; a software version, no reference package or release named
+GSE276702	assembly_only	no		single-cell ATAC with Cell Ranger ATAC on mm10; no gene expression data and no annotation named
+GSE276982	assembly_only	no		cellranger count v7.1.0 on mm10; a software version, no reference package or release named
+GSE278426	assembly_only	no		CUT&RUN aligned with Bowtie2 to UCSC mm10; no gene expression data and no annotation named
+GSE281367	assembly_only	no		single-nucleus ATAC with cellranger-atac 2.1.0 on GRCh38; no gene expression data and no annotation release named
+GSE283164	assembly_only	no		ATAC-seq aligned with Bowtie2 to hg38; no gene expression data and no annotation named
+GSE284534	assembly_only	no		HISAT2 v2.2.1 with featureCounts on hg38; no annotation or release named
+GSE285074	assembly_only	no		Cell Ranger v3.1.0 on hg38 after a Singleron library; a software version, no reference package or release named
+GSE285104	assembly_only	no		Cellranger v8.0 multi on GRCm38; a software version, no reference package or release named
+GSE285209	assembly_only	no		BGI pipeline with SOAPnuke on GRCh38.p14; an assembly patch, no annotation or release named
+GSE286722	assembly_only	undecided		question (1): the entry's processing is given only as 'See GSM*_README.txt', a file the entry links and the store does not hold; the entry itself names GRCh38 alone
+GSE287372	assembly_only	no		Cell Ranger on hg38; no reference package or release named
+GSE287773	assembly_only	no		kallisto and sleuth on hg19; no transcriptome annotation or release named
+GSE289857	assembly_only	no		single-cell ATAC and genotyping on GRCh38; no gene expression data and no annotation release named
+GSE289874	assembly_only	no		Cellranger version 6.0.2 on mm10; a software version, no reference package or release named
+GSE291411	assembly_only	no		Cell Ranger v8.0.1 on mm10; a software version, no reference package or release named
+GSE292753	assembly_only	no		CUT&RUN aligned with bowtie2 to hg38; no gene expression data and no annotation named
+GSE294239	assembly_only	no		Cell Ranger version 8.0.1 on GRCm39; a software version, no reference package or release named
+GSE296984	assembly_only	no		STAR 2.7 on mm39 with its gene counts; no annotation or release named
+GSE297012	assembly_only	no	Cell Ranger software (version 6.0.3) was used for quality control and read counting of Ensembl genes	Ensembl genes on GRCh38 without a release; a software version, the reference package not named
+GSE297666	assembly_only	no		Cell Ranger v8.0.0 on GRCm39 (mm10 in the assembly field); a software version, no reference package or release named
+GSE298412	assembly_only	no		Cell Ranger pipeline on mm10; no reference package or release named
+GSE298609	assembly_only	no		single-cell ATAC with Cell Ranger ATAC on mm10; no gene expression data and no annotation named
+GSE298910	assembly_only	no		CUT&Tag processed with CUT-RUNTools 2.0 on GRCh38; no gene expression data in these samples and no annotation named
+GSE299683	assembly_only	no		Seurat on mm10; no aligner, reference package or release named
+GSE300369	assembly_only	no		CUT&Tag mapped with BWA to mm10; no gene expression data and no annotation named
+GSE302045	assembly_only	no		CellRanger version 7.0.1 on GRCh38; a software version, no reference package or release named
+GSE302942	assembly_only	no		BWA 0.7.17 to RefSeq mRNA sequences (hg19); RefSeq without a version, no Ensembl release
+GSE302957	assembly_only	no		Cell Ranger v5.0.1 on GRCh38; a software version, no reference package or release named
+GSE303930	assembly_only	no		Cellranger v7 on hg38; a software version, no reference package or release named
+GSE304210	assembly_only	no		CellRanger v8.0.1 on GRCh38; a software version, no reference package or release named
+GSE308957	assembly_only	no		ATAC-seq aligned with Bowtie2 to GRCh38.p5; no gene expression data and no annotation named
+GSE309248	assembly_only	no		CellRanger v 8.0.1 flex pipeline on GRCh38; the probe set is not named, no reference package or release
+GSE312129	assembly_only	no		Cell Ranger ARC v2.0.2 on hg38, Visium probe set not named; a software version, no reference package or release named
+GSE317430	assembly_only	names_reference	alignment to the mm10 Flex probe set was performed using Cell Ranger v8.0.0 multi	the vendor's mouse Flex probe set on mm10, every version of which is keyed to the one reference mm10-2020-A
+GSE318445	assembly_only	no		ATAC-seq on a custom hg19 with a RefSeq GTF; no gene expression data and no Ensembl annotation
+GSE318917	assembly_only	no		single-cell ATAC with cellranger-atac on hg38; no gene expression data and no annotation named
+GSE321017	assembly_only	undecided		question (1): the entry's processing is given only as 'See GSM*_README.txt', a file the entry links and the store does not hold; the entry itself names mm10 alone
+GSE321887	assembly_only	states_release	--sjdbGTFfile gencode_v33.gtf ... featureCounts -p -a gencode_v33.gtf	the RNA-seq counts were made with the GENCODE release 33 annotation, named as a file
+GSE322622	assembly_only	no		Cell Ranger with a 'GRCh38 human transcriptome' for mouse samples; no reference package or release named
+GSE322990	assembly_only	undecided		question (1): the entry's processing is given only as 'See GSM*_README.txt', a file the entry links and the store does not hold; the entry itself names mm10 alone
+GSE323019	assembly_only	undecided		question (1): the entry's processing is given only as 'See GSM*_README.txt', a file the entry links and the store does not hold; the entry itself names mm10 alone
+GSE323030	assembly_only	undecided		question (1): the entry's processing is given only as 'See GSM*_README.txt', a file the entry links and the store does not hold; the entry itself names mm10 alone
+GSE324602	assembly_only	no		STAR 2.5.3a and featureCounts on GRCm38 (mm10); no annotation or release named
+GSE339602	assembly_only	no		DNBelab C-TaiM4 pipeline and STAR v2.7.11b on GRCh38; no annotation or release named
+GSE343966	assembly_only	no		Cell Ranger pipeline (v9.0.1) on mm10; a software version, no reference package or release named
+GSE38563	assembly_only	no		MNase-seq and ChIP-seq aligned with Eland to mm9 and hg18; no gene expression data and no annotation named
+GSE42268	assembly_only	no	Cufflinks 2.0.1 with transcriptome reference (Ensembl Mouse Transcript)	an Ensembl transcriptome on mm9 without a release
+GSE70237	assembly_only	no		ChIP-seq aligned with Bowtie2 to mm9; no gene expression data in this entry and no annotation named
+GSE89798	assembly_only	no		GSNAP and htseq-count on mm10; the annotation counted with is not named
+GSE107229	neither	no		small RNA reads counted on miRBase's miRNA annotation on WBcel235; no Ensembl or GENCODE annotation
+GSE108002	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE11394	neither	no		an Affymetrix expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE115443	neither	no		a miRNA array; no reads counted on an annotation
+GSE138025	neither	no		ddSEQ counts from Illumina BaseSpace, analysed with Seurat 3.0.3; no reference named
+GSE146737	neither	no		STAR and Cell Ranger on the Schistosoma mansoni genome v7; no annotation release named
+GSE158645	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE164647	neither	no		'cell ranger' alone; no reference named
+GSE166736	neither	no		Cell Ranger 1.3.0 with its default setting; a software version, no reference named
+GSE167251	neither	no		BD Rhapsody Whole Transcriptome Analysis pipeline; no reference named
+GSE168989	neither	states_release	aligned to the mouse reference genome GRCm38_M13 from GENCODE using RSEM	the GENCODE mouse release M13, named with the assembly
+GSE173100	neither	no		BWA to a Zv9 reference transcriptome; no annotation release named
+GSE17439	neither	no		an Illumina expression array; no reads counted on an annotation
+GSE190649	neither	no		Cell Ranger v3.1.0 on the poplar clone 717-1B4 genome and its annotation; neither Ensembl's nor GENCODE's
+GSE193448	neither	no		an RT-PCR array; no reads counted on an annotation
+GSE196361	neither	no		CellRanger version 2.0, STAR to an 'mm10plus' genome and HTSeq; no annotation or release named
+GSE196938	neither	no		CellRanger v5.0 on MesAur 1.0 with a RefSeq GTF; no Ensembl or GENCODE annotation
+GSE200866	neither	no		ATAC-seq aligned with Bowtie 2 to dm6; no gene expression data in this entry and no annotation named
+GSE205262	neither	states_release	Gene counts were created with gensum ... using ensembl; Assembly: Mus_musculus.GRCm38_100	Ensembl's gene counts on the file name Mus_musculus.GRCm38 of release 100
+GSE215986	neither	no		single-cell ATAC with Cell Ranger ATAC on danRer11; no gene expression data and no annotation named
+GSE224979	neither	no		Cell Ranger v5.0.0 on a modified turbot genome ASM1334776v1; no annotation release named
+GSE225583	neither	no	the genome was mapped to assembly mm10B49	Cell Ranger v6.1.2 and Partek Flow on 'mm10B49', a label the entry does not tie to Ensembl or GENCODE
+GSE229035	neither	no		Cell Ranger v5.0.1 and v7.0.1 on a tree shrew genome sequence; no annotation release named
+GSE240239	neither	no		Cell Ranger v4.0.0 on the Lawson Lab zebrafish transcriptome V4.3.2; neither Ensembl's nor GENCODE's
+GSE240575	neither	no		Cell Ranger v6.1.2 with a custom reference on GRCz11; no annotation release named
+GSE241573	neither	states_release	Assembly: Arabidopsis thaliana TAIR10.38	the file name of Ensembl Plants' annotation of release 38 (Ensembl Genomes' numbering), counted with Cell Ranger 5.0.1
+GSE243137	neither	no		HISAT2 and featureCounts on the axolotl genome AmexG_v6.0-DD; no Ensembl or GENCODE annotation
+GSE243174	neither	no		Cell Ranger ARC v1.0 on a custom soybean reference (Wm82.a2.v1); no Ensembl or GENCODE annotation
+GSE243360	neither	states_release	The gene expression quantification was done using Kallisto v.0.46.0 with GENCODE reference genome v.34	the GENCODE release 34
+GSE245581	neither	no		DAP-seq aligned with BWA to Gossypium_hirsutum_v2.1; no gene expression data and no annotation named
+GSE253763	neither	states_release	aligned to rn7 reference genome (ENSEMBL, version 67) using STAR	an Ensembl release stated in words; the number does not fit the assembly named (Ensembl annotates mRatBN7.2 from release 105), so it is stated, not checked
+GSE275410	neither	no		cellranger on Zea mays AGPv5 for the three expression samples; no annotation release named
+GSE275779	neither	no		Cell Ranger v2.2.0 on a Rattus norvegicus transcriptome (mRatBN7.2); no annotation release named
+GSE275984	neither	no		Cell Ranger version 7.0.0 on GRCg6a; a software version, no reference package or release named
+GSE282269	neither	no		dropEst 0.8.6 and cellranger 6.1.1 on the genome of BioProject PRJNA1048078; no annotation release named
+GSE291290	neither	no		BD Rhapsody targeted panel of 1,900 mRNAs, read against the panel's own sequences; no annotation release named
+GSE29616	neither	no		an Illumina expression array; no reads counted on an annotation
+GSE299538	neither	no		PIPseeker v3.3 on 'mm10_trans_nono'; no annotation release named
+GSE303070	neither	no		CosMx imaging of a 1,000-gene probe panel; no reads counted on an annotation
+GSE333421	neither	no		Cell Ranger v6.0.1 on GRCz11; a software version, no reference package or release named
+GSE336620	neither	states_release	Assembly: bGalGal1.mat.broiler.GRCg7b.114	the file name of Ensembl's chicken annotation of release 114, counted with DRAGEN 4
+GSE336852	neither	no		STARsolo on FlyBase release 6.54; FlyBase's annotation, neither Ensembl's nor GENCODE's
+GSE355794	neither	no		Cell Ranger v9.0.1 on GRCz11; a software version, no reference package or release named
+GSE3642	neither	no		an array CGH of genomic DNA; no gene expression data
+GSE40225	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE44676	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE48384	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE53266	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE79200	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
+GSE85947	neither	no		an expression array (the samples' records lie past the stored head; an array counts no reads on an annotation)
