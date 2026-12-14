@@ -1,0 +1,210 @@
+key	organism	series_carrying	lists	tested	reason	list	list_series	content	band_lo	band_hi	fold
+b4bf03bf0448039aae02	mus_musculus	3353	8152	1		GSM5502588/GSM5502588_iPS_features.tsv.gz	GSE137050	243c1df6249fddae075816bf135f91c1d5e5d8a1b5a3dc99aa204e228d4aac32	98	98	sealed
+4c5ae5802ed51d2132d6	homo_sapiens	2258	6054	1		GSM6523745/GSM6523745_LGG3_features.tsv.gz	GSE147275	ce8926f814f2bfaef7e2aea330775a037f7f73862ed032927334a2777e850f03	98	98	sealed
+cfd31003fcd3d2a66a6b	mus_musculus	1509	3477	1		GSM5983275/GSM5983275_B16-F0_features.tsv.gz	GSE117529	87a2558791d048415aab6e42998f7740996c6c13971f773ab2572cb42aedb89f	93	93	sealed
+135ff32799d600958ca1	homo_sapiens	1137	3016	1		GSE114373/GSE114373_FHF_features.tsv.gz	GSE114373	f597977185e27b3621f800cbefa11a4ccf0d4e25eaf427798ec4d856b690b4d3	92	93	sealed
+a21f1ade578b5326b5e3	mus_musculus	862	1897	1		GSM2836578/GSM2836578_Regional_Il_M2_genes.tsv.gz	GSE92332	b881f22c187481e8e34496d1abe9ff0499102534cbb881adf6ea009eb509e523	84	84	sealed
+b430653dd04a52d1a7ce	homo_sapiens	419	1001	1		GSE104600/GSE104600_genes.tsv.gz	GSE104600	d290bb978227cbc4f2fd913fc144900c3412186022537d7389b6bb2d27b54df2	83	84	sealed
+822898c2db6aed55bd38	mus_musculus	362	842	1		GSM8553970/GSM8553970_SCRNA4_features.tsv.gz	GSE226580	70bb1cdaf91623f4acfc4ccf74887811cd74289d358c36399a7dfa7f18a34c92	109	110	sealed
+ef4762e36e4e8e267166	mus_musculus	244	419	1		range_lists/GSM4547139/GSM4547139_LC4726_filtered_matrix.tar.gz.list-LC4726_filtered_feature_bc_matrix_features.tsv.gz	GSE150338	09245f5881e854956dbf27047e181458a6ce6db9f1d678aa0d56aa2d683eccf7	96	96	sealed
+8b90def1e6be7e67589b	homo_sapiens	214	531	1		GSM9101712/GSM9101712_AXHO16_COL_1_features.tsv.gz	GSE148367	dcfe1497cd38df7bcc35f3c8fee1a53f0ddc0f196695e4d40a1b2535d2770b2b	110	110	sealed
+e53e448df7f6eb315eee	mus_musculus	162	351	1		GSM3084671/GSM3084671_genes.tsv.gz	GSE112837	ff0ab2568312ddf7a6b38b5cb0f8d3ab8086eb1dd2c6fd6c9e766d2fb94f1834	84	84	sealed
+1a6d3ee971ee980e4dfc	homo_sapiens	118	130	1		GSM3735993/GSM3735993_monolayer_features.tsv.gz	GSE130318	7413346487ba99b03338659b210d056362477e376fb3adc6b130209387fedbf2	94	95	sealed
+78bf707f0bb3f89ea985	mus_musculus	79	201	1		GSM4848252/GSM4848252_M621665_features.tsv.gz	GSE159844	8f4b2aa9c24bab3ad99d92c3ea06b25f140a2551db69bf3d72305b17d629e401	100	102	sealed
+1d20f52190ff57bedd88	homo_sapiens	72	183	1		range_lists/GSM7498097/GSM7498097_LB02232_sample_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE214546	021c33683bbe145b8f72d3d2b1461c2b3f61e08a8cf48ca6e263be6a361a32b0	96	100	sealed
+e31ae4554668fce3dd1b	mus_musculus	72	171	1		GSM7135389/GSM7135389_WT_features.tsv.gz	GSE228708	e54af38a680ac6acd75de3830dd9fc5e61ba572708ab79731619914bd1da69d2	104	106	sealed
+52d56844ed9f1b64aabb	homo_sapiens	63	155	1		range_lists/GSM7782699/GSM7782699_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE243280	2797cef0b6ff06aa793fb9afff052b68de41bb11d1ead30609e11e6e904e38ab	96	100	sealed
+d8e15a55ab8e15db638b	mus_musculus	42	77	1		GSM5386057/GSM5386057_MEK_E15_5_features.tsv.gz	GSE178263	e9fc76ef93a4a34d61f0d0431d325270dfd72fae76cfc43bdeced3b3821eb3f5	100	102	sealed
+264097f071e17a626932	mus_musculus	40	83	1		GSE171986/GSE171986_genes.tsv.gz	GSE171986	6a8665c023b5d0452bf93e18a5c74d0a15ea503ec9f16a3f3f65eed8b2aa5e80	96	96	sealed
+76dace2702df79c184f4	mus_musculus	38	87	1		range_lists/GSM7474279/GSM7474279_Prime-3_matrix.tar.gz.list-Prime-3_matrix_genes.tsv	GSE234756	c952868406920c693d932fe7c75fb13ae7266cfdf580f8e476b66f7dd18678c4	99	102	sealed
+a79a9c1f428e6b7272b0	mus_musculus	35	35	0	no list with a name beside every id						sealed
+59e28418c1c9dc5c4aa0	mus_musculus	33	65	1		range_lists/GSM4473350/GSM4473350_GFP_feature_bc_matrix.h5.list-genes.tsv	GSE148541	6ca473454a9c99524df2748a5e2a9cd223682b7b7f98cac24b75b580bdf9964b	92	92	sealed
+1258350ebeb17779dcb7	homo_sapiens	31	68	1		GSM4953917/GSM4953917_CRISPRa_ME_early_features.tsv.gz	GSE162528	462b355200f555e674da228b367a9d228728144f89e2ab848dde52964355b569	99	99	sealed
+864a40437b5a35a80d73	homo_sapiens	29	48	0	no list with a name beside every id						sealed
+d6f12f57798cee8b2429	mus_musculus	29	62	1		GSE183965/GSE183965_all_genes.csv.gz	GSE183965	250b81e918cfdbe910d05dec699fdbbfe94489e689974296f00846e43b513b7a	109	109	sealed
+a67472874e9d0d747dc7	homo_sapiens	27	66	1		GSM8217323/GSM8217323_MBBAS.features.tsv.gz	GSE217906	46c087f2492db48f537729a09b02ce16a62b9204f683c9e653ad50cb3f7bac0c	104	104	sealed
+20fe9fec497446b14f2b	mus_musculus	25	42	0	no list with a name beside every id						sealed
+c7fb148c17112a65c813	mus_musculus	25	52	1		GSM4943844/GSM4943844_mouse_D5_10X_features.tsv.gz	GSE162167	0a607eabf1492c2dcd359f570d3adb0a41b43e31c47846eba50828495b03cc56	98	98	sealed
+f5c1e88950e3ae381c6b	homo_sapiens	25	52	1		GSM4577080/GSM4577080_organoid1-genes.tsv.gz	GSE151381	b52d7ec1f4f5120f9dde2c6e751985aa4b25e3e770f718fb69cb203dd8e105d4	92	93	sealed
+55b0d7cf56790fc62e1c	mus_musculus	24	53	1		range_lists/GSM4916436/GSM4916436_Atoh7-zsGreen-E17.5.filtered_feature_bc_matrix.h5.list-genes.tsv	GSE149040	5c73d01f15136e80a2fed85132634f056d8b9894c9156c38b7b11e52fc4c477d	92	92	sealed
+fe7cfcb98ed59215ac9f	mus_musculus	24	54	1		range_lists/GSM5163374/GSM5163374_nts-adlib2.h5.list-genes.tsv	GSE168737	d3565ea87eacf584537ee16224390590363fd5bf392f690e8777135c6f25edb4	100	102	sealed
+ec04eb11e10aa32d8bb0	homo_sapiens	23	67	1		GSM4133423/GSM4133423_IV1_filtered_feature_bc_matrix_hg38_egfp_features.tsv.gz	GSE139193	4aad8500a8dd30f577fb3226cd02a7372b5bb667f84999a49eeca4be5a906ca0	96	96	sealed
+16cbeb21bd4e87d5c55f	homo_sapiens	22	53	1		GSE155481/GSE155481_genes.tsv.gz	GSE155481	d8e72a7395eb34ece4550b57b857b7a977dd4ea2a25e1c6d4af6c1f7bc2bd526	90	91	sealed
+ee28bb792194f8fbcc6e	mus_musculus	22	51	1		GSM7517682/GSM7517682_aged_mouse_01_features.tsv.gz	GSE236063	2dc40bf7ad8f057e8dd0eaf40b4575c1a0de01d3fca92fbb205d9c622a57d877	103	106	sealed
+9fe7fd69fbc721e862e5	mus_musculus	21	38	1		GSM5750360/GSM5750360_SAM24402801_features.tsv.gz	GSE192514	737dddfece8a1e171dcd7bbe075f02268c0e1a22daa6b9cb65361962e26841ad	90	90	sealed
+046e2fbdcf256c80b650	homo_sapiens	20	53	1		range_lists/GSM3722727/GSM3722727_K562-dCas9-KRAB_5K-sgRNAs_Batch-4_1_filtered_gene_bc_matrices_h5.h5.list-genes.tsv	GSE129826	27fcb9a30ddeda45e0d15a255973088655554a9d34b540e95df0c883240c4d73	92	93	sealed
+302a14169497af5e8d1a	homo_sapiens	20	37	1		GSM8263944/GSM8263944_HN4-batch4_genes.tsv.gz	GSE183627	579ec0ba159ff0743ac7237d29f4ead12dc86847feec85049d80dc1768e1b8a7	105	105	sealed
+a331b20d22cbc3c35940	homo_sapiens	20	49	1		range_lists/GSM9086459/GSM9086459_ptb211a_sample_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE301610	dd8fc99244cfb1032c23cbd945fae84f1a447ca790b09d59ad0c8cb043ae81ae	108	116	sealed
+00bea86bf57584e7f4fd	mus_musculus	17	19	1		GSM9448800/GSM9448800_MAPK14_features.tsv.gz	GSE316280	9afeddffb1958f14f55f002ed6e51fca5ad46cecb3b8350c15722f84b8988d75	114	114	sealed
+62682608596b5e3cf5b2	mus_musculus	17	42	1		GSM3732839/GSM3732839_EB_genes.tsv.gz	GSE130146	df2d92de50e04ba73263daf4a3965e8dafd8460944129a4d00783f724751264e	76	77	sealed
+83511addb22979faa78e	mus_musculus	17	29	1		GSM4709811/GSM4709811_C1_filtered_feature_bc_matrix_hg38_GFP_tdTomato_mm10_features.tsv.gz	GSE155661	bbe32bc1141a758e4833bbc6142dc7a8435a35ad78aa7bd87a713a8505866311	97	98	sealed
+a2df3d3c5ad8e18705e3	homo_sapiens	16	78	1		range_lists/GSM6911559/GSM6911559_P_01_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE222007	d3be0d04b30147eb314a3e463d8a3d8893eafd9d4d1dd93cc3db0ace11b5b069	106	106	sealed
+9aaa1f610eae9198abaf	mus_musculus	15	37	1		GSM6035241/GSM6035241_Pax7Cre_Run1_features.tsv.gz	GSE200501	2e1dd1c56156bb643990ab9f28ad377ab049b350b5a4a3aca8c94f9d575acc1b	103	106	sealed
+d12c3a107a7f7dcbd7df	homo_sapiens	15	37	1		GSM5034379/GSM5034379_SEAM1_features.tsv.gz	GSE165477	1301f88195acbe145e4f33d451eb26a3192b612357a0c87c433f4840d6c5ebd3	99	100	sealed
+d6da6490e115e267b87d	homo_sapiens	15	25	1		GSM8022799/GSM8022799_all_genes.csv.gz	GSE253539	fb9c0984e9e44fea6d79022a6c768860f042962ec7f5d4ec30103400b4d6893b	109	109	sealed
+5a9dd8cec13c8ca6e669	mus_musculus	14	35	1		GSM5673434/GSM5673434_features.tsv.gz	GSE188259	ce513a9e83784ea548cbc47bc3d6e3a10991bbaa7264d4ece3419cedb11c82fa	99	102	sealed
+7cb690c9e8499c14d905	mus_musculus	14	53	1		GSE156505/GSE156505_featurecounts_genes.txt.gz	GSE156505	46e45e0c13db6b6689c459ea1d81b9f772ba5a89d40bd6e3a97d8aac97d3a395	93	93	sealed
+8eb229745e3e1016741a	homo_sapiens	14	27	1		GSE201809/GSE201809_BVK01_features.tsv.gz	GSE201809	6df28ad1884b33d644d416e5aad13f4390f30386b468d629ede753ceb8430590	99	99	sealed
+a712e3639ece930881cd	macaca_mulatta	14	34	0	organism						sealed
+aabf23f1294976bfa013	mus_musculus	14	35	1		range_lists/GSM6108299/GSM6108299_WT_Filtered.h5.list-genes.tsv	GSE202317	75702d2164342ddbcab3f10fd728965cc612330550dae275c144ecfef9450dbc	104	106	sealed
+bff07f4c1e61906f8fc7	homo_sapiens	14	26	1		range_lists/GSM3138370/GSM3138370_CD34pos_with_Luciferase_Matrix.h5.list-genes.tsv	GSE114239	c3232d3e5553f91e86846e2f5e8d16cadbecd9063d87c9500e9b866657aaaa79	90	91	sealed
+c20c0d4a64598022bc46	homo_sapiens	14	29	1		GSM8795024/GSM8795024_OPL10T_features.tsv.gz	GSE289611	80e3e937df61b7c84d1549b7a7ac06fccdbb6af01b8dc51b9c221fe6b2d05673	96	100	sealed
+00d71e259f9835670adb	mus_musculus	12	26	1		range_lists/GSM4306638/GSM4306638_WT_hCG6h_filtered_feature_bc_matrix.tar.gz.list-features.tsv.gz	GSE145107	f228ce08ff4812532ebed61f5f8d0089f6aa3912fb7dbe71e38fd73c23059241	95	95	sealed
+5fe1e1fc1f208f08d57d	mus_musculus	12	25	1		GSM9934779/GSM9934779_tdTomato+_features.tsv.gz	GSE235992	84b7af44087ad614a3d01b3b11e5dec55781655d7b690ceb2aabf447c5a79cce	109	110	sealed
+b5715d6bbfa2e6f26096	mus_musculus	12	26	1		GSM6798106/GSM6798106_3131_features.tsv.gz	GSE220305	14b0c4a69f3ddf85a9dea3b8c3efb1fe10fda34f7b2e3be28b721c2de8d1822d	108	108	sealed
+c101c2724b93ed97d23a	homo_sapiens	12	27	1		GSM8901938/GSM8901938_tum_01_features.tsv.gz	GSE294300	d2a88aedb7ba568ce89b384c6c6a97b70d048ecae15f36ac3947b8f84d37d4a0	110	110	sealed
+d90aeb071b0a575fdbdf	mus_musculus	12	21	0	no list with a name beside every id						sealed
+5862e0c2cb0b4eb2b957	macaca_mulatta	11	30	0	organism						sealed
+61a373bde1bc42075f45	mus_musculus	11	21	1		GSM4706334/GSM4706334_AdATII_filtered_features.tsv.gz	GSE155569	99a0b700bc7ad9b103c7f850886c34b2fff226fb105e0057421f905b3a522da7	99	102	sealed
+a1cfdb1741be3d203117	mus_musculus	11	25	1		GSM7437213/GSM7437213_sc-sham_genes.tsv.gz	GSE233812	399b7771e4612f261e9bde65d63e5cb0a1df7b3fb53d5b29cbfb77c3b7d96660	83	83	sealed
+c60474e14bb0af174cc8	mus_musculus	11	17	1		GSE167434/GSE167434_features.tsv.gz	GSE167434	e589213e5be97a1b0b2e484f2a1b35b2fb6008f92f8726fc32688939e6aca12f	98	102	sealed
+fb69d58d7922a51c349e	homo_sapiens	11	31	1		GSM4995433/GSM4995433_MVIR1-HS16-D0BLD1-SCG1_features.tsv.gz	GSE163668	6b11c3261c80c68dd88706d36b0f61eee86d078bea9b9bac4e037f48b722bfe7	85	87	sealed
+16f9cd5fcfbc2504c558	mus_musculus	10	17	1		GSM4407907/GSM4407907_genes.tsv.gz	GSE146855	ec7da1b61353d9396c454865c19ce7be2c14566ee011c515f8a310cae6862304	86	86	sealed
+1defd517f2d45c5b30ae	homo_sapiens	10	52	0	no list with a name beside every id						sealed
+2bf92e755571d960d9ab	homo_sapiens	10	21	1		GSM4083856/GSM4083856_control.genes.tsv.gz	GSE137659	4eb1f98e800422f53935244d8cee7a8c53910531736b7a939b27866a51d6d8bb	76	76	sealed
+2dfa1eeb80f0898f32eb	mus_musculus	10	27	1		GSM7974961/GSM7974961_Control_features.tsv.gz	GSE250171	f3224208e2bd9ed39543b2207d835a0fd8c84142bcf51a60446743ab7455cd5c	104	106	sealed
+904d64d7f5e81d270037	homo_sapiens	10	24	1		GSM7431050/GSM7431050_Femur_genes.tsv.gz	GSE233600	acf5bb351e8da20ea437839854cd794fad6943ae2cc0057f1965c01e0eb378b9	104	104	sealed
+b0d39457915bc78ec82a	homo_sapiens	10	77	1		GSM5621621/GSM5621621_LQT1_features.tsv.gz	GSE185688	5a4a4ba2f3ca8711ac40f64361c8d2306e3a978e1c412e8047b8a6ac757f7779	99	99	sealed
+03bcccc64a7e8756e19c	homo_sapiens	9	47	1		GSM5075991/GSM5075991_18115_features.tsv.gz	GSE166589	2f90eb64727293d66f1f0ce904c07cf7cef78de9b93c7aabb02c87b386d2990e	98	99	sealed
+25009ce7ec878a9790df	homo_sapiens	9	19	1		GSM8002869/GSM8002869_D3_genes.tsv.gz	GSE252114	fa116ccb75ed085d831ef1a3a6bec73a41cba51648ddc5a9d0d41a5d4a887d12	104	104	sealed
+4b7b94905472e45fb428	macaca_mulatta	9	42	0	organism						sealed
+6c91fa318be43b80d11f	sus_scrofa	9	19	0	organism						sealed
+83bab73298f4a6bed0f4	mus_musculus	9	21	1		GSM8164526/GSM8164526_MLN_WT_features.tsv.gz	GSE262405	56cc01ac369ee6e5e358e40d3818576f33eade85cef721c21e2d440e5fb6ff1f	110	110	sealed
+cf1c214212b2a3fe3f91	homo_sapiens	9	14	1		range_lists/GSM6444430/GSM6444430_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE145862	87b4349e17cf806daaccfd1835e76e6d44fce13bd83665e756e337ad3a8500e8	92	93	sealed
+19eec21eff6932c34ffe	mus_musculus	8	33	1		GSM4419107/GSM4419107_S1_d4_dmso.genes.tsv.gz	GSE147135	386bcb988cb3e8da757d24b1f11b7358b0c34d725e3dd37fd4512db2ad938ab2	98	98	sealed
+1c4a58a1f8e5835567d2	mus_musculus	8	20	1		GSM4971319/GSM4971319_135_features.tsv.gz	GSE163055	e027258815f90311ae94a85f5ad339cd079dd79a1ff0a70ce3c0f9176e0d72d4	97	97	sealed
+33c99c4adc15086c628b	mus_musculus	8	18	1		GSM5615675/GSM5615675_MaFIA__2_features.tsv.gz	GSE185460	f0826b593e1445a9f35383ac74429c30c92a0e25a12382dcf47aad0584148b4d	104	106	sealed
+698ff36b336e2b007125	mus_musculus	8	17	1		GSM5434953/GSM5434953_2956-XL-33_features.tsv.gz	GSE179837	f981ff3f258d0bf3f4983f58156abdda7c191e1c452edf77ba389c1da4faacc1	99	102	sealed
+764cbc7dd10239b6787d	mus_musculus	8	22	1		GSM7300193/GSM7300193_MUC13693_features.tsv.gz	GSE231766	b6eed3dd70ce5f6c5580d7d1c1b2b8f774624cde51cc72383d850b38125f928f	103	103	sealed
+8969cb7db4b78d084376	mus_musculus	8	22	1		GSE109113/GSE109113_genes.tsv.gz	GSE109113	ed60f34d9fca3de67e17a6ffffa22863031e7afc1af6990bf584f0e10c96c4f4	89	89	sealed
+a534a34310e6bec0f46a	sus_scrofa	8	22	0	organism						sealed
+b23879671ffdc1d4f872	homo_sapiens	8	18	1		GSM5022983/GSM5022983_control_filtered_features.tsv.gz	GSE164922	e16113d26312f2971e44cd397b9f35e075e0f37a43da46fcb30b595c2ef86937	98	98	sealed
+bf21f6d52502e59ea7c9	mus_musculus	8	21	1		GSM8005167/GSM8005167_C2_Tom+_features.tsv.gz	GSE252684	f8fc169d4f741564e06c138a7c8f2354a3d00c2e7ea6fd099bffef5edac8621c	93	93	sealed
+e42596ec12033ab568f8	mus_musculus	8	19	1		GSM7506089/GSM7506089_GEX_1-2_ENWTLN_features.tsv.gz	GSE235602	2aeebc26647bb2605e2bf44a53487392b07042d6e954864356174067081adbe5	103	106	sealed
+1b77a2bdc1c77db612bc	mus_musculus	7	15	0	no list with a name beside every id						sealed
+8429cc36de39c198e9c9	mus_musculus	7	27	1		range_lists/GSM8257020/GSM8257020_Young_TA_ST_5dpi.h5ad.list-genes.tsv	GSE266933	f8e291b196721ccba5bf9bbc3252b649c12e33ca10b00b69b3d9f68f9711d326	109	109	sealed
+05fd8201b38773a3f600	macaca_mulatta	6	13	0	organism						sealed
+266c29ea2b01cc577b12	homo_sapiens	6	12	1		GSM4906680/GSM4906680_filtered_features.tsv.gz	GSE161408	bba45573e4f2407edd552e65dcf60b1ada40972a8b40d9f2dedc016dbbadb825	101	101	sealed
+2c99396a3dfdc8d4fd4b	mus_musculus	6	13	1		GSM4113879/GSM4113879_10X_P1_3_genes.tsv.gz	GSE137870	4b7b4019d27dbc4d0c0b424ce1c3f1ab456c8f43ab659994bcc7cf35487a6a16	91	91	sealed
+3042f30c6ecf709c99ea	homo_sapiens	6	15	1		GSM8942285/GSM8942285_4482-He--organoid-Ctrl.scRNA.filtered.features.tsv.gz	GSE295097	1e0938ee8c61d24bce09b6fbdc82f23f3f881f643d76f528ef8cd188de72bbbe	110	110	sealed
+34a82b4c26bc102503e8	mus_musculus	6	11	1		range_lists/GSE199036/GSE199036_raw_counts_rep1.h5.list-genes.tsv	GSE199036	c6bff43bbfdbf8f8b02d0af1d7f4689662da5708857c98492fcc73172d6f8245	103	106	sealed
+35fddfd9a60afc0fbe0c	homo_sapiens	6	13	1		GSM6886315/GSM6886315_S2487T_features.tsv.gz	GSE221561	bdf0885545eb72e0ef0e49c39acfb63c8764b3ee7137e1f4fdeadd8c5fe77caa	105	105	sealed
+36dd904abf90d35bf8dc	sus_scrofa	6	15	0	organism						sealed
+3733425d894ec7746e28	homo_sapiens	6	9	1		GSE303813/GSE303813_hESC_all_genes.csv.gz	GSE303813	eb0d8cf22ced004a9e3112fdaf8757ff69754e5b4205bc8f92b410a224b2f942	110	110	sealed
+3a7faf7baa5e4b971725	mus_musculus	6	13	1		GSM5401598/GSM5401598_GEX_03_features.tsv.gz	GSE178941	0d962fa96effe79068b5d0d26beef7ef29f289d66d6feb2e5f05ff5a78cd9379	98	102	sealed
+49608dd38b6560d4c509	mus_musculus	6	11	1		GSM8041129/GSM8041129_Chimera5_features.tsv.gz	GSE254371	d5180a8827708c35de7791176e0e79b6688b5b5769255a42ef9d8e9bddd56b85	104	108	sealed
+607affd53dc60ea64fe5	mus_musculus	6	15	1		range_lists/GSM8208872/GSM8208872_Base_matrix.tar.gz.list-Base_matrix_features.tsv.gz	GSE264020	eb2c64568632bb30ae13526065e897958a57e4cc702080e120cc52fd89ca6050	109	109	sealed
+73b67f0f621492961310	mus_musculus	6	11	1		GSM4677820/GSM4677820_Sp7_cKO_features.tsv.gz	GSE154718	2e6324f1ccf572dbcde14b7baf369031b308e5d6c2e1873d02dae3d850e201e2	84	84	sealed
+82af6e66a9584d4be2d8	mus_musculus	6	11	1		GSM5343154/GSM5343154_10Feb20_GT_WT1_filtered_feature_bc_matrix_features.tsv.gz	GSE175640	0ae607c620e9c74d2ea50484cc57ce861abd2cbf08323d186567c4c9e36425fd	99	102	sealed
+a8f16820084de4cf5e2b	mus_musculus	6	13	1		GSM8039492/GSM8039492_3814_features.tsv.gz	GSE254360	e5453703ed0fd1b283b61d7828bb251521269105a3d7322867a43d11fa42c581	98	98	sealed
+aa70bee57804ecad3b00	mus_musculus	6	14	1		range_lists/GSM5242734/GSM5242734_PBS_aged.h5.list-genes.tsv	GSE172149	48607ebd5b28dd7f6ee89ade6fe4ebe6fc2e648f2bc6df0f3098da08960844ed	95	95	sealed
+b5fe5e289e0e8e76ffa7	homo_sapiens	6	9	1		GSE184687/GSE184687_features.tsv.gz	GSE184687	6d8c19676b8c827c1eca791f4ab660bf370d115b34d4334c8bdf0e4765d2214e	98	99	sealed
+bf246f17d0a53ef95929	mus_musculus	6	15	1		range_lists/GSM5839808/GSM5839808_sykflox_2_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE195518	dc2f14ba0b0926e6a69dc9ec36cba80356bf1cd35589e2760e99c5d83f5cfaae	103	106	sealed
+def1fc20b70a2852a316	mus_musculus	6	13	1		GSE129256/GSE129256_genes.tsv.gz	GSE129256	f921b71c7799c988e07cbf6909d395dd131c76d9cab3d915ced46e9e94673f4b	91	91	sealed
+df8716f42cb23eff0992	homo_sapiens	6	16	1		GSM6034994/GSM6034994_RF2_features.tsv.gz	GSE200487	1c2be837dc190dd1b449f0e5f193b2f458dccebbdfae06176fa856de412d19b1	103	103	sealed
+e7a10a40a0f8d3dde619	mus_musculus	6	10	1		GSE225574/GSE225574_features.tsv.gz	GSE225574	bd54799aadda22f6c8dee7ab3d342a9e991b9d13a9f74416bb1e008135d1fa4d	107	108	sealed
+013109cea1e0fdacfc5f	homo_sapiens	5	11	1		GSM8974539/GSM8974539_HT180-4_features.tsv.gz	GSE296678	2f961cc6ff394f0ddc0e16bdffd628d8e27e5412d0a592dc702dbf584d182fcb	110	110	sealed
+027427bb6e1322c057cb	homo_sapiens	5	13	1		GSE156043/GSE156043_Xenograft_aggr_features.tsv.gz	GSE156043	40c01d5dec0ac980d41b9519cec048d88c7bf60923835c6b55ed45d274ac0edd	100	100	sealed
+09419712b2090062f148	mus_musculus	5	8	1		GSM4307392/GSM4307392_16285X1_191025_features.tsv.gz	GSE145152	edadcf055fcffc0d4bd06586cccb60733b72a12c1c951f4caf458a454de317f7	96	96	sealed
+3e6be9ad1094c8862f84	mus_musculus	5	5	0	no list with a name beside every id						sealed
+45c31f1d423c321e22d5	mus_musculus	5	8	0	no list with a name beside every id						sealed
+46739dfe512d9d0b6091	mus_musculus	5	8	1		GSM8144153/GSM8144153_P21Tert_HFD_rep136_features.tsv.gz	GSE261439	fd2510b701708d8f71a8602e12823cf5c22bb09e752bc02f1be8069d60fed9d5	107	108	sealed
+501891992a8ff9ad5852	sus_scrofa	5	27	0	organism						sealed
+5f7b10162bf853c3bfc3	homo_sapiens	5	11	1		GSM8213910/GSM8213910_313491_1-Sample1_Mock_features.tsv.gz	GSE264198	660b9f47ddaabd2be442c17ec8196a12c2ac084e6a3cd54b6003c5e73c0e0016	108	110	sealed
+65357b18818149f82b6e	mus_musculus	5	10	1		GSM8111966/GSM8111966_NC_genes.tsv.gz	GSE259244	c7ca1759bb74f4ff0a7b68b90e457e19b7bfef0bf66ab84d74884fd872d47227	109	109	sealed
+66ef233d2461f20a75f6	homo_sapiens	5	13	1		range_lists/GSM5216983/GSM5216983_Muc_10x_GT_8_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE171037	e40037ccf5fe030bf6c97b880d2bed50005092b7c8aeb11e8e0c9247d10ec6b1	99	99	sealed
+a4c88a3ed9705519b0f8	sus_scrofa	5	12	0	organism						sealed
+aacbdcb2b486f10a7e94	macaca_mulatta	5	12	0	organism						sealed
+ac9a16ff4bd917a23133	homo_sapiens	5	13	1		range_lists/GSM7920254/GSM7920254_S70_raw_feature_bc_matrix.h5.list-genes.tsv	GSE248800	4b0f2c4acc1914da47e113c4a0ec00bb76868dfce1078df7a35a9b252fcf9a2b	108	113	sealed
+aca2329d1cca70a496cf	mus_musculus	5	14	1		GSM6665410/GSM6665410_WT-a-genes.tsv.gz	GSE216271	36b6a88ef3f8f2ab462409cc2d99e22ffb68cd8525df55592fcd982f9037f9fa	103	106	sealed
+ad16eacb60e5d68fa4a3	mus_musculus	5	12	1		range_lists/GSM8900797/GSM8900797_10DS_raw_feature_bc_matrix.h5.list-genes.tsv	GSE294239	553db9768a8e27a6b835758ce52c2da999abd25efaae60574669828964192e8a	112	112	sealed
+d9fff7d18a01896593d5	sus_scrofa	5	11	0	organism						sealed
+e2f74d3d019a70044901	mus_musculus	5	8	1		GSE104556/GSE104556_genes.tsv.gz	GSE104556	4b08f292045ee8b984edc0141f7a65389fcff8b5e6e70cddd9f93e6c24f1b104	88	88	sealed
+e497a53187a4079f222e	mus_musculus	5	84	1		GSM8712991/GSM8712991_Bdnf_ctrl_features.tsv.gz	GSE285933	b4d0ee341353ef7930976450c3492618f5dd1c18dcea9bffd80100e6a55ec195	110	110	sealed
+f1f38f9cb92823d39faa	homo_sapiens	5	10	1		GSM8029856/GSM8029856_all_genes.csv.gz	GSE253889	120564cd1d71d31c201fb58477e1bf21679c8465405a625057feb3a5cb435a47	102	102	sealed
+fa8a673116fd9a778a5d	homo_sapiens	5	5	1		GSM7431296/GSM7431296_Day10_features.csv.gz	GSE233682	0ddc78d758a689b69c6bcd0fda815c8b74a389e75f1f30b951f6b5114575697e	108	108	sealed
+031713e6e82d4c3eead1	mus_musculus	4	10	1		GSM7504455/GSM7504455_M2_features.tsv.gz	GSE235514	5d23fd0171d51470d1181ab9333a18cfc911199fa047101d97c95ab06c18649f	99	102	sealed
+06f63299003833129587	mus_musculus	4	11	1		GSM8098382/GSM8098382_L6_AD1_features.tsv.gz	GSE256423	a57f5e2ccaa181c3960a02db0941f06f61ded3ea437f3582af7a68aff2edb71f	109	109	sealed
+1e726c4ee540fd446b1e	homo_sapiens	4	11	1		GSM8500500/GSM8500500_PCW13_features.tsv.gz	GSE276537	ceddb80e6e2c51abde74b34d7f36e3dc9bd5d3794dab8bef86b23989574f12e2	105	105	sealed
+2e683cac0e3f5a4d7820	sus_scrofa	4	10	0	organism						sealed
+2f3d97ddc2dc73fc2485	mus_musculus	4	8	1		GSM8833394/GSM8833394_Tcf7pos_ILCpro_features.tsv.gz	GSE291077	56fce56a86ab408d599cf97287425b1519550369e954b8baff2885ca8adc9021	108	108	sealed
+4fc5d0cace93f71e2ec2	mus_musculus	4	12	1		GSM4365519/GSM4365519_EAE2a_genes.tsv.gz	GSE146113	321af3b11190dc3445c24c9e3ff2c2fa580af3438b3f43ef4c94a800e5552380	70	71	sealed
+5dac7e8491091c577254	macaca_fascicularis	4	9	0	organism						sealed
+5f1d4562e2050f1f8e7a	homo_sapiens	4	9	1		GSE190965/GSE190965_features.tsv.gz	GSE190965	41f5570e2e964ef503252c1ede56ba0b1464d8c4c4c0b0836a06768723678b07	97	97	sealed
+69b93b6493c28485545a	mus_musculus	4	12	1		GSM4419695/GSM4419695_Day0-features.tsv.gz	GSE147174	7a1d9012aa941cc460081b94e01f662e19d3d02a3b61a128d63cec6b4850f5a3	81	81	sealed
+6be7767b78678715eac2	mus_musculus	4	11	1		GSM8672509/GSM8672509_PP2A-WT_features.tsv.gz	GSE283806	9035d6ebd227624168c9cd0d03652b5ecfd8ae9af9747837f0e20c49b18b2f3d	109	110	open
+73ca3b55a505970644ba	mus_musculus	4	7	0	no list with a name beside every id						sealed
+91c8adebfd86b593516c	mus_musculus	4	9	1		GSM6781633/GSM6781633_SNSP1.features.tsv.gz	GSE219271	d8804d8217331d60f3cde1ac7170acce1cf157b7077217a12b4c1b045752f5e3	99	102	sealed
+a13b5bc47c19dc142fb9	homo_sapiens	4	10	1		GSM4808965/GSM4808965_156-NPF2_genes.tsv.gz	GSE158723	cbccbd201144f7fe952aeaf4e4164fc4fa0d13a2795a61400bb9c56f2a09a265	97	97	sealed
+ad17e1ad7cc3a7a1f3dd	mus_musculus	4	9	1		range_lists/GSM4431380/GSM4431380_L35290_filtered_gene_bc_matrices_h5.h5.list-genes.tsv	GSE147463	a406add319923faa242e91d48b7a75619b8adfe25dfa3c74bafa7e504a458ce7	94	94	sealed
+b21882622639889d3d44	mus_musculus	4	8	1		range_lists/GSM4576592/GSM4576592_751_5_raw_feature_bc_matrix.h5.list-genes.tsv	GSE151374	0ae99a0834c335fb7b6e62578fc5ce2f7db4831e1ed566dd39bb7e955c300626	86	86	sealed
+b8eb2b192d52baa1c200	mus_musculus	4	10	1		GSM8606462/GSM8606462_Control_Library_397223_features.tsv.gz	GSE280842	09ff3f1980f20241ae757e3eb1d1868e8efe20c7a571be3a14d110399e97785b	104	106	sealed
+ba1e51592fd9e3bb71f5	homo_sapiens	4	7	1		GSM4904134/GSM4904134_Perio1_genes.tsv.gz	GSE161266	db0d0d249a3aa8caef9e366e0b3f1c6157dd32ab853dbde1ebd6f29be588d0f7	90	91	sealed
+c0f5c1bef9ae2d041b22	mus_musculus	4	12	1		GSM7471663/GSM7471663_110403_Genes.tsv.gz	GSE234604	584c219bd1afc7ce17bf42cda5236763144ffb5abb65e94f3f84daea80dd1560	85	85	sealed
+c5b19ad2860dbd2b506d	mus_musculus	4	10	1		GSE208742/GSE208742_Yy1_KO_Ngn2+_features.tsv.gz	GSE208742	a6897e9b1bd1f6dd8c8c481ab8315fee800c6a4368b6a16ae5dd759b74578abe	103	106	sealed
+cd193f229f98eec63df8	macaca_mulatta	4	12	0	organism						sealed
+d96a4e96fb1358034ff1	homo_sapiens	4	7	1		GSM6311070/GSM6311070_408_GBM_0Gy_features.tsv.gz	GSE207725	01941b5a96d097e3bc3c86b4fbacc1beb2398853020e6a650e881ed61f654313	83	84	sealed
+df619c497ef302457012	homo_sapiens	4	10	1		GSM7157669/GSM7157669_CID005963-1.counts_features.tsv.gz	GSE229253	cc70dc1a7c54d9a3ffc9319f91527425f872bebdb831b8cae44fad7297458274	94	95	sealed
+e3bbcb5ce0a3085c1c6e	macaca_fascicularis	4	10	0	organism						sealed
+e68ac52f5b18ece01656	sus_scrofa	4	10	0	organism						sealed
+ed29b5afb1a21ee0e0f6	mus_musculus	4	11	1		GSM8270221/GSM8270221_FN_features.tsv.gz	GSE267616	9ac8992d18dbffb6ea3cb642bc0e253f08caa607c4babc93d344d4559ba63f56	100	102	sealed
+ff7c8687e99b4b5686fc	sus_scrofa	4	8	0	organism						sealed
+07106bc7b5076dddd0e7	mus_musculus	3	18	1		range_lists/GSM6605603/GSM6605603_PDGFab-8wk-Tdtneg1_filtered_feature_bc_matrix.tar.gz.list-PDGFab-8wk-Tdtneg1_filtered_feature_bc_matrix_features.tsv.gz	GSE214423	c18fefcca00204001db5e6a55447660d5e587dca36db8aa2e8986d41f00a528e	84	84	sealed
+07fb194b45db1166ac9d	mus_musculus	3	5	1		GSM9758632/GSM9758632_Hopx_KD_features.tsv.gz	GSE333189	15502d20c31f0f3b2bc3ab2d40f6755f4abb93b7a91c4c735cfc49996b30a83f	113	116	sealed
+08f95d52e706deb7159f	mus_musculus	3	6	1		GSM9427928/GSM9427928_Adult_features.tsv.gz	GSE315430	7e152a044fe8995d7bcca825a773a22875ed4f9f2f0f65d4749cfc3e49aaddd7	109	109	sealed
+166a2c6f4a2e1b6d401c	mus_musculus	3	6	1		GSM5071338/GSM5071338_genes.tsv.gz	GSE131119	d501ac64c2a424f30bd050861718162fe24e6bd9e6070858f3d62236098a8d38	90	90	sealed
+1adde6e38ca4ef0d49fd	mus_musculus	3	5	1		GSM2671415/GSM2671415_E16_genes.tsv.gz	GSE100106	7f64bea5476071a5fb8f0fe967404a382e430dd7ad132c6bb7d9b4159465a968	83	83	sealed
+209108790c8bc634360b	mus_musculus	3	8	1		GSM4286909/GSM4286909_R1_Si8_genes.tsv.gz	GSE144364	faf4b96ac618c272dfe2daa2bf764b5ec62e80d523e7da641aca2ff7262154df	84	84	sealed
+2213f4c99b08e217f8ec	mus_musculus	3	6	1		GSM7792345/GSM7792345_TREG_ALUM_S2.features.tsv.gz	GSE243653	7c576616291be4f49d29ca658ad8b8bd2164e89dcb43c1bd443f20bfc9c63456	109	110	sealed
+2455277c412ee2857b76	mus_musculus	3	8	1		range_lists/GSM7635028/GSM7635028_filtered_feature_bc_matrix_sarc004-rep1.h5.list-genes.tsv	GSE237636	5a57c93204ccbaa3454865a4613b506e8682c1075083e4189880bb3669900fd0	98	98	sealed
+24f393caf3f4efc5e9b4	mus_musculus	3	5	1		GSM6084090/GSM6084090_E6_genes.tsv.gz	GSE201932	625f7d61205a66ddb63d6fdd9065d7b91bb398c58658c4f35cebcf3c40c69f70	99	102	open
+251f92acfaeb2caa27f7	homo_sapiens	3	8	1		range_lists/GSM8714466/GSM8714466_S12_cellbender_raw_feature_bc_matrix_filtered.h5.list-genes.tsv	GSE285983	bf4fb0945531e7adbe46a058c410a8166101ed60033d615734cb3169042149dc	98	98	sealed
+2b0e3cc71509711c9241	mus_musculus	3	8	1		range_lists/GSM7791292/GSM7791292_cimino1_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE243575	1f305382849ccdc81435645c8a75bdba005e88d6b8e23fe7bf399285524ebd6d	93	93	sealed
+2dbf8cafd25611af8c1c	mus_musculus	3	7	1		range_lists/GSM3852665/GSM3852665_FUGW-1_filtered_feature_bc_matrix.tar.gz.list-features.tsv.gz	GSE132184	c2b6cea6011f8587f2f04e9dbb4a89c3c6715069149a7e90ec1bda1890984d65	92	92	open
+2ebe2b2d430d4ae850b0	homo_sapiens	3	8	1		range_lists/GSM8515194/GSM8515194_control_rep2_raw_feature_bc_matrix.h5.list-genes.tsv	GSE277159	58a5f0553536388a1c0f4e1620db52ae50611866a8f0657d3409b53260c60bee	103	103	sealed
+302a73d0ab5d9b04e12a	mus_musculus	3	9	1		GSM7882862/GSM7882862_D0Female2sample3536NM_features.tsv.gz	GSE247070	ad8ca73c5f76db655f977d47b8afae88730ec308a7d0982359f0dda7de9bc0fc	103	106	sealed
+323cb7681276c1ab67ef	homo_sapiens	3	4	1		GSM5493638/GSM5493638_features.tsv.gz	GSE181256	6804324e310ece1753ae6f9aabc6d69a3190ae1ae1a4ba24ee65c52abe990d08	101	101	sealed
+3699abb6f11191edcf0e	homo_sapiens	3	6	0	no list with a name beside every id						sealed
+3806230490bd904916ae	homo_sapiens	3	7	1		GSM8197842/GSM8197842_SNU_D10_GEX_features.tsv.gz	GSE263747	c460a1ac0e3f09f6dc3f96dc17be7f5832ec9f14e56deb4782d744f5a43d3ab3	105	106	sealed
+46cdbd8b9836e879019b	mus_musculus	3	8	1		range_lists/GSM8094009/GSM8094009_scRNAseq_FL_E125_dCas9P300TSS_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE256339	9bf88fec564f469214764cb7fcf74e6108719517a445d0f2268bda0f99b8a049	104	106	open
+4f3e480e90b93f971506	homo_sapiens	3	6	1		GSM8829605/GSM8829605_D8_WT_features.tsv.gz	GSE291135	0da545346374b63ed58e4431fd01f7cb8dfb32b50925d6ce61cf21ef05616127	103	103	sealed
+528f4100ff1c19e58963	mus_musculus	3	8	1		GSM5324566/GSM5324566_E14.5_female_genitalia_2_features.tsv.gz	GSE174712	255eacc3cc4d82b99c0a335151117b8762f347856f2a0effcfb396730f276343	92	92	sealed
+5626190e2d9b670d73bf	homo_sapiens	3	8	1		GSM8652732/GSM8652732_Sublibrary1_all_genes.csv.gz	GSE282917	f4470a4679b3ba71daca898392c883e1817d6fcdabaf904db92e38bfb7d006cb	110	113	sealed
+57b78070dbdef4b737d0	homo_sapiens	3	7	0	no list with a name beside every id						sealed
+5906172f19a06211f8d0	homo_sapiens	3	6	1		GSM8721081/GSM8721081_all_genes.csv.gz	GSE286213	ec98b762d597737820574eee526b01bb602733f04cbc96a6619d82790f4a2431	112	112	sealed
+5e96ec28bcd8378fb1dc	mus_musculus	3	3	1		GSM4653937/GSM4653937_scRNA_10x_20180924_Haliodx_BecomingLTi_0139_AHHNHVBGX7_106310445_features.tsv.gz	GSE153770	060795e4c32aa22182dad32914b99f9c7a8622c51d64f13f1e322f65af50bbba	81	81	sealed
+638f7f486b5824fcac21	homo_sapiens	3	8	1		GSM7718959/GSM7718959_Thyroid_tumor_genes.tsv.gz	GSE241184	bcdc8dfcb616510c14b3c25185c67cbaa8d767fc95976c8a561928a0e63b74db	106	106	sealed
+64cd07248f06bd97baab	mus_musculus	3	5	1		GSE309220/GSE309220_all_genes.csv.gz	GSE309220	1b82be3f5da8d908e24669f0929bce4ceee55398221bb48fbd6725fb72aedae4	113	113	sealed
+6a602a5cc60e46e75609	sus_scrofa	3	6	0	organism						sealed
+72e58996df7ba1858187	mus_musculus	3	8	1		GSM7498846/GSM7498846_control_genes.tsv.gz	GSE235319	8019e1085d36b93c474b5ccdd552cab543e84db8e1c2c7d6178966ea116d5c87	98	98	sealed
+74e5976ce14f009ee1dd	mus_musculus	3	4	1		range_lists/GSM4431382/GSM4431382_L35293_filtered_gene_bc_matrices_h5.h5.list-genes.tsv	GSE147463	aa8845d59f39a3f4edb011e9f67b0b3a5a1ac7b90dbc440aae6af14addd3aae8	87	87	open
+755386b884c58225837b	mus_musculus	3	9	1		range_lists/GSM7635030/GSM7635030_filtered_feature_bc_matrix_sarc011-REP1.h5.list-genes.tsv	GSE237636	2fc304825c19adf3bc563c23ff5c329c0e658159eb60880c3cac0866f3acede3	98	98	sealed
+770b0b793aa8213210b9	mus_musculus	3	7	1		GSM4795671/GSM4795671_MITRG_TREM2_WT_features.tsv.gz	GSE158234	42b5c01b3de566d8d128fc274ec3cb0cf8b560d2c8c5a7c5effe1b0a9b42b33f	95	95	sealed
+8750781647ed8049db7b	homo_sapiens	3	6	1		range_lists/GSM6533784/GSM6533784_CTRL1.filtered_feature_bc_matrix.h5.list-genes.tsv	GSE212502	bafb075c674c142010bd892757682470f6bb2d6e95b9d570a11d07e0af548b29	104	104	sealed
+8931e967411cf7c51dce	mus_musculus	3	7	1		GSM6311218/GSM6311218_AB3_features.tsv.gz	GSE207736	d10187cae944d3a1109d9f516107c4504673e5b54bb98d0dc9d04a32bb4a1f36	100	102	sealed
+89b6ea2103ec015d6608	mus_musculus	3	5	0	no list with a name beside every id						sealed
+8a9565b92c361f0c97fa	homo_sapiens	3	9	1		GSM8350417/GSM8350417_PH129_Sedentary_features.tsv.gz	GSE270703	9f5ad7f0043183a8f4cd84c058718be2ee842de0fb1f5de8751f61bf11bf4714	92	102	open
+8acdd4377bac6591962e	macaca_mulatta	3	16	0	organism						sealed
+90a784a62d52807fbd93	sus_scrofa	3	7	0	organism						sealed
+99c868edeb5548964ff9	homo_sapiens	3	9	1		GSM5554280/GSM5554280_CD34_uncultured.genes.tsv.gz	GSE182816	f34bfbcd9f01edb435d3c8d4d24f1b41d9013e1cb9712d0feb95439ac872b5a0	85	87	sealed
+9f5d19350dcbb55bfd23	homo_sapiens	3	8	1		GSM9268131/GSM9268131_Chan_2022_PDL_29_features.tsv.gz	GSE309498	3a942125881d424297a728691d95550d57906abc15f588bc631d18f0fa55b596	100	100	sealed
+a40279e69c06aaa2f67d	homo_sapiens	3	8	1		range_lists/GSM8264335/GSM8264335_shSCR_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE267346	c906d433dd0fc1ebef04d8fe7b18ee766310ac6dd5b32f51877f79521935d251	103	103	sealed
+a5145d5f686f82a96bde	mus_musculus	3	12	1		GSM8625399/GSM8625399_4nqo1.features.tsv.gz	GSE281661	5dd386d8a1e7473f8cb1a53fc3db18fc8c2f3b0b2d13035151e0c9570458be7b	111	112	sealed
+a6d7e78772d9c009e23d	mus_musculus	3	5	0	no list with a name beside every id						sealed
+a79ed72a2d49575fffa1	mus_musculus	3	6	1		GSE120410/GSE120410_genes.tsv.gz	GSE120410	9b9cdff2b4884245c6880f4131fb1d43cf7b2dd21c69b7509bb44f98b4bc0bce	84	84	sealed
+abe71df854aaa0988e67	macaca_fascicularis	3	5	0	organism						sealed
+ae1885af71b659abd5f5	homo_sapiens	3	4	1		range_lists/GSE271968/GSE271968_D8_ASD_375_filtered_feature_bc_matrix.h5.list-genes.tsv	GSE271968	94adfa189bd9c0865f9a8e4852e6f5912606a9d4b0313d161141df003cfcf464	107	107	sealed
+c1c337c9250544db9d30	homo_sapiens	3	6	0	no list with a name beside every id						sealed
+d14805bc7fe8e66a606b	mus_musculus	3	5	1		GSM8478204/GSM8478204_AC083023.features.tsv.gz	GSE275471	df343418996116d875b6eadcfa569370bf260e046f34cac13d1c9aa0eadf6fce	103	106	sealed
+dbf5fc6cb777f97483b0	mus_musculus	3	8	1		GSM8965814/GSM8965814_LC_Ctrl_filtered_features.tsv.gz	GSE296148	82eb31da2fc935be4be4a982694dea94283efa5eda119fec31fb71ecdf246e6e	111	112	sealed
+df0651784e64bee22cdd	mus_musculus	3	4	1		GSE145241/GSE145241_features.tsv.gz	GSE145241	dce5392685c3baad92b23590e58f1d4c1d26bdcad9893f89be21d15bd7151078	91	92	sealed
+df7bd3d74e0f60ec137b	mus_musculus	3	9	1		GSM4830541/GSM4830541_T1_genes.tsv.gz	GSE159478	f52728b18378888db4f9015a904c8621f94eaf2d3c2a6b1a3685f0e4d7835908	99	102	sealed
+dfa9701ce55b74b5bc76	mus_musculus	3	9	1		range_lists/GSM6267503/GSM6267503_P0_td_1.filtered_feature_bc_matrix.h5.list-genes.tsv	GSE206976	1cea93d5985b3aa4cc7eaeef55c4eeb9cfae5ca5bd6da257dc3d6f0cba2767e3	97	97	sealed
+e7c58a0e6fd7baf0abe1	homo_sapiens	3	5	1		GSM3523348/GSM3523348_R_PLUS_filtered_gene_bc_genes.tsv.gz	GSE124172	dd0ca1448c689b8d5fae4c837d8a35fddadd8dcd512dc0519152660a081e1cff	83	84	sealed
+e7f0ddba4651415d7c5e	homo_sapiens	3	3	0	no list with a name beside every id						sealed
+e8d729cd040d95abfe65	mus_musculus	3	3	1		GSM7517287/GSM7517287_features.tsv.gz	GSE236042	3915425c74cf5e976fdafb6588420aed686aa486845cd6aa3381954bbcdc9a55	107	108	sealed
+ebbcae0cbe9c7ae28e78	homo_sapiens	3	5	1		GSM8101536/GSM8101536_temporal_lobe_20190219_features.tsv.gz	GSE256490	a23420116af4d7f114f08425e46f6777e4968885fb2c6d29dc914dcacf6eeca8	90	91	sealed
+f098060b681985c4cb04	mus_musculus	3	7	1		GSM8046081/GSM8046081_L121489_BGL_features.tsv.gz	GSE254560	486f0d750a3efd0a8fb1fcea12d1d4660b0c9cff7f137094a4dc80932a8a5269	103	106	sealed
+f3513ca01f37a511c3b4	homo_sapiens	3	8	1		GSM9751530/GSM9751530_SJNBL012407_D1_features.tsv.gz	GSE332618	331dbee7aea071c162a67e4609d11306f2c2b6b45bd36173fa57d2de2f8ac19e	108	116	open
+f5fc19d4fbc8d1c351f5	homo_sapiens	3	5	0	no list with a name beside every id						sealed
+f99a72b3c03517c4083b	mus_musculus	3	7	1		GSM7497138/GSM7497138_Day00_features.tsv.gz	GSE235217	9ce12c183b17492b310856b8193d5431e44cfd91df4b90ddec57f95c84d4abb9	109	109	sealed

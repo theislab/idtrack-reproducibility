@@ -84,6 +84,11 @@ PART_ASKS = {
            "the vendor's own lists, the models' vocabularies, the datasets' pairs and the portal in mouse",
     "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw; gene "
            "ids by era; the scorecard's verdicts at other margins",
+    "5.10": "names alone on the census's shared references: each route's rows right, on another gene, tied and with "
+            "no gene, per reference and weighted by the series that carry it",
+    "5.11": "the opening example under the toolkits' default tests: the top genes that are one gene under two names, "
+            "and what a join on the shared names drops",
+    "5.12": "contradicted statements of a release read by hand: what each statement concerns",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
@@ -382,7 +387,8 @@ def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4:
     rows2.append(["all", _count(len(t2)), _count(sum(differs.values()))])
     by3 = Counter(r[0] for r in t3)
     held3 = Counter(r[0] for r in t3 if r[4] == "held-out")
-    rows3 = [[p, latex_text(PART_ASKS[p]), _count(by3[p]), _count(held3[p])] for p in sorted(by3)]
+    rows3 = [[p, latex_text(PART_ASKS[p]), _count(by3[p]), _count(held3[p])]
+             for p in sorted(by3, key=lambda p: tuple(int(x) for x in p.split(".")))]
     rows3.append(["", "all", _count(len(t3)), _count(sum(held3.values()))])
     rows4_ = list(csv.DictReader(io.StringIO(t4), delimiter="\t"))
     posing = {t: sorted({r["subject"] for r in rows4_ if r["task"] == t and int(r["posed"])}, key=_tool)
