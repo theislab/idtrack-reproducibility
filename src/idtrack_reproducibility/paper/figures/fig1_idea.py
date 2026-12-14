@@ -7,19 +7,21 @@
   under it, the two names of one gene joined by an arc (`pages`, `joined`, `ranking`);
 - b, the idea (`idea`): the shelf of Ensembl's releases with the releases of the two lists drawn out of it; under it
   three lists dating themselves, a deposit that states another release than its gene ids tell and the two samples
-  (`deposit`); under that the lanes of the rows followed from each list's release to the release asked for, one
-  group for each thing that happens to a row on the way, and an identifier of another database among them; at the
-  right what each reading answers (a gene, a tie, no gene), the first answer as a card with what it rests on
-  (`graph`, `card`);
+  (`deposit`); under that the lanes of the gene ids followed, one group for each thing that happens to a row, each
+  lane under the band of a name (or of another database's identifier) that lies over the releases at which Ensembl
+  attached it to the gene, a row read where its list's date meets the band or the lane and followed to the release
+  asked for; at the right what each reading answers (a gene, a tie, no gene), the first answer as a card with what
+  it rests on (`graph`, `card`);
 - c, what one call returns (`payoff`): at the left three situations of the paper with what the usual route reads
   of each and what IDTrack reads (`gains`); at the right, under the row of panel a and the card of panel b, the call
   as one line, the row of panel a as it reads once both names are read to their gene, and the rows of the older
   sample that pair with their own gene's row by IDTrack from the names alone, by name and by gene id (`restored`).
 
 Each panel is a function that takes the figure, the sources and its place in inches; `draw` places them from the top
-down. Every identifier, name, release and year drawn is read from the stored cases (`paper.cases`) or from the
-survey's records (the two samples; the deposit); every number printed is a stated key read through the registry or
-a row of the table of analyses made after the opening, which carries a dagger.
+down, and the right-hand parts of the three share one left edge (`COLUMN`). Every identifier, name, release and year
+drawn is read from the stored cases (`paper.cases`) or from the survey's records (the two samples; the deposit);
+every number printed is a stated key read through the registry or a row of the table of analyses made after the
+opening, which carries a dagger.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 __all__ = ["HEADLINE", "HEIGHT", "card", "deposit", "draw", "gains", "graph", "idea", "joined", "pages", "payoff",
            "problem", "ranking", "restored"]
 
-HEIGHT = 6.04
+HEIGHT = 6.4
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("Joined by name, two gene lists of different dates turn renamed genes into differences; IDTrack dates "
             "each list from its own identifiers and follows every identifier through Ensembl's releases to the gene "
@@ -49,6 +51,9 @@ INDENT = 0.16
 """A panel's title and the left edge of its drawing stand this far right of its letter (inches)."""
 EDGE = LEFT + INDENT
 """The shared left edge of the titles and the drawings."""
+COLUMN = 3.36
+"""The left edge of the sheet's right column: the joined rows of panel a, the card and the answers of panel b, the
+call and the example of panel c."""
 RECORDS = "results/experiments/survey/records/"
 INSTANCE = RECORDS + f"census/instance_{C.FIG1['series']}.json"
 """The survey's record of the two samples: the molecules under each name of the ranking (panel a)."""
@@ -85,8 +90,8 @@ foot that a page's stamp is set on, where a row's name begins, and the height of
 SHOWN = slice(2, -1)
 """The rows of the stored window that the pages show: a contiguous excerpt of it, from the row the paper opens on,
 that holds every way a row joins by name (meets, finds none, meets another gene's row)."""
-MATRIX = {"left": 3.36, "width": 1.74, "row": 0.13, "head": 0.105, "older": 1.0, "newer": 1.6}
-"""The joined rows' measures (inches): the page's left edge and width, a row, the head, and the right edges of the
+MATRIX = {"width": 1.74, "row": 0.13, "head": 0.105, "older": 1.0, "newer": 1.6}
+"""The joined rows' measures (inches): the page's width, a row, the head, and the right edges of the
 two samples' columns from the page's left edge."""
 COMB = {"gutter": 0.44, "bar": 0.19, "names": 0.6, "unit": 0.046, "arcs": 0.21}
 """The ranking's measures (inches): the room of the rows' labels at its left, the height of the tallest bar, the
@@ -202,7 +207,7 @@ def joined(ax, src: Sources, record: dict, middle: float) -> None:
     rows = [(old_name, None, _say(src, "{uc_lists.instance_old_name_molecules}"), None),
             (new_name, None, None, _say(src, "{uc_lists.instance_new_name_molecules}"))]
     height = MATRIX["head"] + 2 * MATRIX["row"] + 0.03
-    _matrix(ax, MATRIX["left"], middle - height / 2, rows, "external", "the two names of one gene, in bold",
+    _matrix(ax, COLUMN, middle - height / 2, rows, "external", "the two names of one gene, in bold",
             unit="molecules")
 
 
@@ -249,9 +254,8 @@ def ranking(ax, record: dict, left: float, right: float) -> None:
         depth = 0.03 + (g["arcs"] - 0.05) * (reach / widest) ** 0.6
         ax.add_patch(Arc(((at[a] + at[b]) / 2, foot), reach, 2 * depth, theta1=180, theta2=360,
                          edgecolor=style.INK, linewidth=0.5, zorder=2))
-    for y, words in ((high + g["bar"] / 2, "older"), (low - g["bar"] / 2, "newer"), (foot - 0.075, "same\ngene")):
-        ax.text(left, y, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="center",
-                linespacing=1.15)
+    for y, words in ((high + g["bar"] / 2, "older"), (low - g["bar"] / 2, "newer")):
+        ax.text(left, y, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="center")
 
 
 def problem(fig, src: Sources, top: float) -> float:
@@ -268,7 +272,7 @@ def problem(fig, src: Sources, top: float) -> float:
     ax = blank(fig, 0.0, y - 0.02 - upper, style.WIDTH, upper, xlim=(0, style.WIDTH), ylim=(0, upper))
     edge, middle = pages(ax, c, src)
     joined(ax, src, record, middle)
-    _arrow(ax, edge + 0.07, middle, MATRIX["left"] - 0.05, middle)
+    _arrow(ax, edge + 0.07, middle, COLUMN - 0.05, middle)
     g = COMB
     lower = g["arcs"] + g["unit"] + 0.035 + 2 * g["bar"] + g["names"] + 0.02
     foot = y - 0.02 - upper - 0.06 - lower
@@ -279,76 +283,100 @@ def problem(fig, src: Sources, top: float) -> float:
 
 # ---- b: the idea ------------------------------------------------------------------------------------------------
 
-GEOMETRY = {"foot": 0.03, "crossing": 0.25, "single": 0.14, "pair": 0.24, "tie_pitch": 0.14, "pitch": 0.1,
-            "lead": 0.21, "gap": 0.045, "strip": 0.1, "strip_gap": 0.035, "said": 0.1, "years": 0.15, "volume": 0.21,
-            "lift": 0.04, "names": 0.1, "spine": 0.076, "every": 5}
-"""The drawing's measures (inches), from its foot up: the room under the lowest lane; the room of an identifier of
-another database, of a group of one lane and of two; the pitch of the two lanes of a tie (a name's entry stands
-between them) and of any other two; the room of the lane the picture leads with; the room between two groups; the
-height of a list's dating strip, the room between two and the room of the line that says what the deposit's strip
-shows; the room of the years under the shelf; a volume's height
-and the lift of a volume drawn out; the room of the assemblies' names over the shelf; the width of a volume whose
-spine carries its number; and which releases' spines do beside those the drawing names (every fifth)."""
-SHELF_X = (1.09, 3.72)
-"""The shelf's left and right ends on the sheet (inches)."""
-CARD = {"left": 3.88, "pad": 0.05}
-"""The answer card's left edge, and its padding (inches)."""
+GEOMETRY = {"foot": 0.035, "band": 0.112, "band_tall": 0.08, "inner": 0.045, "gap": 0.105, "over": 0.085,
+            "strip": 0.1, "strip_gap": 0.035, "said": 0.1, "years": 0.15, "volume": 0.21, "lift": 0.04,
+            "names": 0.1, "spine": 0.076, "every": 5}
+"""The drawing's measures (inches), from its foot up: the room under the lowest lane; how high over its lane the band
+of a name lies and how tall it is; the room between a lane and the band of a second lane under it; the room between
+two groups of lanes; the room between the highest band and the lowest dating strip; the height of a list's dating
+strip, the room between two and the room of the line that says what the deposit's strip shows; the room of the years
+under the shelf; a volume's height and the lift of a volume drawn out; the room of the assemblies' names over the
+shelf; the width of a volume whose spine carries its number; and which releases' spines do beside those the drawing
+names (every fifth)."""
+SHELF_X = (1.05, 3.2)
+"""The shelf's left and right ends on the sheet (inches): left of it the words of each row, right of it the sheet's
+right column (`COLUMN`)."""
 
 
 def _heights(c: dict) -> dict:
-    """The drawing's heights from its foot up (`GEOMETRY`): each group's top, the top of the lanes, the bases of the
+    """The drawing's heights from its foot up (`GEOMETRY`): the height of each group's lane (of its upper lane
+    where one name is on two genes, and how far under it the lower one lies), the top of the lanes, the bases of the
     two samples' dating strips, the line that says what the deposit's strip shows, the base of that strip, the
     shelf's board and the drawing's whole height."""
     g = GEOMETRY
-    slots = [g["lead"]] + [g["pair"] if len(grp["lanes"]) > 1 else g["single"] for grp in c["groups"][1:]] + \
-        [g["crossing"]] * len(c["crossings"])
+    kinds = [grp["kind"] for grp in c["groups"]] + ["crossing"] * len(c["crossings"])
+    under = 0.03 + g["inner"] + g["band_tall"] / 2 + g["band"]
+    over = [g["band"] + g["band_tall"] / 2 + (0.012 if k == 0 else 0.0) for k in range(len(kinds))]
+    slots = [up + 0.03 + (under if kind == "two_genes" else 0.0) for up, kind in zip(over, kinds)]
     lanes_top = g["foot"] + sum(slots) + g["gap"] * (len(slots) - 1)
-    strips = [lanes_top + 0.06 + g["strip"] + g["strip_gap"], lanes_top + 0.06]
+    lanes, y = [], lanes_top
+    for up, slot in zip(over, slots):
+        lanes.append(y - up)
+        y -= slot + g["gap"]
+    strips = [lanes_top + g["over"] + g["strip"] + g["strip_gap"], lanes_top + g["over"]]
     said = strips[0] + g["strip"] + g["said"] / 2 + 0.01
     stated = strips[0] + g["strip"] + g["said"] + 0.02
     board = stated + g["strip"] + g["years"]
-    return {"slots": slots, "lanes_top": lanes_top, "strips": strips, "said": said, "stated": stated, "board": board,
-            "height": board + g["volume"] + g["lift"] + g["names"]}
+    return {"lanes": lanes, "under": under, "lanes_top": lanes_top, "strips": strips, "said": said, "stated": stated,
+            "board": board, "height": board + g["volume"] + g["lift"] + g["names"]}
 
 
-def _name_at(ax, x: float, y: float, name: str, bold: bool = False) -> None:
-    """A name beside the square of its entry onto a lane (left of it, over the lane)."""
-    ax.text(x - 0.04, y, name, fontsize=style.SIZE["tick" if bold else "small"], ha="right", va="center",
-            color=style.INK, zorder=8, fontweight="bold" if bold else "normal")
+def _band(ax, at: P.Columns, shelf: tuple[int, int], a: int, b: int, y: float, text: str, lead: bool = False,
+          reads: tuple[int, ...] = (), label: bool = True) -> None:
+    """The band of a name or of another database's identifier over a gene's lane, at height y: the tint of a name
+    from the release `a` to the release `b` between which Ensembl attached it to the gene (cut at the shelf's ends),
+    `text` written at its left end, or after the first of the releases it is read at (`reads`) where it has no room
+    before it."""
+    tall = GEOMETRY["band_tall"] + (0.016 if lead else 0.0)
+    x0, x1 = at(max(a, shelf[0])) - at.half, at.end(min(b, shelf[1]))
+    D.tinted(ax, x0 + 0.006, y - tall / 2, x1 - x0 - 0.012, tall, "external", text, z=3)
+    if not label:
+        return
+    words = ax.text(x0 + 0.035, y - 0.002, text, fontsize=style.SIZE["label" if lead else "note"],
+                    fontweight="bold", color=style.INK, ha="left", va="center_baseline", zorder=6)
+    marks = sorted(at(r) for r in reads if a <= r <= b)
+    if marks and x0 + 0.035 + D.text_width(words) > marks[0] - 0.045:
+        words.set_x(marks[0] + 0.055)
 
 
-def _id_at(ax, x: float, y: float, name: str) -> None:
-    """The name of a row read by its gene id, on the lane left of the ring."""
-    ax.text(x - 0.06, y, name, fontsize=style.SIZE["small"], ha="right", va="center", color=style.INK, zorder=8,
-            bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.5})
+def _versions(ax, at: P.Columns, steps: list, y: float, lead: bool = False) -> None:
+    """The tick of each new version a reading passes on its lane."""
+    for step in steps:
+        if W.step_reason(step["reason"]) == "new_version":
+            D.knot(ax, "version", at.step(step["new_release"]), y, size=8.0 if lead else 6.6, z=6)
 
 
-def _carried(ax, at: P.Columns, reads: list, lanes: dict, threads: dict) -> str:
-    """Rows read by a gene id that Ensembl retired and whose name goes on under a new id: the ring where each list
-    reads the lane, the ribbon of Ensembl's record to the id's last release with the bar of a retirement, and from
-    there the dashed green ribbon of an inferred link, down to the lane of the gene that carries the same name at the
-    release asked for and along it, between the two open squares of a name. Returns that gene's id."""
-    first = reads[0]
-    gene = first["gene"]
-    out = [s for s in first["steps"] if W.step_reason(s["reason"]) == "shared_identifier_out"][0]
-    into = [s for s in first["steps"] if W.step_reason(s["reason"]) == "shared_identifier_in"][0]
-    to = P.base_id(into["to"])
-    if out["release"] != threads[gene]["versions"][-1][2]:
-        raise ValueError(f"{gene}: the inferred link does not leave at the id's last release")
-    y0, y1 = lanes[gene], lanes[to]
-    stop = at.end(out["release"])
-    D.ribbon(ax, [at(first["read_at"]), stop], [y0, y0], "record", "path", z=4)
-    D.knot(ax, "retirement", stop, y0, size=7.0, z=7)
-    a, b, end = stop + 0.05, stop + 0.05 + 5 * at.half, at(into["release"]) - 0.2 * at.half
-    xm = (a + b) / 2
-    path = D.Path([(a, y0), (xm, y0), (xm, y1), (b, y1), (end, y1)],
-                  [D.Path.MOVETO, D.Path.CURVE4, D.Path.CURVE4, D.Path.CURVE4, D.Path.LINETO])
-    D._ribbon(ax, path, "inferred", style.RIBBON["path"], 4.2, True)
-    for px, py in ((a, y0), (end, y1)):
-        D.knot(ax, "inferred", px, py, size=4.8, z=8)
-    for read in reads:
-        D.knot(ax, "read", at(read["read_at"]), y0, size=6.0, z=9)
-    return to
+def _entry(ax, at: P.Columns, release: int, y: float, band_y: float, kind: str = "inferred",
+           lead: bool = False) -> None:
+    """A name or another database's identifier read at one release: its mark on its band (the open square of a
+    name, the filled square of another database's identifier), the solid green entry down to the gene's lane, and
+    the ring where the lane is read."""
+    x = at(release)
+    P.entry(ax, x, y + 0.012, band_y)
+    D.knot(ax, kind, x, band_y, size=4.6, z=8)
+    D.knot(ax, "read", x, y, size=6.8 if lead else 6.0, z=9)
+
+
+def _answer(ax, x: float, y: float, name: str | None, gene: str | None = None, words: str | None = None,
+            tied: list[str] | None = None) -> None:
+    """An answer at the release asked for, at the end of its lane: its mark at (x, y) (the square of an answer, the
+    mark of a tie, the dashed square of no gene) and, at the left edge of the sheet's right column, the gene's name
+    in bold (both names of a tie; "no gene"), then in grey its gene id and what the answer is (`words`)."""
+    if tied:
+        _tie(ax, x, y)
+    else:
+        D.knot(ax, "answer" if name else "none", x, y, size=6.4, z=7)
+    if not tied and name is None:
+        ax.text(COLUMN, y, "no gene", fontsize=style.SIZE["tick"], color=style.SECONDARY, ha="left", va="center")
+        return
+    label = ax.text(COLUMN, y, ", ".join(tied) if tied else name, fontsize=style.SIZE["tick"], fontweight="bold",
+                    color=style.INK, ha="left", va="center")
+    left = COLUMN + D.text_width(label) + 0.045
+    for text in (gene, words):
+        if text:
+            more = ax.text(left, y, text, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
+                           va="center")
+            left += D.text_width(more) + 0.06
 
 
 def deposit(src: Sources, first: int, last: int) -> dict:
@@ -376,31 +404,31 @@ def deposit(src: Sources, first: int, last: int) -> dict:
 
 def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
     """The first answer as a card with its lower left corner at (x, y) (`draw.entry`): the gene of the release asked
-    for, with its release, its year and its gene id; what the answer rests on, drawn as the lanes draw it (the name
-    the row was read by, and Ensembl's record with the tick of a new version); and the gene's identifiers in other
-    databases, each after the filled square of another database's identifier. The three parts share the card's
-    height."""
+    for, with its release, its year and its gene id; under a rule, at the left what the answer rests on, drawn as
+    the lanes draw it (the name the row was read by, and Ensembl's record with the tick of a new version), and at
+    the right the gene's identifiers in other databases, each after the filled square of another database's
+    identifier. The room the card has beyond its lines is shared by its two edges and the two sides of its rule."""
     rec = c["record"]
     years = {int(r): ym[0] for r, ym in c["years"].items()}
     shown = [level for level in rec["levels"] if level["ids"]]
-    pitch = 0.098
-    needs = 0.36 + (0.14 + 2 * pitch) + (0.06 + len(shown) * pitch)
-    air = max(height - needs, 0.0) / 3.4
+    pad, head, pitch = 0.07, 0.385, 0.118
+    lines = max(3, len(shown))
+    air = max(height - 0.1 - head - lines * pitch, 0.0) / 4
     D.entry(ax, x, y, width, height)
-    lx = x + CARD["pad"]
-    top = y + height - 0.045 - air / 2
+    lx = x + pad
+    top = y + height - 0.05 - air
     ax.text(lx, top, f"release {rec['release']}, {years[rec['release']]}", fontsize=style.SIZE["small"],
             color=style.SECONDARY, ha="left", va="top", zorder=5)
-    ax.text(lx, top - 0.085, rec["name"], fontsize=style.SIZE["title"] + 1.0, fontweight="bold", color=style.INK,
+    ax.text(lx, top - 0.09, rec["name"], fontsize=style.SIZE["title"] + 3.0, fontweight="bold", color=style.INK,
             ha="left", va="top", zorder=5)
-    ax.text(lx, top - 0.215, P.base_id(rec["gene"]), fontsize=style.SIZE["small"], color=style.INK, ha="left",
+    ax.text(lx, top - 0.275, P.base_id(rec["gene"]), fontsize=style.SIZE["small"], color=style.INK, ha="left",
             va="top", zorder=5)
-    rule = top - 0.315 - air
-    ax.plot([lx, x + width - CARD["pad"]], [rule, rule], color=style.HAIRLINE, linewidth=style.LINE, zorder=5)
-    ax.text(lx, rule - 0.03, "rests on", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="top",
+    rule = top - head - air
+    ax.plot([lx, x + width - pad], [rule, rule], color=style.HAIRLINE, linewidth=style.LINE, zorder=5)
+    rows = [rule - air - (k + 0.5) * pitch for k in range(lines)]
+    ax.text(lx, rows[0], "rests on", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="center",
             zorder=5, fontstyle="italic")
-    for k, (rests, words) in enumerate((("name", f"name {rec['asked']}"), ("record", "Ensembl’s record"))):
-        yy = rule - 0.16 - k * pitch
+    for yy, (rests, words) in zip(rows[1:], (("name", f"name {rec['asked']}"), ("record", "Ensembl’s record"))):
         if rests == "record":
             D.ribbon(ax, [lx, lx + 0.17], [yy, yy], "record", "path", z=5)
             D.knot(ax, "version", lx + 0.085, yy, size=6.2, z=7)
@@ -410,24 +438,25 @@ def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
             D.knot(ax, "inferred", lx + 0.03, yy, size=4.6, z=7)
         ax.text(lx + 0.22, yy, words, fontsize=style.SIZE["small"], color=style.INK, ha="left", va="center",
                 zorder=5)
-    rule -= 0.14 + 2 * pitch - 0.03 + air
-    ax.plot([lx, x + width - CARD["pad"]], [rule, rule], color=style.HAIRLINE, linewidth=style.LINE, zorder=5)
-    for k, level in enumerate(shown):
-        yy = rule - 0.075 - k * pitch
-        D.knot(ax, "answer_external", lx + 0.03, yy, size=4.6, z=7)
-        ax.text(lx + 0.085, yy, f"{level['database']} {level['ids'][0]}", fontsize=style.SIZE["small"],
+    for yy, level in zip(rows, shown):
+        D.knot(ax, "answer_external", lx + 0.87, yy, size=4.6, z=7)
+        ax.text(lx + 0.925, yy, f"{level['database']} {level['ids'][0]}", fontsize=style.SIZE["small"],
                 color=style.INK, ha="left", va="center", zorder=5)
 
 
 def graph(ax, c: dict, src: Sources) -> None:
     """The idea as one drawing, on a blank axis in inches: the shelf of Ensembl's releases with the releases of the
     two lists drawn out of it and the release asked for in ink; under it three lists dating themselves
-    (`draw.dating_strip`, each on its own logarithmic scale), first a deposit that states a release (`deposit`), with
-    the release that holds every one of its gene ids and what the stated one lacks said under its strip, then the two
-    samples; under that the lanes of the rows followed, one group for each thing that happens to a row, in the
-    stored cases' words, and an identifier of another database read onto its gene's lane; a hairline from each
-    sample's strip down the lanes it reads; and at the release asked for what each reading answers: a gene with its
-    id, a tie with both its genes, no gene, and for the row the paper opens on the card of the answer (`card`)."""
+    (`draw.dating_strip`, each on its own logarithmic scale), first a deposit that states a release (`deposit`): the
+    release that holds every one of its gene ids under a ring, the release it states as a bar in ink, each named
+    under the strip with what it holds of the list; then the two samples. Under that the lanes of the gene ids
+    followed, one group for each thing that happens to a row, in the stored cases' words, each lane with the band of
+    a name (or of another database's identifier) over the releases at which Ensembl attached it to the gene. A row
+    is read where its list's date (a dotted line down from its strip) meets the band or the lane, and followed along
+    Ensembl's record to the release asked for; a link inferred through a shared name leaves the lane for the name's
+    band and comes down on the lane of the gene that carries the name there. At the release asked for stands what
+    each reading answers (`_answer`): a gene with its id, a tie with both its genes, no gene, and for the row the
+    paper opens on the card of the answer (`card`)."""
     g = GEOMETRY
     page = c["page"]
     older, newer = page["lists"]
@@ -435,8 +464,14 @@ def graph(ax, c: dict, src: Sources) -> None:
     years = {int(r): ym[0] for r, ym in c["years"].items()}
     assemblies = {int(r): name for r, name in c["assemblies"].items()}
     threads = c["threads"]
+    groups = c["groups"]
+    if groups[0]["kind"] != "two_names":
+        raise ValueError("the first group of the stored cases is not the row the paper opens on")
     h = _heights(c)
     board = h["board"]
+
+    def name_at(gene: str, release: int) -> str:
+        return [nm for nm, a_, b_ in threads[gene]["names"] if a_ <= release <= b_][0]
 
     # ---- the shelf
     lift = {r: g["lift"] for lst in (older, newer) for r in range(lst["low"], lst["high"] + 1)}
@@ -467,6 +502,7 @@ def graph(ax, c: dict, src: Sources) -> None:
     dated = [(told["series"], [told["missing"][r] for r in range(first, last + 1)], h["stated"])]
     dated += [(lst["sample"], [lst["not_found"][str(r)] for r in range(first, last + 1)], h["strips"][k])
               for k, lst in enumerate((older, newer))]
+    bars = len(ax.patches)
     for name, values, base in dated:
         some = [v for v in values if v]
         D.dating_strip(ax, xs, values, base, g["strip"], max(some), 0.62 * at.centre[0], least=min(some), ring=4.0)
@@ -475,152 +511,134 @@ def graph(ax, c: dict, src: Sources) -> None:
                 color=style.INK)
     ax.text(EDGE, h["stated"] + g["strip"] + 0.065, "ids not found (log)", fontsize=style.SIZE["tick"], ha="left",
             va="center", color=style.INK)
-    for release, words, ha in (
-            (told["best"], _say(src, "all found at {survey.case_best}"), "right"),
-            (told["stated"], _say(src, "{survey.case_fewer} missing at stated {fig1.dates.stated}"), "left")):
+    for bar in ax.patches[bars:]:  # the release the deposit states: its bar in ink
+        if isinstance(bar, Rectangle) and bar.get_y() == h["stated"] and bar.get_width() < at.centre[0] \
+                and abs(bar.get_x() + bar.get_width() / 2 - at(told["stated"])) < 1e-6:
+            bar.set_facecolor(style.INK)
+    for release, name, words, side in (
+            (told["best"], _say(src, "dated {survey.case_best}"), "all found", -1),
+            (told["stated"], _say(src, "stated {fig1.dates.stated}"), _say(src, "{survey.case_fewer} missing"), 1)):
         ax.plot([at(release)] * 2, [h["stated"] - 0.004, h["said"] - 0.032], color=style.INK, linewidth=0.5,
                 zorder=3, solid_capstyle="butt")
-        ax.text(at(release) + (-0.025 if ha == "right" else 0.025), h["said"], words,
+        ha = "right" if side < 0 else "left"
+        said = ax.text(at(release) + side * 0.025, h["said"], name, fontsize=style.SIZE["small"], ha=ha,
+                       va="center", color=style.INK, fontweight="bold")
+        ax.text(at(release) + side * (0.025 + D.text_width(said) + 0.05), h["said"], words,
                 fontsize=style.SIZE["small"], ha=ha, va="center", color=style.INK)
 
-    # ---- the lanes
-    lanes: dict[str, float] = {}
-    answers: list[tuple[float, str | None, str | None]] = []
-    tie_at: dict[float, list[str]] = {}
-    drawn: set = set()
+    # ---- the lanes: a gene id each, the band of a name over it, the rows read and followed on them
     read_ys: dict[int, list[float]] = {0: [], 1: []}
-    y = h["lanes_top"]
-    lead_y = 0.0
-    for k, (grp, slot) in enumerate(zip(c["groups"], h["slots"])):
-        n = len(grp["lanes"])
-        pitch = g["tie_pitch"] if grp["kind"] == "two_genes" else g["pitch"]
-        if k == 0:
-            top_lane = y - slot + 0.07
+    shelf = (first, last)
+    for k, (grp, y) in enumerate(zip(groups, h["lanes"])):
+        kind, reads = grp["kind"], grp["reads"]
+        lead = k == 0
+        weight = "lead" if lead else "path"
+        band_y = y + g["band"]
+        low = y - (h["under"] if kind == "two_genes" else 0.0)
+        ax.text(EDGE, (band_y + low) / 2, grp["words"], fontsize=style.SIZE["tick"], ha="left", va="center",
+                color=style.INK)
+        for read in reads:
+            read_ys[read["list"]].append(y - (h["under"] * grp["lanes"].index(read["gene"])
+                                              if kind == "two_genes" else 0.0))
+        start = at(min(r["read_at"] for r in reads))
+        if kind == "two_names":  # one gene id, the band of each of its names; each list reads it by its name
+            gene = grp["lanes"][0]
+            P.lane_of(ax, at, threads[gene], y, first, last)
+            for nm, a_, b_ in threads[gene]["names"]:
+                if nm:
+                    _band(ax, at, shelf, a_, b_, band_y, nm, lead,
+                          tuple(r["read_at"] for r in reads if r["name"] == nm))
+            D.ribbon(ax, [start, x_end], [y, y], "record", weight, z=4)
+            _versions(ax, at, reads[0]["steps"], y, lead)
+            for r in reads:
+                _entry(ax, at, r["read_at"], y, band_y, lead=lead)
+            D.knot(ax, "answer", x_end, y, size=7.0, z=7)
+        elif kind == "two_genes":  # one name on two gene ids: each list reads it on the gene that carried it then
+            ys = {gene: y - i * h["under"] for i, gene in enumerate(grp["lanes"])}
+            asked = reads[0]["name"]
+            for gene, ly in ys.items():
+                P.lane_of(ax, at, threads[gene], ly, first, last)
+                for nm, a_, b_ in threads[gene]["names"]:
+                    if nm == asked:
+                        _band(ax, at, shelf, a_, b_, ly + g["band"], nm,
+                              reads=tuple(r["read_at"] for r in reads if r["gene"] == gene))
+            for r in reads:
+                ly = ys[r["gene"]]
+                D.ribbon(ax, [at(r["read_at"]), x_end], [ly, ly], "record", weight, z=4)
+                _versions(ax, at, r["steps"], ly)
+                _entry(ax, at, r["read_at"], ly, ly + g["band"])
+                others = [P.base_id(s["to"]) for s in r["steps"] if s["kind"] not in ("entry", "history")
+                          and P.base_id(s["to"]) in ys and P.base_id(s["to"]) != r["gene"]]
+                if r["status"] == "tie":  # a tie: the lane's own gene, and the gene that holds its transcripts
+                    for other in others:
+                        D.bend(ax, at(last - 2) - at.half, ly, x_end - 0.02, ys[other], "record", weight, z=4.3)
+                    _answer(ax, x_end, ly, None, words="tie", tied=[name_at(t, last) for t in (r["gene"], *others)])
+                else:
+                    _answer(ax, x_end, ly, name_at(r["gene"], last), r["gene"])
+        elif kind == "by_name":  # the id ends; the name it shared is carried by a new id: an inferred link
+            old = grp["lanes"][0]
+            out = [s for s in reads[0]["steps"] if W.step_reason(s["reason"]) == "shared_identifier_out"][0]
+            into = [s for s in reads[0]["steps"] if W.step_reason(s["reason"]) == "shared_identifier_in"][0]
+            new = P.base_id(into["to"])
+            if out["release"] != threads[old]["versions"][-1][2]:
+                raise ValueError(f"{old}: the inferred link does not leave at the id's last release")
+            for gene in (old, new):
+                P.lane_of(ax, at, threads[gene], y, first, last)
+                for nm, a_, b_ in threads[gene]["names"]:
+                    if nm == out["to"]:
+                        _band(ax, at, shelf, a_, b_, band_y, nm, label=gene == old)
+            x_out, x_in = at.end(out["release"]), min(at(into["release"]), x_end - 0.03)
+            D.ribbon(ax, [start, x_out], [y, y], "record", weight, z=4)
+            D.knot(ax, "retirement", x_out, y, size=7.0, z=7)
+            D.ribbon(ax, [x_out, x_out, x_in, x_in], [y + 0.03, band_y, band_y, y + 0.03], "inferred", weight, z=5)
+            for x in (x_out, x_in):
+                D.knot(ax, "inferred", x, band_y, size=4.6, z=8)
+            for r in reads:
+                D.knot(ax, "read", at(r["read_at"]), y, size=6.0, z=9)
+            _answer(ax, x_end, y, name_at(new, last), new, "inferred link")
+        elif kind == "ends":  # the id ends and the record names no successor: no gene
+            gene = grp["lanes"][0]
+            P.lane_of(ax, at, threads[gene], y, first, last)
+            for nm, a_, b_ in threads[gene]["names"]:
+                if nm:
+                    _band(ax, at, shelf, a_, b_, band_y, nm)
+            stop = at.end(threads[gene]["versions"][-1][2])
+            D.ribbon(ax, [start, stop], [y, y], "record", weight, z=4)
+            D.knot(ax, "retirement", stop, y, size=7.0, z=7)
+            for r in reads:
+                D.knot(ax, "read", at(r["read_at"]), y, size=6.0, z=9)
+            ax.plot([stop + 0.05, x_end - 0.06], [y, y], color=style.MUTED, linewidth=0.5, dashes=(0.8, 2.4),
+                    zorder=3)
+            _answer(ax, x_end, y, None)
         else:
-            top_lane = y - (slot - (n - 1) * pitch) / 2 - (0.03 if grp["kind"] == "two_genes" else 0.0)
-        for i, gene in enumerate(grp["lanes"]):
-            lanes[gene] = top_lane - i * pitch
-        middle = top_lane - (n - 1) * pitch / 2
-        ax.text(EDGE, middle, grp["words"], fontsize=style.SIZE["tick"], ha="left", va="center",
-                color=style.INK)
-        for gene in grp["lanes"]:
-            P.lane_of(ax, at, threads[gene], lanes[gene], first, last)
-        for read in grp["reads"]:
-            read_ys[read["list"]].append(lanes[read["gene"]])
-        if grp["kind"] == "by_name":
-            to = _carried(ax, at, grp["reads"], lanes, threads)
-            _id_at(ax, at(grp["reads"][0]["read_at"]), lanes[grp["lanes"][0]], grp["reads"][0]["name"])
-            name_now = [nm for nm, a_, b_ in threads[to]["names"] if a_ <= last <= b_][0]
-            answers.append((lanes[to], name_now, to))
-            ax.text(at(threads[to]["versions"][0][1]) + 6 * at.half, lanes[grp["lanes"][0]], "inferred link",
-                    fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="center", zorder=8)
-            y -= slot + g["gap"]
-            continue
-        ended: dict[str, str | None] = {}
-        tied: list[str] = []
-        for read in grp["reads"]:
-            end = P.follow(ax, at, read, lanes, lead=k == 0, drawn=drawn)
-            if isinstance(end, P.Tie):
-                tied = list(end)
-                continue
-            ended[read["gene"]] = end
-            runs = threads[read["gene"]]["versions"]
-            if end is None and (read["gene"], "end") not in drawn:  # the record ends: the ribbon stops with the id
-                drawn.add((read["gene"], "end"))
-                stop = at.end(runs[-1][2])
-                D.ribbon(ax, [at(read["read_at"]), stop], [lanes[read["gene"]]] * 2, "record", "path", z=4)
-                D.knot(ax, "retirement", stop, lanes[read["gene"]], size=7.0, z=7)
-                ax.plot([stop + 0.05, x_end - 0.06], [lanes[read["gene"]]] * 2, color=style.MUTED, linewidth=0.5,
-                        dashes=(0.8, 2.4), zorder=3)
-        for gene in grp["lanes"]:
-            name_now = [nm for nm, a_, b_ in threads[gene]["names"] if a_ <= last <= b_]
-            if gene in tied[:1]:
-                tie_at[lanes[gene]] = [[nm for nm, a_, b_ in threads[t]["names"] if a_ <= last <= b_][0]
-                                       for t in tied]
-                answers.append((lanes[gene], None, gene))
-            elif gene in ended.values() or gene in tied:
-                answers.append((lanes[gene], name_now[0] if name_now else gene, gene))
-            elif None in ended.values() and gene in ended:
-                answers.append((lanes[gene], None, None))
-        # the names: of a row read by name beside the square of its entry, of a row read by its id on the lane
-        seen: set = set()
-        for read in grp["reads"]:
-            gene, x = read["gene"], at(read["read_at"])
-            if (gene, read["name"]) in seen:
-                continue
-            seen.add((gene, read["name"]))
-            if read["by"] != "id":
-                _name_at(ax, x, lanes[gene] + (0.08 if k == 0 else 0.066), read["name"], bold=k == 0)
-            else:
-                _id_at(ax, x, lanes[gene], read["name"])
-        if grp["kind"] == "two_genes":  # the name passes from the one gene to the other: the arrow of another gene
-            name = grp["reads"][0]["name"]
-            upper, lower = grp["lanes"][:2]
-            taken = [a_ for nm, a_, b_ in threads[lower]["names"] if nm == name][0]
-            xa = at.step(taken)
-            D._curve(ax, xa - 0.09, lanes[upper] - 0.035, xa - 0.005, lanes[lower] + 0.05, color=style.EVENT, lw=1.0,
-                     z=6)
-            D._arrow_head(ax, D._points(ax, xa, lanes[lower] + 0.034), 0, 0, -62, style.EVENT, 3.6, 7)
-        if k == 0:
-            lead_y = lanes[grp["lanes"][0]]
-        y -= slot + g["gap"]
+            raise ValueError(f"{kind}: a group of the stored cases that the drawing has no lane for")
 
-    # ---- an identifier of another database, read onto its gene's lane
-    for cross in c["crossings"]:
-        gene = cross["gene"]
-        ly = y - g["crossing"] + 0.05
-        lanes[gene] = ly
-        x = at(cross["read_at"])
-        tag_y = ly + 0.135
-        ax.text(EDGE, (ly + tag_y) / 2, cross["words"], fontsize=style.SIZE["tick"], ha="left", va="center",
+    # ---- an identifier of another database: its band over the releases at which Ensembl attached it to the gene
+    for cross, y in zip(c["crossings"], h["lanes"][len(groups):]):
+        gene, band_y = cross["gene"], y + g["band"]
+        ax.text(EDGE, (band_y + y) / 2, cross["words"], fontsize=style.SIZE["tick"], ha="left", va="center",
                 color=style.INK)
-        P.lane_of(ax, at, threads[gene], ly, first, last)
-        ax.plot([at(first) - at.half, x], [tag_y, tag_y], color=style.EXTERNAL, linewidth=0.7, zorder=3,
-                solid_capstyle="butt")
-        P.entry(ax, x, ly + 0.012, tag_y)
-        D.knot(ax, "answer_external", x, tag_y, size=5.2, z=8)
-        D.knot(ax, "read", x, ly, size=6.0, z=9)
+        P.lane_of(ax, at, threads[gene], y, first, last)
         database = "UniProt" if "niprot" in cross["database"] else cross["database"]
-        label = ax.text(x - 0.07, tag_y + 0.002, f"{database} {cross['identifier']}", fontsize=style.SIZE["small"],
-                        ha="right", va="center", color=style.INK, zorder=8, fontweight="bold",
-                        bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.6})
-        ax.text(x - 0.07 - D.text_width(label) - 0.07, tag_y,
-                f"releases {cross['first_release']}–{cross['last_release']}", fontsize=style.SIZE["small"],
-                color=style.SECONDARY, ha="right", va="center", zorder=8,
-                bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.6})
-        for step in cross["steps"]:
-            if step["reason"] == "new_version":
-                D.knot(ax, "version", at.step(step["new_release"]), ly, size=6.6, z=6)
-        D.ribbon(ax, [x, x_end], [ly, ly], "record", "path", z=4)
-        answers.append((ly, cross["out"]["symbol"][0] if cross["out"].get("symbol") else gene, gene))
-        y -= g["crossing"] + g["gap"]
+        _band(ax, at, shelf, cross["first_release"], cross["last_release"], band_y,
+              f"{database} {cross['identifier']}", reads=(cross["read_at"],))
+        D.ribbon(ax, [at(cross["read_at"]), x_end], [y, y], "record", "path", z=4)
+        _versions(ax, at, cross["steps"], y)
+        _entry(ax, at, cross["read_at"], y, band_y, "answer_external")
+        _answer(ax, x_end, y, cross["out"]["symbol"][0] if cross["out"].get("symbol") else gene, gene)
 
-    # ---- where each list reads its lanes: a hairline from its own strip down to the lowest lane it reads, and
+    # ---- where each list reads its lanes: a dotted line from its own strip down to the lowest lane it reads, and
     # a tick under its volumes
     for lst, k in ((older, 0), (newer, 1)):
         x = at(lst["read_at"])
         for a_, b_ in ((min(read_ys[k]), h["strips"][k] + g["strip"]), (board - 0.045, board - 0.03)):
             ax.plot([x, x], [a_, b_], color=style.SECONDARY, linewidth=style.LINE, dashes=(1.0, 1.6), zorder=1.6)
 
-    # ---- the answers at the release asked for
-    for ly, name, gene in answers:
-        if ly in tie_at:
-            _tie(ax, x_end, ly)
-            label = ax.annotate(", ".join(tie_at[ly]), (x_end, ly), xytext=(6.5, 0), textcoords="offset points",
-                                ha="left", va="center", fontsize=style.SIZE["tick"], color=style.INK,
-                                fontweight="bold", annotation_clip=False)
-            ax.annotate("tie", (x_end, ly), xytext=(6.5 + D.text_width(label) * 72 + 3.0, 0),
-                        textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
-                        color=style.SECONDARY, annotation_clip=False)
-        elif ly == lead_y:
-            D.knot(ax, "answer", x_end, ly, size=6.4, z=7)
-        else:
-            D.answer(ax, x_end, ly, name, gene)
-
     # ---- the card of the first answer, where its lane arrives
+    lead_y = h["lanes"][0]
     bottom = lead_y - 0.085
-    card(ax, c, CARD["left"], bottom, RIGHT - 0.01 - CARD["left"], h["height"] - 0.02 - bottom)
-    _arrow(ax, x_end + 0.045, lead_y, CARD["left"] - 0.01, lead_y)
+    card(ax, c, COLUMN, bottom, RIGHT - 0.01 - COLUMN, board + g["volume"] + g["lift"] - bottom)
+    _arrow(ax, x_end + 0.045, lead_y, COLUMN - 0.01, lead_y)
 
 
 def idea(fig, src: Sources, top: float) -> float:
@@ -642,11 +660,11 @@ def idea(fig, src: Sources, top: float) -> float:
 
 # ---- c: what one call returns ----------------------------------------------------------------------------------------
 
-CALL = 'api.convert_many(genes, from_release="infer")'
+CALL = 'api.convert_many(ids, from_release="infer")'
 """The call of the package's own interface that dates a whole list from its own identifiers and reads it there."""
-EXAMPLE = {"left": 3.19, "words": 0.5, "bar": 0.88, "line": 0.094}
-"""The opening example at the right of panel c (inches): the left edge of the call's ground, of the row and of the
-three lines under it, the room of a line's words, the length of a bar's track and the lines' pitch."""
+EXAMPLE = {"words": 0.5, "bar": 0.7, "line": 0.094}
+"""The opening example at the right of panel c (inches), from the left edge of the sheet's right column: the room
+of a line's words, the length of a bar's track and the lines' pitch."""
 SAMPLES = (
     ("names alone", "idtrack", True, "{uc_lists.instance_names_alone_own_rows}", False),
     ("by name", "usual", False, "{uc_lists.instance_names_alone_name_rows}", True),
@@ -735,11 +753,13 @@ def restored(ax, src: Sources, c: dict, top: float) -> float:
     release asked for; and under it the rows of the older sample that pair with their own gene's row in the newer by
     three routes (`SAMPLES`). Returns the height of the last line."""
     g = EXAMPLE
-    x0 = g["left"]
+    x0 = COLUMN
     width = RIGHT - 0.01 - x0
     ax.add_patch(Rectangle((x0, top - 0.165), width, 0.165, facecolor=style.LANE, edgecolor="none", zorder=1))
-    ax.text(x0 + width / 2, top - 0.0825, CALL, fontsize=style.SIZE["note"], fontweight="bold", color=style.INK,
-            ha="center", va="center", zorder=3)
+    call = ax.text(x0 + width / 2, top - 0.0825, CALL, fontsize=style.SIZE["note"], fontweight="bold",
+                   color=style.INK, ha="center", va="center", zorder=3)
+    if D.text_width(call) > width - 0.02:
+        raise ValueError("the call does not fit its ground")
     rec = c["record"]
     rows = [(rec["name"], P.base_id(rec["gene"]), _say(src, "{uc_lists.instance_old_name_molecules}"),
              _say(src, "{uc_lists.instance_new_name_molecules}"))]
@@ -806,8 +826,8 @@ def draw(repository: Path, data: Path | None = None):
     top = HEIGHT - style.MARGIN - 0.01
     a_foot = _or_awaited(fig, "a", (top, top - 2.27), "the two samples of the opening example", problem, src, top)
     b_top = a_foot - 0.1
-    b_foot = _or_awaited(fig, "b", (b_top, b_top - 2.45), "the graph of the opening example", idea, src, b_top)
-    c_top = b_foot - 0.1
+    b_foot = _or_awaited(fig, "b", (b_top, b_top - 2.79), "the graph of the opening example", idea, src, b_top)
+    c_top = b_foot - 0.12
     foot = _or_awaited(fig, "c", (c_top, style.MARGIN), "what one call returns", payoff, src, c_top)
     if foot < 0:
         raise ValueError(f"the last panel ends {-foot:.3f} in under the sheet: set HEIGHT")
