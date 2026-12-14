@@ -294,18 +294,7 @@ def _bars(ax, items, track: tuple[float, float] = (0.0, 1.0)) -> None:
         ax.add_patch(Rectangle((track[0], bottom), track[1] - track[0], top - bottom, facecolor=style.LANE,
                                edgecolor="none", zorder=1))
         drawn = parts or (((value, rests),) if rests else ())
-        start = 0.0
-        for share, rest in drawn:
-            if rest == "second":
-                D.successor(ax, start, bottom, share, top - bottom, z=3)
-                start += share
-                continue
-            solid = rest == "record"
-            ax.add_patch(Rectangle((start, bottom), share, top - bottom, zorder=3,
-                                   facecolor=style.HISTORY if solid else style.ground("inferred"),
-                                   edgecolor="none" if solid else style.EXTERNAL, hatch=None if solid else "//////",
-                                   linewidth=0.0 if solid else 0.5))
-            start += share
+        D.bar_parts(ax, drawn, bottom, top)
         if not drawn:
             ax.add_patch(Rectangle((0.0, bottom), value, top - bottom, facecolor=style.ROUTE_GREY[kind],
                                    edgecolor="none", zorder=2))
@@ -323,7 +312,7 @@ def policies(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "b", src.words(
         "of {portal.judged} removed human ids, IDTrack restores {portal.idtrack_restored} to the gene at their place "
-        "and a walk of Ensembl’s gene history and the successor by transcripts {portal.walk_restored}; the portal’s "
+        "and a walk of " + D.TIERS[0] + " {portal.walk_restored}; the portal’s "
         "own rule restores {portal.rule_restored}"),
         LEFT, RIGHT, top, src.words(
         "on another gene: IDTrack {portal.idtrack_another_gene}, the walk {portal.walk_another_gene}; "
@@ -365,7 +354,7 @@ def policies(fig, src: Sources, top: float) -> float:
                                  ["right_by_place"]) / n
                 if gene > recorded:
                     raise ValueError(f"{change}: the walk of the gene history restores more than {policy}")
-                parts = ((gene, "record"), (recorded - gene, "second"))
+                parts = ((gene, "record"), (recorded - gene, "successor"))
                 if policy == "idtrack_inferred":
                     parts += ((right - recorded, "inferred"),)
             items.append((right, float(row["right_by_place_lo"]), float(row["right_by_place_hi"]), harm, parts,
@@ -440,8 +429,8 @@ def _cases_title(shown: list[dict[str, str]], new: int) -> str:
     by_record = all(_cell(r, p) == "right" for r in merged for p in ("sum_recorded_tiers", "idtrack_inferred"))
     head = f"the removed ids that held the most data at the change to {new}"
     if renamed and merged and by_rule and by_record:
-        return f"{head}: the portal restores the ids its rule renames, both tiers and IDTrack the merged ones"
-    return f"{head}, and what the portal, both tiers walked and IDTrack made of each"
+        return f"{head}: the portal restores the ids its rule renames, {D.TIERS[1]} and IDTrack the merged ones"
+    return f"{head}, and what the portal, {D.TIERS[1]} walked and IDTrack made of each"
 
 
 def cases(fig, src: Sources, top: float) -> float:

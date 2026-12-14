@@ -187,11 +187,10 @@ def _cell(ax, x: float, y: float, lines, size: str = "small") -> None:
         _t(ax, x, y - half, lines[1], size)
 
 
-TIERS = (("record", "Ensembl’s gene history"), ("content", "the successor by transcripts"),
-         ("place", "the identical place"), ("keys", "a shared identifier"))
-"""The four kinds of statement an answer can rest on, in the paper's words: the two tiers of the record (Ensembl's
-gene history; the successor by transcripts, IDTrack's derivation from Ensembl's events of transcripts and
-translations), the identical place and a shared identifier."""
+STATEMENTS = tuple((kind, words) for kind, (words, _) in D.STATEMENTS.items())
+"""The four kinds of statement an answer can rest on, in the paper's words (`draw.STATEMENTS`): the two tiers of the
+record (Ensembl's gene history; the successor by transcripts, IDTrack's derivation from Ensembl's events of
+transcripts and translations), the identical place and a shared identifier."""
 
 
 INFERRED = ("place", "keys")
@@ -224,11 +223,11 @@ def _tier(ax, kind: str, x0: float, x1: float, y: float) -> None:
     elif kind == "keys":
         # the identifier another database gives both genes is a source (filled green squares); the link through it
         # is inferred (hatched)
-        _inferred(ax, x0 + 0.03, x1 - 0.03, y, says="a shared identifier")
+        _inferred(ax, x0 + 0.03, x1 - 0.03, y, says=D.STATEMENTS["keys"][0])
         for xk in (x0 + 0.03, x1 - 0.03):
             D.knot(ax, "answer_external", xk, y, size=3.8, z=6)
     else:
-        _inferred(ax, x0, x1, y, says="the identical place")
+        _inferred(ax, x0, x1, y, says=D.STATEMENTS["place"][0])
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
@@ -289,7 +288,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
              "place": f"{D.count(covered)} of {D.count(st['place']['bases_of_old'])} bases",
              "keys": "both its own, today too"}
     m0, m1 = xa + cw, xb
-    for (kind, head), yy in zip(TIERS, ys):
+    for (kind, head), yy in zip(STATEMENTS, ys):
         meaning = D.STATEMENTS[kind][1]
         D.tinted(ax, xa + 0.02, yy - pitch / 2 + 0.006, xb + cw - xa - 0.04, pitch - 0.012,
                  "grey" if meaning == "ink" else meaning, head, rounding=0.02, z=3.5)
@@ -303,7 +302,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         if fact:
             _t(ax, m0 + 0.2, upper - style.LEAD["note"], fact, "note", color=style.SECONDARY)
     # the two inferred links, bracketed and named at the left of the old gene's card
-    inferred = [yy for (kind, _), yy in zip(TIERS, ys) if kind in INFERRED]
+    inferred = [yy for (kind, _), yy in zip(STATEMENTS, ys) if kind in INFERRED]
     b_top, b_bottom = max(inferred) + pitch / 2 - 0.012, min(inferred) - pitch / 2 + 0.012
     bx = xa - 0.035
     ax.plot([bx + 0.022, bx, bx, bx + 0.022], [b_top, b_top, b_bottom, b_bottom], color=style.EXTERNAL,
@@ -332,7 +331,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     m2, m3 = xc + cw2, xd
     for kind, yy in zip(("record", "content"), ys2):
         D.tinted(ax, xc + 0.02, yy - pitch2 / 2 + 0.006, xd + cw2 - xc - 0.04, pitch2 - 0.012, "history",
-                 dict(TIERS)[kind], rounding=0.02, z=3.5)
+                 dict(STATEMENTS)[kind], rounding=0.02, z=3.5)
         D.statement(ax, kind, (m2 + m3) / 2, yy + 0.04, size=0.42)
     yy = ys2[0] - 0.035
     ax.plot([m2, m2 + 0.08], [yy, yy], color=style.INK, linewidth=style.THREAD["focus"], zorder=4,
@@ -800,18 +799,18 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         by_kind = {(r["decided_by"], r["relation"], r["truth"]): r
                    for r in src.table(BY_KIND, organism="homo_sapiens", half="sealed")}
         groups = (
-            ("content", "the successor by transcripts", (
+            ("content", D.STATEMENTS["content"][0], (
                 ("within one", contest("content_where_record_silent", "same", "identical"),
                  "fig4.situations.content.same", "committees"),
                 ("through a change", contest("content_where_record_silent", "chain", "identical"),
                  "fig4.situations.content.chain", "committees"),
                 ("within one", by_kind[("content", "same", "sequence")], "engine.holder", "sequence"))),
-            ("place", "the identical place", (
+            ("place", D.STATEMENTS["place"][0], (
                 ("through a change", contest("identical_place", "chain", "place_where_record_silent"),
                  "fig4.situations.ends.chain", "committees"),
                 ("within one", contest("identical_place", "same", "place_where_record_silent"),
                  "fig4.situations.ends.same", "committees"))),
-            ("keys", "a shared identifier", (
+            ("keys", D.STATEMENTS["keys"][0], (
                 ("within one", by_kind[("shared_identifier", "same", "sequence")],
                  "engine.record_ends.shared_identifier", "sequence"),)))
     except (sources.Awaited, IndexError, KeyError) as e:

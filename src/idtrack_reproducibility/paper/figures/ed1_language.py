@@ -120,7 +120,7 @@ def _history(fig, top: float) -> float:
     if plate is not None:
         _say(ax, plate - 0.06, board + 0.335, first_name, ha="right")
         _say(ax, plate + 0.06, board + 0.335, changes[0][1])
-    _say(ax, x_end + 0.1, board + 0.14, "in ink, the release asked; drawn out of the\nrow, the releases the list "
+    _say(ax, x_end + 0.1, board + 0.14, "in ink, the release asked for; drawn out of the\nrow, the releases the list "
                                         "is dated to")
     # 1: the list as a page and the stamp of its date
     D.listing(ax, 0.04, board - 0.012, 0.84, "a gene list", None,
@@ -337,7 +337,7 @@ def _objects(fig, top: float) -> float:
         _say(ax, cx + 0.18, yy, words, color=style.INK)
     D.knot(ax, "answer_external", cx + 0.1, page_top - 0.22, size=4.4)
     _say(ax, cx + 0.18, page_top - 0.22, "other ids", color=style.INK)
-    _say(ax, ox - 0.03, caption, _wrap("an answer is an open record: the gene at the release asked, and what the "
+    _say(ax, ox - 0.03, caption, _wrap("an answer is an open record: the gene at the release asked for, and what the "
                                        "answer rests on", 32), va="top")
     # two cards, the ties between them, and the four statements
     sx, card = 3.0, 0.31

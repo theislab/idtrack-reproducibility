@@ -631,23 +631,13 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 
 
 def marks_key(fig, bottom: float) -> float:
-    """The key of the routes' marks, in one line across the sheet with its foot at `bottom` (inches): the usual
-    route's open diamond, the careful route's filled square, the triangle of another route named in its panel, and
-    IDTrack's circle, filled where it was given the paper's date and open where it was given no release. Returns the
-    height of its top."""
-    h = style.LEAD["note"] + 0.02
-    ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
-    x, y = LEFT + 0.05, h / 2
-    for kind, dated, words in (("usual", False, "the usual route"), ("careful", True, "the careful route"),
-                               ("other", True, "a route named in its panel"),
-                               ("idtrack", True, "IDTrack, given the paper’s date"),
-                               ("idtrack", False, "IDTrack, given no release")):
-        D.mark(ax, x, y, kind, dated, 3.6)
-        t = ax.text(x + 0.075, y, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
-        x += 0.075 + D.text_width(t) + 0.11
-    if x - 0.11 > style.WIDTH - style.MARGIN:
-        raise ValueError("the key of the marks does not fit the sheet's width")
-    return bottom + h
+    """The key of the routes' marks across the sheet with its foot at `bottom` (inches; `draw.marks_key`, one line
+    or two): the usual route's open diamond, the careful route's filled square, the filled triangle of another route
+    named in its panel (`draw.TRIANGLE`), and IDTrack's circle (`draw.CALLED`), filled where it was given the paper's
+    date and open where it was given no release. Returns the height of its top."""
+    return D.marks_key(fig, bottom, (("usual", False, "the usual route"), ("careful", True, "the careful route"),
+                                     ("other", True, D.TRIANGLE[True]), ("idtrack", True, D.CALLED[True]),
+                                     ("idtrack", False, D.CALLED[False])), LEFT + 0.05)
 
 
 def draw(repository: Path, data: Path | None = None):

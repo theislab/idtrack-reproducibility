@@ -164,7 +164,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
                                 "mutation_scale": 4.5, "shrinkA": 0, "shrinkB": 0})
         ax.text(margin - 0.08, label_y, f"release {release}", fontsize=style.SIZE["tick"], ha="right",
                 va="center", color=style.INK, fontweight="bold")
-        ax.text(margin - 0.08, label_y - 0.095, f"{years[release]}" + (", the release asked" if release == b else ""),
+        ax.text(margin - 0.08, label_y - 0.095, f"{years[release]}" + (", the release asked for" if release == b else ""),
                 fontsize=style.SIZE["small"], ha="right", va="center", color=style.SECONDARY)
     ax.text(margin - 0.08, verdict_ys[0] + 0.1, "its molecules, joined", fontsize=style.SIZE["small"],
             ha="right", va="center", color=style.SECONDARY)
@@ -436,12 +436,11 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         "{valc:recount.within_idtrack}%",
         bare="joined by name, fewer molecules\nreach the right gene than read\nby IDTrack"), left, top)
     # why the bars draw what is missed while the numbers print what is right, and the words of both tiers
-    y = D.note(fig, D.wrap(fig, "bars, the few molecules missed; both tiers, Ensembl’s gene history and the "
-                           "successor by transcripts", right - left - 0.16, "small", vector=True),
+    y = D.note(fig, D.wrap(fig, f"bars, the few molecules missed; {D.TIERS[1]}, {D.TIERS[0]}", right - left - 0.16, "small", vector=True),
                left + 0.16, y - 0.012, "small")
     label_w, columns_w = 0.78, 0.7
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.5)
-    tiers = "both tiers"
+    tiers = D.TIERS[1]
     pilot = (("exact_symbol", "by name", "usual", False, "recount.within_symbol", None),
              ("hgnchelper", "HGNChelper", "usual", False, None, None),
              ("exact_id", "by gene id", "other", False, "recount.within_exact_id", None),
@@ -494,34 +493,9 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
 # ---- d: in the reader's units ---------------------------------------------------------------------------------
 
-def _marker(ax, x: float, y: float, how: str, size: float) -> None:
-    """One cluster marker of panel d centred at (x, y), inches: "reached" (the grey of the usual route, whose join
-    reaches it), "lost" (the mark of a loss in panel a: a dashed open square in ink) or "light" (no single gene at the
-    release asked)."""
-    h = size / 2
-    if how == "lost":
-        ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=style.PAPER, edgecolor=style.INK,
-                               linewidth=0.6, linestyle=(0, (1.2, 0.9)), zorder=3))
-        return
-    face = {"reached": style.ROUTE_GREY["usual"], "light": style.SPINES[1]}[how]
-    ax.add_patch(Rectangle((x - h, y - h), size, size, facecolor=face, edgecolor="none", zorder=3))
-
-
-def _markers(ax, x: float, y: float, groups, columns: int, pitch: float, size: float) -> float:
-    """Panel d's unit chart from its top left corner (x, y): the groups (count, how) in order, `columns` to a row.
-    Returns its foot."""
-    k = 0
-    for n, how in groups:
-        for _ in range(n):
-            row, col = divmod(k, columns)
-            _marker(ax, x + (col + 0.5) * pitch, y - (row + 0.5) * pitch, how, size)
-            k += 1
-    return y - ((k - 1) // columns + 1) * pitch
-
-
 def units(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """In the reader's units: the cluster markers of one library joined by symbol, one mark each (reached, in the
-    usual route's grey; lost, in panel a's mark of a loss; no single gene at the release of today), large enough to
+    usual route's grey; lost, the dashed open square of a loss; no single gene at the release asked for), large enough to
     fill the panel's height, and the detected genes a join by symbol and a join by gene id lose, as counts with their
     marks."""
     y = D.heading(fig, "d", src.words(
@@ -543,13 +517,14 @@ def units(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.text(x0, yy, "cluster markers, by name", fontsize=style.SIZE["small"], ha="left", va="center",
             color=style.SECONDARY)
     columns, pitch, size = 11, 0.088, 0.07
-    foot = _markers(ax, x0, yy - 0.1, ((kept, "reached"), (lost, "lost"), (nowhere, "light")), columns, pitch, size)
-    for k, (how, words) in enumerate((("reached", "reached"),
+    _, foot = D.units(ax, x0, yy - 0.1, [(kept, "grey", ""), (lost, "lost", ""), (nowhere, "light", "")],
+                      columns=columns, pitch=pitch, size=size, key=None)
+    for k, (how, words) in enumerate((("grey", "reached"),
                                       ("lost", src.words("lost: {recount.symbol_lost_markers}", bare="lost")),
                                       ("light", f"no single gene at {TARGET}"))):
         ky = foot - 0.09 - (k // 2) * 0.1
         kx = x0 + (k % 2) * 0.48
-        _marker(ax, kx + 0.025, ky, how, 0.05)
+        D.units(ax, kx, ky + 0.025, [(1, how, "")], columns=1, pitch=0.05, size=0.05, key=None)
         ax.text(kx + 0.07, ky, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK)
     # the detected genes lost, as counts with their marks
     yy = 0.3 + 0.33  # the last count level with the foot of panel c's bars
@@ -753,23 +728,13 @@ def one_table(fig, src: Sources, top: float, bottom: float, left: float, right: 
 
 
 def marks_key(fig, bottom: float) -> float:
-    """The key of the routes' marks, in one line across the sheet with its foot at `bottom` (inches): the usual
-    route's open diamond, the careful route's filled square, the open triangle of a join by gene id, and IDTrack's
-    circle, filled where it was given the list's date or a release and open where it was given none. Returns the
-    height of its top."""
-    h = style.LEAD["note"] + 0.02
-    ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
-    x, y = LEFT + 0.05, h / 2
-    for kind, dated, words in (("usual", False, "the usual route"), ("careful", True, "the careful route"),
-                               ("other", False, "a join by gene id"),
-                               ("idtrack", True, "IDTrack, given the list’s date or a release"),
-                               ("idtrack", False, "IDTrack, given no release")):
-        D.mark(ax, x, y, kind, dated, 3.6)
-        t = ax.text(x + 0.075, y, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
-        x += 0.075 + D.text_width(t) + 0.11
-    if x - 0.11 > style.WIDTH - style.MARGIN:
-        raise ValueError("the key of the marks does not fit the sheet's width")
-    return bottom + h
+    """The key of the routes' marks across the sheet with its foot at `bottom` (inches; `draw.marks_key`, one line
+    or two): the usual route's open diamond, the careful route's filled square, the open triangle of a join by gene
+    id (`draw.TRIANGLE`), and IDTrack's circle (`draw.CALLED`), filled where it was given the list's date or a release
+    and open where it was given none. Returns the height of its top."""
+    return D.marks_key(fig, bottom, (("usual", False, "the usual route"), ("careful", True, "the careful route"),
+                                     ("other", False, D.TRIANGLE[False]), ("idtrack", True, D.CALLED[True]),
+                                     ("idtrack", False, D.CALLED[False])), LEFT + 0.05)
 
 
 def draw(repository: Path, data: Path | None = None):

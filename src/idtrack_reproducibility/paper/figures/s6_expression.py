@@ -54,7 +54,7 @@ two sources tried in turn (the gene id, else the symbol after the committee's up
 the successor by transcripts walked from the earlier table's release, and IDTrack given both releases. Each is (route, kind of mark, whether it reads the
 table at its release, words, a second line). The rows of the table of analyses name them `right.<route>`. After its
 first naming in panel a, the walk of both tiers is named by `AFTER`."""
-AFTER = {"walk_tiers": "both tiers walked"}
+AFTER = {"walk_tiers": f"{D.TIERS[1]} walked"}
 """A route's name in panels b and c, once panel a has named it in full."""
 KINDS = (("absent", "id not in the later table"), ("renamed", "renamed"), ("new_version", "a new version"),
          ("unchanged", "unchanged"))

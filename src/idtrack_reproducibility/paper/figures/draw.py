@@ -46,7 +46,8 @@ The forms a panel may take, each with its function (docs/paper.md, "The forms of
 | form | what it shows | drawn by |
 | --- | --- | --- |
 | a heading | the panel's letter, its bold title that states the finding with its number, a grey note under it; a text measured and broken to its room | `heading`, `note`, `words`, `text_width`, `measure`, `wrap` |
-| rows | routes or things as rows: a bar from zero on a pale track, filled by what its answers rest on (or a mark on an axis marked as not from zero), an answer on another gene as a thin orange bar under it, values in aligned columns, the time of a route's reading and the statements it reads before its label | `rows`, `Row`, `when`, `fills` |
+| rows | routes or things as rows: a bar from zero on a pale track, filled by what its answers rest on (or a mark on an axis marked as not from zero), an answer on another gene as a thin orange bar under it, values in aligned columns, the time of a route's reading and the statements it reads before its label | `rows`, `Row`, `bar_parts`, `when`, `fills` |
+| the key of the marks | the routes' marks across a sheet's foot, each with its words (IDTrack's circle by `CALLED`, the triangle by `TRIANGLE`), on one line or two | `marks_key` |
 | the ground | a panel whose x is time: the release axis as a shelf with its years and assemblies, and on it marks, ranges and profiles | `ground`, `release_context`, `span`, `mark` |
 | a series | a route's values along an axis, its mark at every point, labelled at its end | `series`, `mark`, `direct_labels`, `apart` |
 | a unit chart | one mark per unit, filled row by row, each group named once with its count | `units` |
@@ -71,8 +72,8 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE", "UNITS",
-           "VERDICTS", "answer", "apart",
+__all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE",
+           "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key",
            "break_mark", "listing", "measure", "text_width", "tied", "units", "wrap", "awaiting", "bend",
            "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
            "join", "knot", "lane", "mark", "molecules", "note", "numeral", "open_volume", "page", "percent",
@@ -676,8 +677,9 @@ class Row:
     this row, flush left in grey; `band` a grey band behind the row (a row the text speaks of); `bold` its label
     and value in bold; `rests` what the route's answers rest on, which is the bar's fill: "record" for a route that
     walks Ensembl's record (blue), "inferred" (hatched green), None for a route that reads no history (the route's
-    grey); `parts` where the table holds the split: the parts of the bar, [(share, "record" | "inferred"), ...],
-    drawn from zero in that order; `reading` the time at which the route reads the list ("today", "every", "dated":
+    grey); `parts` where the table holds the split: the parts of the bar, [(share, "record" | "successor" |
+    "inferred"), ...] (`bar_parts`: Ensembl's gene history, the successor by transcripts, an inferred link), drawn
+    from zero in that order; `reading` the time at which the route reads the list ("today", "every", "dated":
     `when`), drawn before the label; `statements` the kinds of statement the route reads (`STATEMENTS`), each drawn
     small before the label."""
 
@@ -709,8 +711,8 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
     """Draw `items` as rows of `ax`, the first at the top.
 
     With `zero` each row is a bar from zero to its value, lying on a pale track the length of the axis and filled
-    by what its answers rest on (`Row.rests`, `Row.parts`: blue for Ensembl's record, hatched green for an inferred
-    link, else the grey of its kind of route), with its interval as a whisker and, under it, a thin orange bar from
+    by what its answers rest on (`Row.rests`, `Row.parts`: blue for Ensembl's record, the successor by transcripts'
+    one fill, hatched green for an inferred link, else the grey of its kind of route), with its interval as a whisker and, under it, a thin orange bar from
     zero to its harm on the same scale. Without `zero` the axis does
     not start at zero: it is marked as broken, each row is the route's mark at its value on a hairline, and its harm
     is a small orange bar on a scale of its own beside the value's column (`harm_scale`: the harm that fills it).
@@ -797,16 +799,7 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
                 ax.add_patch(Rectangle((lo, bottom), limits[1] - lo, top - bottom, facecolor=style.LANE,
                                        edgecolor="none", zorder=1))
                 parts = r.parts or (((r.value, r.rests),) if r.rests else ())
-                start = 0.0
-                for share, rests in parts:
-                    if rests not in ("record", "inferred"):
-                        raise ValueError(f"a bar rests on the record or on an inferred link, not on {rests!r}")
-                    solid = rests == "record"
-                    ax.add_patch(Rectangle((start, bottom), share, top - bottom, zorder=3,
-                                           facecolor=style.HISTORY if solid else style.ground("inferred"),
-                                           edgecolor="none" if solid else style.EXTERNAL,
-                                           hatch=None if solid else "//////", linewidth=0.0 if solid else 0.5))
-                    start += share
+                bar_parts(ax, parts, bottom, top)
                 if not parts:
                     ax.add_patch(Rectangle((0.0, bottom), r.value, top - bottom, facecolor=grey, edgecolor="none",
                                            zorder=2))
@@ -856,6 +849,58 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
         ax.annotate(text, (value, total), xytext=(0, 2.5), textcoords="offset points", ha="right", va="bottom",
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     return ys
+
+
+BAR_PARTS = ("record", "successor", "inferred")
+"""What a part of a bar can rest on (`bar_parts`): Ensembl's gene history (the hue of the record, solid), the
+successor by transcripts (its one fill, `style.SUCCESSOR`), an inferred link (hatched green on its tint)."""
+
+
+def bar_parts(ax, parts: Sequence[tuple[float, str]], bottom: float, top: float, start: float = 0.0) -> float:
+    """The parts of a bar from `start` along x, between `bottom` and `top` of `ax`, in that order, each (length, what
+    it rests on: `BAR_PARTS`) filled as every sheet fills it. Returns where the last part ends."""
+    for share, rests in parts:
+        if rests not in BAR_PARTS:
+            raise ValueError(f"a bar rests on {', '.join(BAR_PARTS)}, not on {rests!r}")
+        if rests == "successor":
+            successor(ax, start, bottom, share, top - bottom, z=3)
+        else:
+            solid = rests == "record"
+            ax.add_patch(Rectangle((start, bottom), share, top - bottom, zorder=3,
+                                   facecolor=style.HISTORY if solid else style.ground("inferred"),
+                                   edgecolor="none" if solid else style.EXTERNAL,
+                                   hatch=None if solid else "//////", linewidth=0.0 if solid else 0.5))
+        start += share
+    return start
+
+
+def marks_key(fig, bottom: float, items: Sequence[tuple[str, bool | None, str]], left: float) -> float:
+    """The key of the routes' marks across a sheet's foot, its foot at `bottom` and its first mark at `left`
+    (inches): each of `items` (kind of route, filled, words: the words of `CALLED` and `TRIANGLE` where it keys those
+    marks) a mark and its words, on one line. Where they do not fit the sheet's width, the key takes two lines, IDTrack's
+    circles together on the second. Returns the height of its top."""
+    from idtrack_reproducibility.paper.figures import blank
+
+    def width(entries) -> float:
+        return sum(0.075 + measure(fig, words, "note") + 0.11 for _, _, words in entries) - 0.11
+
+    room = style.WIDTH - style.MARGIN - left
+    lines = [list(items)]
+    if width(items) > room:
+        first = next((k for k, (kind, _, _) in enumerate(items) if kind == "idtrack"), len(items))
+        lines = [list(items[:first]), list(items[first:])]
+        if not lines[0] or not lines[1] or max(width(line) for line in lines) > room:
+            raise ValueError("the key of the marks does not fit the sheet's width in two lines")
+    lead = style.LEAD["note"]
+    h = lead * len(lines) + 0.02
+    ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
+    for k, line in enumerate(lines):
+        x, y = left, h / 2 + (len(lines) - 1) / 2 * lead - k * lead
+        for kind, dated, words in line:
+            mark(ax, x, y, kind, dated, 3.6)
+            t = ax.text(x + 0.075, y, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
+            x += 0.075 + text_width(t) + 0.11
+    return bottom + h
 
 
 def _row_mark(ax, x: float, y: float, kind: str, dated: bool | None) -> None:
@@ -1349,11 +1394,11 @@ def molecules(ax, x: float, y: float, n: int, each: int, columns: int = 12, colo
 STATEMENTS = {
     "record": ("Ensembl’s gene history", "history"),
     "content": ("the successor by transcripts", "history"),
-    "place": ("the gene at its place", "ink"),
-    "keys": ("another database’s own record", "external"),
+    "place": ("the identical place", "ink"),
+    "keys": ("a shared identifier", "external"),
 }
-"""The four kinds of statement an answer can rest on: its words, the one name each has on every sheet, and the meaning
-of its hue. The last two are the inferred links."""
+"""The four kinds of statement an answer can rest on: its words, the one name each has on every sheet and in the
+paper's text, and the meaning of its hue. The last two are the inferred links."""
 
 
 def statement(ax, kind: str, x: float, y: float, size: float = 1.0, z: float = 5, dx: float = 0.0,
@@ -1408,7 +1453,7 @@ def statement(ax, kind: str, x: float, y: float, size: float = 1.0, z: float = 5
         tag = Polygon([(-4.4, -3.1), (-2.4, -5.9), (5.0, -5.9), (5.0, -0.3), (-2.4, -0.3)], closed=True,
                       transform=t, facecolor=style.ground("external"), edgecolor=green, linewidth=0.7 * lw,
                       zorder=z + 1, clip_on=False, joinstyle="round")
-        tag.set_gid("ground:external:the tag of another database’s record")
+        tag.set_gid("ground:external:the tag of a shared identifier")
         ax.add_patch(tag)
         ax.add_patch(Circle((-2.3, -3.1), 0.75, transform=t, facecolor=style.PAPER, edgecolor=green,
                             linewidth=max(0.5 * lw, 0.35), zorder=z + 2, clip_on=False))
@@ -1530,10 +1575,11 @@ NOT_JUDGED = "not judged"
 """What a cell, a column or a count says where nothing judged it: never an empty cell that reads as zero."""
 
 
-UNITS = ("ink", "record", "inferred", "another", "assembly", "grey", "light", "open")
+UNITS = ("ink", "record", "inferred", "another", "assembly", "grey", "light", "open", "lost")
 """How a unit of a unit chart is drawn: in ink (the subset a panel counts), in the hue of what an answer rests on
 (`record`; `inferred`: an open mark in the external hue, never a solid one; `another`: on another gene;
-`assembly`), in one of two greys (the rest), or open (a unit that fails what the others hold)."""
+`assembly`), in one of two greys (the rest), open (a unit that fails what the others hold), or `lost`: the dashed open
+square in ink of what is lost or padded, the mark of no answer (`knot`'s "none"), its one mark on every sheet."""
 
 
 def units(ax, x: float, y: float, groups: Sequence[tuple[int, str, str]], *, columns: int = 36,
@@ -1549,11 +1595,16 @@ def units(ax, x: float, y: float, groups: Sequence[tuple[int, str, str]], *, col
     fills = {"ink": (style.INK, style.INK), "record": (style.HISTORY, style.HISTORY),
              "inferred": (style.PAPER, style.EXTERNAL), "another": (style.EVENT, style.EVENT),
              "assembly": (style.HANDOFF, style.HANDOFF), "grey": (style.MUTED, style.MUTED),
-             "light": (style.SPINES[1], style.SPINES[1]), "open": (style.PAPER, style.SECONDARY)}
+             "light": (style.SPINES[1], style.SPINES[1]), "open": (style.PAPER, style.SECONDARY),
+             "lost": (style.PAPER, style.INK)}
     w = size * (0.62 if sheet else 1.0)
 
     def unit(px: float, py: float, how: str) -> None:
         face, edge = fills[how]
+        if how == "lost":  # the dashed open square of what is lost (`knot`'s "none")
+            ax.add_patch(Rectangle((px - w / 2, py - size / 2), w, size, facecolor=face, edgecolor=edge,
+                                   linewidth=0.6, linestyle=(0, (1.2, 0.9)), zorder=3))
+            return
         ax.add_patch(Rectangle((px - w / 2, py - size / 2), w, size, facecolor=face, edgecolor=edge,
                                linewidth=0.5 if face == style.PAPER else 0.0, zorder=3))
 

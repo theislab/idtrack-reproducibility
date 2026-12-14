@@ -30,7 +30,6 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-from matplotlib.colors import same_color
 from matplotlib.patches import Rectangle
 
 from idtrack_reproducibility.paper import cases as C
@@ -74,7 +73,7 @@ KEPT = 93
 """The older release of the pair of the kept ids: 93 for both organisms, across the change of assembly for mouse."""
 
 ROUTES = (("exact_id", "by gene id", "other", False),
-          ("release_aware_tiers", "Ensembl’s gene history and the successor by transcripts", "careful", True),
+          ("release_aware_tiers", D.TIERS[0], "careful", True),
           ("idtrack", "IDTrack", "idtrack", True))
 """The routes of the panels by release and by library: the recount's route, its words, its kind and its fill. The
 join by gene id is the paper's triangle (another route, open: it reads no release); the careful route a filled
@@ -193,7 +192,7 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
             bare="human: the older the release, the more molecules\nleave their gene; IDTrack is level with "
                  "both\ntiers within one assembly and ahead of them across")
     else:
-        title = ("mouse: IDTrack is level with both tiers or\nahead; both keep molecules a join by gene id\n"
+        title = (f"mouse: IDTrack is level with {D.TIERS[1]} or\nahead; both keep molecules a join by gene id\n"
                  "loses across the change of assembly")
     y = D.heading(fig, letter, title, left, top)
     y -= 0.05
@@ -213,9 +212,6 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
         return
     scale = D.ground(ax, first, TARGET, y=0.0, organism=organism, labels="fives", top=1.0,
                      marked={TARGET: "dated"})
-    for t in ax.texts:  # the release axis's words in the dark grey, so that they print (the muted grey is too weak)
-        if same_color(t.get_color(), style.MUTED):
-            t.set_color(style.SECONDARY)
     releases = sorted({a for (_, a) in rows})
     x0, x1 = scale.span
     xs = [scale.x(a) for a in releases]
@@ -250,7 +246,7 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
         _series(ax, xs, [at(float(rows[(route, a)]["another_gene_share"])) for a in releases], kind, dated,
                 color=style.HARM, z={"other": 6.15, "careful": 6.0, "idtrack": 6.3}[kind])
     # IDTrack less the record, on the right gene, with its interval
-    at = strip("IDTrack minus both tiers, points on the right gene", 0.02, 0.16, (-0.001, 0, 0.002),
+    at = strip(f"IDTrack minus {D.TIERS[1]}, points on the right gene", 0.02, 0.16, (-0.001, 0, 0.002),
                hi=0.0024, shown=(0, 0.002))
     for a in releases:
         r = paired[a]
@@ -344,7 +340,7 @@ def kept_id(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     record_x, idtrack_x = w - columns + 0.3, w - 0.02
     renderer = fig.canvas.get_renderer()
     for (_, words, kind, dated), x in ((ROUTES[1], record_x), (ROUTES[2], idtrack_x)):
-        words = "both tiers" if kind == "careful" else words
+        words = D.TIERS[1] if kind == "careful" else words
         t = _text(ax, x, h - HEADS + 0.03, words, color=style.INK if kind == "idtrack" else style.SECONDARY,
                   ha="right", va="bottom", fontweight="bold" if kind == "idtrack" else "normal")
         _mark(ax, x - t.get_window_extent(renderer).width / fig.dpi - 0.05, h - HEADS + 0.068, kind, dated)
@@ -456,7 +452,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
         bare="one library: the detected genes that\nthe join puts on another gene"), color=style.SECONDARY,
         va="top")
     uy1, uy2 = height - 0.34, height - 0.55
-    _text(ax, ux, uy1 + 0.085, "both tiers")
+    _text(ax, ux, uy1 + 0.085, D.TIERS[1])
     for k in range(int(rec.k)):
         _unit(ax, ux + 0.022 + k * step, uy1, size, "another")
     end = ux + 0.022 + int(rec.n) * step - 0.01
@@ -492,7 +488,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
 
 SECOND = (("exact_symbol", "by name", "usual", False), ("hgnchelper", "HGNChelper", "usual", False),
           ("exact_id", "by gene id", "other", False), ("overlap", "by gene models", "careful", True),
-          ("release_aware_tiers", "both tiers", "careful", True), ("idtrack", "IDTrack", "idtrack", True),
+          ("release_aware_tiers", D.TIERS[1], "careful", True), ("idtrack", "IDTrack", "idtrack", True),
           ("oracle", BEST, None, None))
 """The routes of the panel of the second rule, in the order of Fig. 3c (the overlap of gene models as Fig. 3a
 draws it)."""
@@ -627,14 +623,14 @@ def draw(repository: Path, data: Path | None = None):
     after = "after.recount.libraries_kept_id_every_gene"
     top_cd = 4.7
     y_c = D.heading(fig, "c", src.words(
-        "in all {recount.libraries_within_word} libraries, IDTrack and both tiers\nkeep more molecules than a "
+        "in all {recount.libraries_within_word} libraries, IDTrack and " + D.TIERS[1] + "\nkeep more molecules than a "
         "join by gene id",
-        bare="in every library, IDTrack and both tiers\nkeep more molecules on their gene than\na join by gene id"),
+        bare="in every library, IDTrack and " + D.TIERS[1] + "\nkeep more molecules on their gene than\na join by gene id"),
         left, top_cd)
     y_d = D.heading(fig, "d", src.words(
-        "where an id is kept while its\nmolecules moved, both tiers\nmisplace {aft:" + after +
+        "where an id is kept while its\nmolecules moved, " + D.TIERS[1] + "\nmisplace {aft:" + after +
         ".record_molecules_another_gene}†, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}†",
-        bare="where an id is kept while its\nmolecules moved, both tiers\nmisplace more of them than IDTrack"),
+        bare="where an id is kept while its\nmolecules moved, " + D.TIERS[1] + "\nmisplace more of them than IDTrack"),
         split + 0.1, top_cd)
     plot_top = min(y_c, y_d) - GAP
     libraries(fig, src, top=plot_top, bottom=2.6, left=left, right=split)

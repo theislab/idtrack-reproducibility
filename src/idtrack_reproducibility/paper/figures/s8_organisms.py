@@ -310,8 +310,8 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 # ---- d: what IDTrack keeps beyond a join by gene id --------------------------------------------------------------
 
 CARRIED = (("gene", "the gene history", "record"),
-           ("kept_transcript_record_share", "the successor by transcripts", "transcripts"),
-           ("matched_without_record_same_place_share", "the identical place", "inferred"))
+           ("kept_transcript_record_share", D.STATEMENTS["content"][0], "transcripts"),
+           ("matched_without_record_same_place_share", D.STATEMENTS["place"][0], "inferred"))
 """What carries a gene IDTrack keeps and a join by gene id does not, with its fill (`_part`): the gene-level record
 walked past the id a join by gene id reads (IDTrack's genes kept by the gene-level record beyond the join's), the
 successor by transcripts from the transcript- and translation-level record (the second tier: pale blue with a blue

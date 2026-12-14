@@ -304,12 +304,12 @@ def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     try:
         rows = {r["organism"]: r for r in src.table(TIERS, scope="across")}
     except sources.Awaited as e:
-        D.heading(fig, "b", "the gene history and the successor by transcripts", left, top, f"awaiting: {e.what}")
+        D.heading(fig, "b", D.TIERS[0], left, top, f"awaiting: {e.what}")
         return
     y = _head(fig, "b", src.words(
         "across assemblies, the successor by transcripts adds one for {sequence.tier2_names_range_share} of ids, "
         "the gene of the old sequence for {sequence.tier2_right_range_share}",
-        bare="the gene history and the successor by transcripts, judged by sequence"), left, right, top)
+        bare=f"{D.TIERS[0]}, judged by sequence"), left, right, top)
     width, height = right - left, min(y, under) - bottom
     ax = _canvas(fig, left, bottom, width, height)
     label, s0, s1, j0, j1 = 0.66, 0.72, 1.40, 1.56, 2.38

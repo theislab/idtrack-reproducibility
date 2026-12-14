@@ -592,10 +592,10 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     _kinds_key(ax, 0.17, foot - 0.2, gap=0.08)
     # the answers beyond the gene record, by what each rests on
     beyond = src.after("after.tools.default.beyond_record")
-    parts = (("after.tools.default.beyond_record.transcript_record", "second", "the successor by transcripts"),
-             ("after.tools.default.beyond_record.same_coordinates", "inferred", "the identical place"),
+    parts = (("after.tools.default.beyond_record.transcript_record", "second", D.STATEMENTS["content"][0]),
+             ("after.tools.default.beyond_record.same_coordinates", "inferred", D.STATEMENTS["place"][0]),
              ("after.tools.default.beyond_record.shared_identifier", "inferred",
-              "a shared identifier"),
+              D.STATEMENTS["keys"][0]),
              ("after.tools.default.beyond_record.tie", "tie", "ties"))
     sx0, sx1 = 2.72, W - 0.05
     say = _wrap(fig, "what each answer beyond the gene history rests on" + DAGGER, sx1 - sx0, "small")
@@ -642,7 +642,7 @@ def draw(repository: Path, data: Path | None = None):
     split(fig, src, top=top - 1.5, bottom=top - 2.84)
     gt = top - 2.94
     third = (W - EDGE) / 3
-    heads = (("d", "distance", "by the distance in releases to the release asked", None),
+    heads = (("d", "distance", "by the distance in releases to the release asked for", None),
              ("e", "region", "by where the id stood at its release", None),
              ("f", "tier", "by the tier that names a successor", None))
     unders = [_head(fig, letter, _finding(src, by, title), EDGE + k * third, EDGE + (k + 1) * third - 0.04, gt, note)

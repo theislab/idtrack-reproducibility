@@ -316,7 +316,7 @@ CLASSES = (
 )
 """The rows of panel c’s left half: the summary’s table and group, and the words."""
 NONE = (("discontinued", "gene discontinued"), ("no_ensembl_gene", "no Ensembl gene"),
-        ("gene_not_at_target", "not at the release asked"), ("withdrawn", "withdrawn"),
+        ("gene_not_at_target", "not at the release asked for"), ("withdrawn", "withdrawn"),
         ("merged", "merged, no gene"))
 """The classes of symbols whose truth is no gene, in the summary’s words (`truth_cls`) and the panel’s."""
 

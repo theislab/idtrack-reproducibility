@@ -176,7 +176,7 @@ def _row(src: Sources, name: str):
 
 
 _GROUPS = (
-    ("content", "the successor by transcripts, where the gene history names no successor", (
+    ("content", D.STATEMENTS["content"][0] + ", where the gene history names no successor", (
         ("within one assembly, human", "content_where_record_silent", "same", "homo_sapiens", (
             ("every class of place", "committees", "pooled", "after.contests.holder.homo_sapiens.within"),
             ("identical place", "committees", "identical", None),
@@ -196,7 +196,7 @@ _GROUPS = (
             ("half of each", "committees", "half", None),
             ("overlapping", "committees", "overlap", None),
             ("not comparable", "committees", "few", "after.contests.holder.mus_musculus.across.not_comparable"))))),
-    ("place", "the identical place, where the record ends", (
+    ("place", D.STATEMENTS["place"][0] + ", where the record ends", (
         ("through a change, human", "identical_place", "chain", "homo_sapiens", (
             ("identical place", "committees", "place_where_record_silent", None),)),
         ("through a change, mouse", "identical_place", "chain", "mus_musculus", (
@@ -556,17 +556,8 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         if found:
             hf = math.log10(found) if found > 1 else 0.06
             ax.add_patch(Rectangle((xc, 0), w, hf, facecolor=style.SECONDARY, edgecolor="none", zorder=3))
-    _dark_type(ax)
     ax.annotate("ids", (scale.span[0], ceiling + 0.12), xytext=(-2.5, 1.0), textcoords="offset points", ha="right",
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-
-
-def _dark_type(ax) -> None:
-    """Every word and number of `ax` set in the weak grey (the scale's years and the name of the assembly before)
-    set in the dark grey instead: type is never in the weak grey."""
-    for t in ax.texts:
-        if t.get_color() == style.MUTED:
-            t.set_color(style.SECONDARY)
 
 
 # ---- e: the successor by transcripts as a rule of the rebuild, by organism -----------------------------------------

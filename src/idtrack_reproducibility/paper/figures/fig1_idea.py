@@ -220,7 +220,7 @@ def illustration(ax, c: dict, src: Sources) -> float:
             ax.plot([x, x], [a_, b_], color=style.HANDOFF, linewidth=style.LINE, dashes=(2.0, 1.6), zorder=1.5)
     ax.text(SHELF_X[0] - 0.17, board + 0.07, "when: Ensembl’s\nreleases, each an\nedition of the catalog",
             linespacing=1.25, fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK)
-    ax.text(x_end + 0.07, board + 0.13, f"the release asked:\n{last}, {years[last]}", fontsize=style.SIZE["tick"],
+    ax.text(x_end + 0.07, board + 0.13, f"the release asked for:\n{last}, {years[last]}", fontsize=style.SIZE["tick"],
             ha="left", va="center", color=style.INK, linespacing=1.25)
 
     # ---- the two pages, and how their rows join by name
