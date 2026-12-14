@@ -31,7 +31,6 @@ is in the repository.
 from __future__ import annotations
 
 import csv
-from collections import defaultdict
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
@@ -39,12 +38,12 @@ from matplotlib.transforms import ScaledTranslation
 
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures.panels import Sources
+from idtrack_reproducibility.paper.figures.panels import Sources, series_mark, stated_against_dated
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "contradictions", "draw", "guessers", "once", "own_dating",
-           "published", "widths"]
+           "published", "runs", "stated_releases", "vendor_releases", "widths"]
 
 HEIGHT = 6.68
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -180,7 +179,7 @@ def _label(row: dict, organism: str) -> str:
     return label
 
 
-def _stated(text: str, first: int) -> tuple[list[int], str | None]:
+def stated_releases(text: str, first: int) -> tuple[list[int], str | None]:
     """The releases on the axis a statement names, and the words drawn beside a statement of an assembly: every
     release of GRCh37 the axis shows, from `first` to 75 (the last release on GRCh37)."""
     if text == "GRCh37":
@@ -188,7 +187,7 @@ def _stated(text: str, first: int) -> tuple[list[int], str | None]:
     return [int(x) for x in text.replace("and", " ").split() if x.isdigit()], None
 
 
-def _runs(releases: list[int]) -> list[list[int]]:
+def runs(releases: list[int]) -> list[list[int]]:
     """Consecutive releases grouped: one box over each run."""
     out: list[list[int]] = []
     for r in sorted(releases):
@@ -226,7 +225,7 @@ def published(fig, src: Sources, top: float, bottom: float, left: float, right: 
         lanes = []
         for words, classes in column:
             rows = sorted((r for r in table if r["cls"] in classes),
-                          key=lambda r: (_stated(r["stated"], first)[0][-1], r["low"], r["list_id"]))
+                          key=lambda r: (stated_releases(r["stated"], first)[0][-1], r["low"], r["list_id"]))
             lanes.append((words, rows))
         columns.append(lanes)
     units = max(sum(head + len(rows) for _, rows in lanes) for lanes in columns)
@@ -249,8 +248,8 @@ def published(fig, src: Sources, top: float, bottom: float, left: float, right: 
                 _label_left(ax, scale.span[0], here, _label(r, organism[r["list_id"]]), 2.5)
                 narrow = r["high"] - r["low"] + 1 <= NARROW
                 D.span(ax, scale, r["low"], r["high"], here, color=style.INK if narrow else style.MUTED, weight=2.2)
-                releases, words_ = _stated(r["stated"], first)
-                for group in _runs(releases):
+                releases, words_ = stated_releases(r["stated"], first)
+                for group in runs(releases):
                     xa, xb = scale.x(group[0]) - 0.45, scale.x(group[-1]) + 0.45
                     ax.add_patch(Rectangle((xa, here - 0.36), xb - xa, 0.72, facecolor="none", edgecolor=style.INK,
                                            linewidth=0.6, zorder=5, clip_on=False))
@@ -308,71 +307,28 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 # ---- c: each contradicted statement ----------------------------------------------------------------------------
 
 
-def _vendor_releases(repository: Path) -> list[int]:
+def vendor_releases(repository: Path) -> list[int]:
     """The Ensembl releases of the vendor's packaged references, from the census's table of statements."""
     with open(repository / VENDOR_TABLE, newline="") as fh:
         rows = [r for r in csv.DictReader(fh, delimiter="\t") if r["kind"] == "vendor"]
     return sorted({int(r["ensembl_release"]) for r in rows})
 
 
-def _area(n: int, biggest: int) -> float:
-    """A mark's size in points whose area grows with `n`."""
-    return 1.4 + 6.4 * (n / biggest) ** 0.5
-
-
 def contradictions(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Each contradicted statement (a series' stated release that the range of one of its lists does not hold): the
-    release stated (x) against the release its list dates to (y; the range's last release, a range wider than one
-    release as a vertical stroke down to its first), one mark for each stated release and range, its area the number
-    of series; filled where the deposit names a vendor's packaged reference, open where it names an Ensembl or
-    GENCODE release. The diagonal is where they would agree; the hairlines are the releases of the vendor's packaged
-    references. A stated release before `EARLY` stands in one column at the left, past a break of the axis."""
+    release stated against the release its list dates to, with the releases of the vendor's packaged references as
+    hairlines (the form of `panels.stated_against_dated`, which Figure 2 draws too), and beside it the key of the
+    marks' areas. A stated release before `EARLY` stands in one column at the left, past a break of the axis."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
     y = D.heading(fig, "c", "against the release they state, contradicted\nlists gather at the vendor’s releases",
                   left, top)
     y = D.note(fig, src.words(
         "{survey.contradicted_series} stated releases outside the range of their list;\nfilled: a vendor’s "
         "package named; grey lines: the vendor’s releases"), left + INDENT, y - 0.012)
-    groups: dict[tuple, set] = defaultdict(set)
-    for r in record:
-        groups[(r["stated"], r["band_lo"], r["band_hi"], r["reference"].startswith("vendor:"))].add(r["series"])
-    early = sorted({k[0] for k in groups if k[0] < EARLY})
-    low = min([k[1] for k in groups] + [k[0] for k in groups if k[0] >= EARLY])
-    lo_axis = min(low, EARLY) - 1
-
-    def x_of(release: int) -> float:
-        return lo_axis - 4 if release < EARLY else release
-
-    biggest = max(len(s) for s in groups.values())
     key_w = 0.42
     ax_left, foot = left + 0.48, bottom + 0.27
-    ax = place(fig, ax_left, foot, right - ax_left - key_w - 0.06, y - 0.07 - foot)
-    _axis(ax, "release stated")
-    ax.set_ylabel("release the list dates to", labelpad=1.5)
-    ax.set_xlim(lo_axis - 6, TARGET + 1)
-    ax.set_ylim(lo_axis, TARGET + 1)
-    ticks = [r for r in range(lo_axis, TARGET + 1) if r % 10 == 0]
-    ax.set_xticks(([x_of(early[0])] if early else []) + ticks)
-    ax.set_xticklabels(([f"{early[0]}–{early[-1]}" if len(early) > 1 else str(early[0])] if early else [])
-                       + [str(t) for t in ticks])
-    ax.set_yticks(ticks)
-    if early:
-        for dx in (-0.6, 0.6):
-            ax.plot([lo_axis - 1.6 + dx, lo_axis - 0.4 + dx], [lo_axis - 1.2, lo_axis + 1.2], color=style.SECONDARY,
-                    linewidth=style.LINE, clip_on=False, zorder=6)
-    for v in _vendor_releases(src.repository):
-        ax.axvline(v, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
-        ax.axhline(v, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
-    ax.plot([lo_axis, TARGET + 1], [lo_axis, TARGET + 1], color=style.SECONDARY, linewidth=style.LINE,
-            dashes=(2.0, 1.6), zorder=1)
-    _text(ax, lo_axis + 1.5, lo_axis + 8, "agree", ha="left", va="bottom")
-    for (stated, lo, hi, vendor), series in sorted(groups.items(), key=lambda kv: -len(kv[1])):
-        xs = x_of(stated)
-        if hi > lo:
-            ax.plot([xs, xs], [lo, hi], color=style.INK, linewidth=0.6, zorder=3)
-        ax.plot([xs], [hi], marker="o", markersize=_area(len(series), biggest), linestyle="none", zorder=4,
-                markerfacecolor=style.MUTED if vendor else style.PAPER, markeredgecolor=style.INK,
-                markeredgewidth=0.35)
+    _, biggest = stated_against_dated(fig, record, vendor_releases(src.repository), ax_left, foot,
+                                      right - ax_left - key_w - 0.06, y - 0.07 - foot, last=TARGET, early=EARLY)
     key_left = right - key_w
     h = y - 0.07 - foot
     key = blank(fig, key_left, foot, key_w, h, xlim=(0, key_w), ylim=(0, h))
@@ -380,7 +336,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
     shown = [n for n in (1, 10, 50) if n <= biggest]
     for k, n in enumerate(shown):
         yy = h - 0.16 - k * 0.15
-        key.plot([0.06], [yy], marker="o", markersize=_area(n, biggest), linestyle="none",
+        key.plot([0.06], [yy], marker="o", markersize=series_mark(n, biggest), linestyle="none",
                  markerfacecolor=style.PAPER, markeredgecolor=style.INK, markeredgewidth=0.4)
         _text(key, 0.16, yy, D.count(n), color=style.SECONDARY)
 

@@ -1,6 +1,6 @@
 """What the figures' panels share: their sources, the frame of an awaited panel, the intervals printed beside a rate,
-a handful of reads as a drawing, a stored reading followed on the lanes of a shelf, and small multiples on one release
-axis.
+a handful of reads as a drawing, a stored reading followed on the lanes of a shelf, small multiples on one release
+axis, the stated releases set against the releases their lists date to, and the two halves set against each other.
 
 A panel is a function that takes the figure, the sources (`Sources`) and its place in inches, and draws its heading
 and its plot; a figure's `draw` places its panels (docs/paper.md, "Figures"). Where a panel's table is awaited
@@ -8,6 +8,8 @@ and its plot; a figure's `draw` places its panels (docs/paper.md, "Figures"). Wh
 """
 from __future__ import annotations
 
+import csv
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -16,8 +18,9 @@ from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import place, style
 
-__all__ = ["Columns", "Sources", "Tie", "base_id", "follow", "framed", "lane_of", "median_interval", "multiples",
-           "reads", "wilson"]
+__all__ = ["Columns", "Sources", "Tie", "base_id", "follow", "framed", "halves_differences", "halves_records",
+           "halves_scatter", "lane_of", "median_interval", "multiples", "reads", "series_mark", "stated_against_dated",
+           "wilson"]
 
 
 class Sources:
@@ -268,3 +271,146 @@ def multiples(fig, left: float, bottom: float, width: float, heights: Sequence[f
         axes.append(ax)
         y -= gap
     return axes, scale
+
+
+# ---- stated releases against the releases their lists date to ------------------------------------------------------
+
+
+def series_mark(n: int, biggest: int, scale: float = 1.0) -> float:
+    """The size in points of a mark whose area grows with `n` series, where the largest mark stands for `biggest`."""
+    return scale * (1.4 + 6.4 * (n / biggest) ** 0.5)
+
+
+def stated_against_dated(fig, records: Sequence[Mapping], vendor: Sequence[int], left: float, bottom: float,
+                         width: float, height: float, *, last: int, early: int, scale: float = 1.0,
+                         agree: float = 8.0):
+    """Each contradicted statement of `records` (a series' stated release that the range of one of its lists does not
+    hold: its `series`, the release `stated`, the range `band_lo` to `band_hi` and the `reference` the deposit names)
+    on an axis placed at (`left`, `bottom`), `width` by `height` inches: the release stated (x) against the release
+    the list dates to (y; the range's last release, a range wider than one release as a vertical stroke down to its
+    first), one mark for each stated release and range, its area the number of series (`series_mark`, times `scale`);
+    filled where the deposit names a vendor's packaged reference, open where it names a release. The dashed diagonal
+    is where the two would agree, named `agree` releases over the axis's foot, left of the line; the hairlines are
+    the releases `vendor` (those of the vendor's packaged references). A stated release before `early` stands in one column at the left, past a break of the axis; the
+    axes end at the release `last`. Returns the axis and the series of the largest mark."""
+    groups: dict[tuple, set] = defaultdict(set)
+    for r in records:
+        groups[(r["stated"], r["band_lo"], r["band_hi"], r["reference"].startswith("vendor:"))].add(r["series"])
+    before = sorted({k[0] for k in groups if k[0] < early})
+    low = min([k[1] for k in groups] + [k[0] for k in groups if k[0] >= early])
+    lo_axis = min(low, early) - 1
+
+    def x_of(release: int) -> float:
+        return lo_axis - 4 if release < early else release
+
+    biggest = max(len(s) for s in groups.values())
+    ax = place(fig, left, bottom, width, height)
+    style.quiet(ax)
+    ax.tick_params(labelsize=style.SIZE["small"], length=2, pad=1.5, colors=style.SECONDARY)
+    ax.set_xlabel("release stated", labelpad=1.5)
+    ax.set_ylabel("release the list dates to", labelpad=1.5)
+    ax.set_xlim(lo_axis - 6, last + 1)
+    ax.set_ylim(lo_axis, last + 1)
+    ticks = [r for r in range(lo_axis, last + 1) if r % 10 == 0]
+    ax.set_xticks(([x_of(before[0])] if before else []) + ticks)
+    ax.set_xticklabels(([f"{before[0]}–{before[-1]}" if len(before) > 1 else str(before[0])] if before else [])
+                       + [str(t) for t in ticks])
+    ax.set_yticks(ticks)
+    if before:
+        for dx in (-0.6, 0.6):
+            ax.plot([lo_axis - 1.6 + dx, lo_axis - 0.4 + dx], [lo_axis - 1.2, lo_axis + 1.2], color=style.SECONDARY,
+                    linewidth=style.LINE, clip_on=False, zorder=6)
+    for v in vendor:
+        ax.axvline(v, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
+        ax.axhline(v, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
+    ax.plot([lo_axis, last + 1], [lo_axis, last + 1], color=style.SECONDARY, linewidth=style.LINE,
+            dashes=(2.0, 1.6), zorder=1)
+    ax.text(lo_axis + 1.5, lo_axis + agree, "agree", fontsize=style.SIZE["small"], color=style.SECONDARY,
+            linespacing=1.12, ha="left", va="bottom")
+    for (stated, lo, hi, named), series in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        xs = x_of(stated)
+        if hi > lo:
+            ax.plot([xs, xs], [lo, hi], color=style.INK, linewidth=0.6, zorder=3)
+        ax.plot([xs], [hi], marker="o", markersize=series_mark(len(series), biggest, scale), linestyle="none",
+                zorder=4, markerfacecolor=style.MUTED if named else style.PAPER, markeredgecolor=style.INK,
+                markeredgewidth=0.35)
+    return ax, biggest
+
+
+# ---- the two halves ------------------------------------------------------------------------------------------------
+
+
+def halves_records(repository: Path) -> list[dict[str, str]]:
+    """The compared rows of the table of the halves (`paper.halves`, `halves.FILE`): those with a difference
+    (`differs` 0 or 1); none before the table exists."""
+    from idtrack_reproducibility.paper import halves
+
+    path = Path(repository) / halves.FILE
+    if not path.is_file():
+        return []
+    with open(path, newline="", encoding="utf-8") as fh:
+        return [r for r in csv.DictReader(fh, delimiter="\t") if r["differs"] in ("0", "1")]
+
+
+def halves_scatter(fig, rows: Sequence[Mapping[str, str]], left: float, bottom: float, size: float,
+                   limits: tuple[float, float], ticks: Sequence[float], labels: Sequence[str],
+                   axes_words: bool = True, mark: float = 2.8):
+    """Every compared accuracy of `rows` (`halves_records`) within `limits` as one point on a square axis of `size`
+    inches placed at (`left`, `bottom`): the open half on x, the held-out half on y, the line of equal halves as a
+    hairline; in ink and over the others, the accuracies whose difference excludes zero (`differs`). Returns the
+    axis."""
+    ax = place(fig, left, bottom, size, size)
+    ax.set_xlim(*limits)
+    ax.set_ylim(*limits)
+    ax.plot(limits, limits, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(labels)
+    ax.set_yticks(ticks)
+    ax.set_yticklabels(labels)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    style.quiet(ax)
+    if axes_words:
+        ax.set_xlabel("open half", labelpad=2)
+        ax.set_ylabel("held-out half", labelpad=2)
+    shown = [r for r in rows if all(limits[0] <= float(r[c]) <= limits[1] for c in ("open_estimate",
+                                                                                   "sealed_estimate"))]
+    for marked in (False, True):
+        for r in shown:
+            if (r["differs"] == "1") != marked:
+                continue
+            ax.plot([float(r["open_estimate"])], [float(r["sealed_estimate"])], marker="o", linestyle="none",
+                    markersize=mark if marked else mark - 0.4, markeredgewidth=0.0, zorder=4 if marked else 3,
+                    color=style.INK if marked else style.MUTED, clip_on=False)
+    return ax
+
+
+def halves_differences(ax, rows: Sequence[Mapping[str, str]], reach: float, *,
+                       weights: tuple[float, float] = (0.7, 0.5), marks: tuple[float, float] = (2.4, 1.8),
+                       ticks: Sequence[float] | None = None, pad: float = 1.0) -> None:
+    """On `ax`, the held-out half less the open half of every compared accuracy of `rows` (`halves_records`), in
+    points, with its 95 % interval, ordered from the largest fall to the largest rise, on a zero line; in ink, those
+    whose interval excludes zero (`differs`). The axis runs from minus to plus `reach` points, and an interval that
+    reaches further is cut there. `weights` and `marks` are the line weights and the mark sizes (pt) of those that
+    differ and of the others; `ticks` the labelled differences (default: the ends, their halves and zero); `pad`
+    the room, in accuracies, between the axis and the first and after the last."""
+    order = sorted(rows, key=lambda r: float(r["difference"]))
+    ax.set_xlim(-pad, len(order) - 1 + pad)
+    ax.set_ylim(-reach, reach)
+    ax.axhline(0.0, color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    for k, r in enumerate(order):
+        marked = r["differs"] == "1"
+        lo, hi = (max(-reach, min(reach, 100 * float(r[c]))) for c in ("difference_low", "difference_high"))
+        color = style.INK if marked else style.MUTED
+        ax.plot([k, k], [lo, hi], color=color, linewidth=weights[0] if marked else weights[1],
+                zorder=3 if marked else 2, solid_capstyle="butt")
+        ax.plot([k], [100 * float(r["difference"])], marker="o", markersize=marks[0] if marked else marks[1],
+                linestyle="none", markeredgewidth=0.0, color=color, zorder=4 if marked else 3)
+    ax.set_xticks([])
+    shown = list(ticks) if ticks is not None else [-reach, -reach / 2, 0, reach / 2, reach]
+    ax.set_yticks(shown)
+    ax.set_yticklabels(["0" if t == 0 else f"{'−' if t < 0 else '+'}{abs(t):.0f}" for t in shown])
+    for side in ("top", "right", "bottom"):
+        ax.spines[side].set_visible(False)
+    style.quiet(ax)
+    ax.set_ylabel("points", labelpad=2)
