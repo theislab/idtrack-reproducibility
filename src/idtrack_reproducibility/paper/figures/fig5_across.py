@@ -506,8 +506,8 @@ def _forest(ax, rows, limits, margin, says):
 
 def forest(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """IDTrack less the sources tried in turn, in points of rows read right, per table, each with its interval (its
-    ends ticked, so that it shows beyond the mark); the scorecard's margin tinted; under a rule, three further tables
-    (†), the farthest behind among them. The title states what the stated tables show, and stands only where all of
+    ends ticked, so that it shows beyond the mark); the scorecard's margin tinted; beneath the seven stated tables,
+    three further tables (†), the farthest behind among them. The title states what the stated tables show, and stands only where all of
     them lie within the margin; the grey line counts the tables of every task within it (`WITHIN`, †, drawn whole in
     Extended Data Fig. 6a), where the farthest table behind is among those drawn; else a title without a claim."""
     keys = [f"crossmodal.paired.{task}.coalesced.right" for _, task in FOREST]
@@ -524,7 +524,7 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         title = f"IDTrack is within the margin\non all {counted[len(FOREST)]} tables"
         if within.k is not None and worst is not None and worst in {name for _, name in BEHIND}:
             note = src.words(f"{{aftk:{WITHIN}}}† of {{aftn:{WITHIN}}} tables within it (Extended Data Fig. 6a); "
-                             "under the rule, three further tables", bare="")
+                             "beneath the seven, three further tables", bare="")
     else:
         title = "against an expert’s sources tried in turn, table by table"
     y = D.heading(fig, "d", title if "\n" in title else D.wrap(fig, title, right - left - 0.17, "title", True,
