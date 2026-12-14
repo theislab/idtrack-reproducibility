@@ -16,7 +16,10 @@ dated, checked against the census by the analysis); and the heads of the pilot's
   the entries the patterns missed are counted in, the same with the references named, the share that name a
   reference, and the share that state a release counting the undecided entries as stating one (the analysis'
   stratified interval, `unstated_read.stratified`); the same two first shares among the dated series, where the sample
-  holds a dated entry of each class (else a row of text that says so);
+  holds a dated entry of each class (else a row of text that says so); the share of the census's series, and of its
+  dated series, that neither state a release nor name a reference once the entries read are counted in, the
+  complement of the share that state or name one with its interval's ends from the same draws (`_complement`); and
+  the entries read over both classes;
 - 13.2: the pilot's dense tables whose head was read, those of genes as rows, and of these the first column's kind
   (Ensembl gene ids; names with ids in another column; names alone); of names alone, those dated by their names and
   those whose names fit every release, those of an organism not dated, and each table's series and band.
@@ -124,6 +127,13 @@ def _shares(entries: list[dict], pop: dict, among: str, yes) -> tuple[float, flo
     return UR.stratified(known, pop["series"][among], strata)
 
 
+def _complement(got: tuple[float, float, float]) -> tuple[float, float, float]:
+    """(estimate, low, high) of the complement of a share given as (estimate, low, high) from the same draws: one less
+    the estimate, one less each end, the ends swapped."""
+    est, lo, hi = got
+    return 1 - est, 1 - hi, 1 - lo
+
+
 def rows() -> list[Row]:
     from idtrack_reproducibility.experiments.survey import analysis as AN
     from idtrack_reproducibility.experiments.survey import unstated_read as UR
@@ -171,6 +181,25 @@ def rows() -> list[Row]:
             est, lo, hi = got
             out.append(row(PART, "13.1", key, EXPERIMENT, "both", "share", est, definition,
                            f"{ENTRIES}; {POPULATION}", n=pop["series"][among], low=lo, high=hi, interval="jeffreys"))
+    for among, words in (("all", ""), ("dated", "dated ")):
+        key = f"after.survey.unstated_entries.{'universe' if among == 'all' else 'dated'}.no_means"
+        definition = (f"of the census's {words}series, those that neither state an Ensembl or GENCODE release of their "
+                      "annotation nor name a reference from which it follows: one less the share that state a release "
+                      "or name a reference, the census's count by its patterns plus, for each class in which the "
+                      f"patterns found no release, the class's {words}series times the share of its entries read by "
+                      "hand that state or name one")
+        got = _shares(entries, pop, among, ("states_release", "names_reference"))
+        if got is None:
+            out.append(row(PART, "13.1", key, EXPERIMENT, "both", "text", "not computed: the sample holds no "
+                           f"{words}entry of a class", definition, f"{ENTRIES}; {POPULATION}"))
+            continue
+        est, lo, hi = _complement(got)
+        out.append(row(PART, "13.1", key, EXPERIMENT, "both", "share", est, definition, f"{ENTRIES}; {POPULATION}",
+                       n=pop["series"][among], low=lo, high=hi, interval="jeffreys"))
+    out.append(count(PART, "13.1", "after.survey.unstated_entries.read", EXPERIMENT, "both", len(entries),
+                     sum(pop[c]["all"] for c in UR.CLASSES), "the census's series whose entry the patterns class as "
+                     "naming an assembly only or nothing: those drawn (seeded) and read by hand, both classes",
+                     f"{ENTRIES}; {POPULATION}"))
     out += _heads()
     return out
 

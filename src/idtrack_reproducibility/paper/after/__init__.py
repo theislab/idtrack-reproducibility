@@ -401,7 +401,9 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
                       for w in ("read", "dated_read") + _JUDGEMENTS)
         + tuple(f"after.survey.unstated_entries.universe.{w}" for w in (
             "states_release", "names_reference", "states_release_or_reference", "states_release_or_undecided"))
-        + tuple(f"after.survey.unstated_entries.dated.{w}" for w in ("states_release", "states_release_or_reference")),
+        + tuple(f"after.survey.unstated_entries.dated.{w}" for w in ("states_release", "states_release_or_reference"))
+        + ("after.survey.unstated_entries.universe.no_means", "after.survey.unstated_entries.dated.no_means",
+           "after.survey.unstated_entries.read"),
         "13.2": tuple(f"after.survey.dense_heads.{w}" for w in (
             "read", "genes_as_rows", "ids", "names_with_ids", "names_alone", "names_alone.dates",
             "names_alone.every_release", "names_alone.organism_not_dated", "names_alone.no_name_found",

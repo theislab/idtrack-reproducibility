@@ -160,3 +160,18 @@ def test_a_sample_goes_to_the_toolkits_with_one_feature_per_name_summed():
     assert keys == ["A", "B"] and m.toarray().tolist() == [[5.0, 5.0], [2.0, 3.0]]
     m, keys = OK.per_sample(side, 0)
     assert keys == ["E1", "E2", "E3"] and m.shape == (3, 2)
+
+
+def test_the_share_with_no_means_is_the_complement_of_the_share_that_state_or_name_a_release():
+    from idtrack_reproducibility.experiments.survey import unstated_read as UR
+    from idtrack_reproducibility.paper import after as A
+    from idtrack_reproducibility.paper.after import part13_unstated as P13
+
+    got = UR.stratified(100, 1000, [(600, 15, 150), (300, 5, 50)], draws=20000)
+    est, lo, hi = P13._complement(got)
+    assert abs(est + got[0] - 1) < 1e-12 and abs(lo + got[2] - 1) < 1e-12 and abs(hi + got[1] - 1) < 1e-12
+    assert lo < est < hi
+    names = [n for r in A.DECLARED["5.13"].values() for n in r]
+    assert len(names) == len(set(names)) == 31
+    assert {"after.survey.unstated_entries.universe.no_means", "after.survey.unstated_entries.dated.no_means",
+            "after.survey.unstated_entries.read"} <= set(names)
