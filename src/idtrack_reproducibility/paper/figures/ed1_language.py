@@ -128,12 +128,12 @@ def _history(fig, top: float) -> float:
               split=0.4)
     D.stamp(ax, 0.58, board - 0.18, f"release {DATED[0]}–{DATED[1]}",
             f"{years[DATED[0]]}–{str(years[DATED[1]])[2:]}", width=0.7, height=0.2, angle=0)
-    D.numeral(ax, 0.17, board - 0.18, 1)
-    # the list dating itself under the shelf
+    # the list dating itself under the shelf: the first step stands there, over the ring its rows are read at
     strip = board - 0.27
     xs = [at(r) for r in range(FIRST, LAST + 1)]
     values = [0 if r in DATED else 10 ** (1.0 + 0.2 * abs(r - 78.5)) for r in range(FIRST, LAST + 1)]
     D.dating_strip(ax, xs, values, strip, 0.075, max(values), 1.2 * at.half)
+    D.numeral(ax, at(DATED[0]) - 0.13, strip + 0.04, 1)
     _say(ax, x_end + 0.1, strip + 0.035, "the list dates itself: bars, its ids a release\nlacks (log); at the gap, "
                                          "every id is found")
     read = at(DATED[1])
@@ -176,13 +176,13 @@ def _history(fig, top: float) -> float:
     _tie(ax, x_end, lanes["G"], 6.2 / 72)
     _say(ax, x_end + 0.09, lanes["G"], "g2 and g", "tick", style.INK, weight="bold")
     _say(ax, x_end + 0.62, lanes["G"], "a tie: id G, id H")
-    # E: the id ends where a new id takes its name: an inferred link through the name
+    # E: the id ends where a new id takes its name: an inferred link, the shared name
     hop = at(93)
     D.knot(ax, "read", read, lanes["E"], size=6.0, z=9)
     D.ribbon(ax, [read, hop - 2.6 * at.half], [lanes["E"]] * 2, "record", "path", z=4)
     D.hop(ax, hop - 2.6 * at.half, lanes["E"], hop - 0.2 * at.half, lanes["F"], "path")
     D.ribbon(ax, [hop - 0.2 * at.half, x_end], [lanes["F"]] * 2, "record", "path", z=4)
-    _say(ax, hop - 2.6 * at.half - 0.06, lanes["F"] - 0.01, "an inferred link through the name", ha="right")
+    _say(ax, hop - 2.6 * at.half - 0.06, lanes["F"] - 0.01, "an inferred link: the shared name", ha="right")
     D.answer(ax, x_end, lanes["F"], "e", "id F", size=6.0)
     # D: the record ends
     stop = at.end(84)
@@ -429,7 +429,7 @@ def _marks(fig, top: float, height: float) -> float:
     note = under + 0.005
     _say(ax, INDENT, note, "a bar of what a route reads right is filled by what its answers rest on;\na bar of "
                            "what it misses, by the route’s grey, the share right beside it", va="top")
-    # what a route makes of a case; a tie; what was not run; what a verdict is
+    # what a route makes of a case; a tie; the end of the record; what a verdict is
     vy = note - 0.235
     x = INDENT
     for kind, words in (("right", "the right gene"), ("lost", "lost: no gene"), ("another", "another gene")):
@@ -442,9 +442,7 @@ def _marks(fig, top: float, height: float) -> float:
     D.knot(ax, "retirement", INDENT + 0.02, vy, size=6.0)
     D.knot(ax, "none", INDENT + 0.08, vy, size=4.4)
     _say(ax, INDENT + 0.14, vy, "the record ends", color=style.INK)
-    ax.plot([INDENT + 0.7, INDENT + 0.8], [vy, vy], color=style.SECONDARY, linewidth=0.8)
-    _say(ax, INDENT + 0.84, vy, "not run", color=style.INK)
-    _say(ax, INDENT + 1.16, vy, f"a verdict is a word, as “{D.NOT_JUDGED}”", color=style.INK)
+    _say(ax, INDENT + 0.78, vy, f"a verdict is a word, as “{D.NOT_JUDGED}”", color=style.INK)
     # a count drawn one mark per thing
     uy = vy - 0.115
     groups = (("ink", 7), ("record", 5), ("tie", 3), ("another", 2), ("open", 4), ("light", 9))
