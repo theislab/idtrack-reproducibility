@@ -219,8 +219,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     if low is not None:
         D.tinted(ax, at(low) - 0.5 * (at(1) - at(0)), rule_y, at(high) - at(low) + (at(1) - at(0)), 0.17, "grey",
                  "the releases the matrix dates to", z=1)
-        _t(ax, (at(low) + at(high)) / 2, rule_y - 0.05, src.words("{crossmodal.legacy_dated_release}, its "
-                                                                    "date"), color=style.SECONDARY,
+        _t(ax, (at(low) + at(high)) / 2, rule_y - 0.05, src.words("{crossmodal.legacy_dated_release}, where "
+                                                                    "its ids fit"), color=style.SECONDARY,
            ha="center")
     ax.plot([at(last)] * 2, [rule_y, rule_y - 0.02], color=style.SECONDARY, linewidth=style.LINE)
     _t(ax, at(last), rule_y - 0.05, "asked", color=style.SECONDARY, ha="center")
@@ -408,7 +408,7 @@ def _shift(fig, dx: float, dy: float):
 
 def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The legacy matrix's judged rows that the correlation with the matrix quantified again supports, per route,
-    from zero (IDTrack's bar in blue); in orange beneath, the rows it contradicts where a stated key counts them (the
+    from zero (IDTrack's bar in blue, keyed as rows read through Ensembl's gene history); in orange beneath, the rows it contradicts where a stated key counts them (the
     sources in turn, IDTrack; the join by name's cell says it is not counted)."""
     y = D.heading(fig, "c", D.wrap(fig, src.words(
         "the tumors support {crossmodal.legacy_idtrack_supported} of the legacy matrix’s rows as IDTrack reads them"),
@@ -425,6 +425,11 @@ def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: flo
              D.Row("IDTrack", "idtrack", raw("legacy_idtrack_supported"), raw("legacy_idtrack_contradicted"),
                    dated=DATED, bold=True, rests="record", text=D.count(raw("legacy_idtrack_supported")),
                    harm_text=D.count(raw("legacy_idtrack_contradicted")))]
+    # what the blue of IDTrack's bar says: its rows are read through Ensembl's gene history (the hue's one meaning)
+    key = blank(fig, left + 0.16, y - 0.13, right - left - 0.16, 0.1, xlim=(0, right - left - 0.16), ylim=(0, 0.1))
+    key.add_patch(Rectangle((0.0, 0.02), 0.09, 0.06, facecolor=style.HISTORY, edgecolor="none"))
+    key.text(0.13, 0.05, "rows read through Ensembl’s gene history", fontsize=style.SIZE["small"], ha="left",
+             va="center", color=style.SECONDARY)
     ax = place(fig, left + 0.5, bottom + 0.32, right - left - 0.5 - 0.8, min(0.7, y - bottom - 0.6))
     heights = D.rows(ax, items, limits=(0, 10000), as_percent=False, ticks=(0, 10000), label_width=35,
            columns={"value": (25, "supported"), "harm": (57, "contradicted")})
@@ -520,7 +525,7 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     counted = {7: "seven", 6: "six", 5: "five", 4: "four", 3: "three"}
     note = None
     if margin == 2 and all(c is not None and abs(c) <= margin for c in central) and len(FOREST) in counted:
-        title = f"IDTrack is within the margin\non all {counted[len(FOREST)]} tables"
+        title = f"IDTrack is within the margin\non all {counted[len(FOREST)]} kinds of table"
         if within.k is not None and worst is not None and worst in {name for _, name in BEHIND}:
             note = src.words(f"{{aftk:{WITHIN}}}† of {{aftn:{WITHIN}}} tables within it (Extended Data Fig. 6a); "
                              "beneath the seven, three further tables", bare="")
@@ -553,7 +558,8 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 
 def array(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """On the most used expression array, IDTrack less Ensembl's own mapping of its probe sets, in points: right
-    (blue) and, in orange, on another gene, each from zero with its interval; under them the probe sets each route
+    (IDTrack's circle) and on another gene (an orange square), each with its interval, as panel d draws a
+    difference; under them the probe sets each route
     reads right. The title states both: the gain in probe sets right and the cost in probe sets on another gene."""
     key_right = "crossmodal.paired.arrays.ensembl_probeset.right"
     key_another = "crossmodal.paired.arrays.ensembl_probeset.another"
@@ -577,7 +583,8 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.set_xticklabels(["0", "1", "2", "3"])
     style.quiet(ax)
     ax.set_xlabel("points, IDTrack minus Ensembl’s", labelpad=1.0)
-    for k, (words, key, colour) in enumerate((("right", key_right, style.HISTORY),
+    ax.plot([0, 0], [0, 2], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    for k, (words, key, colour) in enumerate((("right", key_right, style.INK),
                                               ("another gene", key_another, style.HARM))):
         yc = 1.45 - 0.95 * k
         held = _held(src, key)
@@ -586,12 +593,17 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         if held is None:
             continue
         est, low, high = (100 * v for v in held)
-        ax.add_patch(Rectangle((0, yc - 0.24), 3, 0.48, facecolor=style.LANE, edgecolor="none", zorder=1))
-        ax.add_patch(Rectangle((0, yc - 0.24), est, 0.48, facecolor=colour, edgecolor="none", zorder=2))
-        ax.plot([low, high], [yc] * 2, color=style.PAPER, linewidth=1.8, zorder=3, solid_capstyle="butt")
-        ax.plot([low, high], [yc] * 2, color=style.INK, linewidth=style.LINE, zorder=4)
+        # a difference, drawn as panel d draws one: its interval with ticked ends, IDTrack's circle at its estimate,
+        # and the answers on another gene in orange, a square as in panels a to c
+        ax.plot([0, 3], [yc] * 2, color=style.HAIRLINE, linewidth=0.6, zorder=1)
+        ax.plot([low, high], [yc] * 2, color=colour, linewidth=0.9, zorder=3, solid_capstyle="butt")
         for end in (low, high):
-            ax.plot([end, end], [yc - 0.16, yc + 0.16], color=style.INK, linewidth=style.LINE, zorder=4)
+            ax.plot([end, end], [yc - 0.2, yc + 0.2], color=colour, linewidth=0.7, zorder=3)
+        if k == 0:
+            D.mark(ax, est, yc, "idtrack", DATED, 3.3)
+        else:
+            ax.add_patch(Rectangle((-1.6, -1.6), 3.2, 3.2, transform=D._points(ax, est, yc), facecolor=style.HARM,
+                                   edgecolor="none", zorder=5, clip_on=False))
         ax.annotate(src.words(f"{{valc:{key}}}"), (3, yc), xytext=(3, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     # the probe sets each route reads right, as counts

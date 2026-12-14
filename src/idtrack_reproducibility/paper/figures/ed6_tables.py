@@ -387,7 +387,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     _key(kax, end + 0.05, 0.06, [(k, f, style.HARM, "") for k, _, f, _ in MUTATION_ROUTES[:-1]]
          + [("idtrack", False, style.HARM, "on another gene")], gap=0.0)
     block = 2.1
-    n_rows = len(order) + 0.8 + 2 * block
+    n_rows = len(order) + 0.8 + 2 * block + 0.35  # room under the last values, clear of the axis and its strokes
     plot_top, plot_bottom = y - 0.19, bottom + 0.5
     ax = place(fig, x_axis, plot_bottom, axis_w, plot_top - plot_bottom)
     hx = place(fig, x_axis + axis_w + gap, plot_bottom, harm_w, plot_top - plot_bottom)
@@ -400,7 +400,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         _plain(a)
         a.set_xticks(ticks)
         a.set_xticklabels(labels)
-        a.set_xlabel(words, labelpad=1.5)
+        # the orange scale's words end at its axis's end, clear of panel d's marks
+        a.set_xlabel(words, labelpad=1.5, loc="right" if a is hx else "center")
     _strokes(ax, lo, 0.0)
     to_label = -(x_axis - label_x) * 72
 
@@ -446,7 +447,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         xs = {r: float(x["right_share"]) for x, _, r in marks}
         ax.plot([min(xs.values()), max(xs.values())], [yc, yc], color=style.SECONDARY, linewidth=style.LINE, zorder=2)
         leftmost = min(xs, key=xs.get)
-        for x, kind_, r in marks:
+        cursor = 0.0  # points left of the leftmost mark: the values, each after its route's mark, end there
+        for x, kind_, r in sorted(marks, key=lambda m: -xs[m[2]]):
             filled = dict((k, f) for k, _, f, _ in MUTATION_ROUTES)[kind_]
             mine = kind_ == "idtrack"
             ax.plot([float(x["right_low"]), float(x["right_high"])], [yc, yc], color=style.ROUTE_GREY[kind_],
@@ -454,9 +456,13 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             _mark(ax, xs[r], yc, kind_, filled, 3.1, z=5 if mine else 4)
             _mark(hx, float(x["another"]) / float(x["units"]), yc, kind_, filled, 2.6, color=style.HARM,
                   z=5 if mine else 4)
-            _at(ax, xs[r], yc - 1.05, src.words(f"{{aft:{names[kind][r]}}}") + DAGGER, 0, "small",
-                ha="right" if r == leftmost else "left",
-                fontweight="bold" if mine and xs[r] >= max(xs.values()) else "normal")
+            # each value after its route's mark, side by side under the leftmost mark, clear of the orange scale
+            value = _at(ax, xs[leftmost], yc - 1.05, src.words(f"{{aft:{names[kind][r]}}}") + DAGGER, cursor,
+                        "small", ha="right", fontweight="bold" if mine and xs[r] >= max(xs.values()) else "normal")
+            cursor -= D.text_width(value) * 72 + 4.0
+            D.mark(ax, xs[leftmost], yc - 1.05, kind_, filled, 2.6, z=5,
+                   transform=ax.transData + ScaledTranslation(cursor / 72, 0, fig.dpi_scale_trans))
+            cursor -= 8.0
     over = "after.crossmodal.mutations_paired_over_studies"
     key = "crossmodal.paired.mutations.coalesced.right"
     D.note(fig, src.words(f"IDTrack minus the sources in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
@@ -468,7 +474,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
 
 
 PROTEOME_ROUTES = (("first gene name", "usual", "name_exact", False),
-                   ("UniProt today", "other", "uniprot_today", False),
+                   ("UniProt today", "other", "uniprot_today", True),
                    ("the sources in turn", "careful", "coalesced", True),
                    ("IDTrack", "idtrack", "idtrack", False))
 """The routes of panel c: words, kind of mark, route of the tables, filled."""
