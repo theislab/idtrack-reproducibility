@@ -265,7 +265,8 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         + tuple(f"after.crossmodal.mutations_right.{k}.{r}" for k in ("symbol_only", "ncbi_id")
                 for r in ("idtrack", "coalesced")),
         "7.6": tuple(f"after.crossmodal.verdict{t}.{v}" for t in ("",) + tuple(f".{x}" for x in _CROSSMODAL_TASKS)
-                     for v in _VERDICTS),
+                     for v in _VERDICTS)
+        + ("after.crossmodal.verdict.judged", "after.crossmodal.verdict.level_or_ahead_of_judged"),
         "7.7": tuple(f"after.crossmodal.legacy.{r}.{w}" for r in ("idtrack", "symbol_exact", "coalesced")
                      for w in ("right", "another", "none")),
     },

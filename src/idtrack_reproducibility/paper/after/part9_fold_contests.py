@@ -41,8 +41,10 @@ from __future__ import annotations
 import collections
 import functools
 import gzip
+import json
 import os
 import re
+from decimal import Decimal
 
 from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.paper.after.base import Row
@@ -737,11 +739,27 @@ def bin_rows() -> list[Row]:
 # ---- row 9.9: the stated numbers whose halves differ -----------------------------------------------------------------
 
 
+STATED = "results/paper/stated.tsv"
+DIFFERENCE_COLUMN = re.compile(r"(^|_)(diff|difference)(_|$)|^vs_")
+"""Row 9.9: a stated number is a difference of two routes' shares when the column its estimate is read from
+(the first of the list's `column`) names one: `diff` or `difference` as a word of it, or `vs_` at its start."""
+
+
+def _points(x: str) -> float:
+    """A share (or a difference of shares) in points, without the float's noise of a product."""
+    return float(Decimal(x) * 100)
+
+
 def halves_rows() -> list[Row]:
     """Row 9.9: of the stated numbers with an interval of the difference of their halves (`paper.halves`), those
     whose interval excludes zero; and for each of them its value on the open half and on the sealed half, and the
-    difference, sealed less open, as `paper.halves` stores them (a share)."""
+    difference, sealed less open, as `paper.halves` stores them: the difference in points, and each half's value in
+    points where the stated number is itself a difference (`DIFFERENCE_COLUMN`), else as a share."""
     rows_ = read_tsv(REPOSITORY / HALVES)
+    columns = {}
+    for r in read_tsv(REPOSITORY / STATED):
+        c = r["column"]
+        columns[r["key"]] = json.loads(c)[0] if c.startswith("[") else c
     with_interval = [r for r in rows_ if r["difference_low"] not in ("", "nan")]
     differ = [r for r in with_interval if r["differs"] == "1"]
     out = [count(PART, "9.9", "after.halves.differ", "paper", "both", len(differ), len(with_interval),
@@ -750,15 +768,17 @@ def halves_rows() -> list[Row]:
     for r in sorted(differ, key=lambda r: r["key"]):
         stem = f"after.halves.{slug(r['key'])}"
         pop = f"the stated number {r['key']} ({r['experiment']})"
-        out.append(row(PART, "9.9", f"{stem}.open", r["experiment"], "open", "share", float(r["open_estimate"]),
+        unit, value = (("points", _points) if DIFFERENCE_COLUMN.search(columns[r["key"]])
+                       else ("share", float))
+        out.append(row(PART, "9.9", f"{stem}.open", r["experiment"], "open", unit, value(r["open_estimate"]),
                        f"{pop}: its value on the open half (its interval as `paper.halves` stores it)", HALVES,
                        n=int(r["open_units"])))
-        out.append(row(PART, "9.9", f"{stem}.sealed", r["experiment"], "sealed", "share", float(r["sealed_estimate"]),
+        out.append(row(PART, "9.9", f"{stem}.sealed", r["experiment"], "sealed", unit, value(r["sealed_estimate"]),
                        f"{pop}: its value on the sealed half (its interval as `paper.halves` stores it)", HALVES,
                        n=int(r["sealed_units"])))
-        out.append(row(PART, "9.9", f"{stem}.sealed_minus_open", r["experiment"], "both", "share",
-                       float(r["difference"]), f"{pop}: its value on the sealed half less that on the open half "
-                       "(its interval, from the two halves' intervals, as `paper.halves` stores it)", HALVES))
+        out.append(row(PART, "9.9", f"{stem}.sealed_minus_open", r["experiment"], "both", "points",
+                       _points(r["difference"]), f"{pop}: its value on the sealed half less that on the open half, "
+                       "in points (its interval, from the two halves' intervals, as `paper.halves` stores it)", HALVES))
     return out
 
 

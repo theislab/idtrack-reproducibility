@@ -1760,7 +1760,8 @@ def test_the_stored_after_table_is_checked_against_its_rule_and_its_text(tmp_pat
 
 def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
     """What the manuscript prints of a row (`after.printed`): a share as a percentage, points and a mean to one
-    decimal (two significant digits under 0.1, never more places than stored), a count grouped, k and n whole
+    decimal (two significant digits under 0.1, never more places than stored; a mean of 100 or more whole), a count
+    grouped, k and n whole
     (a weighted k as a decimal), the ends of an interval rounded outwards in the row's unit, words escaped, and the
     ends of a row of words as the percentages of its share k of n."""
     from idtrack_reproducibility.paper.after import printed as P
@@ -1783,6 +1784,9 @@ def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
     assert p("count", 16.03, n=66, low=6.39, high=26.115, interval="bootstrap over datasets")[
         "text"] == "16.0" and p("count", 2.0, n=48)["text"] == "2.0"
     assert p("releases", 43.5, n=2652)["text"] == "43.5" and p("releases", 69, n=4247)["text"] == "69"
+    assert p("count", 4808.6674, n=4746, low=4601.7, high=5023.2, interval="bootstrap over series") == {
+        "text": "4,809", "k": "", "n": "4,746", "low": "4,601", "high": "5,024"}
+    assert p("count", 100.0)["text"] == "100" and p("count", 99.96)["text"] == "100.0"
     assert p("share", 0.937, k=497.67, n=531)["k"] == "497.7"
     assert p("text", "small_rna", k=388, n=874)["text"] == "small\\_rna"
     assert p("text", "short", k=26.0, n=27, low=0.817, high=0.994, interval="wilson") == {

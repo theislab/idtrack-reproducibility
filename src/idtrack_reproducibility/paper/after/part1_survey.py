@@ -647,8 +647,9 @@ def age_by_year() -> list:
         a = json.load(fh)
     out = []
     for year, y in sorted(a["age"]["to_submission_by_year"].items()):
+        median = int(y["median"]) if float(y["median"]).is_integer() else y["median"]  # whole months, as stated
         out.append(row(PART, "1.9", f"after.survey.age_by_public_year.{year}", EXPERIMENT, "both", "months",
-                       y["median"], f"the dated series that became public in {year}: the median age in months of their "
+                       median, f"the dated series that became public in {year}: the median age in months of their "
                        "gene list on the day of their submission", f"{ANALYSIS}: age.to_submission_by_year.{year}",
                        n=y["series"], low=y["lo"], high=y["hi"], interval="bootstrap over series"))
     days = [r["pdat"] for r in iter_tsv(REPOSITORY / SERIES_TABLE) if r["pdat"]]

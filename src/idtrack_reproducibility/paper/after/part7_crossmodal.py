@@ -137,12 +137,15 @@ def tables_rows() -> list[Row]:
 
 VERDICTS = ("ahead", "within", "between", "behind", "few")
 """Row 7.6: the scorecard's verdicts (`paper.scorecard.verdict`)."""
+JUDGED = ("ahead", "within", "between", "behind")
+"""Row 7.6: the verdicts at the margin; `few` is none."""
 
 
 def verdict_rows() -> list[Row]:
     """Row 7.6: the tables of row 7.2 judged by the scorecard's own rule (`paper.scorecard.verdict`, at the scorecard's
     margin, on the difference's interval over the fold's units): those ahead or within the margin, and those ahead,
-    within, between and behind (and with under thirty judged units, `few`), over every task and per task."""
+    within, between and behind (and with under thirty judged units, `few`), over every task and per task; and over
+    every task, those with a verdict and, of them, those ahead or within the margin."""
     from idtrack_reproducibility.paper import scorecard as SCORE
 
     tabs = _tables()
@@ -158,6 +161,14 @@ def verdict_rows() -> list[Row]:
         k = sum(v in ("ahead", "within") for v in mine)
         out.append(row(PART, "7.6", f"{stem}.level_or_ahead", "crossmodal", "sealed", "count", k,
                        f"{tpop}: those ahead or within the margin", PAIRED, k=k, n=len(mine)))
+        if task is None:
+            judged = sum(v in JUDGED for v in mine)
+            out.append(row(PART, "7.6", f"{stem}.judged", "crossmodal", "sealed", "count", judged,
+                           f"{tpop}: those with a verdict at the margin (under thirty judged units, none)", PAIRED,
+                           k=judged, n=len(mine)))
+            out.append(row(PART, "7.6", f"{stem}.level_or_ahead_of_judged", "crossmodal", "sealed", "count", k,
+                           f"{tpop}, of those with a verdict at the margin: those ahead or within the margin", PAIRED,
+                           k=k, n=judged))
         for v in VERDICTS:
             k = sum(x == v for x in mine)
             out.append(row(PART, "7.6", f"{stem}.{v}", "crossmodal", "sealed", "count", k,
