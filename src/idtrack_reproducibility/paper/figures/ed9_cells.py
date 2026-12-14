@@ -1,10 +1,11 @@
 """Extended Data Figure 9: the evidence group by group. What Figure 6g summarizes, drawn whole: every group of the
-held-out answers that the call gives in the two situations it answers where Ensembl's record is silent, each with
+held-out answers that the call gives in the two situations it answers where Ensembl's gene history names no
+successor, each with
 the truth that judges it and its verdict at the bar fixed beforehand; Ensembl's transcript events walked plainly
 beside the call on the same retired ids; and the record rebuilt from the gene models of two releases.
 
-- a, the situations the call answers, group by group: the successor by transcripts where the gene history is
-  silent and the identical place where the record ends, by relation of the assemblies, organism, class of the
+- a, the situations the call answers, group by group: the successor by transcripts where the gene history names
+  no successor and the identical place where the record ends, by relation of the assemblies, organism, class of the
   holder's place and truth; a point with its Wilson interval and the verdict at the bar for every group of thirty
   judged answers, its count for a smaller one, every class of place pooled on a band (`_groups`);
 - b, the human retired ids that only Ensembl's transcript events carry on across a change of assembly: what the
@@ -175,7 +176,7 @@ def _row(src: Sources, name: str):
 
 
 _GROUPS = (
-    ("content", "the successor by transcripts, where the gene history is silent", (
+    ("content", "the successor by transcripts, where the gene history names no successor", (
         ("within one assembly, human", "content_where_record_silent", "same", "homo_sapiens", (
             ("every class of place", "committees", "pooled", "after.contests.holder.homo_sapiens.within"),
             ("identical place", "committees", "identical", None),
@@ -214,17 +215,18 @@ _SITUATION = {"content_where_record_silent": "content", "identical_place": "ends
 
 
 def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Every group of the held-out answers the call gives in the two situations it answers where the record is
-    silent (the successor by transcripts; the identical place), by relation, organism, class of place and truth: a
+    """Every group of the held-out answers the call gives in the two situations it answers where the gene history
+    names no successor (the successor by transcripts; the identical place), by relation, organism, class of place and truth: a
     point with its Wilson interval on an axis from 50 % with the bar fixed beforehand, the answers right of those
     judged, and the verdict at the bar in words (a group of thirty judged answers); a smaller group as its count;
     every class of place pooled on a band; under the axis, what each verdict means."""
     cells = "after.contests.situations_cells_"
     y = _head(fig, "a", src.words(
-        f"in the two situations IDTrack answers where the gene history is silent, {{aftk:{cells}holds}}† of the "
+        f"in the two situations IDTrack answers where the gene history names no successor, {{aftk:{cells}holds}}† of the "
         f"{{aftn:{cells}holds}} groups of answers hold at the bar fixed beforehand, {{aftk:{cells}short}}† fall short "
         f"of it and {{aftk:{cells}fails}}† fails",
-        bare="the two situations IDTrack answers where the gene history is silent, group by group, against the bar "
+        bare="the two situations IDTrack answers where the gene history names no successor, group by group, against "
+             "the bar "
              "fixed beforehand"), left, right, top,
               "a point with its 95% interval and a verdict where a group has thirty judged answers, else its count; "
               "on a band, every class of place together")
@@ -393,7 +395,7 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
                   color=style.SPINES[1] if strong else style.LANE)
             out_at[key] -= c
             in_at[side] -= c
-    for key, how in (("right", "record"), ("part", "part"), ("elsewhere", "another"), ("no_gene", "nogene")):
+    for key, how in (("right", "ink"), ("part", "part"), ("elsewhere", "another"), ("no_gene", "nogene")):
         _box(ax, xl, *left_spans[key], bw, how)
     for key, how in (("answered", "answered"), ("silent", "silent")):
         _box(ax, xm, *mid_spans[key], bw, how)
@@ -513,8 +515,8 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 
 def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Every human release step: the retired gene ids of the primary assembly that the gene history carries on (solid
-    blue, on a logarithmic axis), and those of them that the rules of place and transcripts find again from the two
-    releases' gene models alone (grey inside it); the last ten steps, which the title counts, on a
+    blue, on a logarithmic axis), and beside it those of them that the rules of place and transcripts find again from
+    the two releases' gene models alone (grey); the last ten steps, which the title counts, on a
     band."""
     y = _head(fig, "d", src.words(
         "rebuilt from the gene models of two releases alone, {rebuild.rebuilt_found} of {rebuild.rebuilt_recorded} "
@@ -548,15 +550,23 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         n, found = int(r["primary_ids_with_tier1"]), int(r["primary_ids_found"])
         if n <= 0:
             continue
-        xc, w = scale.between(int(r["new_release"])), 0.62
+        xc, w = scale.between(int(r["new_release"])), 0.36
         h = math.log10(n) if n > 1 else 0.06
-        ax.add_patch(Rectangle((xc - w / 2, 0), w, h, facecolor=style.HISTORY, edgecolor="none", zorder=3))
+        ax.add_patch(Rectangle((xc - w, 0), w, h, facecolor=style.HISTORY, edgecolor="none", zorder=3))
         if found:
             hf = math.log10(found) if found > 1 else 0.06
-            ax.add_patch(Rectangle((xc - w / 2 + 0.14, 0), w - 0.28, hf, facecolor=style.SECONDARY,
-                                   edgecolor="none", zorder=4))
+            ax.add_patch(Rectangle((xc, 0), w, hf, facecolor=style.SECONDARY, edgecolor="none", zorder=3))
+    _dark_type(ax)
     ax.annotate("ids", (scale.span[0], ceiling + 0.12), xytext=(-2.5, 1.0), textcoords="offset points", ha="right",
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+
+
+def _dark_type(ax) -> None:
+    """Every word and number of `ax` set in the weak grey (the scale's years and the name of the assembly before)
+    set in the dark grey instead: type is never in the weak grey."""
+    for t in ax.texts:
+        if t.get_color() == style.MUTED:
+            t.set_color(style.SECONDARY)
 
 
 # ---- e: the successor by transcripts as a rule of the rebuild, by organism -----------------------------------------

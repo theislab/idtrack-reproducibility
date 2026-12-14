@@ -59,13 +59,14 @@ LISTS = (("signature_gene70", "70-gene signature", "2002"),
 # The routes, as the experiment's tables name them: (route, words, kind of mark, dated, bold). The kinds are the
 # paper's: the usual route a diamond (exact matching and the symbol updaters, each named), the careful route a square,
 # IDTrack a circle, any other route an inverted triangle; filled where the route reads the list at its date (IDTrack
-# without a release open, from the release at the entry's date filled).
+# without a release open, from the release at the entry's date filled). A triangle is open only for a join by gene id,
+# so HGNC's file, another route named in the panel, takes the filled one.
 EXACT = ("exact", "exact matching", "usual", False, False)
 UPDATER = ("seurat_today", "Seurat’s UpdateSymbolList", "usual", False, False)
 UPDATER_2019 = ("seurat_2019", "the same, its rule of 2019", "usual", False, False)
 SECOND = ("limma_table", "limma’s aliases", "usual", False, False)
 THIRD = ("hgnchelper", "HGNChelper", "usual", False, False)
-COMMITTEE = ("committee", "HGNC’s file", "other", False, False)
+COMMITTEE = ("committee", "HGNC’s file", "other", True, False)
 CAREFUL = ("release_aware", "the table of its date, walked", "careful", True, False)
 CALL = ("idtrack_none", "IDTrack", "idtrack", False, True)
 CALL_DATED = ("idtrack_date", "IDTrack at its date", "idtrack", True, True)

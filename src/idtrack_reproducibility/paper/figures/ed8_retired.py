@@ -4,7 +4,8 @@ by kind; the two forms of the set on which IDTrack is judged; the same shares we
 split by whether the gene history names a successor; the routes by distance, region and tier of the record; and the
 default call with inferred links.
 
-- a, both forms of the judged set: the questions each route does not read right, by kind (`forms`);
+- a, both forms of the judged set: the questions each route does not read right, by kind, beside the readings of
+  Ensembl's ID History Converter computed from its table (`forms`);
 - b, the shares of the sample of hard cases beside the same shares weighted to every retired id (`weighted`);
 - c, the split by whether Ensembl's gene record names a successor, and what the call names where it names none
   (`split`);
@@ -223,7 +224,7 @@ def _stack(ax, x, y: float, parts, height: float) -> None:
 
 def _kinds_key(ax, x: float, y: float, gap: float = 0.1) -> float:
     """The key of the parts of a bar of questions not read right, on one line from (x, y); returns its right end."""
-    for fill, words in (("undecided", "undecided by the truth"), ("grey", "more genes"),
+    for fill, words in (("undecided", "undecided by the truth"), ("grey", "more or fewer genes"),
                         ("harm", "another gene")):
         _bar(ax, x, y, 0.1, 0.04, fill)
         _t(ax, x + 0.13, y, words, color=style.SECONDARY)
@@ -256,10 +257,13 @@ def _row_label(ax, x: float, y: float, words: str, kind: str, bold: bool | None 
 
 
 def forms(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """The held-out questions on retired human gene ids, for Ensembl's service followed to its end and for IDTrack
-    on recorded links judged by its answer and by its listing of every gene a statement names: the questions each
-    does not read right as a bar from zero split by kind (the truth cannot decide, more genes than the truth, another
-    gene), its share right, and its counts of more genes and of another gene."""
+    """The held-out questions on retired human gene ids, for Ensembl's service followed to its end, for the two
+    readings of Ensembl's ID History Converter computed from its table (every current id of the id's tree of
+    successors; the best-scored branch: the web tool was not run), and for IDTrack on recorded links judged by its
+    answer and by its listing of every gene a statement names: the questions each does not read right as a bar from
+    zero split by kind (the truth cannot decide, more or fewer genes than the truth, another gene), its share right,
+    and its counts of more genes and of another gene (the Converter's from the same table); under the axis, IDTrack
+    less each reading of the Converter, in points, with its interval."""
     y = _head(fig, "a", src.words(
         "on retired human gene ids, IDTrack reads {valc:tools.idtrack_recorded_share}% right by its answer and "
         "{valc:tools.idtrack_recorded_share_listing}% by its listing",
@@ -274,8 +278,8 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         return
     label, b0, b1 = 0.82, 0.93, 1.53
     c_right, c_more, c_other = 1.86, 2.18, width - 0.02
-    x = _scale(b0, b1, 0.0, 0.1)
-    pitch = 0.088
+    x = _scale(b0, b1, 0.0, 0.15)
+    pitch = 0.084
     lead = style.LEAD["small"]
     h1 = height - 0.09
     _kinds_key(ax, 0.17, h1, gap=0.08)
@@ -286,6 +290,8 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     _t(ax, c_other, h2 + lead / 2, "another\ngene", color=style.SECONDARY, ha="right")
     rows = (("service, to its end", "careful", True, "rest_followed", "tools.service_followed",
              "tools.service_followed_share"),
+            ("Converter: all", "other", True, "converter_all", None, "tools.converter_all_share"),
+            ("its best branch", "other", True, "converter_best", None, "tools.converter_best_share"),
             ("IDTrack: its answer", "idtrack", True, RECORDED, "tools.idtrack_recorded",
              "tools.idtrack_recorded_share"),
             ("its listing", "idtrack", True, f"{RECORDED}_listing", "tools.idtrack_recorded",
@@ -298,9 +304,21 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         _bar(ax, b0, yy, b1 - b0, 0.044, "track", z=1)
         _stack(ax, x, yy, _not_right(rates[route]), 0.044)
         _t(ax, c_right, yy, _pct(src, share), ha="right", bold=bold)
-        _t(ax, c_more, yy, src.words("{" + stem + "_more_genes" + suffix + "}", bare=""), ha="right", bold=bold)
-        _t(ax, c_other, yy, src.words("{" + stem + "_another_gene" + suffix + "}", bare=""), ha="right", bold=bold)
-    _axis(ax, b0, b1, ys[-1] - pitch / 2 - 0.005, (0, 0.05, 0.1), ("0", "5", "10%"), hi=0.1)
+        if stem is None:  # the Converter's readings: the counts of its row of the same table
+            more, other = D.count(float(rates[route]["wrong_more"])), D.count(float(rates[route]["wrong_other"]))
+        else:
+            more = src.words("{" + stem + "_more_genes" + suffix + "}", bare="")
+            other = src.words("{" + stem + "_another_gene" + suffix + "}", bare="")
+        _t(ax, c_more, yy, more, ha="right", bold=bold)
+        _t(ax, c_other, yy, other, ha="right", bold=bold)
+    foot = ys[-1] - pitch / 2 - 0.005
+    _axis(ax, b0, b1, foot, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%"), hi=0.15)
+    _t(ax, 0.17, foot - 0.17, _wrap(fig, src.words(
+        "the Converter, computed from its table; IDTrack minus it: "
+        "all {valc:tools.converter_all_margin} points ({vallow:tools.converter_all_margin} to "
+        "{valhigh:tools.converter_all_margin}), best branch {valc:tools.converter_best_margin} "
+        "({vallow:tools.converter_best_margin} to {valhigh:tools.converter_best_margin})",
+        bare="the Converter computed from its table"), width - 0.19, "small"), color=style.SECONDARY, va="top")
 
 
 # ---- b: weighted to every retired id ---------------------------------------------------------------------------------
@@ -433,8 +451,9 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
         + DAGGER), color=style.SECONDARY, va="top")
     # right: what the call names where the gene record names none
     sx0, sx1 = 2.62 + 0.17, W - 0.05
-    _t(ax, sx0, under, src.words("IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene}"
-                                 + DAGGER + ", each resting on Ensembl’s record:"), color=style.SECONDARY,
+    _t(ax, sx0, under, src.words("IDTrack’s {aftk:after.tools.no_successor.idtrack_names_gene}" + DAGGER
+                                 + " genes named, derived from Ensembl’s recorded events:"),
+       color=style.SECONDARY,
        va="top")
     sy = under - lead - 0.045
     parts = ("after.tools.no_successor.idtrack_names_gene.transcript_tier",
@@ -464,7 +483,7 @@ def _finding(src: Sources, by: str, plain: str) -> str:
     """The title of one small multiple: a finding its own table bears out, else `plain`. Distance: the service asked
     once misses the most of every mark at the farthest distance. Region: every route misses the most where the id is
     not in its release's annotation. Tier: where only the successor by transcripts names one, the truth cannot
-    decide more than half of IDTrack's answers (on recorded links)."""
+    decide more than half of IDTrack's answers (on recorded links), so that most are not read right."""
     path, column = BY[by]
     try:
         rows = {(r[column], r["route"]): r for r in src.table(path, **SAMPLE, **(
@@ -481,8 +500,8 @@ def _finding(src: Sources, by: str, plain: str) -> str:
                 return "every route misses most where the id is not in its annotation"
         elif by == "tier":
             r = rows[("transcript", RECORDED)]
-            if float(r["undetermined"]) > float(r["lines"]) / 2:
-                return "the truth cannot decide most of IDTrack’s answers by transcripts"
+            if float(r["undetermined"]) > float(r["lines"]) / 2 and miss[("transcript", RECORDED)] > 0.5:
+                return "most of IDTrack’s answers by transcripts are not read right: the truth cannot decide them"
     except (sources.Awaited, KeyError, ValueError):
         pass
     return plain
@@ -534,7 +553,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     questions each does not read right by kind, its share right and its questions on another gene; then the answers
     the default call gives beyond the gene history, by what each rests on: the successor by transcripts (the
     second tier's tint with a blue edge),
-    the identical place and an identifier another database shares (inferred links, hatched green), ties (half
+    the identical place and a shared identifier (inferred links, hatched green), ties (half
     filled; a stored tie keeps no note of what it rests on). Analyses after the held-out half was opened."""
     left, right = EDGE, W - style.MARGIN
     y = _head(fig, "g", src.words(
@@ -576,7 +595,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     parts = (("after.tools.default.beyond_record.transcript_record", "second", "the successor by transcripts"),
              ("after.tools.default.beyond_record.same_coordinates", "inferred", "the identical place"),
              ("after.tools.default.beyond_record.shared_identifier", "inferred",
-              "an identifier another database shares"),
+              "a shared identifier"),
              ("after.tools.default.beyond_record.tie", "tie", "ties"))
     sx0, sx1 = 2.72, W - 0.05
     say = _wrap(fig, "what each answer beyond the gene history rests on" + DAGGER, sx1 - sx0, "small")
@@ -625,7 +644,7 @@ def draw(repository: Path, data: Path | None = None):
     third = (W - EDGE) / 3
     heads = (("d", "distance", "by the distance in releases to the release asked", None),
              ("e", "region", "by where the id stood at its release", None),
-             ("f", "tier", "by the tier of the record that names a successor", None))
+             ("f", "tier", "by the tier that names a successor", None))
     unders = [_head(fig, letter, _finding(src, by, title), EDGE + k * third, EDGE + (k + 1) * third - 0.04, gt, note)
               for k, (letter, by, title, note) in enumerate(heads)]
     canvas_top = min(unders) - 0.03

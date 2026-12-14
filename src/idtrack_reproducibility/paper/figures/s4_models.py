@@ -54,7 +54,7 @@ EVERY_RELEASE = "release_latest"
 """The route of the tables of every release (the classifier's names looked up in every release's table, the latest
 naming kept): the comparison of the after-opening rows `after.uc_models.reach_models_*`."""
 ONE_CALL = "idtrack_inferred:given"
-LABEL_ROUTES = (("exact", "usual", False, "exact matching"), ("updater", "other", False, "an updater"),
+LABEL_ROUTES = (("exact", "usual", False, "exact matching"), ("updater", "other", True, "an updater"),
                 (ONE_CALL, "idtrack", True, "IDTrack"))
 """The routes of panel c beside its reference: (route, kind of mark, dated, words)."""
 METRIC = "pearson_de_delta"
@@ -424,7 +424,7 @@ def tutorial(fig, src: Sources, top: float) -> float:
                  linespacing=1.18)
     # the differences pooled, and the control
     fx = RIGHT - forest_w + forest_labels
-    forest = place(fig, fx, bottom + 0.3, forest_w - forest_labels - 0.04, height - 0.5)
+    forest = place(fig, fx, bottom, forest_w - forest_labels - 0.04, height - 0.2)
     forest.set_xlim(-0.15, 0.05)
     forest.set_ylim(0, 2)
     forest.set_xticks([-0.1, 0])

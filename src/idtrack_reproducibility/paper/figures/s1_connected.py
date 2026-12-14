@@ -485,7 +485,8 @@ def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     """Panel e: every identifier of the five databases that the last release’s table pairs with a gene, read by one
     call at that release: the share whose genes are the table’s own (ink; the count a stated key), the share where
     the table’s other genes lie on patches or haplotypes, which the call sets aside by its documented rule (grey),
-    and any other difference in orange (none is drawn where there is none). A round trip through the table the
+    and any other difference in orange (none is drawn where there is none, and its key then says so, with each
+    organism's count where there is one). A round trip through the table the
     graph was built from: a check, not an accuracy."""
     y = D.heading(fig, "e", "a check: at the last release, IDTrack\nreturns the table’s own genes", left, top,
                   "identifiers of five databases that the last release’s\ntable pairs with a gene")
@@ -495,6 +496,7 @@ def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     lx = 0.16
     x0, x1 = lx + 0.42, w - 0.04
     yy = h - 0.2
+    others = {}
     for organism, name in ORGANISMS:
         rows = src.table(_path(CONTROLS, organism), fold="sealed", mode="inferred")
         same = sum(int(r["identical"]) for r in rows)
@@ -505,6 +507,7 @@ def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
         if same + aside + other != total:
             raise ValueError(f"{organism}: the classes of the controls do not add up")
         key = "human" if organism == "homo_sapiens" else "mouse"
+        others[name] = other
         ax.text(lx, yy, name, fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK)
         ax.text(x0, yy + 0.075, src.words(f"{{connected.table_identical_{key}_ids}}") + " identifiers whose genes "
                 "are the table’s own", fontsize=style.SIZE["small"], ha="left", va="baseline", color=style.INK)
@@ -523,7 +526,9 @@ def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             fontsize=style.SIZE["small"], ha="left", va="top", color=style.SECONDARY, linespacing=1.1)
     yy -= 0.2
     ax.add_patch(Rectangle((x0, yy - 0.025), 0.1, 0.05, facecolor=style.HARM, edgecolor="none"))
-    ax.text(x0 + 0.14, yy + 0.03, "any other answer",
+    told = ("none" if not any(others.values())
+            else ", ".join(f"{D.count(n)} in {name}" for name, n in others.items()))
+    ax.text(x0 + 0.14, yy + 0.03, f"any other answer: {told}",
             fontsize=style.SIZE["small"], ha="left", va="top", color=style.SECONDARY, linespacing=1.1)
 
 

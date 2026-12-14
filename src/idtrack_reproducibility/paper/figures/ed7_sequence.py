@@ -61,6 +61,7 @@ TIERS = SUMMARY + "item4_b_tiers.tsv"
 CONTROLS = SUMMARY + "item4_controls.tsv"
 GATE0 = SUMMARY + "item4_gate0.tsv"
 CHAIN = SEALED_SUMMARY + "item4_c_chain_sealed.tsv"
+PRECISION = SEALED_SUMMARY + "item4_c_precision_sealed.tsv"
 
 DEVELOPED = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_scrofa"),
              ("rhesus", "macaca_mulatta"), ("cynomolgus", "macaca_fascicularis"))
@@ -499,20 +500,24 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 
 
 def chain(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Held-out retired ids where neither tier of the record names a successor and whose assembly Ensembl's chain
-    files join to today's, with one gene by sequence: the share IDTrack answers with exactly that gene (hatched
-    green: an inferred link) and the share the rule on gene models (the old gene's model carried by the chain onto
+    """Held-out retired ids where neither Ensembl's gene history nor the successor by transcripts names a successor
+    and whose assembly Ensembl's chain files join to today's, with one gene by sequence: the share IDTrack names that
+    gene for (the right gene: one definition with Figure 6d and the text), its bar split by what the answer rests on
+    (an inferred link, hatched green: the precision table's exact inferred answers across assemblies, of the same
+    ids; a recorded link, blue), and the share the rule on gene models (the old gene's model carried by the chain onto
     today's gene models) names exactly that gene (the grey of a route that reads no history), each with its
     interval."""
     try:
         rows = {r["organism"]: r for r in src.table(CHAIN, fold="sealed", organism=("homo_sapiens", "mus_musculus"))}
+        exact = {r["organism"]: r for r in src.table(PRECISION, fold="sealed", scope="across",
+                                                     organism=("homo_sapiens", "mus_musculus"))}
     except sources.Awaited as e:
         D.heading(fig, "e", "through the chain between assemblies", left, top, f"awaiting: {e.what}")
         return
     y = _head(fig, "e", src.words(
-        "where the record ends across assemblies, IDTrack’s inferred links reach the right gene for "
+        "where the record ends across assemblies, IDTrack names the right gene for "
         "{valc:sequence.place_idtrack_human_share}% of human and {valc:sequence.place_idtrack_mouse_share}% of mouse "
-        "ids", bare="where the record ends across assemblies: IDTrack’s inferred links and the old gene model"),
+        "ids", bare="where the record ends across assemblies: IDTrack and the old gene model"),
         left, right, top)
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
@@ -534,15 +539,24 @@ def chain(fig, src: Sources, left: float, right: float, top: float, bottom: floa
             _bar(ax, a0, yy, a1 - a0, 0.044, "track", z=1)
             if not r:
                 continue
-            _bar(ax, a0, yy, x(float(r[f"{prefix}_reaches_share"])) - a0, 0.03, fill)
+            share = float(r[f"{prefix}_reaches_share"])
+            if prefix == "idtrack" and org in exact and int(exact[org]["one_gene"]) == int(r["one_gene"]):
+                by_link = min(float(exact[org]["idtrack_exact"]) / float(r["one_gene"]), share)
+                _bar(ax, a0, yy, x(share - by_link) - a0, 0.03, "record")
+                _bar(ax, x(share - by_link), yy, x(by_link) - a0, 0.03, "inferred")
+            else:
+                _bar(ax, a0, yy, x(share) - a0, 0.03, fill)
             _whisker(ax, x(float(r[f"{prefix}_reaches_lower"])), x(float(r[f"{prefix}_reaches_upper"])), yy)
             _t(ax, cv, yy, _pct(src, key), ha="right", bold=kind == "idtrack")
         yy -= 0.03
     foot = yy - 0.05
     _axis(ax, a0, a1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=x)
     ky = foot - 0.17
-    _bar(ax, 0.06, ky, 0.13, 0.03, "inferred")
-    _t(ax, 0.23, ky, "an inferred link", color=style.SECONDARY)
+    _bar(ax, 0.06, ky, 0.13, 0.03, "record")
+    t = _t(ax, 0.23, ky, "a recorded link", color=style.SECONDARY)
+    kx = 0.23 + D.text_width(t) + 0.15
+    _bar(ax, kx, ky, 0.13, 0.03, "inferred")
+    _t(ax, kx + 0.17, ky, "an inferred link", color=style.SECONDARY)
 
 
 # ---- the sheet ----------------------------------------------------------------------------------------------------------
