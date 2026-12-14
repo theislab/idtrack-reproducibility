@@ -1,12 +1,13 @@
-"""Part 5.6 of the table of analyses made after the opening: names read through time (rows 6.1 to 6.5 of the paper's
-note), from the published sealed twins of the experiments `uc_lncrna` and `uc_gwas` and from IDTrack's own datings of
-each paper's names.
+"""Part 5.6 of the table of analyses made after the opening: names read through time (rows 6.1 to 6.6 of the paper's
+note), from the published sealed twins of the experiments `uc_lncrna` and `uc_gwas`, from IDTrack's own datings of
+each paper's names, from the primers experiment's scored lines and from the table of the halves.
 
 Every row reads a stored table as the experiment wrote it: the rates of the names printed with their primers per
 route, the same names read with the release IDTrack finds for the paper's own names beside the reading with no
 release, the published signatures computed again, the names association studies report judged by the place of the
 paper's lead variant, and the band of releases a paper's names date to. The intervals are the experiments' own (a
-bootstrap over papers).
+bootstrap over papers). Row 6.6 compares, name by name, the answers of the two routes of the scorecard's row of
+primers, and gives the open half of the scorecard's difference for the association papers.
 """
 
 from __future__ import annotations
@@ -173,7 +174,60 @@ def bands_rows() -> list[Row]:
     return out
 
 
+# --- row 6.6: the two routes of the scorecard's rows of printed names ------------------------------------------------
+
+
+LNC_LINES = f"experiments/uc_lncrna/scores/{LABEL}/lines.tsv"
+"""The primers experiment's scored lines (`uc_lncrna.score`: one line per name, truth and route, with its answer),
+relative to the data root."""
+HALVES = "results/paper/halves.tsv"
+"""The table of the halves (`paper.halves`), relative to the repository."""
+HALF_WORDS = {"sealed": "the sealed half without the papers seen", "open": "the open half",
+              "both": "both halves without the papers seen"}
+
+
+def answer_set(answer: str) -> frozenset:
+    """A route's answer as the experiment scores it (`uc_lncrna.score.outcome`): its genes, `|`-separated."""
+    return frozenset(x for x in answer.split("|") if x)
+
+
+def same_answer_rows() -> list[Row]:
+    """Row 6.6: of the names printed with their primers (truth `primer`), those to which IDTrack given no release and
+    the newest archived table give the identical answer (the same genes, or both none), on each half by the fold's
+    rule (`uc_lncrna.score.halves`), and the papers in which the other names lie; and the open half of the
+    scorecard's difference for the association papers (IDTrack less the authors' recipe), read from the table of the
+    halves."""
+    from idtrack_reproducibility.experiments.uc_lncrna import score as SC
+
+    by = {}
+    for r in read_tsv(data_root() / LNC_LINES):
+        if r["truth"] == "primer" and r["route"] in ("idtrack_undated", "newest"):
+            by.setdefault((r["unit"], r["name"]), dict(unit=r["unit"], fold=r["fold"]))[r["route"]] = r["answer"]
+    lines = list(by.values())
+    if any(set(x) != {"unit", "fold", "idtrack_undated", "newest"} for x in lines):
+        raise ValueError("a name printed with its primers lacks one of the two routes")
+    out = []
+    for half, part, _left in SC.halves(lines):
+        same = [x for x in part if answer_set(x["idtrack_undated"]) == answer_set(x["newest"])]
+        differ = {x["unit"] for x in part if answer_set(x["idtrack_undated"]) != answer_set(x["newest"])}
+        pop = f"the names printed with their primers ({HALF_WORDS[half]})"
+        out.append(row(PART, "6.6", f"after.uc_lncrna.same_answer.{half}", "uc_lncrna", half, "count", len(same),
+                       f"{pop}: those to which IDTrack given no release and the newest archived table give the "
+                       "identical answer (the same genes, or both none)", LNC_LINES, k=len(same), n=len(part)))
+        out.append(row(PART, "6.6", f"after.uc_lncrna.same_answer_differing_papers.{half}", "uc_lncrna", half,
+                       "count", len(differ), f"{pop}: the papers in which the names lie to which the two routes give "
+                       "different answers", LNC_LINES, k=len(differ), n=len({x["unit"] for x in part})))
+    r = one(read_tsv(REPOSITORY / HALVES), key="uc_gwas.margin_points")
+    out.append(row(PART, "6.6", "after.uc_gwas.margin_points_open", "uc_gwas", "open", "points",
+                   100 * float(r["open_estimate"]), "the names reported by association papers of the open half: the "
+                   "share IDTrack reads right less the share the authors' recipe of five sources reads right, paired, "
+                   "in points (the scorecard's difference on the open half)", HALVES, n=int(r["open_units"]),
+                   low=100 * float(r["open_low"]), high=100 * float(r["open_high"]),
+                   interval="bootstrap over papers"))
+    return out
+
+
 def rows() -> list[Row]:
     """Every row of part 5.6, in the order of the note."""
-    out = primers_rows() + gwas_rows() + signatures_rows() + bands_rows()
+    out = primers_rows() + gwas_rows() + signatures_rows() + bands_rows() + same_answer_rows()
     return sorted(out, key=lambda r: tuple(int(x) for x in r.row.split(".")))

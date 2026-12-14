@@ -1,5 +1,5 @@
 """Part 5.8 of the table of analyses made after the opening: lists, a portal, models and pooled datasets (rows 8.1 to
-8.8 of the paper's note), from the published tables and sealed twins of the experiments `uc_lists`, `portal`,
+8.11 of the paper's note), from the published tables and sealed twins of the experiments `uc_lists`, `portal`,
 `uc_models`, `integration` and `expression_twice`, the survey's record of the census's instance, and, for the lists
 behind the count tables, the deposits' own rows.
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 
 from idtrack_reproducibility.paper.after.base import Row
-from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, one, points, read_tsv, row, slug
+from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, one, points, read_tsv, row, share, slug
 from idtrack_reproducibility.paper.sources import LABEL
 
 PART = "5.8"
@@ -24,6 +24,28 @@ LISTS_S = f"results/experiments/sealed/uc_lists/derived/scores/{LABEL}/table_sea
 LIST_ROWS = "experiments/uc_lists/derived/routes/{content}.truth.tsv.gz"
 """A deposit's rows with the gene id of each row's reference (`truth_id`), relative to the data root."""
 PORTAL = f"results/experiments/portal/scored_{LABEL}/removed_ids.tsv"
+PORTAL_S = f"results/experiments/sealed/portal/scored_{LABEL}/removed_ids_sealed.tsv"
+POLICIES_S = f"results/experiments/sealed/portal/scored_{LABEL}/policies_sealed.tsv"
+POOLED_S = f"results/experiments/sealed/uc_lists/derived/scores/{LABEL}/pooled_sealed.tsv"
+LIST_ROUTES = (("exact_target", "exact matching to today's table"), ("idtrack_undated", "IDTrack given no release"),
+               ("idtrack_selfdated", "IDTrack with the list dated by itself"),
+               ("idtrack_given", "IDTrack given the deposit's release"),
+               ("table_right", "the annotation file of the deposit's release, each gene carried by Ensembl's gene "
+                               "history"),
+               ("table_right_tiers", "the annotation file of the deposit's release, each gene carried through both "
+                                     "tiers of Ensembl's record"))
+"""The routes of the count tables of row 8.9, as `uc_lists` names them."""
+LIST_STATED = {("homo_sapiens", r, "right") for r in ("exact_target", "idtrack_undated", "idtrack_selfdated",
+                                                      "table_right")} | {
+    ("mus_musculus", r, "right") for r in ("exact_target", "idtrack_undated", "idtrack_selfdated", "table_right")} | {
+    ("homo_sapiens", "idtrack_selfdated", "wrong")} | {(o, "table_right_tiers", "wrong") for o in ("homo_sapiens",
+                                                                                                "mus_musculus")}
+"""The cells of row 8.9's deposits that the list of stated numbers gives (`uc_lists.table_*`,
+`uc_lists.idtrack_another_human`, `uc_lists.release_file_another_*`), which the row does not give again."""
+VENDOR_ROUTES = ("exact_target", "idtrack_undated", "idtrack_selfdated", "table_right_tiers")
+"""The routes of row 8.9's vendor's lists."""
+PORTAL_ROUTES = (("idtrack_inferred", "IDTrack"), ("sum_recorded_tiers", "Ensembl's record walked through its tiers"),
+                 ("portal", "the portal's own rule"))
 MODELS_S = f"results/experiments/sealed/uc_models/derived/tables/{LABEL}"
 TUTORIAL = f"results/experiments/uc_models/derived/tables/{LABEL}/finetune_endpoint.tsv"
 INTEGRATION = f"results/experiments/integration/scored_{LABEL}"
@@ -307,7 +329,120 @@ def twice_rows() -> list[Row]:
     return out
 
 
+# --- row 8.9: the count tables, route by route ------------------------------------------------------------------------
+
+
+def tables_rows() -> list[Row]:
+    """Row 8.9: the held-out deposits read by order (input `deposit_order`, the population of `uc_lists.table_*`),
+    per organism and route, the share of the rows read right and the rows put on another gene, where the list of
+    stated numbers does not give them (`LIST_STATED`); and the vendor's own lists read with their gene ids hidden
+    (input `vendor_whole`, both halves: the vendor's lists have no held-out row), per organism and route."""
+    pooled = read_tsv(REPOSITORY / POOLED_S)
+    out = []
+    for org, word in (("homo_sapiens", "human"), ("mus_musculus", "mouse")):
+        for route, words in LIST_ROUTES:
+            r = one(pooled, input="deposit_order", organism=org, fold="sealed", route=route)
+            pop = f"the rows of the held-out {word} deposits read by order (their names alone), read by {words}"
+            for what in ("right", "wrong"):
+                if (org, route, what) not in LIST_STATED:
+                    out.append(_table_cell(r, f"after.uc_lists.rows.{word}.{route}.{what}", "sealed", what, pop,
+                                           "deposits"))
+        for route in VENDOR_ROUTES:
+            words = dict(LIST_ROUTES)[route]
+            r = one(pooled, input="vendor_whole", organism=org, fold="both", route=route)
+            pop = (f"the rows of the vendor's own {word} reference lists, both halves, their gene ids hidden and their "
+                   f"names read by {words}")
+            for what in ("right", "wrong"):
+                out.append(_table_cell(r, f"after.uc_lists.vendor.{word}.{route}.{what}", "both", what, pop, "lists"))
+    return out
+
+
+def _table_cell(r: dict, name: str, half: str, what: str, pop: str, units: str) -> Row:
+    """A cell of row 8.9: the rows read right, as a share with the experiment's own interval (its bootstrap over
+    `units` where the cell holds several, Wilson's over rows where it holds one), or the rows put on another gene, a
+    count."""
+    k, n = int(r[what]), int(r["n"])
+    if what == "wrong":
+        return count(PART, "8.9", name, "uc_lists", half, k, n, f"{pop}: the rows put on another gene", POOLED_S)
+    interval = {"bootstrap_series": f"bootstrap over {units}", "wilson_rows": "wilson"}[r["interval"]]
+    return row(PART, "8.9", name, "uc_lists", half, "share", share(k, n), f"{pop}: the share of the rows given their "
+               "own gene id", POOLED_S, k=k, n=n, low=float(r["lo"]), high=float(r["hi"]), interval=interval)
+
+
+# --- row 8.10: pooled datasets, per pair ------------------------------------------------------------------------------
+
+
+def pairs_rows() -> list[Row]:
+    """Row 8.10: every pair of the twelve datasets, joined by name and by IDTrack reading the names alone: the named
+    protein-coding genes lost and the keys among them whose rows join two genes, mean over the pairs with the interval
+    over datasets; and the paired differences of the two routes (IDTrack reading the names alone less the join by
+    name), as the experiment's summary gives them."""
+    src = f"{INTEGRATION}/summary.json"
+    s = _json(src)
+    words = dict(INTEGRATION_ROUTES)
+    out = []
+    for route in ("name", "idtrack_names"):
+        for what, desc in (("lost_pc", "named protein-coding genes lost"),
+                           ("wrong_pc", "keys of named protein-coding genes whose rows join two genes")):
+            p = s["pairs"][route][what]
+            out.append(row(PART, "8.10", f"after.integration.pairs.{route}.{what}", "integration", "open", "count",
+                           float(p["mean"]), f"every pair of the twelve datasets, joined by {words[route]}: {desc}, "
+                           "mean over the pairs", src, n=int(p["pairs"]), low=float(p["lo"]), high=float(p["hi"]),
+                           interval="bootstrap over datasets"))
+    for what, desc in (("lost", "genes lost"), ("wrong", "keys whose rows join two genes"),
+                       ("lost_pc", "named protein-coding genes lost"),
+                       ("wrong_pc", "keys of named protein-coding genes whose rows join two genes")):
+        p = s["paired"]["idtrack_names_minus_name"][what]
+        out.append(row(PART, "8.10", f"after.integration.paired.idtrack_names_minus_name.{what}", "integration",
+                       "open", "count", float(p["mean"]), f"every pair of the twelve datasets: {desc} by IDTrack "
+                       "reading the names alone less by the join by name, paired, mean over the pairs", src,
+                       n=int(p["pairs"]), low=float(p["lo"]), high=float(p["hi"]), interval="bootstrap over datasets"))
+    return out
+
+
+# --- row 8.11: the portal over both halves and in mouse ---------------------------------------------------------------
+
+
+def portal_more_rows() -> list[Row]:
+    """Row 8.11: the portal's change of pinned release (schema 7.0): of the removed human ids of both halves and of
+    the removed mouse ids of the sealed half, those each route restores (right by place), and the portal's own rule's
+    answers; and the non-zero values the removed human ids held in the portal's build before the change (both halves:
+    the published file and its sealed twin), all of them and those under ids that Ensembl's record merged into a gene
+    still present."""
+    policies = read_tsv(REPOSITORY / POLICIES_S)
+    out = []
+    for org, half, word in (("homo_sapiens", "both", "human"), ("mus_musculus", "sealed", "mouse")):
+        for route, words in PORTAL_ROUTES:
+            r = one(policies, migration="schema_7_0", organism=org, region="primary", half=half, policy=route)
+            n = int(r["ids"])
+            pop = (f"the removed {word} gene ids of the portal's change of pinned release (schema 7.0), "
+                   f"{'both halves' if half == 'both' else 'the sealed half'}")
+            out.append(count(PART, "8.11", f"after.portal.{word}_{half}.{route}.right", "portal", half,
+                             int(r["right_by_place"]), n, f"{pop}: those {words} answers with the gene at the id's "
+                             "place", POLICIES_S))
+            if route == "portal":
+                out.append(count(PART, "8.11", f"after.portal.{word}_{half}.{route}.answered", "portal", half,
+                                 int(r["answered"]), n, f"{pop}: those {words} answers with a gene", POLICIES_S))
+    rows = [r for r in read_tsv(REPOSITORY / PORTAL) + read_tsv(REPOSITORY / PORTAL_S)
+            if r["migration"] == "schema_7_0" and r["organism"] == "homo_sapiens"]
+    if len({r["feature_id"] for r in rows}) != len(rows):
+        raise ValueError("a removed id twice in the portal's two files")
+    counted = [r for r in rows if r["census_nnz"].isdigit()]
+    builds = {r["census_build"] for r in counted}
+    pop = (f"the removed human gene ids of the portal's change of pinned release (schema 7.0), both halves, with a "
+           f"count of the portal's build {', '.join(sorted(builds))}")
+    for name, pick, words in (("all", lambda r: True, "every such id"),
+                              ("merged_into_present", lambda r: r["record_class"] == "merged_into_present",
+                               "those Ensembl's record merged into a gene still present")):
+        have = [r for r in counted if pick(r)]
+        out.append(row(PART, "8.11", f"after.portal.removed_nonzero.{name}", "portal", "both", "count",
+                       sum(int(r["census_nnz"]) for r in have), f"{pop}: the non-zero values they held in that build, "
+                       f"{words}", f"{PORTAL}; {PORTAL_S}", n=len(have)))
+    return out
+
+
 def rows() -> list[Row]:
     """Every row of part 5.8, in the order of the note."""
-    out = lists_rows() + portal_rows() + models_rows() + integration_rows() + instance_rows() + twice_rows() + among_rows()
+    out = (lists_rows() + portal_rows() + models_rows() + integration_rows() + instance_rows() + twice_rows()
+           + among_rows() + tables_rows() + pairs_rows() + portal_more_rows())
     return sorted(out, key=lambda r: tuple(int(x) for x in r.row.split(".")))

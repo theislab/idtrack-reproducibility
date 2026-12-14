@@ -11,7 +11,8 @@
 - `supplementary/supplementary_table_3_after_opening.tsv`: the analyses made after the held-out half was opened
   (`results/paper/after_opening.tsv`), whole, with their definitions and sources;
 - `supplementary/supplementary_table_4_tool_comparison.tsv`: the comparison with other tools, each tool by task and
-  organism (`results/g/v0.2.0/all/tool_task.tsv`, family G's published table), whole and as stored;
+  organism (`results/g/v0.2.0/all/tool_task.tsv`, family G's published table), whole, every number as stored, its
+  columns named for agreement with Ensembl's tables (`TABLE4_NAMES`);
 - `supplementary/README.txt`: what each file holds and what each of its columns is, the list of accessions of
   `paper.accessions` included;
 - `generated/supp_table1_summary.tex` to `supp_table4_summary.tex`: the rows of the printed summary of each (by
@@ -68,18 +69,21 @@ KIND_WORDS = {
 
 PART_ASKS = {
     "5.1": "the census of public data and the opening example: what the unmatched rows are, how published guessers "
-           "of a list's release fare, and the census without the series that group others",
+           "of a list's release fare, the census without the series that group others, the opening example's genes "
+           "and lists, and the census's statements, ages and arbiter in more detail",
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
            "what symbol updaters change",
     "5.3": "retired gene ids beside Ensembl's own services: where IDTrack and the services differ",
     "5.4": "the naming committees, NCBI and UniProt: what each maker's own history decides, and where it is silent",
     "5.5": "Ensembl's record, the sequence and the organisms: how each kind of answer holds against the sequence, by "
            "organism",
-    "5.6": "names read through time: the primers, the association papers and the signatures, by kind of name",
+    "5.6": "names read through time: the primers, the association papers and the signatures, by kind of name, and "
+           "how often the release read from a paper's names changes the answer",
     "5.7": "one call across data types: every table and task, and the rows only the graph reads",
-    "5.8": "gene lists, a portal, models and pooled datasets: the deposits behind the count tables and the models' "
-           "vocabularies",
-    "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw",
+    "5.8": "gene lists, a portal, models and pooled datasets: the deposits behind the count tables route by route, "
+           "the vendor's own lists, the models' vocabularies, the datasets' pairs and the portal in mouse",
+    "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw; gene "
+           "ids by era; the scorecard's verdicts at other margins",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
@@ -193,28 +197,42 @@ TABLE4 = (("subject", "the tool asked (ensembl_rest_lookup: Ensembl REST's looku
           ("left_out", "lines a tool answering at another release than 115 cannot be compared on: Ensembl's own "
                        "tables give their truth otherwise at that release (the rule of equal truth)"),
           ("kept", "lines judged"),
-          *((f"{c}_all", f"of the kept lines, {d}, by the exact test (the tool's genes are exactly the truth's)")
-            for c, d in (("right", "right"), ("wrong", "wrong"),
-                         ("undetermined", "where the truth cannot decide"), ("error", "where the response failed"))),
-          ("rate_all", "right / (right + wrong + error), exact test"),
+          *((f"{c}_all", f"of the kept lines, {d}, by the exact test (the tool's genes are exactly the genes "
+                         "Ensembl's tables give)")
+            for c, d in (("agree", "those that agree with Ensembl's tables"),
+                         ("disagree", "those that do not"),
+                         ("undetermined", "those on which Ensembl's tables cannot decide"),
+                         ("error", "those whose response failed"))),
+          ("agreement_all", "agree / (agree + disagree + error), exact test"),
           ("wilson_low_all", "the lower end of its 95% Wilson interval"),
           ("wilson_high_all", "the upper end of its 95% Wilson interval"),
           ("coverage", "the share of kept lines to which the tool gives a gene"),
           ("idtrack_n_all", "lines IDTrack is judged on, the same kept lines"),
-          ("idtrack_rate_all", "IDTrack's rate on them, every gene its answer names (its listing), exact test"),
-          *((f"{c}_best", f"of the kept lines, {d}, by the lenient test (a non-empty part of the truth's genes, or "
-                          f"none where the truth is none)")
-            for c, d in (("right", "right"), ("wrong", "wrong"),
-                         ("undetermined", "where the truth cannot decide"), ("error", "where the response failed"))),
-          ("rate_best", "the tool's rate, lenient test"),
+          ("idtrack_agreement_all", "IDTrack's agreement on them, every gene its answer names (its listing), exact "
+                                    "test"),
+          *((f"{c}_best", f"of the kept lines, {d}, by the lenient test (a non-empty part of the genes Ensembl's "
+                          "tables give, or none where they give none)")
+            for c, d in (("agree", "those that agree with Ensembl's tables"),
+                         ("disagree", "those that do not"),
+                         ("undetermined", "those on which Ensembl's tables cannot decide"),
+                         ("error", "those whose response failed"))),
+          ("agreement_best", "the tool's agreement, lenient test"),
           ("wilson_low_best", "the lower end of its 95% Wilson interval"),
           ("wilson_high_best", "the upper end of its 95% Wilson interval"),
           ("idtrack_n_best", "lines IDTrack is judged on, lenient test"),
-          ("idtrack_rate_best", "IDTrack's rate, lenient test"),
+          ("idtrack_agreement_best", "IDTrack's agreement, lenient test"),
           ("idtrack_n_answer", "lines IDTrack's answer is judged on"),
-          ("idtrack_rate_answer", "IDTrack's answer (its best genes), exact test: the rate set against the tool's "
-                                  "rate_all"))
-"""The columns of Supplementary Table 4, in the words of family G's report (`families/g/report.py`)."""
+          ("idtrack_agreement_answer", "IDTrack's answer (its best genes), exact test: the agreement set against the "
+                                       "tool's agreement_all"))
+"""The columns of Supplementary Table 4, in the words of family G's report (`families/g/report.py`), named for what
+they measure: agreement with Ensembl's tables of each identifier's own release, the truth of family G, from which
+IDTrack's graph is built. The columns are the published table's (`TOOLS`) in its order, renamed by `TABLE4_NAMES`."""
+TABLE4_NAMES = {"right_all": "agree_all", "wrong_all": "disagree_all", "rate_all": "agreement_all",
+                "idtrack_rate_all": "idtrack_agreement_all", "right_best": "agree_best", "wrong_best": "disagree_best",
+                "rate_best": "agreement_best", "idtrack_rate_best": "idtrack_agreement_best",
+                "idtrack_rate_answer": "idtrack_agreement_answer"}
+"""Supplementary Table 4's names of the published table's columns that it renames: the published table names them
+right and wrong in family G's words; the file names them for agreement with Ensembl's tables."""
 
 
 def _tsv(header: list[str], rows: list[list[str]]) -> str:
@@ -269,8 +287,13 @@ def table3(repository: Path) -> list[list[str]]:
 
 
 def table4(repository: Path) -> str:
-    """Supplementary Table 4: family G's published table of each tool by task and organism, byte for byte."""
-    return (Path(repository) / TOOLS).read_text(encoding="utf-8")
+    """Supplementary Table 4: family G's published table of each tool by task and organism, its header renamed by
+    `TABLE4_NAMES` and every other line byte for byte; the header must name `TABLE4`'s columns in its order."""
+    head, sep, body = (Path(repository) / TOOLS).read_text(encoding="utf-8").partition("\n")
+    columns = [TABLE4_NAMES.get(c, c) for c in head.split("\t")]
+    if columns != [name for name, _ in TABLE4]:
+        raise ValueError(f"{TOOLS}: its columns are not those Supplementary Table 4 describes")
+    return "\t".join(columns) + sep + body
 
 
 def _readme() -> str:
@@ -284,13 +307,18 @@ def _readme() -> str:
     for n, title, columns in ((1, "Every stated number: the numbers fixed before the held-out half was opened", TABLE1),
                               (2, "Every accuracy on the open half, on both halves and on the held-out half", TABLE2),
                               (3, "The analyses made after the held-out half was opened", TABLE3),
-                              (4, "The comparison with other tools: each tool's agreement with Ensembl's own tables "
-                                  "of the identifier's release, by task and organism, on the lines the tool can pose; "
-                                  "a line it cannot pose is counted, never scored. The truth is the benchmark "
-                                  "families' (Ensembl's GTF, its record of history and its cross-references of each "
-                                  "release), never a tool's own record; a tool that answers at another release is "
-                                  "compared only on lines whose truth is the same there. The services were asked on "
-                                  "2026-11-24 and 25 and scored from their stored responses (docs/families/g.md)",
+                              (4, "The comparison with other tools: how far the answers of fifteen tools and "
+                                  "services agree with Ensembl's own tables of each identifier's release, by task and "
+                                  "organism, on the lines the tool can pose; a line it cannot pose is counted, never "
+                                  "scored. The measure is agreement with Ensembl's tables (its GTF, its record of "
+                                  "history and its cross-references of each release), the benchmark families' truth, "
+                                  "never a tool's own record; IDTrack's graph is built from those tables. A tool that answers at another release is compared only on lines "
+                                  "whose truth is the same there. The fifteen are the file's sixteen subjects with "
+                                  "Ensembl REST's lookup by symbol counted with Ensembl REST: nine asked over the "
+                                  "network (Ensembl REST, BioMart, g:Profiler, MyGene.info, HGNC, UniProt, BridgeDb, "
+                                  "gget, Seurat) and six run here (pyensembl, EnsDb 113, org.*.eg.db, limma, "
+                                  "HGNChelper, NCBI's files). The services were asked on 2026-11-24 and 25 and scored "
+                                  "from their stored responses (docs/families/g.md)",
                                TABLE4)):
         lines += [f"Supplementary Table {n}: {FILES[n]}", title, ""]
         lines += [f"  {name}: {words}" for name, words in columns]
