@@ -129,12 +129,12 @@ def _t(ax, x: float, y: float, text: str, size: str = "small", color: str = styl
 
 def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: float = 3, says: str = "") -> None:
     """A bar from (x, y - height / 2) to the right: "record" (solid blue), "second" (the tint of the record with a
-    blue edge: Ensembl's record of transcripts and translations; `says` names it), "inferred" (hatched green on its
+    blue edge: the successor by transcripts, the record's second tier; `says` names it), "inferred" (hatched green on its
     tint), "grey" (a route that reads no history), "harm" (orange), "track" (an axis's pale track) or "ink"."""
     if length <= 0:
         return
     kw = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
-          "second": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.45},
+          "second": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.5},
           "inferred": {"facecolor": style.ground("inferred"), "edgecolor": style.EXTERNAL, "hatch": "//////",
                        "linewidth": 0.5},
           "grey": {"facecolor": style.MUTED, "edgecolor": "none"},
@@ -143,7 +143,7 @@ def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: flo
           "ink": {"facecolor": style.INK, "edgecolor": "none"}}[fill]
     patch = Rectangle((x, y - height / 2), length, height, zorder=z, **kw)
     if fill == "second":
-        patch.set_gid(f"ground:record:{says or 'the record of transcripts'}")
+        patch.set_gid(f"ground:record:{says or 'the successor by transcripts'}")
     ax.add_patch(patch)
 
 
@@ -296,26 +296,26 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 
 
 def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: float, under: float) -> None:
-    """Retired ids across a change of assembly: the share for which Ensembl's gene record names a successor (solid
-    blue), for which only the record of transcripts and translations does (its tint), and for which neither does
-    (the pale track); beside it, judged by sequence, the share whose successor is the gene of the old sequence
-    where the record of transcripts names the successor, with its interval."""
+    """Retired ids across a change of assembly: the share for which Ensembl's gene history names a successor (solid
+    blue), for which only the successor by transcripts (from the record of transcripts and translations) does (the
+    second tier's tint with a blue edge), and for which neither does (the pale track); beside it, judged by sequence,
+    the share whose successor by transcripts is the gene of the old sequence, with its interval."""
     try:
         rows = {r["organism"]: r for r in src.table(TIERS, scope="across")}
     except sources.Awaited as e:
-        D.heading(fig, "b", "the two tiers of the record", left, top, f"awaiting: {e.what}")
+        D.heading(fig, "b", "the gene history and the successor by transcripts", left, top, f"awaiting: {e.what}")
         return
     y = _head(fig, "b", src.words(
-        "across assemblies, the record of transcripts adds a successor for {sequence.tier2_names_range_share} of ids, "
+        "across assemblies, the successor by transcripts adds one for {sequence.tier2_names_range_share} of ids, "
         "the gene of the old sequence for {sequence.tier2_right_range_share}",
-        bare="the two tiers of Ensembl’s record, judged by sequence"), left, right, top)
+        bare="the gene history and the successor by transcripts, judged by sequence"), left, right, top)
     width, height = right - left, min(y, under) - bottom
     ax = _canvas(fig, left, bottom, width, height)
     label, s0, s1, j0, j1 = 0.66, 0.72, 1.40, 1.56, 2.38
     pitch, gap = PITCH, 0.035
     head = height - 0.09
-    _t(ax, (s0 + s1) / 2, head, "what the record\nnames", color=style.SECONDARY, ha="center")
-    _t(ax, (j0 + j1) / 2, head, "its successor is the gene\nof the old sequence", color=style.SECONDARY, ha="center")
+    _t(ax, (s0 + s1) / 2, head, "what names\na successor", color=style.SECONDARY, ha="center")
+    _t(ax, (j0 + j1) / 2, head, "by transcripts, the gene\nof the old sequence", color=style.SECONDARY, ha="center")
     rows_ = _organism_rows(head - 0.1, pitch, gap)
     _labels(ax, rows_, label)
     _groups_ruled(ax, rows_, pitch, gap, 0.05, width - 0.05)
@@ -328,21 +328,21 @@ def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         gene, second = int(r["record_gene"]) / n, int(r["record_transcript_or_translation"]) / n
         _bar(ax, s0, yy, s1 - s0, 0.04, "track", z=1)
         _bar(ax, s0, yy, xs(gene) - s0, 0.04, "record")
-        _bar(ax, xs(gene), yy, xs(gene + second) - xs(gene), 0.04, "second", says="the record of transcripts")
+        _bar(ax, xs(gene), yy, xs(gene + second) - xs(gene), 0.04, "second", says="the successor by transcripts")
         if int(r["second_tier_judged"] or 0) < V.SMALL:
             _dotted(ax, j0, j1, yy)
             continue
         _bar(ax, j0, yy, j1 - j0, 0.04, "track", z=1)
-        _bar(ax, j0, yy, xj(float(r["second_tier_exact"])) - j0, 0.03, "second", says="the record of transcripts")
+        _bar(ax, j0, yy, xj(float(r["second_tier_exact"])) - j0, 0.03, "second", says="the successor by transcripts")
         _whisker(ax, xj(float(r["second_tier_exact_lower"])), xj(float(r["second_tier_exact_upper"])), yy)
     foot = rows_[-1][2] - pitch / 2 - 0.004
     _axis(ax, s0, s1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=xs)
     _axis(ax, j0, j1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=xj)
     ky = foot - 0.15
     _bar(ax, 0.12, ky, 0.14, 0.03, "record")
-    _t(ax, 0.30, ky, "the gene history", color=style.SECONDARY)
-    _bar(ax, 0.92, ky, 0.14, 0.03, "second", says="only the record of transcripts")
-    _t(ax, 1.10, ky, "only the record of transcripts", color=style.SECONDARY)
+    _t(ax, 0.30, ky, "Ensembl’s gene history", color=style.SECONDARY)
+    _bar(ax, 1.14, ky, 0.14, 0.03, "second", says="only the successor by transcripts")
+    _t(ax, 1.32, ky, "only the successor by transcripts", color=style.SECONDARY)
 
 
 # ---- c: the instrument's gates and controls ----------------------------------------------------------------------------

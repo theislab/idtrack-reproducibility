@@ -256,7 +256,7 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     tally.add_patch(Rectangle((0, -0.03), gene, 0.06, facecolor=style.HISTORY, edgecolor="none", zorder=3))
     tally.plot([merged, merged], [-0.03, 0.03], color=style.PAPER, linewidth=0.6, zorder=4)
     part = Rectangle((gene, -0.03), second, 0.06, facecolor=style.ground("record"), edgecolor=style.HISTORY,
-                     linewidth=0.4, zorder=3)
+                     linewidth=0.5, zorder=3)
     part.set_gid("ground:record:the successor by transcripts")
     tally.add_patch(part)
     tally.add_patch(Rectangle((gene + second, -0.03), none, 0.06, facecolor=style.MUTED, edgecolor="none",
