@@ -1,0 +1,48 @@
+series	file	first_column	rows_read	organisms	band_lo	band_hi	releases_read	dates	names_found	names_n
+GSE47946	GSM1163070_HD291_p13_FPKM_FMI_values_comparisons.txt.gz	ids	7423	homo_sapiens						
+GSE66507	GSE66507_human_blastocyst_rnaseq_counts.txt.gz	ids	1755	homo_sapiens						
+GSE67835	GSM1657953_1772078236.C57.csv.gz	names_alone	22086	homo_sapiens	68	68	48-116	dates	20692	22086
+GSE70930	GSE70930_Freeman_Processed_Data_PLOSone.txt.gz	names_alone	2525	mus_musculus	67	67	48-116	dates	2467	2525
+GSE73861	GSM1904554_sample9.fpkm.txt.gz	names_alone	1918	mus_musculus	78	84	48-116	dates	1903	1916
+GSE67848	GSE67848_FPKM_data.txt.gz	ids	1164	homo_sapiens						
+GSE71315	GSE71315_bulk_tpm.polya.txt.gz	ids	950	homo_sapiens						
+GSE79779	GSE79779_gene_expression.txt.gz	names_alone	2883	homo_sapiens	74	74	48-116	dates	2883	2883
+GSE77736	GSE77736_bulk_RNAseq_LMPP_TPM20160129.csv.gz	ids	1149	mus_musculus						
+GSE79552	GSE79552_merge.FPKM.mouse.txt.gz	names_alone	1363	homo_sapiens mus_musculus				organism_not_dated		
+GSE92247	GSE92247_rawcounts.csv.gz	names_alone	6407	mus_musculus rattus_norvegicus				organism_not_dated		
+GSE96563	GSE96563_raw_counts_clone_bulk.txt.gz	ids	6133	homo_sapiens						
+GSE99951	GSM2666223_1001000289.B10_htseq_out.csv.gz	names_alone	23459	homo_sapiens	68	68	48-116	dates	21895	23459
+GSE94054	GSM2467582_mm10.hh.gene.meta.RefSeq.V2.sorted.tobed6.intersect.B6p141.No5.count.sort.txt.gz	names_alone	20441	mus_musculus	84	84	48-116	dates	20338	20441
+GSE98451	GSE98451_uterus_single_cell_RNA-Seq_counts.txt.gz	names_alone	829	mus_musculus	76	86	48-116	dates	829	829
+GSE113089	GSM3096388_H10_expression.csv.gz	ids	316	homo_sapiens						
+GSE94979	GSM2492870_icell8_mrccsc_demo.CGTTCTGCAAT.Counts.txt.gz	ids	19628	homo_sapiens						
+GSE96811	GSE96811_RNAseq_counts.txt.gz	names_alone	5881	homo_sapiens	76	76	48-116	dates	5867	5881
+GSE111598	GSM3034756_Homeostatic_glands.txt.gz	ids	480	mus_musculus						
+GSE105452	GSE105452_Rodriguez-Meira_et.al_RPKM_FLTARGETseq.txt.gz	names_alone	127	homo_sapiens	67	92	48-116	dates	111	127
+GSE129114	GSE129114_E10.5_trunk_Wnt1_counts.txt.gz	names_alone	373	mus_musculus	74	89	48-116	dates	372	373
+GSE130966	GSE130966_TPM_sub_RNA0187.txt.gz	names_alone	366	mus_musculus	78	80	48-116	dates	366	366
+GSE131675	GSM3272307_K27M2_Expr_raw.csv.gz	ids	312	mus_musculus						
+GSE133015	GSM3898336_raw_QCgene_counts.txt.gz	names_alone	691	mus_musculus	88	91	48-116	dates	685	691
+GSE142212	GSM4222794_OVX1.3000_barcodes.dge.txt.gz	names_alone	1148	mus_musculus	89	89	48-116	dates	1148	1148
+GSE133466	GSM3909772_counts8mpf.csv.gz	names_alone	88	danio_rerio				organism_not_dated		
+GSE141425	GSE141425_FGF.mRNAseq.raw_counts.tsv.gz	ids	3973	danio_rerio						
+GSE146147	GSM4367221_APLNR+_2.txt.gz	ids	2718	homo_sapiens						
+GSE151310	GSE151310_Tcells_PP.UMI_matrix.csv.gz	names_alone	45	homo_sapiens	89	103	48-116	dates	45	45
+GSE169190	GSE169190_RNAseq_RawCountTable.txt.gz	names_alone	5381	homo_sapiens	102	102	48-116	dates	5381	5381
+GSE169305	GSM5195016_CT_I_counts.txt.gz	ids	723	homo_sapiens						
+GSE171314	GSM5222732_s200707a7.expression_matrix.txt.gz	names_alone	190	homo_sapiens	80	116	48-116	dates	190	190
+GSE183692	GSM5567853_merged_s6_01.txt.gz	names_alone	4667	mus_musculus	91	91	48-116	dates	4667	4667
+GSE190297	GSM5719390_ampk3.csv.gz	names_alone	1119	mus_musculus	74	75	48-116	dates	1119	1119
+GSE197731	GSM5929217_h48_wt_con_counts.csv.gz	names_alone	67	mus_musculus	74	116	48-116	dates	67	67
+GSE198145	GSE198145_RNA-seq-V65.csv.gz	names_alone	9808	homo_sapiens mus_musculus				organism_not_dated		
+GSE218385	GSM6744035_P166_RNA_counts.csv.gz	names_alone	1240	homo_sapiens	98	98	48-116	dates	1240	1240
+GSE243360	GSE243360_Processed_bulk_RNAseq.txt.gz	names_alone	938	homo_sapiens	99	100	48-116	dates	938	938
+GSE199639	GSM5979708_MT1_2_20211129142631_TCM.tsv.gz	names_alone	410	mus_musculus	103	104	48-116	dates	410	410
+GSE225831	GSM7057388_MCWR_2019_000368.counts.txt.gz	ids	15620	mus_musculus						
+GSE211213	GSE211213_Exp1_DEseq.csv.gz	ids	742	homo_sapiens mus_musculus						
+GSE264321	GSE264321_4032_2.txt.gz	names_alone	11129	mus_musculus	92	93	48-116	dates	328	328
+GSE172333	GSE172333_633_brq_raw_counts.tsv.gz	ids	821	homo_sapiens mus_musculus						
+GSE285641	GSE285641_data_matrix_hypoxia.txt.gz	names_alone	5831	homo_sapiens	75	75	48-116	dates	5831	5831
+GSE223226	GSM6943634_CD41_wt_rep1.counts.txt.gz	ids	15456	danio_rerio						
+GSE255990	GSE255990_genes_counts_edit_240210.csv.gz	names_alone	2290	urosaurus_graciosus urosaurus_ornatus				organism_not_dated		
+GSE346801	GSE346801_HECD1_122D1_153D1_184D1_raw_counts.txt.gz	names_alone	1234	homo_sapiens	101	105	48-116	dates	1234	1234

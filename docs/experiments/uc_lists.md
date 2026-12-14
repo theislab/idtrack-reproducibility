@@ -117,6 +117,8 @@ python -m idtrack_reproducibility.experiments.uc_lists.shared_references_cut ans
 python -m idtrack_reproducibility.experiments.uc_lists.shared_references_cut score --label 0.2.0
 ```
 
+The cost, measured on one core: `frame` 2 minutes (172 references, 343,005 rows drawn; one mouse list of 1,005 scored rows is taken whole); `routes` under 2 minutes per organism (7.2 GiB at most); `answers` 31 minutes for the 66 human cuts and 47 minutes for the 106 mouse cuts (3.1 GiB at most); `score` 9 minutes (1 GiB).
+
 They write `<store>/uc_lists/derived/shared_references_cut/` (`frame.json`, `reference/`, `routes/`, `answers/idtrack_<label>/<organism>/`, `scores/<label>/`: `references.tsv`, `pooled.tsv`, `dating.tsv`) and read the whole lists' files in `<store>/uc_lists/derived/shared_references/`. `idtrack-repro paper after` stores the three score tables under `results/paper/after/` (`shared_references_cut.tsv`, `shared_references_cut_pooled.tsv`, `shared_references_cut_dating.tsv`) and reads its rows there.
 
 ## What is stored

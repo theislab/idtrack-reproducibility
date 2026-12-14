@@ -1,0 +1,1001 @@
+series	join	list	rank	key	flag	other_names	beside	beside_count	in_beside
+GSE139249	name	scanpy.10000.older	1	GNB2L1	1	RACK1	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	2	ATP5E	1	ATP5F1E	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	3	ATP5L	1	ATP5MG	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	4	MALAT1	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	5	ATP5G2	1	ATP5MC2	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	6	GLTSCR2	1	NOP53	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	7	TCEB2	1	ELOB	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	8	RPL27A	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	9	C14orf2	1	ATP5MPL	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	10	C19orf43	1	TRIR	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	11	RPL13A	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	12	ATP5I	1	ATP5ME	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	13	RPS29	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	14	RPL7	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	15	RPS17	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	16	ATP5D	1	ATP5F1D	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	17	ATP5J2	1	ATP5MF	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	18	ATP5A1	1	ATP5F1A	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	19	RPL41	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	20	C9orf142	1	PAXX	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	21	ATP5G3	1	ATP5MC3	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	22	MT-ND4	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	23	RPL31	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	24	SELT	1	SELENOT	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	25	ATPIF1	1	ATP5IF1	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	26	USMG5	1	ATP5MD	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	27	ATP5B	1	ATP5F1B	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	28	RP5-1171I10.5	1	AC004687.1	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	29	AC090498.1	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	30	C5orf56	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	31	CH17-189H20.1	1	AC245297.3	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	32	XIST	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	33	SEP15	1	SELENOF	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	34	MYEOV2	1	COPS9	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	35	ATP5J	1	ATP5PF	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	36	HMHA1	1	ARHGAP45	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	37	ATP5O	1	ATP5PO	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	38	RPS20	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	39	RPL21	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	40	SELK	1	SELENOK	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	41	AC092580.4	1	LINC01871	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	42	ATP5F1	1	ATP5PB	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	43	ATP5C1	1	ATP5F1C	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	44	SHFM1	1	SEM1	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	45	FAM65B	1	RIPOR2	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	46	C11orf31	1	SELENOH	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	47	RPL3	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	48	ID2	0		ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	49	SEPW1	1	SELENOW	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.older	50	FYB	1	FYB1	ttest.10000.older	34	1
+GSE139249	name	scanpy.10000.newer	1	RACK1	1	GNB2L1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	2	MT-ATP8	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	3	MT-ND4L	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	4	ATP5F1E	1	ATP5E	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	5	ATP5MC2	1	ATP5G2	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	6	PTPRCAP	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	7	ATP5MG	1	ATP5L	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	8	IFITM1	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	9	EEF1G	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	10	RPS4Y1	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	11	ELOB	1	TCEB2	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	12	RPL17	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	13	TRIR	1	C19orf43	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	14	ATP5F1B	1	ATP5B	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	15	GABARAP	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	16	PAXX	1	C9orf142	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	17	FYB1	1	FYB	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	18	ATP5MC3	1	ATP5G3	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	19	NOP53	1	GLTSCR2	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	20	RNASEK	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	21	NME2	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	22	ATP5IF1	1	ATPIF1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	23	ATP5MF	1	ATP5J2	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	24	ATP6V0C	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	25	ATP5F1D	1	ATP5D	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	26	ATP5PB	1	ATP5F1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	27	ATP5MD	1	USMG5	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	28	FOS	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	29	YWHAZ	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	30	SEM1	1	SHFM1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	31	MIF	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	32	ATP5F1A	1	ATP5A1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	33	SELENOH	1	C11orf31	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	34	ATP5MPL	1	C14orf2	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	35	ATP5PF	1	ATP5J	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	36	JUN	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	37	RIPOR2	1	FAM65B	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	38	CD74	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	39	SELENOF	1	SEP15	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	40	RHOA	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	41	AC116366.3	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	42	SELENOW	1	SEPW1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	43	SLC2A3	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	44	ATP5F1C	1	ATP5C1	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	45	EIF5A	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	46	PNRC1	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	47	ZFP36L1	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	48	LCP2	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	49	REX1BD	1	C19orf60	ttest.10000.newer	26	1
+GSE139249	name	scanpy.10000.newer	50	MT-ND6	0		ttest.10000.newer	26	1
+GSE139249	name	scanpy.median.older	1	GNB2L1	1	RACK1	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	2	ATP5E	1	ATP5F1E	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	3	MALAT1	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	4	ATP5L	1	ATP5MG	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	5	RPL27A	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	6	ATP5G2	1	ATP5MC2	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	7	RPL13A	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	8	RPS29	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	9	RPL7	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	10	RPS17	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	11	GLTSCR2	1	NOP53	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	12	TCEB2	1	ELOB	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	13	C14orf2	1	ATP5MPL	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	14	RPL41	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	15	C19orf43	1	TRIR	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	16	RPL31	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	17	ATP5I	1	ATP5ME	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	18	MT-ND4	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	19	RPS20	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	20	RPL21	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	21	ATP5D	1	ATP5F1D	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	22	ATP5J2	1	ATP5MF	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	23	ATP5A1	1	ATP5F1A	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	24	ATP5G3	1	ATP5MC3	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	25	C9orf142	1	PAXX	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	26	SELT	1	SELENOT	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	27	USMG5	1	ATP5MD	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	28	ATPIF1	1	ATP5IF1	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	29	ATP5B	1	ATP5F1B	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	30	AC090498.1	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	31	ID2	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	32	RPL3	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	33	RP5-1171I10.5	1	AC004687.1	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	34	C5orf56	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	35	CH17-189H20.1	1	AC245297.3	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	36	SEP15	1	SELENOF	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	37	MYEOV2	1	COPS9	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	38	ATP5J	1	ATP5PF	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	39	XIST	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	40	ATP5O	1	ATP5PO	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	41	HMHA1	1	ARHGAP45	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	42	SELK	1	SELENOK	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	43	RPS10	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	44	AC092580.4	1	LINC01871	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	45	ATP5F1	1	ATP5PB	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	46	ATP5C1	1	ATP5F1C	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	47	SHFM1	1	SEM1	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	48	C11orf31	1	SELENOH	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	49	FAM65B	1	RIPOR2	ttest.median.older	32	1
+GSE139249	name	scanpy.median.older	50	TMSB4X	0		ttest.median.older	32	1
+GSE139249	name	scanpy.median.newer	1	RACK1	1	GNB2L1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	2	MT-ND4L	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	3	ATP5F1E	1	ATP5E	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	4	MT-ATP8	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	5	IFITM1	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	6	ATP5MC2	1	ATP5G2	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	7	PTPRCAP	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	8	ATP5MG	1	ATP5L	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	9	RPL17	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	10	EEF1G	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	11	RPS4Y1	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	12	ELOB	1	TCEB2	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	13	TRIR	1	C19orf43	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	14	ATP5F1B	1	ATP5B	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	15	GABARAP	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	16	PAXX	1	C9orf142	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	17	ATP5MC3	1	ATP5G3	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	18	FYB1	1	FYB	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	19	NOP53	1	GLTSCR2	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	20	ATP5MF	1	ATP5J2	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	21	RNASEK	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	22	NME2	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	23	ATP5IF1	1	ATPIF1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	24	ATP5F1D	1	ATP5D	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	25	ATP6V0C	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	26	ATP5PB	1	ATP5F1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	27	YWHAZ	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	28	ATP5MD	1	USMG5	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	29	FOS	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	30	SEM1	1	SHFM1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	31	EEF1A1	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	32	ATP5F1A	1	ATP5A1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	33	MIF	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	34	RPL7A	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	35	SELENOH	1	C11orf31	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	36	ATP5PF	1	ATP5J	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	37	ATP5MPL	1	C14orf2	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	38	CD74	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	39	SELENOF	1	SEP15	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	40	RIPOR2	1	FAM65B	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	41	RHOA	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	42	SELENOW	1	SEPW1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	43	AC116366.3	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	44	JUN	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	45	ATP5F1C	1	ATP5C1	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	46	PNRC1	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	47	PPIA	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	48	REX1BD	1	C19orf60	ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	49	SLC2A3	0		ttest.median.newer	26	1
+GSE139249	name	scanpy.median.newer	50	EIF5A	0		ttest.median.newer	26	1
+GSE139249	name	seurat.findmarkers	1	RACK1	1	GNB2L1	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	2	MT-ATP8	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	3	ATP5F1E	1	ATP5E	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	4	ATP5MC2	1	ATP5G2	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	5	PTPRCAP	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	6	GNB2L1	1	RACK1	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	7	ATP5MG	1	ATP5L	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	8	EEF1G	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	9	RPS4Y1	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	10	ELOB	1	TCEB2	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	11	TRIR	1	C19orf43	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	12	ATP5E	1	ATP5F1E	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	13	ATP5F1B	1	ATP5B	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	14	PAXX	1	C9orf142	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	15	GABARAP	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	16	FYB1	1	FYB	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	17	ATP5MC3	1	ATP5G3	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	18	NOP53	1	GLTSCR2	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	19	RNASEK	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	20	ATP5L	1	ATP5MG	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	21	MT-ND4L	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	22	NME2	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	23	ATP5IF1	1	ATPIF1	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	24	ATP6V0C	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	25	ATP5F1D	1	ATP5D	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	26	ATP5MF	1	ATP5J2	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	27	ATP5MD	1	USMG5	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	28	ATP5PB	1	ATP5F1	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	29	FOS	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	30	SEM1	1	SHFM1	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	31	JUN	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	32	ATP5F1A	1	ATP5A1	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	33	SELENOH	1	C11orf31	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	34	RIPOR2	1	FAM65B	wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	35	ATP5MPL	1	C14orf2	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	36	SLC2A3	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	37	ATP5PF	1	ATP5J	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	38	MT-ND6	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	39	AC116366.3	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	40	SELENOF	1	SEP15	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	41	GBP5	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	42	SELENOW	1	SEPW1	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	43	HSPA1B	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	44	ATP5F1C	1	ATP5C1	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	45	DNAJB1	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	46	REX1BD	1	C19orf60	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	47	COTL1	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	48	SELENOK	1	SELK	wilcoxon.seurat5.signed	33	1
+GSE139249	name	seurat.findmarkers	49	HSPA1A	0		wilcoxon.seurat5.signed	33	0
+GSE139249	name	seurat.findmarkers	50	ATP5ME	1	ATP5I	wilcoxon.seurat5.signed	33	1
+GSE139249	id	scanpy.10000.older	1	ENSG00000251562	0	MALAT1;MALAT1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	2	ENSG00000166441	0	RPL27A;RPL27A	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	3	ENSG00000142541	0	RPL13A;RPL13A	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	4	ENSG00000213741	0	RPS29;RPS29	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	5	ENSG00000147604	0	RPL7;RPL7	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	6	ENSG00000182774	0	RPS17;RPS17	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	7	ENSG00000229117	0	RPL41;RPL41	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	8	ENSG00000198886	0	MT-ND4;MT-ND4	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	9	ENSG00000071082	0	RPL31;RPL31	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	10	ENSG00000279483	0	AC090498.1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	11	ENSG00000197536	0	C5orf56	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	12	ENSG00000229807	0	XIST;XIST	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	13	ENSG00000008988	0	RPS20;RPS20	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	14	ENSG00000122026	0	RPL21;RPL21	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	15	ENSG00000100316	0	RPL3;RPL3	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	16	ENSG00000115738	0	ID2;ID2	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	17	ENSG00000277147	0	LINC00869	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	18	ENSG00000100453	0	GZMB;GZMB	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	19	ENSG00000232300	0	FAM215B;FAM215B	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	20	ENSG00000198938	0	MT-CO3;MT-CO3	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	21	ENSG00000205542	0	TMSB4X;TMSB4X	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	22	ENSG00000124614	0	RPS10;RPS10	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	23	ENSG00000150867	0	PIP4K2A;PIP4K2A	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	24	ENSG00000203747	0	FCGR3A;FCGR3A	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	25	ENSG00000143443	0	C1orf56;C1orf56	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	26	ENSG00000198763	0	MT-ND2;MT-ND2	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	27	ENSG00000159674	0	SPON2;SPON2	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	28	ENSG00000078304	0	PPP2R5C;PPP2R5C	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	29	ENSG00000241837	1	ATP5O;ATP5PO	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	30	ENSG00000145220	0	LYAR;LYAR	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	31	ENSG00000137441	0	FGFBP2;FGFBP2	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	32	ENSG00000166136	0	NDUFB8;NDUFB8	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	33	ENSG00000168255	0	POLR2J3;POLR2J3	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	34	ENSG00000274265	1	CH17-189H20.1;AC245297.3	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	35	ENSG00000180644	0	PRF1;PRF1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	36	ENSG00000233276	0	GPX1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	37	ENSG00000231500	0	RPS18;RPS18	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	38	ENSG00000226752	0	PSMD5-AS1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	39	ENSG00000111796	0	KLRB1;KLRB1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	40	ENSG00000187118	0	CMC1;CMC1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	41	ENSG00000198034	0	RPS4X;RPS4X	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	42	ENSG00000150045	0	KLRF1;KLRF1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	43	ENSG00000272211	1	RP11-347P5.1;AC114760.2	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	44	ENSG00000051523	0	CYBA;CYBA	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	45	ENSG00000168209	0	DDIT4;DDIT4	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	46	ENSG00000142347	0	MYO1F;MYO1F	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	47	ENSG00000137154	0	RPS6;RPS6	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	48	ENSG00000198804	0	MT-CO1;MT-CO1	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	49	ENSG00000174748	0	RPL15;RPL15	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.older	50	ENSG00000198242	0	RPL23A;RPL23A	ttest.10000.older	3	1
+GSE139249	id	scanpy.10000.newer	1	ENSG00000228253	0	MT-ATP8;MT-ATP8	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	2	ENSG00000212907	0	MT-ND4L;MT-ND4L	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	3	ENSG00000213402	0	PTPRCAP;PTPRCAP	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	4	ENSG00000185885	0	IFITM1;IFITM1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	5	ENSG00000254772	0	EEF1G;EEF1G	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	6	ENSG00000129824	0	RPS4Y1;RPS4Y1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	7	ENSG00000265681	0	RPL17;RPL17	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	8	ENSG00000170296	0	GABARAP;GABARAP	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	9	ENSG00000219200	0	RNASEK;RNASEK	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	10	ENSG00000243678	0	NME2;NME2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	11	ENSG00000185883	0	ATP6V0C;ATP6V0C	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	12	ENSG00000170345	0	FOS;FOS	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	13	ENSG00000164924	0	YWHAZ;YWHAZ	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	14	ENSG00000240972	0	MIF;MIF	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	15	ENSG00000177606	0	JUN;JUN	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	16	ENSG00000019582	0	CD74;CD74	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	17	ENSG00000067560	0	RHOA;RHOA	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	18	ENSG00000283782	0	AC116366.3	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	19	ENSG00000059804	0	SLC2A3;SLC2A3	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	20	ENSG00000132507	0	EIF5A;EIF5A	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	21	ENSG00000146278	0	PNRC1;PNRC1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	22	ENSG00000185650	0	ZFP36L1;ZFP36L1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	23	ENSG00000043462	0	LCP2;LCP2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	24	ENSG00000198695	0	MT-ND6;MT-ND6	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	25	ENSG00000067082	0	KLF6;KLF6	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	26	ENSG00000154451	0	GBP5;GBP5	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	27	ENSG00000156508	0	EEF1A1;EEF1A1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	28	ENSG00000196262	0	PPIA;PPIA	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	29	ENSG00000169564	0	PCBP1;PCBP1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	30	ENSG00000148303	0	RPL7A;RPL7A	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	31	ENSG00000213145	0	CRIP1;CRIP1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	32	ENSG00000204388	0	HSPA1B;HSPA1B	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	33	ENSG00000100385	0	IL2RB;IL2RB	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	34	ENSG00000152601	0	MBNL1;MBNL1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	35	ENSG00000103187	0	COTL1;COTL1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	36	ENSG00000015479	0	MATR3;MATR3	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	37	ENSG00000110848	0	CD69;CD69	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	38	ENSG00000132002	0	DNAJB1;DNAJB1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	39	ENSG00000115053	0	NCL;NCL	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	40	ENSG00000064666	0	CNN2;CNN2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	41	ENSG00000183283	0	DAZAP2;DAZAP2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	42	ENSG00000204256	0	BRD2;BRD2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	43	ENSG00000164691	0	TAGAP;TAGAP	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	44	ENSG00000087074	0	PPP1R15A;PPP1R15A	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	45	ENSG00000204389	0	HSPA1A;HSPA1A	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	46	ENSG00000244687	0	UBE2V1;UBE2V1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	47	ENSG00000153234	0	NR4A2;NR4A2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	48	ENSG00000161011	0	SQSTM1;SQSTM1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	49	ENSG00000096384	0	HSP90AB1;HSP90AB1	ttest.10000.newer	0	1
+GSE139249	id	scanpy.10000.newer	50	ENSG00000197111	0	PCBP2;PCBP2	ttest.10000.newer	0	1
+GSE139249	id	scanpy.median.older	1	ENSG00000251562	0	MALAT1;MALAT1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	2	ENSG00000166441	0	RPL27A;RPL27A	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	3	ENSG00000142541	0	RPL13A;RPL13A	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	4	ENSG00000213741	0	RPS29;RPS29	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	5	ENSG00000147604	0	RPL7;RPL7	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	6	ENSG00000182774	0	RPS17;RPS17	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	7	ENSG00000229117	0	RPL41;RPL41	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	8	ENSG00000071082	0	RPL31;RPL31	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	9	ENSG00000198886	0	MT-ND4;MT-ND4	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	10	ENSG00000008988	0	RPS20;RPS20	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	11	ENSG00000122026	0	RPL21;RPL21	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	12	ENSG00000279483	0	AC090498.1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	13	ENSG00000115738	0	ID2;ID2	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	14	ENSG00000100316	0	RPL3;RPL3	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	15	ENSG00000197536	0	C5orf56	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	16	ENSG00000229807	0	XIST;XIST	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	17	ENSG00000124614	0	RPS10;RPS10	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	18	ENSG00000205542	0	TMSB4X;TMSB4X	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	19	ENSG00000150867	0	PIP4K2A;PIP4K2A	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	20	ENSG00000100453	0	GZMB;GZMB	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	21	ENSG00000198763	0	MT-ND2;MT-ND2	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	22	ENSG00000277147	0	LINC00869	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	23	ENSG00000198938	0	MT-CO3;MT-CO3	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	24	ENSG00000078304	0	PPP2R5C;PPP2R5C	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	25	ENSG00000203747	0	FCGR3A;FCGR3A	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	26	ENSG00000232300	0	FAM215B;FAM215B	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	27	ENSG00000145220	0	LYAR;LYAR	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	28	ENSG00000187118	0	CMC1;CMC1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	29	ENSG00000150045	0	KLRF1;KLRF1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	30	ENSG00000143443	0	C1orf56;C1orf56	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	31	ENSG00000166136	0	NDUFB8;NDUFB8	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	32	ENSG00000198034	0	RPS4X;RPS4X	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	33	ENSG00000241837	1	ATP5O;ATP5PO	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	34	ENSG00000274265	1	CH17-189H20.1;AC245297.3	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	35	ENSG00000231500	0	RPS18;RPS18	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	36	ENSG00000142347	0	MYO1F;MYO1F	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	37	ENSG00000180644	0	PRF1;PRF1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	38	ENSG00000159674	0	SPON2;SPON2	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	39	ENSG00000168255	0	POLR2J3;POLR2J3	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	40	ENSG00000111796	0	KLRB1;KLRB1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	41	ENSG00000174748	0	RPL15;RPL15	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	42	ENSG00000137154	0	RPS6;RPS6	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	43	ENSG00000051523	0	CYBA;CYBA	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	44	ENSG00000168209	0	DDIT4;DDIT4	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	45	ENSG00000198242	0	RPL23A;RPL23A	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	46	ENSG00000125691	0	RPL23;RPL23	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	47	ENSG00000137441	0	FGFBP2;FGFBP2	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	48	ENSG00000142534	0	RPS11;RPS11	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	49	ENSG00000265972	0	TXNIP;TXNIP	ttest.median.older	2	1
+GSE139249	id	scanpy.median.older	50	ENSG00000233276	0	GPX1	ttest.median.older	2	1
+GSE139249	id	scanpy.median.newer	1	ENSG00000212907	0	MT-ND4L;MT-ND4L	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	2	ENSG00000228253	0	MT-ATP8;MT-ATP8	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	3	ENSG00000185885	0	IFITM1;IFITM1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	4	ENSG00000213402	0	PTPRCAP;PTPRCAP	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	5	ENSG00000265681	0	RPL17;RPL17	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	6	ENSG00000254772	0	EEF1G;EEF1G	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	7	ENSG00000129824	0	RPS4Y1;RPS4Y1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	8	ENSG00000170296	0	GABARAP;GABARAP	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	9	ENSG00000219200	0	RNASEK;RNASEK	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	10	ENSG00000243678	0	NME2;NME2	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	11	ENSG00000185883	0	ATP6V0C;ATP6V0C	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	12	ENSG00000164924	0	YWHAZ;YWHAZ	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	13	ENSG00000170345	0	FOS;FOS	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	14	ENSG00000156508	0	EEF1A1;EEF1A1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	15	ENSG00000240972	0	MIF;MIF	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	16	ENSG00000148303	0	RPL7A;RPL7A	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	17	ENSG00000019582	0	CD74;CD74	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	18	ENSG00000067560	0	RHOA;RHOA	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	19	ENSG00000283782	0	AC116366.3	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	20	ENSG00000177606	0	JUN;JUN	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	21	ENSG00000146278	0	PNRC1;PNRC1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	22	ENSG00000196262	0	PPIA;PPIA	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	23	ENSG00000059804	0	SLC2A3;SLC2A3	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	24	ENSG00000132507	0	EIF5A;EIF5A	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	25	ENSG00000043462	0	LCP2;LCP2	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	26	ENSG00000156482	0	RPL30;RPL30	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	27	ENSG00000185650	0	ZFP36L1;ZFP36L1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	28	ENSG00000067082	0	KLF6;KLF6	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	29	ENSG00000154451	0	GBP5;GBP5	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	30	ENSG00000100385	0	IL2RB;IL2RB	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	31	ENSG00000110848	0	CD69;CD69	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	32	ENSG00000169564	0	PCBP1;PCBP1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	33	ENSG00000015479	0	MATR3;MATR3	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	34	ENSG00000198695	0	MT-ND6;MT-ND6	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	35	ENSG00000213145	0	CRIP1;CRIP1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	36	ENSG00000103187	0	COTL1;COTL1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	37	ENSG00000133112	0	TPT1;TPT1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	38	ENSG00000198899	0	MT-ATP6;MT-ATP6	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	39	ENSG00000204388	0	HSPA1B;HSPA1B	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	40	ENSG00000064666	0	CNN2;CNN2	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	41	ENSG00000128340	0	RAC2;RAC2	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	42	ENSG00000152601	0	MBNL1;MBNL1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	43	ENSG00000164691	0	TAGAP;TAGAP	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	44	ENSG00000087074	0	PPP1R15A;PPP1R15A	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	45	ENSG00000120129	0	DUSP1;DUSP1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	46	ENSG00000244687	0	UBE2V1;UBE2V1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	47	ENSG00000115053	0	NCL;NCL	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	48	ENSG00000132002	0	DNAJB1;DNAJB1	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	49	ENSG00000204256	0	BRD2;BRD2	ttest.median.newer	0	1
+GSE139249	id	scanpy.median.newer	50	ENSG00000183283	0	DAZAP2;DAZAP2	ttest.median.newer	0	1
+GSE139249	id	seurat.findmarkers	1	ENSG00000228253	0	MT-ATP8;MT-ATP8	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	2	ENSG00000213402	0	PTPRCAP;PTPRCAP	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	3	ENSG00000129824	0	RPS4Y1;RPS4Y1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	4	ENSG00000254772	0	EEF1G;EEF1G	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	5	ENSG00000170296	0	GABARAP;GABARAP	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	6	ENSG00000219200	0	RNASEK;RNASEK	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	7	ENSG00000212907	0	MT-ND4L;MT-ND4L	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	8	ENSG00000243678	0	NME2;NME2	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	9	ENSG00000185883	0	ATP6V0C;ATP6V0C	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	10	ENSG00000170345	0	FOS;FOS	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	11	ENSG00000177606	0	JUN;JUN	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	12	ENSG00000059804	0	SLC2A3;SLC2A3	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	13	ENSG00000198695	0	MT-ND6;MT-ND6	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	14	ENSG00000283782	0	AC116366.3	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	15	ENSG00000154451	0	GBP5;GBP5	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	16	ENSG00000204388	0	HSPA1B;HSPA1B	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	17	ENSG00000132002	0	DNAJB1;DNAJB1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	18	ENSG00000103187	0	COTL1;COTL1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	19	ENSG00000204389	0	HSPA1A;HSPA1A	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	20	ENSG00000015479	0	MATR3;MATR3	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	21	ENSG00000153234	0	NR4A2;NR4A2	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	22	ENSG00000244687	0	UBE2V1;UBE2V1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	23	ENSG00000185885	0	IFITM1;IFITM1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	24	ENSG00000125740	0	FOSB;FOSB	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	25	ENSG00000265681	0	RPL17;RPL17	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	26	ENSG00000182774	0	RPS17;RPS17	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	27	ENSG00000166441	0	RPL27A;RPL27A	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	28	ENSG00000147604	0	RPL7;RPL7	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	29	ENSG00000198886	0	MT-ND4;MT-ND4	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	30	ENSG00000142541	0	RPL13A;RPL13A	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	31	ENSG00000071082	0	RPL31;RPL31	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	32	ENSG00000213741	0	RPS29;RPS29	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	33	ENSG00000229117	0	RPL41;RPL41	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	34	ENSG00000251562	0	MALAT1;MALAT1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	35	ENSG00000122026	0	RPL21;RPL21	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	36	ENSG00000143878	0	RHOB;RHOB	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	37	ENSG00000100316	0	RPL3;RPL3	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	38	ENSG00000043462	0	LCP2;LCP2	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	39	ENSG00000205542	0	TMSB4X;TMSB4X	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	40	ENSG00000156508	0	EEF1A1;EEF1A1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	41	ENSG00000118503	0	TNFAIP3;TNFAIP3	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	42	ENSG00000087074	0	PPP1R15A;PPP1R15A	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	43	ENSG00000147138	0	GPR174;GPR174	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	44	ENSG00000008988	0	RPS20;RPS20	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	45	ENSG00000278615	0	C11orf98;C11orf98	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	46	ENSG00000132507	0	EIF5A;EIF5A	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	47	ENSG00000169228	0	RAB24;RAB24	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	48	ENSG00000276070	0	CCL4L2;CCL4L2	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	49	ENSG00000109320	0	NFKB1;NFKB1	wilcoxon.seurat5.signed	0	1
+GSE139249	id	seurat.findmarkers	50	ENSG00000064666	0	CNN2;CNN2	wilcoxon.seurat5.signed	0	1
+GSE243981	name	scanpy.10000.older	1	RP5-857K21.4	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	2	AC105402.4	1	AC105402.3	ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	3	APOB	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	4	CP	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	5	DHFR	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	6	AHSG	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	7	CYP3A4	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	8	FGA	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	9	ALB	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	10	TF	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	11	SEPP1	1	SELENOP	ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	12	TAT	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	13	HP	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	14	FGB	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	15	SERPINA1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	16	APOC3	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	17	ZBTB20	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	18	CLU	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	19	GPC6	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	20	AMBP	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	21	C3	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	22	KNG1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	23	CPS1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	24	CYP3A5	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	25	CYP2C9	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	26	CFH	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	27	HRG	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	28	PLG	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	29	RBP4	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	30	MT1G	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	31	CYP2A6	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	32	APOA1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	33	FGL1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	34	LINGO1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	35	RASGEF1B	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	36	GPHN	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	37	FGG	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	38	HPD	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	39	IGFBP1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	40	PSD3	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	41	C10orf11	1	LRMDA	ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	42	FN1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	43	EXT1	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	44	TTR	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	45	ALDOB	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	46	C9	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	47	CYP2B6	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	48	C1S	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	49	MT-ND3	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.older	50	SLC26A3	0		ttest.10000.older	3	1
+GSE243981	name	scanpy.10000.newer	1	TMSB10	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	2	TMSB4X	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	3	RPL41	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	4	EEF1A1	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	5	RPLP1	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	6	ACTB	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	7	RPL10	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	8	RPL28	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	9	RPL39	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	10	RPL12	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	11	FTH1	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	12	RPS8	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	13	TPT1	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	14	RPS28	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	15	RPL32	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	16	RPS18	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	17	RPS23	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	18	RPS12	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	19	PTMA	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	20	RPL19	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	21	RPL13	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	22	RPS19	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	23	RPS13	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	24	RPS3A	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	25	RPS15A	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	26	RPL34	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	27	RPL18A	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	28	RPS14	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	29	CD74	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	30	RPL30	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	31	RPS2	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	32	RPL37	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	33	RPS24	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	34	RPS27	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	35	RPLP2	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	36	RPS27A	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	37	RPS6	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	38	HLA-C	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	39	RPL11	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	40	RPS15	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	41	PFN1	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	42	FOS	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	43	RPL7A	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	44	RPL9	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	45	HLA-B	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	46	RPS25	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	47	RPL6	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	48	RPS7	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	49	RACK1	1	GNB2L1	ttest.10000.newer	1	1
+GSE243981	name	scanpy.10000.newer	50	RPL18	0		ttest.10000.newer	1	1
+GSE243981	name	scanpy.median.older	1	RP5-857K21.4	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	2	AC105402.4	1	AC105402.3	ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	3	APOB	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	4	CP	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	5	ALB	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	6	AHSG	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	7	CYP3A4	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	8	FGA	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	9	DHFR	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	10	HP	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	11	FGB	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	12	SERPINA1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	13	TF	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	14	TAT	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	15	ZBTB20	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	16	SEPP1	1	SELENOP	ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	17	APOC3	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	18	C3	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	19	CLU	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	20	AMBP	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	21	CFH	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	22	GPC6	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	23	CPS1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	24	CYP3A5	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	25	KNG1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	26	RASGEF1B	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	27	CYP2C9	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	28	MT-ND3	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	29	RORA	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	30	HRG	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	31	GPHN	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	32	RBP4	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	33	FGG	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	34	APOA1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	35	PLG	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	36	FGL1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	37	LPP	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	38	PSD3	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	39	EXT1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	40	CYP2A6	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	41	MT1G	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	42	TTR	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	43	FN1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	44	HPD	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	45	LINGO1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	46	C10orf11	1	LRMDA	ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	47	IGFBP1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	48	ABHD2	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	49	ACSL1	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.older	50	ALDOB	0		ttest.median.older	3	1
+GSE243981	name	scanpy.median.newer	1	TMSB4X	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	2	EEF1A1	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	3	TMSB10	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	4	RPLP1	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	5	RPL41	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	6	TPT1	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	7	RPL10	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	8	RPL28	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	9	ACTB	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	10	RPL39	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	11	RPL12	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	12	RPS8	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	13	RPS28	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	14	B2M	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	15	RPL32	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	16	RPS23	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	17	RPL13	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	18	RPS18	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	19	RPS12	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	20	RPL19	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	21	PTMA	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	22	RPS19	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	23	RPL34	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	24	RPS15A	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	25	RPS3A	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	26	RPS13	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	27	RPL18A	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	28	RPS14	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	29	HLA-B	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	30	RPL30	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	31	HLA-C	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	32	RPL37	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	33	RPLP2	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	34	RPS27A	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	35	RPS2	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	36	RPS24	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	37	RPS6	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	38	RPL11	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	39	RPS15	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	40	RPS27	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	41	RPL7A	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	42	RPS7	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	43	RPL9	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	44	RPS25	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	45	RPL18	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	46	RPL6	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	47	RACK1	1	GNB2L1	ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	48	PFN1	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	49	FTH1	0		ttest.median.newer	1	1
+GSE243981	name	scanpy.median.newer	50	FAU	0		ttest.median.newer	1	1
+GSE243981	name	seurat.findmarkers	1	RP5-857K21.4	0		wilcoxon.seurat5.signed	3	1
+GSE243981	name	seurat.findmarkers	2	AC105402.4	1	AC105402.3	wilcoxon.seurat5.signed	3	1
+GSE243981	name	seurat.findmarkers	3	RPL41	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	4	TMSB10	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	5	RPL39	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	6	RPL12	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	7	RPL10	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	8	RPL18A	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	9	RPLP1	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	10	RPL28	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	11	CD74	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	12	RPL32	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	13	RPS15A	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	14	RPS28	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	15	RPS18	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	16	APOB	0		wilcoxon.seurat5.signed	3	1
+GSE243981	name	seurat.findmarkers	17	RPS3A	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	18	RPS8	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	19	RPS13	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	20	RPS27	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	21	FOS	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	22	RPS23	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	23	CP	0		wilcoxon.seurat5.signed	3	1
+GSE243981	name	seurat.findmarkers	24	RPL19	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	25	RPL34	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	26	RPS14	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	27	RPS12	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	28	RPS2	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	29	RACK1	1	GNB2L1	wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	30	RPL30	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	31	RPL9	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	32	PFN1	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	33	RPL7A	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	34	PTMA	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	35	RPS27A	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	36	RPS25	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	37	HSPA1B	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	38	RPS6	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	39	RPLP2	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	40	RPS19	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	41	RPL18	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	42	RPS15	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	43	EEF1A1	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	44	AHSG	0		wilcoxon.seurat5.signed	3	1
+GSE243981	name	seurat.findmarkers	45	RPL37	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	46	RPS24	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	47	RPL11	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	48	OAZ1	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	49	CYBA	0		wilcoxon.seurat5.signed	3	0
+GSE243981	name	seurat.findmarkers	50	RPS7	0		wilcoxon.seurat5.signed	3	0
+GSE243981	id	scanpy.10000.older	1	ENSG00000230021	0	RP5-857K21.4	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	2	ENSG00000231079	1	AC105402.4;AC105402.3	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	3	ENSG00000084674	0	APOB;APOB	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	4	ENSG00000047457	0	CP;CP	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	5	ENSG00000228716	0	DHFR;DHFR	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	6	ENSG00000145192	0	AHSG;AHSG	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	7	ENSG00000160868	0	CYP3A4;CYP3A4	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	8	ENSG00000171560	0	FGA;FGA	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	9	ENSG00000163631	0	ALB;ALB	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	10	ENSG00000091513	0	TF;TF	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	11	ENSG00000198650	0	TAT;TAT	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	12	ENSG00000257017	0	HP;HP	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	13	ENSG00000171564	0	FGB;FGB	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	14	ENSG00000197249	0	SERPINA1;SERPINA1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	15	ENSG00000110245	0	APOC3;APOC3	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	16	ENSG00000181722	0	ZBTB20;ZBTB20	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	17	ENSG00000120885	0	CLU;CLU	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	18	ENSG00000183098	0	GPC6;GPC6	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	19	ENSG00000106927	0	AMBP;AMBP	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	20	ENSG00000125730	0	C3;C3	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	21	ENSG00000113889	0	KNG1;KNG1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	22	ENSG00000021826	0	CPS1;CPS1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	23	ENSG00000106258	0	CYP3A5;CYP3A5	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	24	ENSG00000138109	0	CYP2C9;CYP2C9	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	25	ENSG00000000971	0	CFH;CFH	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	26	ENSG00000113905	0	HRG;HRG	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	27	ENSG00000122194	0	PLG;PLG	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	28	ENSG00000138207	0	RBP4;RBP4	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	29	ENSG00000125144	0	MT1G;MT1G	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	30	ENSG00000255974	0	CYP2A6;CYP2A6	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	31	ENSG00000118137	0	APOA1;APOA1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	32	ENSG00000104760	0	FGL1;FGL1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	33	ENSG00000169783	0	LINGO1;LINGO1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	34	ENSG00000138670	0	RASGEF1B;RASGEF1B	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	35	ENSG00000171723	0	GPHN;GPHN	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	36	ENSG00000171557	0	FGG;FGG	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	37	ENSG00000158104	0	HPD;HPD	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	38	ENSG00000146678	0	IGFBP1;IGFBP1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	39	ENSG00000156011	0	PSD3;PSD3	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	40	ENSG00000115414	0	FN1;FN1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	41	ENSG00000182197	0	EXT1;EXT1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	42	ENSG00000118271	0	TTR;TTR	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	43	ENSG00000136872	0	ALDOB;ALDOB	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	44	ENSG00000113600	0	C9;C9	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	45	ENSG00000197408	0	CYP2B6;CYP2B6	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	46	ENSG00000182326	0	C1S;C1S	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	47	ENSG00000198840	0	MT-ND3;MT-ND3	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	48	ENSG00000091138	0	SLC26A3;SLC26A3	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	49	ENSG00000003989	0	SLC7A2;SLC7A2	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.older	50	ENSG00000008394	0	MGST1;MGST1	ttest.10000.older	1	1
+GSE243981	id	scanpy.10000.newer	1	ENSG00000034510	0	TMSB10;TMSB10	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	2	ENSG00000205542	0	TMSB4X;TMSB4X	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	3	ENSG00000229117	0	RPL41;RPL41	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	4	ENSG00000156508	0	EEF1A1;EEF1A1	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	5	ENSG00000137818	0	RPLP1;RPLP1	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	6	ENSG00000075624	0	ACTB;ACTB	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	7	ENSG00000147403	0	RPL10;RPL10	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	8	ENSG00000108107	0	RPL28;RPL28	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	9	ENSG00000198918	0	RPL39;RPL39	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	10	ENSG00000197958	0	RPL12;RPL12	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	11	ENSG00000167996	0	FTH1;FTH1	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	12	ENSG00000142937	0	RPS8;RPS8	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	13	ENSG00000133112	0	TPT1;TPT1	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	14	ENSG00000233927	0	RPS28;RPS28	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	15	ENSG00000144713	0	RPL32;RPL32	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	16	ENSG00000231500	0	RPS18;RPS18	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	17	ENSG00000186468	0	RPS23;RPS23	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	18	ENSG00000112306	0	RPS12;RPS12	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	19	ENSG00000187514	0	PTMA;PTMA	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	20	ENSG00000108298	0	RPL19;RPL19	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	21	ENSG00000167526	0	RPL13;RPL13	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	22	ENSG00000105372	0	RPS19;RPS19	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	23	ENSG00000110700	0	RPS13;RPS13	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	24	ENSG00000145425	0	RPS3A;RPS3A	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	25	ENSG00000134419	0	RPS15A;RPS15A	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	26	ENSG00000109475	0	RPL34;RPL34	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	27	ENSG00000105640	0	RPL18A;RPL18A	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	28	ENSG00000164587	0	RPS14;RPS14	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	29	ENSG00000019582	0	CD74;CD74	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	30	ENSG00000156482	0	RPL30;RPL30	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	31	ENSG00000140988	0	RPS2;RPS2	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	32	ENSG00000145592	0	RPL37;RPL37	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	33	ENSG00000138326	0	RPS24;RPS24	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	34	ENSG00000177954	0	RPS27;RPS27	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	35	ENSG00000177600	0	RPLP2;RPLP2	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	36	ENSG00000143947	0	RPS27A;RPS27A	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	37	ENSG00000137154	0	RPS6;RPS6	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	38	ENSG00000204525	0	HLA-C;HLA-C	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	39	ENSG00000142676	0	RPL11;RPL11	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	40	ENSG00000115268	0	RPS15;RPS15	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	41	ENSG00000108518	0	PFN1;PFN1	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	42	ENSG00000170345	0	FOS;FOS	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	43	ENSG00000148303	0	RPL7A;RPL7A	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	44	ENSG00000163682	0	RPL9;RPL9	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	45	ENSG00000234745	0	HLA-B;HLA-B	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	46	ENSG00000118181	0	RPS25;RPS25	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	47	ENSG00000089009	0	RPL6;RPL6	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	48	ENSG00000171863	0	RPS7;RPS7	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	49	ENSG00000063177	0	RPL18;RPL18	ttest.10000.newer	0	1
+GSE243981	id	scanpy.10000.newer	50	ENSG00000166710	0	B2M;B2M	ttest.10000.newer	0	1
+GSE243981	id	scanpy.median.older	1	ENSG00000230021	0	RP5-857K21.4	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	2	ENSG00000231079	1	AC105402.4;AC105402.3	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	3	ENSG00000084674	0	APOB;APOB	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	4	ENSG00000047457	0	CP;CP	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	5	ENSG00000163631	0	ALB;ALB	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	6	ENSG00000145192	0	AHSG;AHSG	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	7	ENSG00000160868	0	CYP3A4;CYP3A4	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	8	ENSG00000171560	0	FGA;FGA	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	9	ENSG00000228716	0	DHFR;DHFR	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	10	ENSG00000257017	0	HP;HP	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	11	ENSG00000171564	0	FGB;FGB	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	12	ENSG00000197249	0	SERPINA1;SERPINA1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	13	ENSG00000091513	0	TF;TF	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	14	ENSG00000198650	0	TAT;TAT	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	15	ENSG00000181722	0	ZBTB20;ZBTB20	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	16	ENSG00000110245	0	APOC3;APOC3	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	17	ENSG00000125730	0	C3;C3	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	18	ENSG00000120885	0	CLU;CLU	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	19	ENSG00000106927	0	AMBP;AMBP	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	20	ENSG00000000971	0	CFH;CFH	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	21	ENSG00000183098	0	GPC6;GPC6	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	22	ENSG00000021826	0	CPS1;CPS1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	23	ENSG00000106258	0	CYP3A5;CYP3A5	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	24	ENSG00000113889	0	KNG1;KNG1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	25	ENSG00000138670	0	RASGEF1B;RASGEF1B	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	26	ENSG00000138109	0	CYP2C9;CYP2C9	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	27	ENSG00000198840	0	MT-ND3;MT-ND3	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	28	ENSG00000069667	0	RORA;RORA	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	29	ENSG00000113905	0	HRG;HRG	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	30	ENSG00000171723	0	GPHN;GPHN	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	31	ENSG00000138207	0	RBP4;RBP4	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	32	ENSG00000171557	0	FGG;FGG	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	33	ENSG00000118137	0	APOA1;APOA1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	34	ENSG00000122194	0	PLG;PLG	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	35	ENSG00000104760	0	FGL1;FGL1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	36	ENSG00000145012	0	LPP;LPP	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	37	ENSG00000156011	0	PSD3;PSD3	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	38	ENSG00000182197	0	EXT1;EXT1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	39	ENSG00000255974	0	CYP2A6;CYP2A6	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	40	ENSG00000125144	0	MT1G;MT1G	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	41	ENSG00000118271	0	TTR;TTR	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	42	ENSG00000115414	0	FN1;FN1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	43	ENSG00000158104	0	HPD;HPD	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	44	ENSG00000169783	0	LINGO1;LINGO1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	45	ENSG00000146678	0	IGFBP1;IGFBP1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	46	ENSG00000140526	0	ABHD2;ABHD2	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	47	ENSG00000151726	0	ACSL1;ACSL1	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	48	ENSG00000136872	0	ALDOB;ALDOB	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	49	ENSG00000113600	0	C9;C9	ttest.median.older	2	1
+GSE243981	id	scanpy.median.older	50	ENSG00000148655	1	C10orf11;LRMDA	ttest.median.older	2	1
+GSE243981	id	scanpy.median.newer	1	ENSG00000205542	0	TMSB4X;TMSB4X	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	2	ENSG00000156508	0	EEF1A1;EEF1A1	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	3	ENSG00000034510	0	TMSB10;TMSB10	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	4	ENSG00000137818	0	RPLP1;RPLP1	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	5	ENSG00000229117	0	RPL41;RPL41	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	6	ENSG00000133112	0	TPT1;TPT1	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	7	ENSG00000147403	0	RPL10;RPL10	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	8	ENSG00000108107	0	RPL28;RPL28	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	9	ENSG00000075624	0	ACTB;ACTB	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	10	ENSG00000198918	0	RPL39;RPL39	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	11	ENSG00000197958	0	RPL12;RPL12	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	12	ENSG00000142937	0	RPS8;RPS8	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	13	ENSG00000233927	0	RPS28;RPS28	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	14	ENSG00000166710	0	B2M;B2M	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	15	ENSG00000144713	0	RPL32;RPL32	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	16	ENSG00000186468	0	RPS23;RPS23	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	17	ENSG00000167526	0	RPL13;RPL13	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	18	ENSG00000231500	0	RPS18;RPS18	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	19	ENSG00000112306	0	RPS12;RPS12	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	20	ENSG00000108298	0	RPL19;RPL19	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	21	ENSG00000187514	0	PTMA;PTMA	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	22	ENSG00000105372	0	RPS19;RPS19	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	23	ENSG00000109475	0	RPL34;RPL34	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	24	ENSG00000134419	0	RPS15A;RPS15A	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	25	ENSG00000145425	0	RPS3A;RPS3A	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	26	ENSG00000110700	0	RPS13;RPS13	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	27	ENSG00000105640	0	RPL18A;RPL18A	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	28	ENSG00000164587	0	RPS14;RPS14	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	29	ENSG00000234745	0	HLA-B;HLA-B	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	30	ENSG00000156482	0	RPL30;RPL30	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	31	ENSG00000204525	0	HLA-C;HLA-C	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	32	ENSG00000145592	0	RPL37;RPL37	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	33	ENSG00000177600	0	RPLP2;RPLP2	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	34	ENSG00000143947	0	RPS27A;RPS27A	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	35	ENSG00000140988	0	RPS2;RPS2	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	36	ENSG00000138326	0	RPS24;RPS24	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	37	ENSG00000137154	0	RPS6;RPS6	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	38	ENSG00000142676	0	RPL11;RPL11	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	39	ENSG00000115268	0	RPS15;RPS15	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	40	ENSG00000177954	0	RPS27;RPS27	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	41	ENSG00000148303	0	RPL7A;RPL7A	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	42	ENSG00000171863	0	RPS7;RPS7	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	43	ENSG00000163682	0	RPL9;RPL9	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	44	ENSG00000118181	0	RPS25;RPS25	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	45	ENSG00000063177	0	RPL18;RPL18	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	46	ENSG00000089009	0	RPL6;RPL6	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	47	ENSG00000108518	0	PFN1;PFN1	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	48	ENSG00000167996	0	FTH1;FTH1	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	49	ENSG00000149806	0	FAU;FAU	ttest.median.newer	0	1
+GSE243981	id	scanpy.median.newer	50	ENSG00000149273	0	RPS3;RPS3	ttest.median.newer	0	1
+GSE243981	id	seurat.findmarkers	1	ENSG00000230021	0	RP5-857K21.4	wilcoxon.seurat5.signed	2	1
+GSE243981	id	seurat.findmarkers	2	ENSG00000231079	1	AC105402.4;AC105402.3	wilcoxon.seurat5.signed	2	1
+GSE243981	id	seurat.findmarkers	3	ENSG00000229117	0	RPL41;RPL41	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	4	ENSG00000034510	0	TMSB10;TMSB10	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	5	ENSG00000198918	0	RPL39;RPL39	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	6	ENSG00000197958	0	RPL12;RPL12	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	7	ENSG00000147403	0	RPL10;RPL10	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	8	ENSG00000105640	0	RPL18A;RPL18A	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	9	ENSG00000137818	0	RPLP1;RPLP1	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	10	ENSG00000108107	0	RPL28;RPL28	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	11	ENSG00000019582	0	CD74;CD74	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	12	ENSG00000134419	0	RPS15A;RPS15A	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	13	ENSG00000144713	0	RPL32;RPL32	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	14	ENSG00000233927	0	RPS28;RPS28	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	15	ENSG00000231500	0	RPS18;RPS18	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	16	ENSG00000084674	0	APOB;APOB	wilcoxon.seurat5.signed	2	1
+GSE243981	id	seurat.findmarkers	17	ENSG00000145425	0	RPS3A;RPS3A	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	18	ENSG00000142937	0	RPS8;RPS8	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	19	ENSG00000110700	0	RPS13;RPS13	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	20	ENSG00000177954	0	RPS27;RPS27	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	21	ENSG00000170345	0	FOS;FOS	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	22	ENSG00000186468	0	RPS23;RPS23	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	23	ENSG00000047457	0	CP;CP	wilcoxon.seurat5.signed	2	1
+GSE243981	id	seurat.findmarkers	24	ENSG00000108298	0	RPL19;RPL19	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	25	ENSG00000109475	0	RPL34;RPL34	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	26	ENSG00000164587	0	RPS14;RPS14	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	27	ENSG00000112306	0	RPS12;RPS12	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	28	ENSG00000140988	0	RPS2;RPS2	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	29	ENSG00000156482	0	RPL30;RPL30	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	30	ENSG00000163682	0	RPL9;RPL9	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	31	ENSG00000108518	0	PFN1;PFN1	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	32	ENSG00000148303	0	RPL7A;RPL7A	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	33	ENSG00000187514	0	PTMA;PTMA	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	34	ENSG00000143947	0	RPS27A;RPS27A	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	35	ENSG00000118181	0	RPS25;RPS25	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	36	ENSG00000204388	0	HSPA1B;HSPA1B	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	37	ENSG00000137154	0	RPS6;RPS6	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	38	ENSG00000105372	0	RPS19;RPS19	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	39	ENSG00000177600	0	RPLP2;RPLP2	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	40	ENSG00000063177	0	RPL18;RPL18	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	41	ENSG00000115268	0	RPS15;RPS15	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	42	ENSG00000156508	0	EEF1A1;EEF1A1	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	43	ENSG00000145192	0	AHSG;AHSG	wilcoxon.seurat5.signed	2	1
+GSE243981	id	seurat.findmarkers	44	ENSG00000145592	0	RPL37;RPL37	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	45	ENSG00000138326	0	RPS24;RPS24	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	46	ENSG00000142676	0	RPL11;RPL11	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	47	ENSG00000104904	0	OAZ1;OAZ1	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	48	ENSG00000051523	0	CYBA;CYBA	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	49	ENSG00000171863	0	RPS7;RPS7	wilcoxon.seurat5.signed	2	0
+GSE243981	id	seurat.findmarkers	50	ENSG00000089009	0	RPL6;RPL6	wilcoxon.seurat5.signed	2	0
