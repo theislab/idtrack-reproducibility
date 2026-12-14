@@ -506,6 +506,10 @@ def test_a_tint_is_a_ground_that_prints_and_is_never_alone(tmp_path):
 
     assert all(style.from_paper(t) >= style.TINT_FLOOR for t in style.TINTS.values())
     assert style.from_paper(style.LANE) >= style.TINT_FLOOR and style.from_paper(style.SPINES[0]) >= 6
+    for vision in ("deuteranopia", "protanopia"):  # without red and green, the tints still differ: in lightness
+        light = {name: style.lightness(c, vision) for name, c in style.TINTS.items()}
+        assert light["external"] < min(light["history"], light["event"], style.lightness(style.LANE, vision)) - 2
+        assert light["handoff"] < light["history"] - 2
     assert style.ground("record") == style.TINTS["history"] and style.ground("inferred") == style.TINTS["external"]
     with pytest.raises(ValueError):
         style.ground("mauve")
