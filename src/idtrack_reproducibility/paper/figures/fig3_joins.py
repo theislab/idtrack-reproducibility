@@ -482,21 +482,6 @@ def _key(fig, ax, x: float, y: float, entries) -> None:
         x += 0.07 + D.text_width(t) + 0.1
 
 
-def _fills(fig, ax, x: float, y: float, lines) -> None:
-    """The key of the fills of the figure's bars, compact, on a blank axis in inches from (x, y): per line, each
-    (kind, words) a small swatch as `draw.rows` fills a bar ("record", "none", "harm") and its words. `draw.fills`
-    draws the same key one item a line."""
-    face = {"record": style.HISTORY, "none": style.MUTED, "harm": style.HARM}
-    for k, items in enumerate(lines):
-        xx, yy = x, y - k * style.LEAD["small"]
-        for kind, words in items:
-            tall = 0.022 if kind == "harm" else 0.05
-            ax.add_patch(Rectangle((xx, yy - tall / 2), 0.1, tall, facecolor=face[kind], edgecolor="none", zorder=3))
-            t = ax.text(xx + 0.13, yy, words, fontsize=style.SIZE["small"], ha="left", va="center",
-                        color=style.SECONDARY)
-            xx += 0.13 + D.text_width(t) + 0.08
-
-
 def units(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """In the reader's units: the cluster markers of one library joined by symbol, one mark each (reached, lost, no
     single gene at the release of today), and the detected genes a join by symbol and a join by gene id lose, as
