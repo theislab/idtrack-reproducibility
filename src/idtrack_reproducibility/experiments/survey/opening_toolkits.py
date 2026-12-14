@@ -25,7 +25,7 @@ The rule, fixed before any toolkit was run:
   `tl.rank_genes_groups(adata, groupby="sample")` with every other argument at its default (the method the version
   takes by default is recorded with its parameters). Its two lists: the older sample's genes and the newer's, in the
   order `rank_genes_groups` gives them.
-- **Seurat** (`R_CODE`): each sample `CreateSeuratObject(counts=...)` with its defaults; `merge` of the two;
+- **Seurat** (`opening_toolkits.R`): each sample `CreateSeuratObject(counts=...)` with its defaults; `merge` of the two;
   `NormalizeData` with its defaults; `JoinLayers` (which Seurat's documentation asks before a differential test on a
   merged object); `FindMarkers(ident.1 = <older>, ident.2 = <newer>)` with every other argument at its default. Its
   list: the table's rows in the order `FindMarkers` returns them. A feature Seurat renames is read back by its input
