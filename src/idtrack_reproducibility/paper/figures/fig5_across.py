@@ -566,9 +566,9 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     """IDTrack less the sources tried in turn, in points of held-out rows read right: one mark per table, the tables
     of a kind on one row (the kinds in panel b's order), a table at the same place as another set beside it; the
     scorecard's margin tinted; a table beyond the frame an arrow beside its end. The tables within the margin or
-    ahead by the scorecard's rule are grey; every other table with a verdict is in ink and named, with its difference
-    (a row of the table of analyses made after the opening, †). The title's count (`LEVEL`, †) stands only where it
-    is the count of the grey tables that have a verdict."""
+    ahead by the scorecard's rule are grey; every other table with a verdict is in ink and named under its kind,
+    beside its mark, with its difference (a row of the table of analyses made after the opening, †). The title's
+    count (`LEVEL`, †) stands only where it is the count of the grey tables that have a verdict."""
     margin = src.raw("scorecard.margin_points") or 2
     try:
         tabs = paired_tables(src)
@@ -586,7 +586,7 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     else:
         title = "IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "c", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
-    label_w, name_w = 1.02, 0.84
+    label_w, name_w = 1.27, 0.2
     plot_top, plot_bottom = y - 0.17, bottom + 0.27
     width, height = right - left - label_w - name_w, plot_top - plot_bottom
     ax = place(fig, left + label_w, plot_bottom, width, height)
@@ -611,30 +611,37 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     swarms = []
     for kind_words, task in KINDS:
         mine = [(r, v) for r, v in zip(tabs, verdicts) if r["task"] == task]
+        named = [r for r, v in mine if v not in ("ahead", "within", "few")]
         within = [(r, v) for r, v in mine if lo <= 100 * float(r["right_diff"]) <= hi]
         beyond = {end: [(r, v) for r, v in mine if (100 * float(r["right_diff"]) < lo if end == lo
                                                     else 100 * float(r["right_diff"]) > hi)] for end in (lo, hi)}
         offsets = _swarm([100 * float(r["right_diff"]) * inch for r, _ in within], apart, step)
-        reach = max([abs(o) for o in offsets] + [step * (len(b) // 2) for b in beyond.values()] + [0.0])
-        swarms.append((kind_words, task, mine, within, offsets, beyond, reach))
+        reach = max([abs(o) for o in offsets] + [step * (len(b) // 2) for b in beyond.values()]
+                    + [0.05 * len(named)])  # a row is no shorter than the lines of its label
+        swarms.append((kind_words, task, mine, within, offsets, beyond, named, reach))
     spare = (height - sum(2 * s[-1] + 0.03 for s in swarms)) / len(swarms)
     yy = height
-    for kind_words, task, mine, within, offsets, beyond, reach in swarms:
+    line = 7.0  # points between the lines of a row's label
+    for kind_words, task, mine, within, offsets, beyond, named, reach in swarms:
         tall = 2 * reach + 0.03 + spare
         yc = yy - tall / 2
         if yy < height:
             ax.plot([lo, hi], [yy, yy], color=style.PAPER, linewidth=0.8, zorder=0.6)
         yy -= tall
-        ax.annotate(kind_words, (lo - 0.48, yc), xytext=(-2, 0), textcoords="offset points", ha="right",
-                    va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
         siblings = [r["table"] for r, _ in mine]
-        named = []
+        lines = [kind_words]
+        for r in named:  # the tables that are neither within the margin nor ahead, by name, under their kind
+            name = f"after.crossmodal.behind.{task}.{slug(r['table'])}"
+            value = src.words(f" {{aft:{name}}}†") if name in src.after_rows else ""
+            lines.append(table_label(words, task, r["table"], siblings) + value)
+        for k, text in enumerate(lines):
+            ax.annotate(text, (lo - 0.48, yc), xytext=(-2, line * ((len(lines) - 1) / 2 - k)),
+                        textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
+                        color=style.INK, annotation_clip=False)
         for (r, verdict), dy in zip(within, offsets):
             apart_ = verdict not in ("ahead", "within", "few")
             D.mark(ax, 100 * float(r["right_diff"]), yc + dy, "idtrack", DATED, size + (0.6 if apart_ else 0.0),
                    color=style.INK if apart_ else style.MUTED, z=6 if apart_ else 4)
-            if apart_:
-                named.append(r)
         for end, group in beyond.items():
             for k, (r, verdict) in enumerate(group):  # a table beyond the frame: an arrow at the frame's end
                 apart_ = verdict not in ("ahead", "within", "few")
@@ -643,14 +650,6 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                 ax.annotate("", (tip, yc + dy), (tail, yc + dy), annotation_clip=False,
                             arrowprops={"arrowstyle": "-|>", "color": style.INK if apart_ else style.MUTED,
                                         "lw": 0.7, "mutation_scale": 4.5, "shrinkA": 0, "shrinkB": 0})
-                if apart_:
-                    named.append(r)
-        for k, r in enumerate(named):  # the tables that are neither within the margin nor ahead, by name
-            name = f"after.crossmodal.behind.{task}.{slug(r['table'])}"
-            value = src.words(f"\n{{aft:{name}}}†") if name in src.after_rows else ""
-            ax.annotate(table_label(words, task, r["table"], siblings) + value, (hi + 0.48, yc),
-                        xytext=(2, -13.0 * k), textcoords="offset points", ha="left", va="center",
-                        fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False, linespacing=1.1)
 
 
 # ---- d: against a source's own mapping ---------------------------------------------------------------------------
