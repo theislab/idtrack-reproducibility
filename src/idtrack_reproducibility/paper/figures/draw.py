@@ -76,7 +76,7 @@ __all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "UNI
            "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
            "join", "knot", "lane", "mark", "molecules", "note", "numeral", "open_volume", "page", "percent",
            "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span", "stamp",
-           "statement", "tie", "tinted", "verdict", "volume", "when", "words"]
+           "statement", "successor", "tie", "tinted", "verdict", "volume", "when", "words"]
 
 KNOT = 5.0
 """The height of a knot on a thread (pt)."""
@@ -1302,8 +1302,8 @@ def molecules(ax, x: float, y: float, n: int, each: int, columns: int = 12, colo
 # ---- what an answer rests on: the four statements; what a route makes of a case: the verdicts ---------------------
 
 STATEMENTS = {
-    "record": ("Ensembl’s gene record", "history"),
-    "content": ("the gene that holds its transcripts", "history"),
+    "record": ("Ensembl’s gene history", "history"),
+    "content": ("the successor by transcripts", "history"),
     "place": ("the gene at its place", "ink"),
     "keys": ("another database’s record that was its own", "external"),
 }
@@ -1368,19 +1368,29 @@ def statement(ax, kind: str, x: float, y: float, size: float = 1.0, z: float = 5
                             linewidth=max(0.5 * lw, 0.35), zorder=z + 2, clip_on=False))
 
 
+def successor(ax, x: float, y: float, width: float, height: float, z: float = 3.0):
+    """The one fill of the successor by transcripts, the second tier of the record (`style.SUCCESSOR`: pale blue
+    with a blue outline), as a box with its lower left corner at (x, y): a part of a bar, a tie, a swatch. The patch
+    records the tier's words (`STATEMENTS`), as every ground records what says the same."""
+    patch = Rectangle((x, y), width, height, zorder=z, **style.SUCCESSOR)
+    patch.set_gid(f"ground:record:{STATEMENTS['content'][0]}")
+    ax.add_patch(patch)
+    return patch
+
+
 def tie(ax, kind: str, x0: float, x1: float, y: float) -> None:
     """The tie of one kind of statement (`STATEMENTS`) between a gene at an old release and the gene of the release
-    asked, from x0 to x1 at height y: Ensembl's gene record a stroke with the tick of a recorded link; the
-    transcripts three thin strokes in the hue of the record; the place a dotted stroke in ink; another database's
-    record a dashed stroke in the external hue between the open squares of an external identifier."""
+    asked, from x0 to x1 at height y: Ensembl's gene history a stroke with the tick of a recorded link; the
+    successor by transcripts a thin bar in its one fill (`style.SUCCESSOR`: pale blue with a blue outline); the place
+    a dotted stroke in ink; another database's record a dashed stroke in the external hue between the open squares of
+    an external identifier."""
     if kind not in STATEMENTS:
         raise ValueError(f"no statement {kind!r}")
     if kind == "record":
         ax.plot([x0, x1], [y, y], color=style.INK, linewidth=style.THREAD["path"], zorder=4, solid_capstyle="butt")
         knot(ax, "version", x1 - 0.3, y, size=7.0)
     elif kind == "content":
-        for dy in (-0.022, 0.0, 0.022):
-            ax.plot([x0, x1], [y + dy] * 2, color=style.HISTORY, linewidth=0.7, zorder=4, solid_capstyle="butt")
+        successor(ax, x0, y - 0.016, x1 - x0, 0.032, z=4)
     elif kind == "place":
         ax.plot([x0, x1], [y, y], color=style.INK, linewidth=style.THREAD["focus"], zorder=4, dashes=(1.0, 1.4))
     else:
@@ -1410,20 +1420,21 @@ def verdict(ax, kind: str, x: float, y: float, size: float = 4.6) -> None:
 
 def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch: float = 0.2) -> float:
     """The key of a bar's fills, its top left corner at (`left`, `top`) inches: for each (kind, words) a swatch as
-    `rows` fills a bar ("record": the hue of Ensembl's record, solid; "inferred": the hue of an inference,
-    hatched on its tint; "none": the grey of a route that reads no history; "harm": the thin bar of an answer on
-    another gene) and its words. Returns the height under it."""
+    `rows` fills a bar ("record": the hue of Ensembl's record, solid; "successor": the successor by transcripts,
+    pale blue with a blue outline (`style.SUCCESSOR`); "inferred": the hue of an inference, hatched on its tint;
+    "none": the grey of a route that reads no history; "harm": the thin bar of an answer on another gene) and its
+    words. Returns the height under it."""
     w, h = fig.get_size_inches()
     y = top
     for kind, words in items:
         lines = words.count("\n") + 1
         box_h = 0.03 if kind == "harm" else 0.07
         face = {"record": style.HISTORY, "harm": style.HARM, "none": style.MUTED,
-                "inferred": style.ground("inferred")}[kind]
+                "inferred": style.ground("inferred"), "successor": style.SUCCESSOR["facecolor"]}[kind]
+        edge = {"inferred": style.EXTERNAL, "successor": style.SUCCESSOR["edgecolor"]}.get(kind, "none")
         fig.add_artist(Rectangle((left / w, (y - 0.047 - box_h / 2) / h), 0.16 / w, box_h / h,
-                                 transform=fig.transFigure, linewidth=0.0 if kind != "inferred" else 0.5,
-                                 facecolor=face, edgecolor=style.EXTERNAL if kind == "inferred" else "none",
-                                 hatch="//////" if kind == "inferred" else None))
+                                 transform=fig.transFigure, linewidth=0.0 if edge == "none" else 0.5,
+                                 facecolor=face, edgecolor=edge, hatch="//////" if kind == "inferred" else None))
         _text(fig, left + 0.22, y, words, style.SIZE["note"], color=style.SECONDARY)
         y -= style.LEAD["note"] * lines + 0.025
     return y

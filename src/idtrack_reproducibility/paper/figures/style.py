@@ -4,7 +4,8 @@ Sizes. A figure is drawn at the size it is printed: as wide as the journal's tex
 `\\textwidth`) or narrower, at most `HEIGHT["main"]` tall in the main text and `HEIGHT["extended"]` in the Extended
 Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
 TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
-without grids but one hairline reference, legends without frames. Every figure is written as a vector PDF (what the
+without grids but one hairline reference, legends without frames; the title of an axis is set in the smallest size
+and the secondary grey, in every figure (the defaults of `use`). Every figure is written as a vector PDF (what the
 paper includes) and a PNG of 300 dpi beside it (`save`).
 
 Colour. Four hues, the web app's four step colours (idtrack-web `web/src/styles/tokens.css`, light theme), each with
@@ -43,9 +44,11 @@ In a panel of data the hues say what an answer rests on, never which route gave 
 - a mark is filled where the route reads the list at its date (a dated reading, a table of the list's own release, a
   deposit that states its release) and open where it does not (today's table, a reading without a release, a deposit
   that states none);
-- a bar lies on a pale track the length of its axis, and its fill is what its answers rest on, whichever route gave
-  them: blue for every route that walks Ensembl's record, hatched green for the part on an inferred link, the
-  route's grey (`ROUTE_GREY`) for a route that reads no history;
+- a bar lies on a pale track the length of its axis. A bar of what a route reads right is filled by what its
+  answers rest on, whichever route gave them: blue for every route that walks Ensembl's record, pale blue with a
+  blue outline for the part on the successor by transcripts (`SUCCESSOR`), hatched green for the part on an inferred
+  link, the route's grey (`ROUTE_GREY`) for a route that reads no history. A bar of what a route misses is in the
+  route's grey, whatever the route reads;
 - orange (`HARM`) is an answer on another gene: drawn as a thin bar under a route's bar, on the bar's own scale,
   with its value in a column of its own;
 - magenta marks a change of genome assembly, on the release axis and on whatever crosses it.
@@ -84,7 +87,7 @@ from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
            "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
-           "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "THREAD", "TINTS", "TINT_FLOOR", "WIDTH",
+           "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR", "WIDTH",
            "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
@@ -147,6 +150,10 @@ RESTS = {"record": HISTORY, "inferred": EXTERNAL, "assembly": HANDOFF, "another"
 """What a stretch of a path, a part of a bar or a row's ground rests on, to its hue: Ensembl's record; a link
 inferred through a name or another database's identifier (dashed or hatched); a change of genome assembly; another
 gene."""
+SUCCESSOR = {"facecolor": TINTS["history"], "edgecolor": HISTORY, "linewidth": 0.5}
+"""The one fill of the successor by transcripts, the record's second tier (the gene that holds an old gene's
+transcripts, which IDTrack derives from Ensembl's events of transcripts): the pale tint of the record's blue with a
+blue outline, wherever the tier is drawn (a bar, a part of a bar, a unit, a tie between two cards)."""
 TINT_FLOOR = 8.0
 """The least distance of a ground's tint from the paper's white (`from_paper`): under about 6 a fill does not
 print; grounds keep a margin over it."""
@@ -258,12 +265,12 @@ def use() -> None:
     family = face()
     mpl.rcParams.update({
         "font.family": "sans-serif", "font.sans-serif": [family], "font.size": SIZE["label"],
-        "axes.titlesize": SIZE["title"], "axes.labelsize": SIZE["label"], "xtick.labelsize": SIZE["tick"],
+        "axes.titlesize": SIZE["title"], "axes.labelsize": SIZE["small"], "xtick.labelsize": SIZE["tick"],
         "ytick.labelsize": SIZE["tick"], "legend.fontsize": SIZE["tick"], "axes.linewidth": LINE,
         "xtick.major.width": LINE, "ytick.major.width": LINE, "xtick.minor.width": LINE, "ytick.minor.width": LINE,
         "xtick.major.size": 2.2, "ytick.major.size": 2.2, "xtick.major.pad": 2, "ytick.major.pad": 2,
         "axes.labelpad": 2.5, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": SECONDARY,
-        "axes.labelcolor": INK, "xtick.color": SECONDARY, "ytick.color": SECONDARY, "text.color": INK,
+        "axes.labelcolor": SECONDARY, "xtick.color": SECONDARY, "ytick.color": SECONDARY, "text.color": INK,
         "xtick.labelcolor": SECONDARY, "ytick.labelcolor": SECONDARY, "axes.titlecolor": INK,
         "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.titlepad": 4, "axes.grid": False,
         "lines.linewidth": THREAD["focus"], "lines.markersize": 3.2, "lines.solid_capstyle": "round",
