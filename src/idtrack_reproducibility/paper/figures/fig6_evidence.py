@@ -194,10 +194,24 @@ gene history; the successor by transcripts, IDTrack's derivation from Ensembl's 
 translations), the identical place and a shared identifier."""
 
 
+INFERRED = ("place", "keys")
+"""The two statements that are inferred links: the identical place and a shared identifier."""
+
+
+def _inferred(ax, x0: float, x1: float, y: float, height: float = 0.034, says: str = "an inferred link"):
+    """An inferred link from x0 to x1 at height y: a band hatched in green on its tint, as every sheet draws one."""
+    band = Rectangle((x0, y - height / 2), x1 - x0, height, facecolor=style.ground("inferred"),
+                     edgecolor=style.EXTERNAL, hatch="//////", linewidth=0.5, zorder=4)
+    band.set_gid(f"ground:inferred:{says}")
+    ax.add_patch(band)
+    return band
+
+
 def _tier(ax, kind: str, x0: float, x1: float, y: float) -> None:
     """The tie of a statement between two cards, from x0 to x1 at height y: Ensembl's gene history a solid blue
-    ribbon; the successor by transcripts its one fill (`draw.successor`) on a band of the paper's white;
-    the place and another database's identifier as `draw.tie` and the solid green of a source draw them."""
+    ribbon; the successor by transcripts its one fill (`draw.successor`) on a band of the paper's white; the two
+    inferred links, the identical place and a shared identifier, a hatched green band (`_inferred`), the shared
+    identifier's between the filled green squares of another database's identifier."""
     if kind == "record":
         D.ribbon(ax, [x0, x1], [y, y], "record", "path", z=4)
     elif kind == "content":
@@ -208,13 +222,13 @@ def _tier(ax, kind: str, x0: float, x1: float, y: float) -> None:
                                zorder=3.9))
         D.successor(ax, x0, y - h / 2, x1 - x0, h, z=4)
     elif kind == "keys":
-        # another database's record is a source: a solid stroke between the filled squares of its identifier
-        ax.plot([x0 + 0.03, x1 - 0.03], [y, y], color=style.EXTERNAL, linewidth=style.THREAD["focus"], zorder=4,
-                solid_capstyle="butt")
+        # the identifier another database gives both genes is a source (filled green squares); the link through it
+        # is inferred (hatched)
+        _inferred(ax, x0 + 0.03, x1 - 0.03, y, says="a shared identifier")
         for xk in (x0 + 0.03, x1 - 0.03):
             D.knot(ax, "answer_external", xk, y, size=3.8, z=6)
     else:
-        D.tie(ax, kind, x0, x1, y)
+        _inferred(ax, x0, x1, y, says="the identical place")
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
@@ -223,8 +237,9 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     score, the successor by transcripts, the identical place, a shared identifier; `cases_fig4.json`). Right, apart
     by a gutter: a retired id whose gene history names no successor and whose transcript the successor by
     transcripts carries on to a gene of today (the first case of its class in the sequence experiment's table of
-    named cases). Under it the key of the fills: the record's two tiers, another database's record (solid green: a
-    source) and an inferred link (hatched green)."""
+    named cases). The third and fourth statements are the two inferred links, bracketed and named so at the left.
+    Under the right example the key of what the ties draw: Ensembl's gene history, the successor by transcripts,
+    another database's identifier (a filled green square: a source) and an inferred link (hatched green)."""
     y = _head(fig, "a", "four statements about one retired gene id agree on its successor", EDGE, W - EDGE, top)
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
@@ -241,7 +256,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     years, _, _ = D.release_context("homo_sapiens", sorted({st["a"], st["b"], last, TARGET}))
     line1 = height - 0.05
     # left: four statements, one answer
-    cw, xa, xb = 0.85, 0.17, 2.18
+    cw, xa, xb = 0.85, 0.2, 2.18
     for x, release in ((xa, st["a"]), (xb, st["b"])):
         _t(ax, x + cw / 2, line1, f"release {release}, {years[release]}", "note", color=style.SECONDARY,
            ha="center")
@@ -287,10 +302,18 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         _t(ax, m0 + 0.2, upper - (style.LEAD["note"] / 2 if "\n" in head else 0.0), head, "note", bold=True)
         if fact:
             _t(ax, m0 + 0.2, upper - style.LEAD["note"], fact, "note", color=style.SECONDARY)
+    # the two inferred links, bracketed and named at the left of the old gene's card
+    inferred = [yy for (kind, _), yy in zip(TIERS, ys) if kind in INFERRED]
+    b_top, b_bottom = max(inferred) + pitch / 2 - 0.012, min(inferred) - pitch / 2 + 0.012
+    bx = xa - 0.035
+    ax.plot([bx + 0.022, bx, bx, bx + 0.022], [b_top, b_top, b_bottom, b_bottom], color=style.EXTERNAL,
+            linewidth=0.7, zorder=5, solid_joinstyle="miter")
+    ax.text(bx - 0.035, (b_top + b_bottom) / 2, "inferred links", rotation=90, fontsize=style.SIZE["note"],
+            color=style.EXTERNAL, ha="center", va="center", zorder=6)
     # right, apart by a gutter: where the gene history is silent, the successor by transcripts carries the id on
     cw2 = 0.79
     xc, xd = xb + cw + 0.15, W - EDGE - cw2
-    _t(ax, (xc + xd + cw2) / 2, line1, "where the gene history is silent", "note", bold=True, ha="center")
+    _t(ax, (xc + xd + cw2) / 2, line1, "where the gene history names no successor", "note", bold=True, ha="center")
     line2 = line1 - style.LEAD["note"] - 0.005
     for x, release in ((xc, last), (xd, TARGET)):
         _t(ax, x + cw2 / 2, line2, f"release {release}, {years[release]}", "note", color=style.SECONDARY,
@@ -318,8 +341,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _tier(ax, "content", m2, m3, ys2[1] - 0.035)
     # the key of the fills, in two columns under the right example
     ky = bottom2 - 0.08
-    entries = (("record", "Ensembl’s gene history"), ("source", "another database’s record"),
-               ("content", "the successor by transcripts"), ("inferred", "an inferred link"))
+    entries = (("record", "Ensembl’s gene history"), ("content", "the successor by transcripts"),
+               ("source", "another database’s identifier"), ("inferred", "an inferred link"))
     for k, (fill, words) in enumerate(entries):
         x, yk = xc, ky - k * (style.LEAD["note"] + 0.012)
         if fill == "record":
@@ -327,12 +350,9 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         elif fill == "content":
             _tier(ax, "content", x, x + 0.14, yk)
         elif fill == "inferred":
-            swatch = Rectangle((x, yk - 0.03), 0.14, 0.06, facecolor=style.ground("inferred"),
-                               edgecolor=style.EXTERNAL, hatch="//////", linewidth=0.5, zorder=4)
-            swatch.set_gid("ground:inferred:an inferred link")
-            ax.add_patch(swatch)
+            _inferred(ax, x, x + 0.14, yk)
         else:
-            ax.add_patch(Rectangle((x, yk - 0.03), 0.14, 0.06, edgecolor="none", zorder=4, facecolor=style.EXTERNAL))
+            D.knot(ax, "answer_external", x + 0.07, yk, size=3.8, z=6)
         _t(ax, x + 0.19, yk, words, "note", color=style.SECONDARY)
 
 
@@ -495,17 +515,18 @@ def named(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 
 
 def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Where neither tier of Ensembl's record names a successor, on held-out lineages: per organism, of the ids whose
-    old sequence lies in exactly one gene of today, the share IDTrack answers by an inferred link (a hatched green
-    bar) and the share it answers with another gene (orange, under it); of its inferred answers, the share that
-    agrees with that gene (a circle with its interval, and its value); and, in a column of its own, of the ids whose
-    sequence lies in no gene, the share it leaves unanswered (under the dashed open square of no gene). The title is
-    what the panel draws for human; the grey line, the two links the sequence judges apart (analyses after the
-    opening, one dagger)."""
+    """Where neither Ensembl's gene history nor the successor by transcripts names a successor, on held-out
+    lineages: per organism, of the ids whose old sequence lies in exactly one gene of today, the share IDTrack
+    answers with that gene (the right gene: one definition with Extended Data Figure 7e and the text), its bar split
+    by what the answer rests on (an inferred link, hatched green; a recorded link, blue), and the share it answers
+    with another gene (orange, under it); of its inferred answers, the share that agrees with that gene (a circle
+    with its interval, and its value); and, in a column of its own, of the ids whose sequence lies in no gene, the
+    share it leaves unanswered (under the dashed open square of no gene). The title is what the panel draws for
+    human; the grey line, the two links the sequence judges apart (analyses after the opening, one dagger)."""
     y = _head(fig, "d", src.words(
-        "where the record ends, IDTrack answers {valc:sequence.inferred_answers_human_share}% of human ids by an "
-        "inferred link; {valc:sequence.inferred_right_human_share}% agree with the sequence",
-        bare="where the record ends, IDTrack answers by an inferred link"), left, right, top,
+        "where the record ends, IDTrack names the right gene for {valc:sequence.inferred_answers_human_share}% of "
+        "human ids; {valc:sequence.inferred_right_human_share}% of its inferred answers are right",
+        bare="where the record ends, IDTrack names the right gene"), left, right, top,
         src.words("by a shared identifier, {aft:after.sequence.shared_identifier_exact.homo_sapiens} of "
                   "{aftn:after.sequence.shared_identifier_exact.homo_sapiens} exact; by identical place, "
                   "{aftk:after.sequence.place_exact.homo_sapiens} of {aftn:after.sequence.place_exact.homo_sapiens}"
@@ -526,8 +547,9 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     h1 = height - 0.045
     h2 = h1 - lead
     h3 = h2 - 0.01
-    _s(ax, c1, h1, "answered", color=style.SECONDARY, ha="right")
-    _bar(ax, c1 - 0.2, h2 - 0.005, 0.2, 0.028, "inferred")
+    _s(ax, c1, h1, "right gene", color=style.SECONDARY, ha="right")
+    _bar(ax, c1 - 0.2, h2 - 0.005, 0.05, 0.028, "record")
+    _bar(ax, c1 - 0.15, h2 - 0.005, 0.15, 0.028, "inferred")
     _s(ax, c2, h1, "agree", color=style.SECONDARY, ha="right")
     D.mark(ax, c2 - 0.1, h2 - 0.005, "idtrack", True, 3.0)
     _s(ax, c3, h1, "no gene:", color=style.SECONDARY, ha="right")
@@ -539,7 +561,12 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
         _bar(ax, a0, yy, a1 - a0, 0.05, "track", z=1)
         e, p = reach.get(org), prec.get(org)
         if e:
-            _bar(ax, a0, yy + 0.006, x(float(e["idtrack_reaches"])) - a0, 0.028, "inferred")
+            # the right answers split by what they rest on: an inferred link (the precision table's exact inferred
+            # answers, of the same ids) and, the rest of them, a recorded link
+            right_share = float(e["idtrack_reaches"])
+            by_link = min(float(p["idtrack_exact"]) / float(p["one_gene"]), right_share) if p else 0.0
+            _bar(ax, a0, yy + 0.006, x(right_share - by_link) - a0, 0.028, "record")
+            _bar(ax, x(right_share - by_link), yy + 0.006, x(by_link) - a0, 0.028, "inferred")
             _bar(ax, a0, yy - 0.017, max(x(float(e["idtrack_other_gene"])) - a0, 0.006), 0.01, "harm")
             _s(ax, c1, yy, _pct(src, f"sequence.inferred_answers_{word}_share"), ha="right", va="center_baseline")
         if p:
