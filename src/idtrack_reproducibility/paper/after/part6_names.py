@@ -247,9 +247,9 @@ def gwas_ncbi_rows() -> list[Row]:
     `uc_gwas.score.halves` takes them) that NCBI's symbol at the paper's date decides, per route (IDTrack given the
     paper's date, the authors' recipe of five sources) and kind of name: right, wrong, a tie and none; and the paired
     difference of the shares right, IDTrack less the recipe, with the experiment's bootstrap over papers
-    (`uc_gwas.score.boot_diff`). And the paired difference within a megabase of the lead variant (the scorecard's
-    row) on the papers held out by their hash: every such paper, and those with no name of the later part of the
-    catalogue; and on the papers held out only for a name of that part."""
+    (`uc_gwas.score.boot_diff`). And the paired difference within a megabase of the paper's lead variant (the
+    scorecard's row) on the papers held out by their hash: every such paper, and those with no name of the later
+    part of the catalogue; and on the papers held out only for a name of that part."""
     import pandas as pd
 
     from idtrack_reproducibility.experiments.uc_gwas import paths as P
@@ -282,8 +282,8 @@ def gwas_ncbi_rows() -> list[Row]:
     papers = changed.groupby("pmid").agg(fold=("fold", "first"),
                                          later=("part", lambda s: bool((s == LATER_PART).any())))
     pop = ("the changed names of the association papers of the sealed half: the share IDTrack given the paper's date "
-           "reads as a gene within a megabase of the lead variant less the share the authors' recipe does, paired, in "
-           "points")
+           "reads as a gene within a megabase of the paper's lead variant less the share the authors' recipe does, "
+           "paired, in points")
     for name, words, keep in (
             ("hash", "the papers held out by their hash", papers["fold"] == "sealed"),
             ("hash_alone", "the papers held out by their hash with no name of the catalogue's later part",

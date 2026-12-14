@@ -537,7 +537,7 @@ def _committee():
 def _gwas(idtrack: str = "idtrack_date"):
     """The names of the scorecard's row of association papers (the changed names of the sealed half as
     `uc_gwas.score.halves` takes them): IDTrack (`idtrack`) against the authors' recipe of five sources, right
-    within a megabase of the lead variant."""
+    within a megabase of the paper's lead variant."""
     import pandas as pd
 
     from idtrack_reproducibility.experiments.uc_gwas import paths as P
@@ -613,8 +613,8 @@ def concordance_rows() -> list[Row]:
     p = one(read_tsv(REPOSITORY / src), scope="sealed", a="idtrack_none", b="composite", subset="changed")
     out.append(row(PART, "9.7", "after.scorecard.undated.gwas_minus_recipe", "uc_gwas", "sealed", "points",
                    100 * float(p["right_1mb_diff"]), "the changed names of association papers of the sealed half: the "
-                   "share IDTrack given no release reads right (a gene within a megabase of the lead variant) less "
-                   "the share the authors' recipe of five sources reads right, paired, in points", src,
+                   "share IDTrack given no release reads right (a gene within a megabase of the paper's lead variant) "
+                   "less the share the authors' recipe of five sources reads right, paired, in points", src,
                    n=int(p["papers"]), low=100 * float(p["right_1mb_diff_lo"]),
                    high=100 * float(p["right_1mb_diff_hi"]), interval="bootstrap over papers"))
     return out

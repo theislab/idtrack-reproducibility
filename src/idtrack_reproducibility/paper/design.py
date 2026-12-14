@@ -105,7 +105,7 @@ SCORECARD_PRINTED = (
      "careful": "HGNC's table: approved, previous, alias"},
     {"idtrack": "uc_gwas.idtrack_share", "kind": "names in association papers",
      "population": "reported names that are no approved symbol today, by paper; right: a gene within a megabase of "
-                   "the lead variant",
+                   "its lead variant",
      "judge": "data", "concordance": ("gwas", "names"), "period": True,
      "undated": ("uc_gwas.idtrack_undated_share", "after.scorecard.undated.gwas_minus_recipe"),
      "call": "date", "careful": "a recipe of five sources tried in turn"},
