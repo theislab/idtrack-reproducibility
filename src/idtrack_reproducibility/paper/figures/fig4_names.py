@@ -272,9 +272,9 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     committee's checker (with its fitted slope), the recipe of five sources and IDTrack; under it the three shares
     over every year, with the names each of the two reads far from the variant where the other does not."""
     y = D.heading(fig, "c", src.words(
-        "IDTrack matches {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol to a\ngene near the "
+        "IDTrack matches {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol to a\ngene near its "
         "lead variant,\nHGNC’s table {valc:uc_gwas.committee_share}%",
-        bare="IDTrack matches more names that\nare no approved symbol to a gene\nnear the lead variant than HGNC’s "
+        bare="IDTrack matches more names that\nare no approved symbol to a gene\nnear its lead variant than HGNC’s "
              "table"),
         left, top)
     rows_h = 0.6

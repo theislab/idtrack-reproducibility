@@ -16,13 +16,13 @@
   dated SuperSeries; and the census's headline, the median age in months of the annotation of a dated series on the
   day it was submitted (`survey.age_median_months`, by the census's own function `survey.analysis.part_age`), over
   every dated series and without the SuperSeries.
-- 1.5: the opening instance's record (`instance_GSE139249.json`): of the largest fold differences between its two
-  samples that are one gene under two names, those whose name is no placeholder by the survey's rule, those that name
-  a gene of ATP synthase (a gene whose HGNC gene group names ATP synthase, read by the row's gene id from the stored
-  HGNC table) and those genes, and the molecules and molecules per million of the least expressed (on the sample that
-  holds it); of the largest differences that keep at least half their difference joined by gene id, those that are
-  and are not one gene under two names; and the older list's rows of the open half joined to the newer list by name
-  (on another gene's row, without a partner) and by gene id.
+- 1.5: the opening instance's record (`instance_<series>.json`, the series of `experiments/survey/case.py`): of the
+  largest fold differences between its two samples that are one gene under two names, those whose name is no
+  placeholder by the survey's rule, those that name a gene of ATP synthase (a gene whose HGNC gene group names ATP
+  synthase, read by the row's gene id from the stored HGNC table) and those genes, and the molecules and molecules per
+  million of the least expressed (on the sample that holds it); of the largest differences that keep at least half
+  their difference joined by gene id, those that are and are not one gene under two names; and the older list's rows
+  of the open half joined to the newer list by name (on another gene's row, without a partner) and by gene id.
 - 1.6: the census's stored analysis (`analysis_idtrack-0.2.0.json`): the series that state a release, as a share;
   the median age of 2020; the dated lists on the vendor's newest reference of their day, on an older one and on none,
   with the median age of the last two; the contradicted lists that their deposits name as a vendor's package and
@@ -40,6 +40,7 @@ import json
 import re
 import zlib
 
+from idtrack_reproducibility.experiments.survey import case as CASE
 from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, row, share
 
 PART = "5.1"
@@ -48,7 +49,7 @@ CASES = "src/idtrack_reproducibility/paper/cases_fig1.json"
 ANALYSIS = "results/experiments/survey/records/census/analysis_idtrack-0.2.0.json"
 RECORDS = "experiments/survey/records/census"
 UNIVERSE = "universe_2026-11-30.jsonl"
-INSTANCE = "results/experiments/survey/records/census/instance_GSE139249.json"
+INSTANCE = f"results/experiments/survey/records/census/instance_{CASE.SERIES}.json"
 """The opening instance's record, relative to the repository."""
 HGNC = "truth/homo_sapiens/hgnc/hgnc_complete_set.txt"
 """HGNC's table of approved human genes (its gene groups by Ensembl gene id), relative to the data root."""

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 
+from idtrack_reproducibility.experiments.survey import case as CASE
 from idtrack_reproducibility.paper.after.base import Row
 from idtrack_reproducibility.paper.after.common import REPOSITORY, count, read_tsv, row
 
@@ -29,7 +30,7 @@ EXPERIMENT = "survey"
 GENES = "results/paper/after/opening_tests.tsv"
 COUNTS = "results/paper/after/opening_tests_counts.tsv"
 STORED = (GENES, COUNTS)
-SERIES = (("GSE139249", "11.1", "the case the paper opens on"),
+SERIES = ((CASE.SERIES, "11.1", "the case the paper opens on"),
           ("GSE243981", "11.2", "the instance the census's rule chooses"))
 RANKINGS = (("wilcoxon.seurat4.abs", "Wilcoxon's rank-sum test with Seurat 4's default filters, ordered by P value "
                                      "and, among ties, by absolute log fold change"),

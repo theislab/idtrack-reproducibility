@@ -23,6 +23,7 @@ import re
 from pathlib import Path
 
 from idtrack_reproducibility.paper.after.base import Row
+from idtrack_reproducibility.target import TARGET
 
 FILE = "results/paper/after_opening.tsv"
 """The stored table, in this repository."""
@@ -280,8 +281,8 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
                                                                         ("grch38", ("1_2", "3_4", "4_5_5")))
                      for d in ds)
         + tuple(f"after.joins.id_kept.grch38.{w}" for w in ("min", "median", "max_years"))
-        + tuple(f"after.joins.id_kept.pair_{a}_{b}" for a, b in ((55, 75), (75, 76), (75, 98), (93, 116), (98, 116),
-                                                                (84, 116)))
+        + tuple(f"after.joins.id_kept.pair_{a}_{b}" for a, b in ((55, 75), (75, 76), (75, 98), (93, TARGET),
+                                                                (98, TARGET), (84, TARGET)))
         + ("after.joins.id_kept.across_grch37_grch38.years_5",)
         + tuple(f"after.joins.across_sealed.{r}" for r in ("id", "release_aware", "symbol", "idtrack"))
         + tuple(f"after.joins.across_sealed.idtrack.{w}" for w in ("gene_history", "transcripts", "same_place")),

@@ -43,6 +43,7 @@ from idtrack_reproducibility.experiments import fold as FO
 from idtrack_reproducibility.paper.after.base import Row
 from idtrack_reproducibility.paper.after.common import REPOSITORY, count, data_root, iter_tsv, read_tsv, rel, row, share
 from idtrack_reproducibility.paper.sources import LABEL
+from idtrack_reproducibility.target import TARGET
 
 PART = "5.9"
 ORGANISM = "homo_sapiens"
@@ -286,7 +287,7 @@ ERA_DISTANCES = ((1, 2), (3, 4), (4, 5.5))
 ERA_YEARS = 5
 """Row 9.5: the distance of the stated key (`joins.id_kept_share`: five years, within half a year), at which the join
 across a change of assembly is given."""
-ERA_PAIRS = ((55, 75), (75, 76), (75, 98), (93, 116), (98, 116), (84, 116))
+ERA_PAIRS = ((55, 75), (75, 76), (75, 98), (93, TARGET), (98, TARGET), (84, TARGET))
 """Row 9.5: pairs of releases a user meets: the first and the last release on GRCh37, the last on GRCh37 and the first
 on GRCh38, and the releases of the vendor's references (84, 93, 98) with each other and with the target."""
 ACROSS_ROUTES = (("id", "a join by gene id", ("kept_gene_record",)),

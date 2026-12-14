@@ -266,7 +266,11 @@ SEALED_RECORDS = ("records/datings_{organism}.jsonl", "records/census/guessers_c
 
 ENVIRONMENTS = {"survey_guessers": "environments/survey_guessers.yml"}
 
-HELPERS = {"cbgenes": "run by the step census_guessers (guessers.py), once per list it gives the cell browser"}
+HELPERS = {"cbgenes": "run by the step census_guessers (guessers.py), once per list it gives the cell browser",
+           "opening_tests": "an analysis made after the opening, run by hand (docs/experiments/survey.md, \"The "
+                            "opening example under the toolkits' default tests\")",
+           "statements_read": "an analysis made after the opening, run by hand (docs/experiments/survey.md, "
+                              "\"Contradicted statements read by hand\")"}
 
 # The store of record (raw/: 48.1 GB by its index) and the records (21 GB by `du`: contents, datings, conversions,
 # range lists), as measured after the census.

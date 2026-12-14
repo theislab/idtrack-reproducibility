@@ -214,7 +214,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     line (its value printed at the right where a stated key holds it); under the first column the names of each
     year, to scale."""
     y = D.heading(fig, "b", src.words("IDTrack matches names of every year alike to a gene near\n"
-                                      "the lead variant: {valc:uc_gwas.idtrack_share}%; the recipe of five sources "
+                                      "its lead variant: {valc:uc_gwas.idtrack_share}%; the recipe of five sources "
                                       "{valc:uc_gwas.recipe_share}%",
                                       bare="association names by the year of the paper, every route"), left, top,
                   src.words("{uc_gwas.names} held-out names of {uc_gwas.papers} papers; whiskers: 95% intervals;\n"

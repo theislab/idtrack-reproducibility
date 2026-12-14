@@ -182,7 +182,7 @@ TASK_ROUTES = (
      "label": "join two samples of one series", "noun": "rows"},
     {"task": "know which release a deposit used",
      "unit": "lists of series that state a release, the statement held", "n": "{valn:survey.idtrack_check_held}",
-     "usual": {"words": "under 1 in 10 state one", "key": "no mark"},
+     "usual": {"words": "under a tenth state one", "key": "no mark"},
      "careful": {"words": "a published guesser",
                  "key": "survey.guessers_held of aftn:after.survey.lists_held_by_overlap"},
      "call": {"words": "its dating of the list", "key": "survey.idtrack_check_held"}, "made": "self",
