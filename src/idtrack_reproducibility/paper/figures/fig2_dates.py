@@ -180,9 +180,9 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     ax.add_patch(Rectangle((left - 0.02, row - 0.015), x - left + 0.033, 0.015, facecolor=style.SPINES[1],
                            edgecolor=style.SECONDARY, linewidth=style.LINE, zorder=2))
     organisms = list(dict.fromkeys(ORGANISM_WORDS.get(p["organism"], "") for p in top_refs))
-    both = f" ({', '.join(organisms)})" if len(organisms) > 1 and all(organisms) else ", each"
-    _text(ax, (left + x) / 2, cap, f"the vendor’s packaged\nreferences{both}\nby the release each is\n"
-          "made from; width: series", "small", color=style.INK, ha="center", va="top")
+    both = f"({', '.join(organisms)}); " if len(organisms) > 1 and all(organisms) else ""
+    _text(ax, (left + x) / 2, cap, "the vendor’s packaged\nreferences, each by the\nrelease it is made from\n"
+          f"{both}width: series", "small", color=style.INK, ha="center", va="top")
     _arrow(ax, (at(0) + 0.15, row + tall / 2), (left - 0.04, row + tall / 2))
     # an experiment counted on one: a page
     px = x + 0.47
