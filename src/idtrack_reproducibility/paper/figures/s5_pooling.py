@@ -154,7 +154,7 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
                  "average; all twelve pooled, IDTrack’s harmonizer loses the fewest, "
                  "{aftk:after.integration.all_twelve.idtrack.lost}†")
     else:
-        title = "the genes each route loses from a pair of datasets, and the rows it joins to two genes"
+        title = "the genes each route loses from a pair of datasets, and its keys on two genes"
     y = _heading(fig, "a", src.words(title), left, right, top, src.words(
         "dots: the {aftn:after.integration.pairs.id.lost} pairs; mark and line: their mean with its 95% interval"))
 
@@ -171,7 +171,7 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     for axis in (ax, wx):
         axis.set_ylim(0, n)
     _counts_axis(ax, 30000, (0, 1, 10, 100, 1000, 10000), "genes lost, per pair")
-    _counts_axis(wx, 1500, (0, 1, 10, 100), "rows joined to two genes, per pair")
+    _counts_axis(wx, 1500, (0, 1, 10, 100), "keys on two genes, per pair")
     canvas = blank(fig, 0, rows_bottom, style.WIDTH, rows_top - rows_bottom, xlim=(0, style.WIDTH), ylim=(0, n))
 
     for i, (route, kind, dated, words) in enumerate(ROUTES):
