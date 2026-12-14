@@ -8,8 +8,9 @@ Six panels on one sheet:
   date, with the census's medians drawn as spans under it; at the right the real case, the deposit of Figure 1c
   seen whole: it states one release, its list dates itself to another, and the packaged reference is, id for id,
   that list;
-- b, what deposits state (`stated`): every series of the universe as a unit chart, one mark for a fixed number of
-  series, in four groups, each with its share of the series;
+- b, what deposits give of their release, as read (`stated`): every series of the universe as a unit chart, one mark
+  for a fixed number of series, in three groups (state the release, name a reference from which it follows, give no
+  means to know it), each with its share of the series, rows of the table of analyses made after the opening;
 - c, the age of the lists by year of deposit (`census`): for each year a row of the releases its series' lists date
   to, the newest release of each year as a stepped line, and the median age at submission as a bar beside the row;
   the year in which the median fell is marked at the reference its lists moved to;
@@ -263,39 +264,45 @@ def _marks(counts: list[int], per: int) -> list[int]:
     return floors
 
 
+UNSTATED = "after.survey.unstated_entries.universe.{group}"
+"""The rows of the table of analyses made after the opening that give the census's series as read, by what their
+entries give of their release (the entries in which the patterns found none read by hand): panel b's three groups."""
+STATED_GROUPS = (("states_release", "ink", ("state the release",)),
+                 ("names_reference", "grey", ("name a reference", "from which it follows")),
+                 ("no_means", "light", ("give no means to know it",)))
+"""Panel b's groups: the row's group, the unit's fill (`draw.UNITS`) and its words, line by line."""
+
+
 def stated(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """What the deposits of every public single-cell series state of their annotation, as a unit chart, one mark
-    for `PER_MARK` series: in ink those that state the release, in grey those that name a reference from which it
-    follows, and the series with no means to know it: in light grey those that state an assembly only, open the
-    rest. Each group named once with its key and its share of the series, the four in one unit, from the census's
-    counts (`stated` of its analysis); the share that states the release is a count made after the opening, and
-    carries its mark."""
-    y = D.heading(fig, "b", src.words(
-        "{survey.no_means_share} of {survey.universe}\npublic single-cell series give\nno means to know their "
-        "release",
-        bare="most public single-cell series give\nno means to know the release\nof their annotation"), left, top)
+    """What the deposits of every public single-cell series give of their release, as read, as a unit chart, one
+    mark for `PER_MARK` series: in ink those that state the release, in grey those that name a reference from which
+    it follows, in light grey those that give no means to know it (`STATED_GROUPS`). The shares are rows of the table
+    of analyses made after the opening (`UNSTATED`: the census's patterns with the entries in which they found no
+    release read by hand), each group's marks its share of the universe's series (`survey.universe`, the rows' n),
+    rounded so that the three sum to the universe's marks. Each group is named once with its mark, its share (†) and its words; the
+    title gives the share with no means with its interval."""
+    share = UNSTATED.format(group="no_means")
+    title = D.wrap(fig, src.words(
+        "{aft:" + share + "}† ({aftlow:" + share + "} to {afthigh:" + share + "}) of {survey.universe} public "
+        "single-cell series give no means to know their release", bare=""), right - left - 0.17, "title", True,
+        vector=True)
+    y = D.heading(fig, "b", title or "most public single-cell series give\nno means to know the release\nof their "
+                  "annotation", left, top)
     y = D.note(fig, f"one mark for {PER_MARK} series", left + 0.16, y - 0.012)
     ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
-    statements_ = src.json(K.CENSUS, "stated")
-    n = statements_["series"]
-    a, b, c = (statements_[k]["k"] for k in ("states_release", "names_reference", "assembly_only"))
-    marks = _marks([a, b, c, n - a - b - c], PER_MARK)
-    groups = list(zip(marks, ("ink", "grey", "light", "open")))
+    rows = [src.after(UNSTATED.format(group=group)) for group, _, _ in STATED_GROUPS]
+    universe = rows[0].n  # the universe's series (`survey.universe`), the rows' own n
+    if any(r.n != universe for r in rows):
+        raise ValueError("panel b's rows do not share the universe's series")
+    marks = _marks([round(r.value * universe) for r in rows], PER_MARK)
     h = y - bottom
     cols = 28
-    _, foot = D.units(ax, 0.16, h - 0.04, [(m, how, "") for m, how in groups], columns=cols, pitch=0.048,
-                      size=0.036, sheet=True, key=None)
-    lines = ((groups[0][1], a, ("state the release",)),
-             (groups[1][1], b, ("name a reference", "from which it follows")),
-             (groups[2][1], c, ("state an assembly only",)),
-             (groups[3][1], n - a - b - c, ("state neither",)))
+    _, foot = D.units(ax, 0.16, h - 0.04, [(m, how, "") for m, (_, how, _) in zip(marks, STATED_GROUPS)],
+                      columns=cols, pitch=0.048, size=0.036, sheet=True, key=None)
     yy = foot - 0.085
-    for k, (how, count, words) in enumerate(lines):
-        if k == 2:  # the two groups that give no means to know the release, under one head
-            _text(ax, 0.16, yy, "no means to know the release:", "small")
-            yy -= 0.095
+    for (group, how, words) in STATED_GROUPS:
         D.units(ax, 0.16, yy + 0.024, [(1, how, "")], columns=1, pitch=0.048, size=0.036, sheet=True, key=None)
-        t = _text(ax, 0.24, yy, D.percent(count / n, 1) + ("†" if k == 0 else ""), "tick", color=style.INK,
+        t = _text(ax, 0.24, yy, src.words("{aft:" + UNSTATED.format(group=group) + "}†"), "tick", color=style.INK,
                   fontweight="bold")
         x = 0.24 + D.text_width(t) + 0.035
         _text(ax, x, yy, words[0], "tick", color=style.INK)
