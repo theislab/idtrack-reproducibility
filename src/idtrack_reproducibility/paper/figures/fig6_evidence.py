@@ -515,9 +515,8 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     by what the answer rests on (a recorded link, blue; an inferred link, hatched green); of its inferred answers,
     the share that agrees with that gene (a circle with its interval on an axis from 50 %, and its value); the share
     of the ids it answers with another gene; and, of the ids whose sequence lies in no gene, the share it leaves
-    unanswered (under the dashed open square of no gene). Under the human row, the two inferred links that the
-    sequence judges apart (analyses after the opening, one dagger each). The title is what the panel draws for
-    human."""
+    unanswered. Under the human row, the two inferred links that the sequence judges apart (analyses after the
+    opening, one dagger each). The title is what the panel draws for human."""
     y = _head(fig, "d", src.words(
         "where the record ends, {valc:sequence.inferred_right_human_share}% of IDTrack’s inferred human answers "
         "agree with the sequence", bare="where the record ends, IDTrack’s inferred answers agree with the sequence"),

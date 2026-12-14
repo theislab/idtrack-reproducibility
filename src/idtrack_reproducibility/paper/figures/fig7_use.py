@@ -76,9 +76,6 @@ VOCABS = (("scGPT", "scgpt_vocab"), ("scFoundation", "scfoundation"), ("UCE", "u
 # ---- what the panels share ----------------------------------------------------------------------------------------
 
 
-
-
-
 def _one(rows: list[dict[str, str]], what: str) -> dict[str, str]:
     if len(rows) != 1:
         raise ValueError(f"{what}: {len(rows)} rows, not one")
@@ -499,7 +496,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 # ---- d. a classifier under a portal's names ----------------------------------------------------------------------
 
 
-def _labelled(fig, src: Sources, left: float, right: float, top: float) -> None:
+def _labeled(fig, src: Sources, left: float, right: float, top: float) -> None:
     """Under panel d's rows, the cells the classifier labels as their authors did, as two differences in points on
     one axis with a line at zero: the reading at the release a deposit states over exact matching (the gain: a
     stated key with its interval), then IDTrack given no release over the reading at the deposit's release (`LABELS`,
@@ -528,7 +525,7 @@ def _labelled(fig, src: Sources, left: float, right: float, top: float) -> None:
             else:
                 x += D.text_width(_text(ax, x, y, piece, "small", va="center_baseline")) + 0.045
 
-    _text(ax, 0, -0.04, "cells labelled as their authors did", "small", style.SECONDARY, va="center_baseline")
+    _text(ax, 0, -0.04, "cells labeled as their authors did", "small", style.SECONDARY, va="center_baseline")
     _text(ax, c_val, -0.04, "points", "small", style.SECONDARY, ha="right", va="center_baseline")
     rows = ((-0.145, (("careful", True), "the deposit’s release over", ("usual", False), "exact matching"),
              "careful", True, gain and gain[0], gain and gain[1], gain and gain[2],
@@ -595,7 +592,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.36, rows_top - rows_bottom)
     D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=labels * 72 - 3,
            columns={"value": (25, src.words("named, of\n{valn:uc_models.classifier_idtrack_back_share}"))})
-    _labelled(fig, src, x0, right, strip)
+    _labeled(fig, src, x0, right, strip)
 
 
 # ---- e. a model's own tutorial ------------------------------------------------------------------------------------
