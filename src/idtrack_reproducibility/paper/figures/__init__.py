@@ -45,7 +45,7 @@ class Figure:
 
 
 FIGURES = {
-    "fig1_idea": Figure("fig1_idea", "main", 5),
+    "fig1_idea": Figure("fig1_idea", "main", 3),
     "fig2_dates": Figure("fig2_dates", "main", 7),
     "fig3_joins": Figure("fig3_joins", "main", 7),
     "fig4_names": Figure("fig4_names", "main", 6),
