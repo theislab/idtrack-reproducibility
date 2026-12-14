@@ -10,8 +10,9 @@ Panels: a, the method's four steps drawn on the shelf of releases and the lanes 
 happens to an identifier, a list dating itself, the release asked, the answers); b, the four hues and the greys, each
 in a drawing and in a panel of data; c, the objects (two pages joined, the open record, two cards and the four
 statements an answer can rest on, a source's tables, a gene model with its molecules); d, the marks of the routes,
-the bars and the rule of what fills them, the marks of what a route makes of a case and the word a verdict is, the
-ties and the marks of a count; e, the forms of a panel; f, how a panel's words are read.
+the bars and the rule of what fills them (a route of several sources tried in turn in the careful route's grey),
+the marks of what a route makes of a case and the word a verdict is, the ties and the marks of a count (in ink, the
+subset a note names); e, the forms of a panel; f, how a panel's words are read.
 """
 from __future__ import annotations
 
@@ -117,8 +118,8 @@ def _history(fig, top: float) -> float:
     x_end = at.end(LAST)
     plate = at.plates.get(changes[0][0]) if changes else None
     if plate is not None:
-        _say(ax, plate - 0.06, board + 0.32, first_name, ha="right")
-        _say(ax, plate + 0.06, board + 0.32, changes[0][1])
+        _say(ax, plate - 0.06, board + 0.335, first_name, ha="right")
+        _say(ax, plate + 0.06, board + 0.335, changes[0][1])
     _say(ax, x_end + 0.1, board + 0.14, "in ink, the release asked; drawn out of the\nrow, the releases the list "
                                         "is dated to")
     # 1: the list as a page and the stamp of its date
@@ -300,7 +301,7 @@ def _hues(fig, top: float) -> float:
 def _objects(fig, top: float) -> float:
     y = D.heading(fig, "c", "things are objects: a list is a page, a release or a source a volume, an answer an "
                             "open record", LEFT, top)
-    height = 0.94
+    height = 0.9
     ax = _canvas(fig, y - 0.01, height)
     # two pages joined by name
     rows = (("id 1", "name 1", "name 1", "right"), ("id 2", "name 2", "name 2b", "lost"),
@@ -349,13 +350,11 @@ def _objects(fig, top: float) -> float:
     _say(ax, far + 0.095, height - 0.07, "asked", color=style.INK)
     for k, kind in enumerate(D.STATEMENTS):
         D.tie(ax, kind, sx + card + 0.02, far - 0.02, height - 0.085 - k * 0.05)
-    words = {"record": "Ensembl’s gene history", "content": "the successor by transcripts",
-             "place": "the gene at its place", "keys": "another database’s own record"}
     for k, kind in enumerate(D.STATEMENTS):
-        yy = height - 0.4 - k * 0.1
+        yy = height - 0.385 - k * 0.09
         D.statement(ax, kind, sx + 0.08, yy, size=0.5)
-        _say(ax, sx + 0.2, yy, words[kind], color=style.INK)
-    _say(ax, sx - 0.02, height - 0.82, "what an answer can rest on")
+        _say(ax, sx + 0.2, yy, D.STATEMENTS[kind][0], color=style.INK)
+    _say(ax, sx - 0.02, height - 0.725, "what an answer can rest on; the last two\nare the inferred links", va="top")
     # a source's tables, and a gene model with its molecules
     vx = 4.46
     for k in range(3):
@@ -375,21 +374,24 @@ def _marks(fig, top: float, height: float) -> float:
     width = SPLIT - 0.06
     ax = _canvas(fig, y - 0.01, height, width=width)
     bottom = y - 0.01 - height
-    routes = (("usual", (False,), "the usual route: exact matching, today’s table"),
-              ("careful", (True,), "the careful route: an expert’s sources in turn"),
-              ("idtrack", (True, False), "IDTrack, its row in bold"),
-              ("other", (True, False), "a join by gene id; another route, named in the panel"),
-              ("list", (True, False), "a gene list (a deposit, a portal, a model)"))
+    routes = ((("usual", False, "the usual route: exact matching, today’s table"),),
+              (("careful", True, "the careful route: an expert’s sources in turn"),),
+              (("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False].split(", ", 1)[1])),
+              (("other", False, D.TRIANGLE[False]), ("other", True, D.TRIANGLE[True])),
+              (("list", True, "a gene list (a deposit, a portal, a model),"), ("list", False, "its release not stated")))
     yy = height - 0.05
-    for kind, fills, words in routes:
-        for dated in fills:
-            D.mark(ax, INDENT + (0.02 if dated or len(fills) == 1 else 0.13), yy, kind, dated, 3.6)
-        _say(ax, INDENT + 0.22, yy, words, "small", style.INK, weight="bold" if kind == "idtrack" else "normal")
+    for forms in routes:  # a mark's two forms stand on one line, each before its own words
+        x = INDENT + 0.02
+        for kind, dated, words in forms:
+            D.mark(ax, x, yy, kind, dated, 3.6)
+            text = ax.text(x + 0.07, yy, words, fontsize=style.SIZE["small"], color=style.INK, ha="left",
+                           va="center", zorder=8, fontweight="bold" if kind == "idtrack" and dated else "normal")
+            x += 0.07 + D.text_width(text) + 0.08
         yy -= 0.082
-    _say(ax, INDENT, yy + 0.005, "filled, given the list’s date or a release; open, given none")
+    yy += 0.07
     # bars on their tracks, filled by what their answers rest on; orange beneath; an interval; a dashed ceiling
     track, length = 0.66, 0.58
-    bars = (("usual", "usual", 0.52, None, None, None), ("careful", "careful", 0.8, "record", 0.05, None),
+    bars = (("usual", "usual", 0.52, None, None, None), ("careful", "careful", 0.8, None, 0.05, None),
             ("IDTrack", "idtrack", 0.9, "parts", 0.02, (0.86, 0.93)))
     base = yy - 0.13
     for k, (label, kind, share, rests, harm, interval) in enumerate(bars):
@@ -417,13 +419,16 @@ def _marks(fig, top: float, height: float) -> float:
     under = D.fills(fig, track + length + 0.1, bottom + base + 0.085, (("record", "Ensembl’s record"),
                                                                       ("successor", "the successor by transcripts"),
                                                                       ("inferred", "an inferred link"),
+                                                                      ("several", "several sources in turn"),
                                                                       ("none", "reads no history"),
-                                                                      ("harm", "another gene"))) - bottom
-    _say(ax, INDENT, base - 0.335, "a whisker, a 95% interval;\ndashed, a ceiling or a bar to clear", va="top")
+                                                                      ("harm", "another gene")),
+                    pitch=0.2) - bottom
+    _say(ax, INDENT, base - 0.335, "a whisker, a 95% interval; dashed,\na ceiling or a threshold to clear;\nbars "
+                                   "start at zero", va="top")
     # the rule of bars, and where a bar starts
     note = under + 0.005
-    _say(ax, INDENT, note, "a bar of what a route reads right is filled by what its answers rest on;\nwhat it "
-                           "misses, by the route’s grey; bars start at zero or a log axis’s foot", va="top")
+    _say(ax, INDENT, note, "a bar of what a route reads right is filled by what its answers rest on;\na bar of "
+                           "what it misses, by the route’s grey, the share right beside it", va="top")
     # what a route makes of a case; a tie; what was not run; what a verdict is
     vy = note - 0.235
     x = INDENT
@@ -456,9 +461,9 @@ def _marks(fig, top: float, height: float) -> float:
                               "light": (style.SPINES[1], None)}[how]
                 _square(ax, ux, py, 0.036, face, edge)
             k += 1
-    _say(ax, INDENT + 0.56, uy - 0.05, "a count drawn one mark per thing: in ink, or in the hue\nof what it rests "
-                                       "on; half filled, a tie; open, one that\nfails what the others hold; grey, "
-                                       "the rest")
+    _say(ax, INDENT + 0.56, uy - 0.05, "a count drawn one mark per thing: in ink, the subset the\nnote names, or "
+                                       "in the hue of what it rests on; half filled,\na tie; open, one that fails "
+                                       "what the others hold; grey, the rest")
     return bottom
 
 
@@ -603,6 +608,6 @@ def draw(repository: Path, data: Path | None = None):
     top = _history(fig, top) - GAP
     top = _hues(fig, top) - GAP
     top = _objects(fig, top) - GAP
-    bottom = min(_marks(fig, top, 1.685), _forms(fig, top, 1.685))
-    _reading(fig, bottom - 1.6 * GAP)
+    bottom = min(_marks(fig, top, 1.76), _forms(fig, top, 1.76))
+    _reading(fig, bottom - 1.2 * GAP)
     return fig

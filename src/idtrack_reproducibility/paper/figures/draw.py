@@ -33,7 +33,7 @@ release axis, in a key):
 | --- | --- | --- |
 | an open ring | the identifier asked, at the release it is read at | ink |
 | a tick | a new version; a replacement | history |
-| a disc | a split or a merge: the identifier meets other genes | event |
+| a disc | a split or a merge, its one mark on every sheet: the identifier meets other genes | event |
 | a bar, longer and heavier than a tick | a retirement: the identifier leaves Ensembl | history |
 | an open square with a dot | an identifier of another database or a name, at an end of an inferred link | external |
 | an open diamond with a stroke of ink | a change of genome assembly | handoff |
@@ -71,7 +71,8 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "UNITS", "VERDICTS", "answer", "apart",
+__all__ = ["CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE", "UNITS",
+           "VERDICTS", "answer", "apart",
            "break_mark", "listing", "measure", "text_width", "tied", "units", "wrap", "awaiting", "bend",
            "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
            "join", "knot", "lane", "mark", "molecules", "note", "numeral", "open_volume", "page", "percent",
@@ -100,6 +101,19 @@ GLYPHS = {
     "none": ("no answer", "ink"),
 }
 """Every glyph: its name in words and the meaning of its hue (`style.HUES`, or ink)."""
+
+
+CALLED = {True: "IDTrack, at the list’s date or release", False: "IDTrack, given no release"}
+"""The one key line of IDTrack's circle on every sheet: filled where the call was given the list's date or a release
+or dated the whole list itself, open where it was given none. A sheet whose key already names IDTrack beside it
+prints the words after the comma."""
+TRIANGLE = {False: "a join by gene id", True: "another route, named in the panel"}
+"""The two forms of the triangle (`style.MARKS["other"]`), by whether it is filled: they are keyed apart and never
+exchanged. A route that is neither is drawn with the mark of its kind (a source or sources tried in turn: the careful
+route's square; exact matching or an updater: the usual route's diamond)."""
+TIERS = ("Ensembl’s gene history and the successor by transcripts", "both tiers")
+"""What a sheet calls the walk of both: in full where the sheet first names it, and after that by the two words. The
+successor by transcripts is derived from Ensembl's recorded events, never itself called recorded."""
 
 
 def _hue(kind: str) -> str:
@@ -272,7 +286,7 @@ def release_axis(ax, scale: Releases, y: float, years: Mapping[int, int] | None 
             if (x - last_year_at) * points_per_unit >= YEAR_ROOM and labels != "none":
                 last_year_at = x
                 ax.annotate(str(year), (x, y), xytext=(0, -SPINE - 7.8), textcoords="offset points", ha="center",
-                            va="top", fontsize=style.SIZE["small"], color=style.MUTED, annotation_clip=False)
+                            va="top", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     for release, name in assemblies:
         x = scale.between(release)
         y_top = top if top is not None else y + 1
@@ -610,7 +624,7 @@ def ground(ax, first: int, last: int, y: float = 0.0, organism: str | None = "ho
         else:  # else it is said after the name of the assembly that follows it
             ax.annotate(f"({first_name} before)", (edge, top), xytext=(1.5 + 4.6 * len(changes[0][1]), 1.2),
                         textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
-                        color=style.MUTED, annotation_clip=False)
+                        color=style.SECONDARY, annotation_clip=False)
     return scale
 
 
@@ -894,13 +908,17 @@ def volume(ax, x: float, y: float, width: float, height: float, label: str | Non
 
 def shelf(ax, left: float, right: float, y: float, first: int, last: int, years: Mapping[int, int],
           assemblies: Mapping[int, str], height: float = 0.38, raised: Mapping[int, float] | None = None,
-          asked: int | None = None, bookend: float = 0.055) -> dict[int, float]:
+          asked: int | None = None, bookend: float = 0.055, labelled: Iterable[int] | None = None,
+          wide: float | None = None) -> dict[int, float]:
     """The shelf: the releases `first` to `last` standing on a board at height `y` between `left` and `right`, each
     release one volume, the volumes of one year in one grey (the two greys alternate with the years, each year
     named under the board), the volumes of `raised` (release to lift) drawn out of the row in the secondary grey
     (the releases a list is dated to), the release asked (`asked`) in ink, and a plate in the hue of a change of
-    assembly between the last volume of one genome assembly and the first of the next. Returns the centre of each
-    volume (a negative key: the plate before that release; key 0: the pitch)."""
+    assembly between the last volume of one genome assembly and the first of the next. Where the volumes are too
+    narrow for their numbers, `labelled` names the releases whose spine carries its number and `wide` the width
+    (inches) of such a volume: a volume beside it is as much narrower, as books on a shelf differ in thickness, and
+    every release keeps its column. Returns the centre of each column (a negative key: the plate before that release;
+    key 0: the pitch)."""
     raised = dict(raised or {})
     shown = list(range(first, last + 1))
     changes = [r for r in shown[1:] if assemblies.get(r) != assemblies.get(r - 1)]
@@ -918,12 +936,26 @@ def shelf(ax, left: float, right: float, y: float, first: int, last: int, years:
     ax.add_patch(Rectangle((left - 0.05, y - 0.03), right - left + 0.1, 0.03, facecolor=style.SPINES[1],
                            edgecolor=style.SECONDARY, linewidth=style.LINE, zorder=2))
     order = sorted(set(years.values()))
+    named = set(shown) if labelled is None else set(labelled)
+    extra = max(0.0, ((wide or 0.0) - (pitch - gap)) / 2)  # what a labelled volume takes of each neighbour's column
+
+    def edge_of(r: int, side: int) -> float:
+        """The left (-1) or right (+1) edge of the volume of release `r`: its column's edge, moved outward where
+        its own number needs the room and inward where its neighbour's does (two labelled neighbours share)."""
+        neighbour = r + side
+        beside = neighbour in centre and abs(centre[neighbour] - centre[r]) < pitch + 1e-9
+        shift = 0.0
+        if extra and beside and (r in named) != (neighbour in named):
+            shift = extra if r in named else -extra
+        return centre[r] + side * (pitch / 2 - gap / 2 + shift)
+
     for r in shown:
         lift = raised.get(r, 0.0)
         strong = r in raised
         fill = style.INK if r == asked else (style.SECONDARY if strong else style.SPINES[order.index(years[r]) % 2])
         tall = height + (0.03 if r == asked else 0.0)
-        volume(ax, centre[r] - pitch / 2 + gap / 2, y + lift, pitch - gap, tall, str(r), fill=fill,
+        x0, x1 = edge_of(r, -1), edge_of(r, 1)
+        volume(ax, x0, y + lift, x1 - x0, tall, str(r) if r in named else None, fill=fill,
                edge=style.INK if (strong or r == asked) else style.SECONDARY,
                text=style.PAPER if (strong or r == asked) else style.INK, bold=strong or r == asked,
                z=4 if strong else 3)
@@ -1318,9 +1350,10 @@ STATEMENTS = {
     "record": ("Ensembl’s gene history", "history"),
     "content": ("the successor by transcripts", "history"),
     "place": ("the gene at its place", "ink"),
-    "keys": ("another database’s record that was its own", "external"),
+    "keys": ("another database’s own record", "external"),
 }
-"""The four kinds of statement an answer can rest on: its words and the meaning of its hue."""
+"""The four kinds of statement an answer can rest on: its words, the one name each has on every sheet, and the meaning
+of its hue. The last two are the inferred links."""
 
 
 def statement(ax, kind: str, x: float, y: float, size: float = 1.0, z: float = 5, dx: float = 0.0,
@@ -1382,9 +1415,9 @@ def statement(ax, kind: str, x: float, y: float, size: float = 1.0, z: float = 5
 
 
 def successor(ax, x: float, y: float, width: float, height: float, z: float = 3.0):
-    """The one fill of the successor by transcripts, the second tier of the record (`style.SUCCESSOR`: pale blue
-    with a blue outline), as a box with its lower left corner at (x, y): a part of a bar, a tie, a swatch. The patch
-    records the tier's words (`STATEMENTS`), as every ground records what says the same."""
+    """The one fill of the successor by transcripts (`style.SUCCESSOR`: pale blue with a blue outline), as a box with
+    its lower left corner at (x, y): a part of a bar, a tie, a swatch. The patch records its words (`STATEMENTS`), as
+    every ground records what says the same."""
     patch = Rectangle((x, y), width, height, zorder=z, **style.SUCCESSOR)
     patch.set_gid(f"ground:record:{STATEMENTS['content'][0]}")
     ax.add_patch(patch)
@@ -1435,15 +1468,17 @@ def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch:
     """The key of a bar's fills, its top left corner at (`left`, `top`) inches: for each (kind, words) a swatch as
     `rows` fills a bar ("record": the hue of Ensembl's record, solid; "successor": the successor by transcripts,
     pale blue with a blue outline (`style.SUCCESSOR`); "inferred": the hue of an inference, hatched on its tint;
-    "none": the grey of a route that reads no history; "harm": the thin bar of an answer on another gene) and its
-    words. Returns the height under it."""
+    "none": the grey of a route that reads no history; "several": the careful route's grey, of a route of several
+    sources tried in turn; "harm": the thin bar of an answer on another gene) and its words. Returns the height under
+    it."""
     w, h = fig.get_size_inches()
     y = top
     for kind, words in items:
         lines = words.count("\n") + 1
         box_h = 0.03 if kind == "harm" else 0.07
         face = {"record": style.HISTORY, "harm": style.HARM, "none": style.MUTED,
-                "inferred": style.ground("inferred"), "successor": style.SUCCESSOR["facecolor"]}[kind]
+                "several": style.ROUTE_GREY["careful"], "inferred": style.ground("inferred"),
+                "successor": style.SUCCESSOR["facecolor"]}[kind]
         edge = {"inferred": style.EXTERNAL, "successor": style.SUCCESSOR["edgecolor"]}.get(kind, "none")
         fig.add_artist(Rectangle((left / w, (y - 0.047 - box_h / 2) / h), 0.16 / w, box_h / h,
                                  transform=fig.transFigure, linewidth=0.0 if edge == "none" else 0.5,
