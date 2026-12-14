@@ -49,7 +49,7 @@ FIGURES = {
     "fig2_dates": Figure("fig2_dates", "main", 6),
     "fig3_joins": Figure("fig3_joins", "main", 7),
     "fig4_names": Figure("fig4_names", "main", 5),
-    "fig5_across": Figure("fig5_across", "main", 6),
+    "fig5_across": Figure("fig5_across", "main", 5),
     "fig6_evidence": Figure("fig6_evidence", "main", 7),
     "fig7_use": Figure("fig7_use", "main", 6),
     "fig8_every": Figure("fig8_every", "main", 3),
