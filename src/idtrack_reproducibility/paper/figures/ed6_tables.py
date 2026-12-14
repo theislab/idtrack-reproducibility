@@ -247,11 +247,12 @@ def _fold(x: float) -> float:
     return x
 
 
-def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_left) -> None:
+def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_left, margin) -> None:
     """One column of panel a in `box` (left, bottom, width, height of its axis, inches): per block its head (from
     `head_left` inches) and one row per table, the tables in the order of their difference, on the grey ground of
-    the band within one point; a table where IDTrack is behind (`behind`: the names of the rows of the table of
-    analyses made after the opening) in ink with its value, the others in grey."""
+    the margin fixed beforehand (`margin` points either side), with dotted lines at one point; a table where IDTrack
+    is behind (`behind`: the names of the rows of the table of analyses made after the opening) in ink with its
+    value, the others in grey."""
     left, bottom, width, height = box
     ax = place(fig, left, bottom, width, height)
     lo, hi = _fold(OUTER[0]), _fold(OUTER[1])
@@ -272,8 +273,11 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
         _at(ax, lo, y + 0.62, head, -(left - head_left) * 72, "note", color=style.SECONDARY)
         mine = sorted((r for r in rows if r["task"] in tasks), key=lambda r: -float(r["right_diff"]))
         siblings = [r["table"] for r in rows if r["task"] in tasks]
-        D.tinted(ax, -1, y - len(mine), 2, len(mine), "grey", "within one point", z=0)
+        D.tinted(ax, -margin, y - len(mine), 2 * margin, len(mine), "grey", "the margin of the scorecard", z=0)
         ax.plot([0, 0], [y - len(mine), y], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+        for one in (-1, 1):
+            ax.plot([one, one], [y - len(mine), y], color=style.SECONDARY, linewidth=0.4, zorder=1,
+                    dashes=(0.8, 1.4))
         for r in mine:
             y -= 1.0
             yc = y + 0.5
@@ -299,17 +303,21 @@ HEAD = 1.3
 def tables(fig, src: Sources, top: float, bottom: float) -> None:
     """IDTrack less the sources tried in turn, in points of held-out rows read right, in each table of the nine
     tasks with its interval over the table's units (the experiment's own), the tables of a task in the order of their
-    difference. The band within one point is grey; the tables whose interval lies wholly below zero (the rows 7.3 of
+    difference. The band of the margin fixed beforehand is grey, one point either side dotted; the tables whose
+    interval lies wholly below zero (the rows 7.3 of
     the table of analyses made after the opening, by their names) are in ink with their values; the axis is drawn
     at full scale from −2.5 to 3 points and compressed eightfold beyond, so that every table stands at its value."""
-    within = "after.crossmodal.tables_within_1"
+    within = "after.crossmodal.tables_within_2"
+    one = "after.crossmodal.tables_within_1"
     below = "after.crossmodal.tables_below_zero"
+    margin = src.raw("scorecard.margin_points") or 2
     y = D.heading(fig, "a", src.words(
-        f"across nine tasks, IDTrack is within one point of the sources tried in turn on {{aftk:{within}}} of "
-        f"{{aftn:{within}}}{DAGGER} tables", bare="across nine tasks, IDTrack against the sources tried in turn, "
-                                                  "table by table"), LEFT, top)
-    y = D.note(fig, src.words(f"grey ground: within one point; in ink: the {{aftk:{below}}}{DAGGER} whose interval "
-                              "lies below zero; the axis is compressed eightfold beyond the strokes"),
+        f"across nine tasks, IDTrack is within the margin of the sources tried in turn on {{aftk:{within}}}{DAGGER} "
+        f"of {{aftn:{within}}} tables", bare="across nine tasks, IDTrack against the sources tried in turn, "
+                                               "table by table"), LEFT, top)
+    y = D.note(fig, src.words(f"grey ground: the margin, ±{{scorecard.margin_points}} points; dotted: one point, "
+                              f"within it {{aftk:{one}}}{DAGGER}; in ink: the {{aftk:{below}}}{DAGGER} whose interval "
+                              "lies below zero;\nthe axis is compressed eightfold beyond the strokes"),
                LEFT + 0.16, y - 0.012, "note")
     rows = src.table(PAIRED, half="sealed", idtrack="idtrack", other="coalesced")
     rows = [r for r in rows if r["table"] != "all"]
@@ -325,7 +333,7 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     for k, blocks in enumerate(COLUMNS):
         x0 = (0.0 if k == 0 else half) + 0.86
         _column(fig, src, blocks, rows, words, behind, (x0, plot_bottom, half - 0.86 - 0.31, plot_top - plot_bottom),
-                pitch, (LEFT if k == 0 else half) + 0.03)
+                pitch, (LEFT if k == 0 else half) + 0.03, margin)
 
 
 # ---- b: the mutation tables ---------------------------------------------------------------------------------------
@@ -362,7 +370,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
                    for r, n in v.items()} for k, v in names.items()}
     s, n = printed["symbol_only"], printed["ncbi_id"]
     if None not in (*s.values(), *n.values()) and s["idtrack"] > s["coalesced"] and n["idtrack"] < n["coalesced"]:
-        title = "mutation tables: IDTrack reads more\nof the rows that carry a name only"
+        title = "mutation tables: IDTrack matches more of the\nrows that carry a name only to their gene"
     else:
         title = "mutation tables, study by study and by\nwhat a row carries"
     y = D.heading(fig, "b", title, left, top)
@@ -473,8 +481,8 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
     key = "crossmodal.paired.proteomes.name_exact.right"
     gain = _central(src, key)
     if gain is not None and gain > 0:
-        title = src.words(f"proteomes: IDTrack reads {{valc:{key}}} points more\nprotein groups right than "
-                          "their first name")
+        title = src.words(f"proteomes: IDTrack matches {{valc:{key}}} points more\ngroups to their gene than their "
+                          "first name")
     else:
         title = "proteomes: IDTrack against the\nprotein groups’ own names"
     y = D.heading(fig, "c", title, left, top)
@@ -518,7 +526,8 @@ def antibodies(fig, src: Sources, top: float, bottom: float, left: float, right:
     key = "crossmodal.paired.antibodies.name_exact.right"
     gain = _central(src, key)
     if gain is not None and gain > 0:
-        title = src.words(f"antibodies: IDTrack reads {{valc:{key}}} points more\nlabels right than a join by name")
+        title = src.words(f"antibodies: IDTrack matches {{valc:{key}}} points more\nlabels to their gene than a "
+                          "join by name")
     else:
         title = "an antibody panel’s labels,\nby route"
     y = D.heading(fig, "d", title, left, top, "one square per label")
@@ -560,4 +569,14 @@ def draw(repository: Path, data: Path | None = None):
     mutations(fig, src, top=2.62, bottom=0.04, left=LEFT, right=split - 0.05)
     proteomes(fig, src, top=2.62, bottom=1.28, left=split, right=style.WIDTH - EDGE + 0.01)
     antibodies(fig, src, top=1.2, bottom=0.04, left=split, right=style.WIDTH - EDGE + 0.01)
+    axis_titles(fig)
     return fig
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)

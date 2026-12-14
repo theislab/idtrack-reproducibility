@@ -20,7 +20,8 @@ Six panels on one sheet:
   dating holds beside the share the range by overlap holds, over every list, by length of list and by what the
   deposit names;
 - f, the published guessers (`guessers`): every route on the stated lists of human and mouse that each of them
-  answered: the share whose answer holds the stated release, and how many releases the answer spans.
+  answered: at one width for every route, the share whose answer is at most two releases wide and holds the stated
+  release, and how many releases the answer spans.
 
 The dating checked is the census's dating by overlap and, in panel e, IDTrack's own dating on the held-out lists (the
 sealed twin of the census's analysis, published since the held-out half was opened). What is shown is agreement with
@@ -508,17 +509,19 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
 
 
 def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Every route on the same stated lists (human and mouse, both halves, the lists that every route answered): the
-    share whose answer holds the stated release (a guess's tie counts where it contains the release), as a bar from
-    zero with its interval over series; and beside it how many releases the answer spans, its median with the 10th to
-    90th percentile, on a logarithmic axis of releases."""
+    """Every route on the same stated lists (human and mouse, both halves, the lists that every route answered), at
+    one width for every route: the share whose answer is at most `WITHIN` releases wide and holds the stated release
+    (`stated_in_set_within`), as a bar from zero with its interval over series and its count in ink beside it; and
+    at the right how many releases each route's answer spans, its median with the 10th to 90th percentile, on a
+    logarithmic axis of releases. The title compares the range by overlap with genevintage at that width."""
     common = src.json(K.CENSUS, "guessers_common_by_half", "both", "all_organisms", "common", "all")
-    y = D.heading(fig, "f", src.words(
-        "on the same {aftn:after.survey.lists_held_by_overlap} stated lists, genevintage holds\n"
-        "{survey.guessers_held}, the range by overlap {aftk:after.survey.lists_held_by_overlap}†"), left, top)
-    y = D.note(fig, "human and mouse lists that every route answered; a guess\nholds where its answer contains the "
-                    "stated release", left + INDENT, y - 0.012)
-    label_w, side_w, gap = 0.98, 0.62, 0.17
+    held = {route: common[route]["stated_in_set_within"] for _, _, route in GUESSERS}
+    y = D.heading(fig, "f", f"at most {_word(WITHIN)} releases wide, the range by overlap\nholds "
+                  f"{D.count(held['overlap']['k'])} of {D.count(held['overlap']['n'])} stated lists, genevintage "
+                  f"{D.count(held['genevintage']['k'])}", left, top)
+    y = D.note(fig, "human and mouse lists that every route answered; held: an answer\nat most "
+                    f"{_word(WITHIN)} releases wide that contains the stated release†", left + INDENT, y - 0.012)
+    label_w, side_w, gap = 0.98, 0.62, 0.36
     ax_left, foot = left + INDENT + label_w, bottom + 0.26
     bar_w = right - ax_left - side_w - gap
     height = y - 0.07 - foot
@@ -541,23 +544,19 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
     for k, (words, kind, route) in enumerate(GUESSERS):
         r = common[route]
         here = n - k - 0.5
-        held, spread = r["stated_in_answer_set"], r["answer_set_median"]
+        share, spread = held[route], r["answer_set_median"]
         grey = style.ROUTE_GREY[kind]
         ax.add_patch(Rectangle((0, here - 0.2), 1.0, 0.4, facecolor=style.LANE, edgecolor="none", zorder=1))
-        ax.add_patch(Rectangle((0, here - 0.2), held["share"], 0.4, facecolor=grey, edgecolor="none", zorder=2))
-        if "lo" in held:
-            ax.plot([held["lo"], held["hi"]], [here] * 2, color=style.INK, linewidth=style.LINE, zorder=4,
+        ax.add_patch(Rectangle((0, here - 0.2), share["share"], 0.4, facecolor=grey, edgecolor="none", zorder=2))
+        if "lo" in share:
+            ax.plot([share["lo"], share["hi"]], [here] * 2, color=style.PAPER, linewidth=1.7, zorder=3.6,
                     solid_capstyle="butt")
-        # the count held, inside a long bar (left of its interval) and after a short one
-        printed = {"genevintage": "{survey.guessers_held}",
-                   "overlap": "{aftk:after.survey.lists_held_by_overlap}†"}.get(route)
-        count = src.words(printed) if printed else D.count(held["k"])
-        if held["share"] > 0.35:
-            ax.text(held.get("lo", held["share"]) - 0.02, here, count, fontsize=style.SIZE["small"], ha="right",
-                    va="center", color=style.PAPER, zorder=5)
-        else:
-            ax.text(held.get("hi", held["share"]) + 0.03, here, count, fontsize=style.SIZE["small"], ha="left",
-                    va="center", color=style.INK, zorder=5)
+            ax.plot([share["lo"], share["hi"]], [here] * 2, color=style.INK, linewidth=style.LINE, zorder=4,
+                    solid_capstyle="butt")
+        # the count held, in ink, in a column right of the track
+        ax.annotate(D.count(share["k"]), (1.0, here), xytext=(3.0, 0), textcoords="offset points", ha="left",
+                    va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
+                    fontweight="bold" if route == "overlap" else "normal")
         _label_left(ax, 0, here, words, 11)
         D.mark(ax, 0, here, kind, True, 3.2, transform=ax.transData + _shift(fig, -5.0))
         side.plot([spread["p10"], spread["p90"]], [here] * 2, color=grey, linewidth=0.9, zorder=3,
@@ -579,4 +578,14 @@ def draw(repository: Path, data: Path | None = None):
     once(fig, src, top=2.28, bottom=1.74, left=LEFT, right=RIGHT)
     own_dating(fig, src, top=1.66, bottom=0.02, left=LEFT, right=middle - 0.08)
     guessers(fig, src, top=1.66, bottom=0.02, left=middle, right=RIGHT)
+    axis_titles(fig)
     return fig
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)

@@ -152,7 +152,10 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
         raise ValueError("the census's lists read do not add up: whole, partial, GRCh37's and not dated")
     ax.add_patch(Polygon([(x0, y1), (x0 + reachable, y1), (x1, y2 + bar), (x0, y2 + bar)], closed=True,
                          facecolor=style.BAND, edgecolor="none", zorder=1))
-    _text(ax, x0 + reachable + 0.06, y1 - 0.06, "read from the series whose list can be reached", "small",
+    reached = reach_["counts"]["alone"] + reach_["counts"]["range"]
+    _text(ax, x0 + 0.06, y1 - 0.06, src.words(
+        f"read from the {D.count(reached)} series whose list can be reached; {{survey.symbols_only_of}} of them "
+        "gave a list that could be read (c)", bare="read from the series whose list can be reached"), "small",
           style.SECONDARY, va="top")
     _text(ax, x0 - 0.05, y2 + bar / 2, "lists", "label", style.INK, ha="right")
     x = x0
@@ -243,7 +246,7 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.minorticks_off()
     style.quiet(ax)
     ax.tick_params(labelsize=style.SIZE["small"], pad=1.2)
-    ax.set_xlabel("count, logarithmic", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
+    ax.set_xlabel("count, logarithmic", labelpad=0.8)
 
 
 # ---- d, e, f: the age of the lists, on one axis of months ------------------------------------------------------
@@ -337,7 +340,7 @@ def _age_rows(fig, rows: list[dict], top: float, bottom: float, c: _Columns, *, 
     for ax in axes:
         ax.tick_params(axis="x", labelsize=style.SIZE["small"], pad=1.2)
     if heads:
-        for ax, words in ((sa, "series"), (ca, "covered"), (aa, "age, months")):
+        for ax, words in ((sa, "series, logarithmic"), (ca, "covered"), (aa, "age, months")):
             if ax is not None:
                 ax.annotate(words, (0.5, 1.0), xycoords="axes fraction", xytext=(0, 1.5), textcoords="offset points",
                             ha="center", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY)
@@ -394,9 +397,9 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
         if r["age_months"]:
             ages.setdefault(r["reference_key"], []).append(int(r["age_months"]))
     y = D.heading(fig, "e", src.words("{valc:survey.packaged_share}% of dated series carry one of "
-                                      "{survey.packaged_references} packaged\nreferences; the largest, in the order "
+                                      "{survey.packaged_references} shared\nreferences; the largest, in the order "
                                       "they cover them",
-                                      bare="the packaged references, by the series that carry them"), _MID, top,
+                                      bare="the shared references, by the series that carry them"), _MID, top,
                   "filled: named most often as the vendor’s package of its release;\na name given twice: two sets "
                   "of genes that deposits call by one name")
     rows = []
@@ -547,6 +550,7 @@ def draw(repository: Path, data: Path | None = None):
     collections(fig, src, top=1.6, bottom=0.04, left=_LEFT, right=_MID - 0.1)
     releases(fig, src, top=1.6, bottom=0.04, left=_MID, right=_RIGHT)
     _no_faint_type(fig)
+    axis_titles(fig)
     return fig
 
 
@@ -559,3 +563,12 @@ def _no_faint_type(fig) -> None:
     for t in fig.findobj(Text):
         if to_hex(t.get_color()) == style.MUTED:
             t.set_color(style.SECONDARY)
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)

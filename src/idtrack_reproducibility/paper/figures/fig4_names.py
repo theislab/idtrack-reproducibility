@@ -177,20 +177,27 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     lanes.plot([x(first_release) - 0.5, end], [y2, y2], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
     lanes.text(x(first_release) - 1.2, y2, oname, fontsize=style.SIZE["small"], fontweight="bold", ha="right",
                va="center", color=style.INK)
-    for k, (g, ra, rb) in enumerate(others):
+    per_in = (lanes.get_xlim()[1] - lanes.get_xlim()[0]) / (lx1 - lx0)
+    for g, ra, rb in others:
         mine = g == ogene
         D.tinted(lanes, x(ra) - 0.5, y2 - 0.045, rb - ra + 1, 0.09, "external" if mine else "another",
                  oname if mine else f"{oname} on {g}", z=3)
-        below = k % 2 == 0
-        label = lanes.annotate(g, (x(ra) - 0.5, y2), xytext=(0 if below else 3.0, -6.2 if below else 6.2),
-                               textcoords="offset points",
-                               ha="left", va="center", fontsize=style.SIZE["small"], annotation_clip=False,
-                               color=style.INK if mine else style.SECONDARY, fontweight="bold" if mine else "normal")
-        if mine:  # the primers' gene: the pair drawn after its id
-            per_in = (lanes.get_xlim()[1] - lanes.get_xlim()[0]) / (lx1 - lx0)
-            _primer_pair(lanes, x(ra) - 0.5 + (D.text_width(label) + 0.04) * per_in, y2 - 6.2 / 72)
-        if k:
-            D.knot(lanes, "swap", x(ra) - 0.5, y2 + 0.075, size=5.0, z=8)
+        # each other gene's id over its span (from its start where the id is the wider); the primers' gene's id
+        # under its span, joined to it by a tick, and followed by the pair
+        if mine:
+            label = lanes.annotate(g, (x(ra) - 0.5, y2), xytext=(0, -9.0), textcoords="offset points", ha="left",
+                                   va="center", fontsize=style.SIZE["small"], annotation_clip=False, color=style.INK,
+                                   fontweight="bold")
+            lanes.plot([(x(ra) + x(rb)) / 2] * 2, [y2 - 0.045, y2 - 9.0 / 72 + 0.035], color=style.INK,
+                       linewidth=0.5, zorder=4, solid_capstyle="butt")
+            _primer_pair(lanes, x(ra) - 0.5 + (D.text_width(label) + 0.04) * per_in, y2 - 9.0 / 72)
+        else:
+            label = lanes.annotate(g, ((x(ra) + x(rb)) / 2, y2), xytext=(0, 6.2), textcoords="offset points",
+                                   ha="center", va="center", fontsize=style.SIZE["small"], annotation_clip=False,
+                                   color=style.SECONDARY)
+            if D.text_width(label) * per_in > rb - ra + 1:
+                label.set_ha("left")
+                label.xy = (x(ra) - 0.5, y2)
     D.knot(lanes, "none", x(last_release), y2, size=5.4, z=8)
     lanes.annotate("a name that named three\ngenes at different releases", (end, y2), xytext=(7.0, 0),
                    textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
@@ -205,9 +212,9 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     what the answers rest on, and the answers on another gene under each bar; the counts printed are stated keys or a
     row of the table of analyses made after the opening."""
     y = D.heading(fig, "b", src.words(
-        "given no release, IDTrack reads\n{uc_lncrna.primers_idtrack_right} of {uc_lncrna.primers_names} names "
-        "printed with\nprimers to the primers’ gene",
-        bare="given no release, IDTrack reads\nnames printed with primers\nto the primers’ gene"),
+        "IDTrack matches {uc_lncrna.primers_idtrack_right} of {uc_lncrna.primers_names}\nnames printed with primers "
+        "to the\nprimers’ gene, given no release",
+        bare="IDTrack matches names printed\nwith primers to the primers’\ngene, given no release"),
         left, top)
     routes = (  # words, sub, kind, dated, route, the counts printed (right, another gene: a stated key, a row of the
         # table of analyses made after the opening marked †, or the count of the route's row), what the answers rest on
@@ -235,12 +242,26 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                                text=src.words(right_text), harm_text=harm_words, bold=kind == "idtrack",
                                rests=rests))
     except sources.Awaited as e:
-        framed(fig, *box, e.what, "names read to the primers’ gene")
+        framed(fig, *box, e.what, "names matched to the primers’ gene")
         return
     ax = place(fig, *box)
-    D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=label_w * 72 - 2,
-           columns={"value": (17.0, "right\ngene"), "harm": (40.0, "another\ngene")})
-    ax.set_xlabel("read to the primers’ gene", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2.5)
+    ys = D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=label_w * 72 - 2,
+                columns={"value": (17.0, "right\ngene"), "harm": (40.0, "another\ngene")})
+    whiskers(ax, items, ys)
+    ax.set_xlabel("matched to the primers’ gene", labelpad=2.5)
+
+
+def whiskers(ax, items, ys) -> None:
+    """Every row's whisker (`draw.rows`) drawn again with a white edge under its ink, so that it shows on a blue
+    bar as on the pale track."""
+    for r, yc in zip(items, ys):
+        if r.low is None or r.high is None:
+            continue
+        ax.plot([r.low, r.high], [yc + 0.10] * 2, color=style.PAPER, linewidth=1.7, zorder=3.6,
+                solid_capstyle="butt")
+        for end in (r.low, r.high):
+            ax.plot([end, end], [yc + 0.0, yc + 0.2], color=style.PAPER, linewidth=1.5, zorder=3.6,
+                    solid_capstyle="butt")
 
 
 # ---- c: names in association papers --------------------------------------------------------------------------------
@@ -251,9 +272,10 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     committee's checker (with its fitted slope), the recipe of five sources and IDTrack; under it the three shares
     over every year, with the names each of the two reads far from the variant where the other does not."""
     y = D.heading(fig, "c", src.words(
-        "IDTrack reads {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol,\nHGNC’s table "
-        "{valc:uc_gwas.committee_share}%",
-        bare="IDTrack reads more names that\nare no approved symbol than\nHGNC’s table"),
+        "IDTrack matches {valc:uc_gwas.idtrack_share}% of names\nthat are no approved symbol to a\ngene near the "
+        "lead variant,\nHGNC’s table {valc:uc_gwas.committee_share}%",
+        bare="IDTrack matches more names that\nare no approved symbol to a gene\nnear the lead variant than HGNC’s "
+             "table"),
         left, top)
     rows_h = 0.6
     plot_left = left + 0.27
@@ -287,7 +309,7 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             D.series(ax, xs, ys, kind, dated, size=2.6, weight="focus" if kind == "idtrack" else "context")
         ax.set_xlim(min(xs) - 0.6, max(xs) + 0.6)
         ax.set_xticks([t for t in (2006, 2010, 2014, 2018, 2021) if min(xs) <= t <= max(xs)])
-        ax.set_xlabel("year of the paper", labelpad=0.5, fontsize=style.SIZE["tick"])
+        ax.set_xlabel("year of the paper", labelpad=0.5)
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
@@ -318,6 +340,8 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         rx.add_patch(Rectangle((label_w, yc - 0.03), bar_w, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
         rx.add_patch(Rectangle((label_w, yc - 0.03), bar_w * share, 0.06, zorder=2, edgecolor="none",
                                facecolor=style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind]))
+        rx.plot([label_w + bar_w * low, label_w + bar_w * high], [yc + 0.005] * 2, color=style.PAPER,
+                linewidth=1.3, zorder=2.6, solid_capstyle="butt")  # a white edge, so that it shows on the bar
         rx.plot([label_w + bar_w * low, label_w + bar_w * high], [yc + 0.005] * 2, color=style.INK,
                 linewidth=style.LINE, zorder=3)
         rx.text(label_w + bar_w + 0.04, yc, src.words(f"{{valc:{key}}}% ({{vallow:{key}}}–{{valhigh:{key}}})",
@@ -355,7 +379,7 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
     """Two groups of signature glyphs, one glyph a held-out signature, per route: computed whole (outlined) and the
     published association found again (filled), in the hue of what the route's answers rest on; the counts printed
     are stated keys, or the count of the route's rows where no key states it."""
-    y = D.heading(fig, "d", "signatures their own\nnames no longer compute\nare computed whole again", left, top)
+    y = D.heading(fig, "d", "signatures out of reach of\ntheir own names are\ncomputed whole again", left, top)
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     groups = (
@@ -434,8 +458,8 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     number of the table of analyses made after the opening is marked †."""
     y = D.heading(fig, "e", src.words(
         "given no release, {uc_lncrna.primers_reused_undated_right} of {uc_lncrna.primers_reused_names} names\nthat "
-        "named several genes are\nread to the primers’ gene",
-        bare="given no release, names that named\nseveral genes are read to the\nprimers’ gene"), left, top,
+        "named several genes are\nmatched to the primers’ gene",
+        bare="given no release, names that named\nseveral genes are matched to the\nprimers’ gene"), left, top,
         "dated from a paper’s few names, most\nof the others are ties that hold it")
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
@@ -468,31 +492,29 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     va="center", color=style.INK)
             yy -= max(lines * pitch, 0.075) + 0.012
         yy -= 0.05
-    # the width a paper's names date to, beside a whole list's, on releases drawn one column each, to scale
+    # the width a paper's names date to, beside a whole list's: two bars on one axis of releases
     median = src.after("after.uc_lncrna.band_width_median").value
-    span = int(median) + 5  # the releases drawn: the median band, the gap and a whole list's two releases
-    x0 = 0.03
-    unit = (right - left - x0 - 0.01) / span
-    ry = max(0.12, yy - 0.17)  # under the blocks it belongs to, with room for its words above it
-    ax.plot([x0, x0 + span * unit], [ry, ry], color=style.SECONDARY, linewidth=style.LINE)
-    for k in range(span + 1):
-        tall = k % 10 == 0
-        ax.plot([x0 + k * unit] * 2, [ry, ry - (0.03 if tall else 0.014)], color=style.SECONDARY if tall else style.MUTED,
-                linewidth=0.5 if tall else 0.3)
-        if tall:
-            ax.text(x0 + k * unit, ry - 0.045, str(k), fontsize=style.SIZE["small"], ha="center", va="top",
-                    color=style.INK)
-    ax.add_patch(Rectangle((x0, ry + 0.006), median * unit, 0.075, facecolor=style.BAND, edgecolor="none",
-                           zorder=1))
     whole = 2  # a whole list dates to one or two releases: the class the survey counts (Fig. 2d), drawn at its widest
-    ax.add_patch(Rectangle((x0 + (span - whole) * unit, ry + 0.006), whole * unit, 0.075, facecolor=style.INK,
-                           edgecolor="none", zorder=2))
-    ax.text(x0 + 0.03, ry + 0.044, src.words(
-        "a paper’s names fit a median of {aft:after.uc_lncrna.band_width_median}† releases",
-        bare="a paper’s names fit many releases"), fontsize=style.SIZE["small"], ha="left", va="center",
-        color=style.INK, zorder=3)
-    ax.text(x0 + span * unit, ry + 0.095, "a whole list", fontsize=style.SIZE["small"], ha="right", va="bottom",
-            color=style.INK)
+    top_release = 10 * (int(median) // 10 + 1)
+    x0 = 0.62
+    unit = (right - left - x0 - 0.3) / top_release
+    ry = max(0.2, yy - 0.12)  # the axis, under the blocks it belongs to
+    bars = ((src.words("{aft:after.uc_lncrna.band_width_median}†", bare=""), "a paper’s names", median, style.BAND),
+            ("1–2", "a whole list", whole, style.INK))
+    for k, (value, words, length, face) in enumerate(bars):
+        yc = ry + 0.15 - k * 0.085
+        ax.add_patch(Rectangle((x0, yc - 0.028), length * unit, 0.056, facecolor=face, edgecolor="none", zorder=2))
+        ax.text(x0 - 0.05, yc, words, fontsize=style.SIZE["small"], ha="right", va="center", color=style.INK)
+        if value:
+            ax.text(x0 + length * unit + 0.04, yc, value, fontsize=style.SIZE["small"], ha="left", va="center",
+                    color=style.INK)
+    ax.plot([x0, x0 + top_release * unit], [ry, ry], color=style.SECONDARY, linewidth=style.LINE)
+    for t in range(0, top_release + 1, 10):
+        ax.plot([x0 + t * unit] * 2, [ry, ry - 0.025], color=style.SECONDARY, linewidth=style.LINE)
+        ax.text(x0 + t * unit, ry - 0.04, str(t), fontsize=style.SIZE["tick"], ha="center", va="top",
+                color=style.SECONDARY)
+    ax.text(x0 + top_release * unit / 2, ry - 0.13, "releases the names fit", fontsize=style.SIZE["note"],
+            ha="center", va="top", color=style.SECONDARY)
 
 
 # ---- f: by the kind of name ------------------------------------------------------------------------------------------
@@ -539,6 +561,8 @@ def kinds(fig, src: Sources, top: float, bottom: float, left: float, right: floa
             ax.plot([low, high], [yc, yc], color=style.INK, linewidth=style.LINE, zorder=3)
             D.mark(ax, got.value, yc, kind, dated, 3.6)
             text = src.words(f"{{aft:after.uc_gwas.{kind_}.{route}}}")
+            if text.endswith("%") and "." not in text:  # one decimal, as its neighbours print
+                text = f"{100 * got.value:.1f}%"
             bold = kind == "idtrack"
             # the value inside its track: at its start, left of the interval, where it has room, else at its end,
             # right of the interval, else at its start over the track's ground
@@ -624,4 +648,14 @@ def draw(repository: Path, data: Path | None = None):
     signatures(fig, src, top=4.6, bottom=2.5, left=3.62, right=RIGHT)
     reused(fig, src, top=2.42, bottom=foot, left=LEFT, right=1.72)
     kinds(fig, src, top=2.42, bottom=foot, left=1.82, right=RIGHT)
+    axis_titles(fig)
     return fig
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)
