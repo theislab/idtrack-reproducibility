@@ -32,13 +32,11 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "card", "draw", "gains", "graph", "idea", "joined", "pages", "payoff",
+__all__ = ["HEADLINE", "HEIGHT", "card", "draw", "gains", "graph", "idea", "joined", "pages", "payoff",
            "problem", "ranking", "restored"]
 
 HEIGHT = 5.99
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 3
-"""The sheet's lettered panels."""
 HEADLINE = ("Joined by name, two gene lists of different dates turn renamed genes into differences; IDTrack dates "
             "each list from its own identifiers and follows every identifier through Ensembl's releases to the gene "
             "of the release asked for.")
@@ -154,7 +152,7 @@ def _matrix(ax, x: float, y: float, rows: list[tuple[str, str | None, str | None
     if unit:
         ax.text(x + 0.05, top - 0.03, unit, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
                 va="top", zorder=5)
-    for at, words in ((g["older"], "older sample"), (g["newer"], "newer sample")):
+    for at, words in ((g["older"], "older"), (g["newer"], "newer")):
         ax.text(x + at, top - 0.03, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="right",
                 va="top", zorder=5)
     ax.plot([x + 0.04, x + g["width"] - 0.04], [top - g["head"] + 0.004] * 2, color=style.HAIRLINE,
@@ -184,6 +182,23 @@ def _lead(record: dict) -> tuple[str, str]:
     fold = record["measures"]["log2_ratio"]["top"]
     new_name, first = [(n, r) for n, r in fold.items() if r["rank"] == 1][0]
     return first["other_names"][0], new_name
+
+
+def _agree(src: Sources, record: dict) -> None:
+    """Refuse to draw where the record of the two samples is not what the stated numbers of the panel count: the
+    names of the ranking, those that are one gene under two names, and the molecules under the first gene's two
+    names."""
+    fold = record["measures"]["log2_ratio"]["top"]
+    old_name, new_name = _lead(record)
+    if old_name not in fold:
+        raise ValueError(f"{old_name}: the older name of the first gene is not in the ranking")
+    drawn = {"uc_lists.instance_top": len(fold),
+             "uc_lists.instance_same_gene": sum(1 for r in fold.values() if r["one_gene_two_names"]),
+             "uc_lists.instance_old_name_molecules": fold[old_name]["molecules"]["older"],
+             "uc_lists.instance_new_name_molecules": fold[new_name]["molecules"]["newer"]}
+    for key, value in drawn.items():
+        if src.raw(key) is not None and src.raw(key) != value:
+            raise ValueError(f"{key}: the record of the two samples holds {value}, the stated number {src.raw(key)}")
 
 
 def joined(ax, src: Sources, record: dict, middle: float) -> None:
@@ -255,6 +270,7 @@ def problem(fig, src: Sources, top: float) -> float:
     if c is None:
         raise sources.Awaited("the cases of the illustration (idtrack-repro paper cases)")
     record = src.json(INSTANCE)
+    _agree(src, record)
     upper = PAGE["base"] + PAGE["head"] + len(c["page"]["rows"][SHOWN]) * PAGE["row"] + PAGE["foot"] + 0.02
     ax = blank(fig, 0.0, y - 0.02 - upper, style.WIDTH, upper, xlim=(0, style.WIDTH), ylim=(0, upper))
     edge, middle = pages(ax, c, src)
@@ -279,7 +295,7 @@ between them) and of any other two; the room of the lane the picture leads with;
 height of a list's dating strip and the room between two; the room of the years under the shelf; a volume's height
 and the lift of a volume drawn out; the room of the assemblies' names over the shelf; the width of a volume whose
 spine carries its number; and which releases' spines do beside those the drawing names (every fifth)."""
-SHELF_X = (1.05, 3.72)
+SHELF_X = (1.09, 3.72)
 """The shelf's left and right ends on the sheet (inches)."""
 CARD = {"left": 3.88, "pad": 0.05}
 """The answer card's left edge, and its padding (inches)."""
@@ -310,7 +326,7 @@ def _id_at(ax, x: float, y: float, name: str) -> None:
             bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.5})
 
 
-def _carried(ax, at: P.Columns, reads: list, lanes: dict, threads: dict, x_end: float) -> str:
+def _carried(ax, at: P.Columns, reads: list, lanes: dict, threads: dict) -> str:
     """Rows read by a gene id that Ensembl retired and whose name goes on under a new id: the ring where each list
     reads the lane, the ribbon of Ensembl's record to the id's last release with the bar of a retirement, and from
     there the dashed green ribbon of an inferred link, down to the lane of the gene that carries the same name at the
@@ -416,7 +432,7 @@ def graph(ax, c: dict) -> None:
                     va="center", color=style.SECONDARY)
     since = c["made_with"]["graph"]["releases"][0]
     ax.text(EDGE, board + g["volume"] / 2, f"Ensembl\nreleases\n{since}–{last}", linespacing=1.25,
-            fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
+            fontsize=style.SIZE["tick"], ha="left", va="center", color=style.INK)
     if since < first:
         D.break_mark(ax, SHELF_X[0] - 0.075, board - 0.015, lw=0.6, rise=0.035)
 
@@ -428,7 +444,7 @@ def graph(ax, c: dict) -> None:
                        g["strip"], max(counted), 0.62 * at.centre[0], least=min(counted), ring=4.0)
         D.sheet(ax, SHELF_X[0] - 0.075, h["strips"][k] + g["strip"] / 2, width=5.0, height=6.6, lines=3)
     ax.text(EDGE, (h["strips"][0] + g["strip"] + h["strips"][1]) / 2, "ids not found",
-            fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
+            fontsize=style.SIZE["tick"], ha="left", va="center", color=style.INK)
 
     # ---- the lanes
     lanes: dict[str, float] = {}
@@ -448,16 +464,15 @@ def graph(ax, c: dict) -> None:
         for i, gene in enumerate(grp["lanes"]):
             lanes[gene] = top_lane - i * pitch
         middle = top_lane - (n - 1) * pitch / 2
-        ax.text(EDGE, middle, grp["words"], fontsize=style.SIZE["note"], ha="left", va="center",
+        ax.text(EDGE, middle, grp["words"], fontsize=style.SIZE["tick"], ha="left", va="center",
                 color=style.INK)
         for gene in grp["lanes"]:
             P.lane_of(ax, at, threads[gene], lanes[gene], first, last)
         for read in grp["reads"]:
             read_ys[read["list"]].append(lanes[read["gene"]])
         if grp["kind"] == "by_name":
-            to = _carried(ax, at, grp["reads"], lanes, threads, x_end)
-            for gene in grp["lanes"][:1]:
-                _id_at(ax, at(grp["reads"][0]["read_at"]), lanes[gene], grp["reads"][0]["name"])
+            to = _carried(ax, at, grp["reads"], lanes, threads)
+            _id_at(ax, at(grp["reads"][0]["read_at"]), lanes[grp["lanes"][0]], grp["reads"][0]["name"])
             name_now = [nm for nm, a_, b_ in threads[to]["names"] if a_ <= last <= b_][0]
             answers.append((lanes[to], name_now, to))
             ax.text(at(threads[to]["versions"][0][1]) + 6 * at.half, lanes[grp["lanes"][0]], "inferred link",
@@ -503,7 +518,7 @@ def graph(ax, c: dict) -> None:
                 _id_at(ax, x, lanes[gene], read["name"])
         if grp["kind"] == "two_genes":  # the name passes from the one gene to the other: the arrow of another gene
             name = grp["reads"][0]["name"]
-            upper, lower = (g_ for g_ in grp["lanes"][:2])
+            upper, lower = grp["lanes"][:2]
             taken = [a_ for nm, a_, b_ in threads[lower]["names"] if nm == name][0]
             xa = at.step(taken)
             D._curve(ax, xa - 0.09, lanes[upper] - 0.035, xa - 0.005, lanes[lower] + 0.05, color=style.EVENT, lw=1.0,
@@ -520,7 +535,7 @@ def graph(ax, c: dict) -> None:
         lanes[gene] = ly
         x = at(cross["read_at"])
         tag_y = ly + 0.135
-        ax.text(EDGE, (ly + tag_y) / 2, cross["words"], fontsize=style.SIZE["note"], ha="left", va="center",
+        ax.text(EDGE, (ly + tag_y) / 2, cross["words"], fontsize=style.SIZE["tick"], ha="left", va="center",
                 color=style.INK)
         P.lane_of(ax, at, threads[gene], ly, first, last)
         ax.plot([at(first) - at.half, x], [tag_y, tag_y], color=style.EXTERNAL, linewidth=0.7, zorder=3,
@@ -599,7 +614,7 @@ GAINS = (
     ("these two samples, names alone", "joined by name", True,
      ("uc_lists.instance_names_alone_name_rows", None), ("uc_lists.instance_names_alone_own_rows", None),
      ("uc_lists.instance_names_alone_rows", None), "usual"),
-    ("count tables without ids", "an updater", True,
+    ("names exact matching misses", "an updater", True,
      ("uc_lists.unread_updater_share", "k"), ("uc_lists.unread_idtrack_share", "k"),
      ("uc_lists.unread_idtrack_share", "n"), None),
     ("names printed with primers", "HGNC’s table", False,
@@ -691,7 +706,7 @@ def gains(ax, src: Sources, top: float) -> float:
 
 def payoff(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel c: the call and the row it restores at the left (`restored`), four situations at the right (`gains`)."""
-    y = D.heading(fig, "c", "one call restores what the usual routes lose", LEFT, top)
+    y = D.heading(fig, "c", "one call restores most of what the usual routes lose", LEFT, top)
     c = C.load("fig1")
     if c is None:
         raise sources.Awaited("the cases of the illustration (idtrack-repro paper cases)")
@@ -731,8 +746,8 @@ def draw(repository: Path, data: Path | None = None):
     top = HEIGHT - style.MARGIN - 0.01
     a_foot = _or_awaited(fig, "a", (top, top - 2.25), "the two samples of the opening example", problem, src, top)
     b_top = a_foot - 0.1
-    b_foot = _or_awaited(fig, "b", (b_top, b_top - 2.2), "the cases of the illustration", idea, src, b_top)
+    b_foot = _or_awaited(fig, "b", (b_top, b_top - 2.2), "the graph of the opening example", idea, src, b_top)
     c_top = b_foot - 0.1
-    _or_awaited(fig, "c", (c_top, style.MARGIN), "the stated numbers of the situations", payoff, src, c_top,
+    _or_awaited(fig, "c", (c_top, style.MARGIN), "what one call returns", payoff, src, c_top,
                 style.MARGIN)
     return fig
