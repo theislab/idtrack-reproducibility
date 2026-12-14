@@ -1273,7 +1273,10 @@ def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference
     assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
-    assert tasks.name == "tasks" and len(tasks.rows(trows)) == 16
+    from idtrack_reproducibility.paper.tasks import FURTHER
+
+    assert tasks.name == "tasks" and sum(bool(r["task"]) for r in trows) == 16  # the tasks, and their further rows
+    assert len(tasks.rows(trows)) == 16 + len(FURTHER)
 
 
 def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2():
