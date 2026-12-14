@@ -5,12 +5,14 @@ Six panels on one sheet:
 
 - a, from a release to a deposit (`journey`): a drawn time line from an Ensembl release, through the vendor's
   packaged references made from releases and an experiment counted on one, to the submission and the first public
-  date, with the census's medians drawn as spans under it; at the right the real case: a deposit that states one
-  release and whose list dates itself to another, and the packaged reference that is, id for id, that list;
+  date, with the census's medians drawn as spans under it; at the right the real case, the deposit of Figure 1c
+  seen whole: it states one release, its list dates itself to another, and the packaged reference is, id for id,
+  that list;
 - b, what deposits state (`stated`): every series of the universe as a unit chart, one mark for a fixed number of
   series, in four groups, each with its share of the series;
 - c, the age of the lists by year of deposit (`census`): for each year a row of the releases its series' lists date
   to, the newest release of each year as a stepped line, and the median age at submission as a bar beside the row;
+  the year in which the median fell is marked at the reference its lists moved to;
 - d, how narrowly a whole list dates (`widths`): the widths of the dated ranges, on a logarithmic count;
 - e, statements against lists (`statements`): the stated releases a series' own list contradicts, the shared
   reference that settles them, series that mix releases and series deposited with symbols alone;
@@ -33,7 +35,7 @@ from matplotlib.patches import FancyArrowPatch, Rectangle
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures.ed3_dating import LABELS
+from idtrack_reproducibility.paper.figures.ed3_dating import LABELS, ORGANISM_WORDS
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
@@ -61,6 +63,8 @@ MIXED_KEY = "vocabularies.mixed_ids"
 identifiers fit no single release. The figure takes the row from the key's own source, so that it names no list."""
 PER_MARK = 100
 """Series per mark of panel b's unit chart."""
+SAME_CASE = "the deposit of Fig. 1c, whole"
+"""Panel a's real case is the deposit whose list Figure 1c dates (the keys' `CASE`): said once, under the case."""
 
 
 def _release_dates():
@@ -114,9 +118,9 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     reference that is its list id for id."""
     h = top - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
-    D.heading(fig, "a", src.words("a list reaches a public deposit a median of {survey.age_public_months} "
-                                  "months after its release",
-                                  bare="a list reaches a public deposit years after its release"), LEFT,
+    D.heading(fig, "a", src.words("a list is a median of {valc:survey.age_median_months} months old when "
+                                  "submitted, {survey.age_public_months} when public",
+                                  bare="a list is years old when submitted, and older when public"), LEFT,
               top + 0.012)
     v = src.values.values
     to_sub = v["survey.age_median_months"].raw[0]
@@ -172,8 +176,10 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
         x += w + 0.012
     ax.add_patch(Rectangle((left - 0.02, row - 0.015), x - left + 0.033, 0.015, facecolor=style.SPINES[1],
                            edgecolor=style.SECONDARY, linewidth=style.LINE, zorder=2))
-    _text(ax, (left + x) / 2, cap, "the vendor’s packaged\nreferences, each by the\nrelease it is made from;\n"
-          "width: series", "small", color=style.INK, ha="center", va="top")
+    organisms = list(dict.fromkeys(ORGANISM_WORDS.get(p["organism"], "") for p in top_refs))
+    both = f" ({', '.join(organisms)})" if len(organisms) > 1 and all(organisms) else ", each"
+    _text(ax, (left + x) / 2, cap, f"the vendor’s packaged\nreferences{both}\nby the release each is\n"
+          "made from; width: series", "small", color=style.INK, ha="center", va="top")
     _arrow(ax, (at(0) + 0.15, row + tall / 2), (left - 0.04, row + tall / 2))
     # an experiment counted on one: a page
     px = x + 0.47
@@ -226,6 +232,7 @@ def journey(fig, src: Sources, top: float, bottom: float) -> None:
     _text(ax, cx + cw + 0.07, base + strip / 2 + 0.01,
           src.words("every id found at {survey.case_best};\n{survey.case_fewer} missing at the\nstated "
                     "{fig1.dates.stated}"), "small", color=style.INK)
+    _text(ax, cx, 0.12, SAME_CASE, "small")
     # the packaged reference that is the list, id for id
     if package is not None:
         vx = cx + cw + 0.17
@@ -258,7 +265,8 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     for `PER_MARK` series: in ink those that state the release, in grey those that name a reference from which it
     follows, and the series with no means to know it: in light grey those that state an assembly only, open the
     rest. Each group named once with its key and its share of the series, the four in one unit, from the census's
-    counts (`stated` of its analysis)."""
+    counts (`stated` of its analysis); the share that states the release is a count made after the opening, and
+    carries its mark."""
     y = D.heading(fig, "b", src.words(
         "{survey.no_means_share} of {survey.universe}\npublic single-cell series give\nno means to know their "
         "release",
@@ -284,7 +292,8 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             _text(ax, 0.16, yy, "no means to know the release:", "small")
             yy -= 0.095
         D.units(ax, 0.16, yy + 0.024, [(1, how, "")], columns=1, pitch=0.048, size=0.036, sheet=True, key=None)
-        t = _text(ax, 0.24, yy, D.percent(count / n, 1), "tick", color=style.INK, fontweight="bold")
+        t = _text(ax, 0.24, yy, D.percent(count / n, 1) + ("†" if k == 0 else ""), "tick", color=style.INK,
+                  fontweight="bold")
         x = 0.24 + D.text_width(t) + 0.035
         _text(ax, x, yy, words[0], "tick", color=style.INK)
         for more in words[1:]:
@@ -301,11 +310,18 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     year a row with a bar at every release, as tall as that release's share of the year's dated series, and the
     newest release published by the end of the year as a stepped line, with the releases not yet published on a
     grey ground: the horizontal gap from a year's bars to its step is the age of its lists (the bars and the step
-    are said once, over the rows). Beside each row the median age at submission as a bar from zero."""
+    are said once, over the rows). Beside each row the median age at submission as a bar from zero, the yearly
+    medians made after the opening under one mark on their head. Where the median fell in one year only, the title
+    says so, and the row of that year names what its lists moved to: the release that gained the largest share of
+    the year's lists, where it is one that the vendor's packaged references are made from."""
+    medians = src.json(K.CENSUS, "age", "to_submission_by_year")
+    aged = [(int(year), m["median"]) for year, m in sorted(medians.items()) if m.get("median") is not None]
+    falls = [year for (_, before), (year, now) in zip(aged, aged[1:]) if now < before]
+    fall = falls[0] if len(falls) == 1 else None
     y = D.heading(fig, "c", src.words(
-        "the lists are a median of {fig1.census.age.median} months older than their submission,\nand older by "
-        "{survey.age_growth_months} months with every year",
-        bare="the lists are years older than their submission,\nand older with every year"), left, top)
+        "the lists grow older by {survey.age_growth_months} months with every year\nof deposit"
+        + (f", with one fall, in {fall}" if fall else ""),
+        bare="the lists grow older with every year\nof deposit"), left, top)
     y = D.note(fig, src.words(
         "{survey.series_dated} dated series; {survey.packaged_share} carry one of "
         "{survey.packaged_references} shared references",
@@ -319,7 +335,6 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     years = sorted(by_year)
     first = min(min(c) for c in by_year.values())
     last = TARGET
-    medians = src.json(K.CENSUS, "age", "to_submission_by_year")
     bars_w = 0.62
     ax_left, ax_right = left + 0.42, right - bars_w - 0.1
     axis_bottom = bottom + 0.26
@@ -369,6 +384,21 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             ax.plot([x, x], [yy - 0.18, yy + 0.18], color=style.INK, linewidth=style.LINE, zorder=5)
         ax.annotate("the age of these lists", (b, yy), xytext=(3, 0), textcoords="offset points",
                     ha="left", va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
+    # the grey ground, named once, on the row under the first
+    if n > 1 and scale.span[1] - (scale.x(newest[years[1]]) + 0.5) > 8:
+        ax.annotate("not yet published", (scale.x(newest[years[1]]) + 0.5, n - 1.5), xytext=(3, 0),
+                    textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["small"],
+                    color=style.SECONDARY, annotation_clip=False)
+    # the year of the fall: the reference its lists moved to, named left of that release's bar and over the others
+    if fall in by_year and fall - 1 in by_year:
+        share = {yr: {r: c / sum(by_year[yr].values()) for r, c in by_year[yr].items()} for yr in (fall - 1, fall)}
+        moved = max(share[fall], key=lambda r: share[fall][r] - share[fall - 1].get(r, 0.0))
+        packaged = {p["band"][-1] for p in src.json(K.CENSUS, "front", "packaged_references", "top")}
+        lower = max((v for r, v in share[fall].items() if r < moved), default=0.0)
+        if moved in packaged and 0.92 * lower < 0.42:
+            ax.annotate("the vendor’s new reference", (scale.x(moved) - 0.45, n - 1 - years.index(fall) + 0.69),
+                        xytext=(-1.5, 0), textcoords="offset points", ha="right", va="center",
+                        fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     # the median age at submission, a bar from zero beside each row
     bx = place(fig, right - bars_w, axis_bottom, bars_w, y - 0.2 - axis_bottom)
     bx.set_ylim(0, n + 0.15)
@@ -389,7 +419,7 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         bx.annotate(f"{m:.0f}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
                     bbox={"facecolor": style.LANE if m < 66 else style.PAPER, "edgecolor": "none", "pad": 0.2})
-    D.axis_title(bx, 72, n + 0.15, "median age at\nsubmission, months", xytext=(0, 2), textcoords="offset points",
+    D.axis_title(bx, 72, n + 0.15, "median age at\nsubmission, months†", xytext=(0, 2), textcoords="offset points",
                  ha="right", va="bottom", annotation_clip=False, linespacing=1.05)
 
 
