@@ -150,9 +150,8 @@ def _axis(ax, at: Scale, y: float, ticks: Sequence[float], label: str | None = N
                 color=style.INK)
     y -= 0.045 + style.LEAD["tick"]
     if label:
-        ax.text((at.x0 + at.x1) / 2, y, label, fontsize=style.SIZE["small"], ha="center", va="top",
-                color=style.SECONDARY)
-        y -= style.LEAD["small"]
+        D.axis_title(ax, (at.x0 + at.x1) / 2, y, label)
+        y -= style.LEAD[style.AXIS_TITLE]
     return y
 
 
@@ -355,10 +354,8 @@ def eras(fig, src: Sources, top: float, bottom: float) -> None:
             ax.plot(xs, ys, color=style.ROUTE_GREY[kind], linewidth=0.7, zorder=3)
             for x, yv in zip(xs, ys):
                 D.mark(ax, x, yv, kind, kind != "idtrack", 3.4, z=6)
-    ax.text(LEFT + 0.16, base + plot_h / 2, "share not read right", fontsize=style.SIZE["small"], ha="center",
-            va="center", color=style.SECONDARY, rotation=90)
-    ax.text(style.WIDTH / 2, base - 0.12, "Ensembl releases of the last attachment, by era", fontsize=style.SIZE["small"],
-            ha="center", va="top", color=style.SECONDARY)
+    D.axis_title(ax, LEFT + 0.16, base + plot_h / 2, "share not read right", va="center", rotation=90)
+    D.axis_title(ax, style.WIDTH / 2, base - 0.12, "Ensembl releases of the last attachment, by era")
 
 
 # ---- c: by what the record says ---------------------------------------------------------------------------------------
@@ -440,8 +437,8 @@ def records(fig, src: Sources, top: float, bottom: float) -> None:
         for organism, _ in ORGANISMS:
             low = _axis(ax, Scale(columns[organism], width, limit), yy - 0.075, ticks)
         yy = low
-    ax.text((columns["homo_sapiens"] + columns["mus_musculus"] + width) / 2, yy + 0.005, "share not read right",
-            fontsize=style.SIZE["small"], ha="center", va="top", color=style.SECONDARY)
+    D.axis_title(ax, (columns["homo_sapiens"] + columns["mus_musculus"] + width) / 2, yy + 0.005,
+                 "share not read right")
 
 
 # ---- d: where the database says none -------------------------------------------------------------------------------

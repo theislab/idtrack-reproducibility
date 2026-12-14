@@ -112,7 +112,7 @@ def _counts_axis(ax, top: float, ticks: tuple[float, ...], label: str | None = N
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
     if label:
-        ax.set_xlabel(label, fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+        ax.set_xlabel(label, labelpad=2)
     # the break between the foot and 1, on the axis's line
     gap = (FOOT * 1.0) ** 0.5
     t = ax.get_xaxis_transform()
@@ -235,7 +235,7 @@ def distance(fig, src: Sources, left: float, right: float, top: float, bottom: f
     ax.set_xticks(range(len(distances)))
     ax.set_xticklabels([str(d) for d in distances])
     style.quiet(ax)
-    ax.set_ylabel("genes lost", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    ax.set_ylabel("genes lost", labelpad=2)
     gap = FOOT ** 0.5
     t = ax.get_yaxis_transform()
     ax.add_patch(Rectangle((-0.02, gap * 0.9), 0.04, gap * 0.22, transform=t, facecolor=style.PAPER,
@@ -312,12 +312,12 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     bars.set_xlim(0, 1)
     bars.set_xticks([0, 1])
     bars.set_xticklabels(["0", "100%"])
-    bars.set_xlabel("labeled right", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    bars.set_xlabel("labeled right", labelpad=2)
     lo_d, hi_d = -4.0, 8.0
     diff.set_xlim(lo_d, hi_d)
     diff.set_xticks([-4, 0, 4, 8])
     diff.set_xticklabels(["−4", "0", "4", "8"])
-    diff.set_xlabel("harmonizer minus name, points", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    diff.set_xlabel("harmonizer minus name, points", labelpad=2)
     diff.plot([0, 0], [0, n], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
     _text(canvas, 0, n + 0.15, "held out", "small", style.SECONDARY, va="bottom")
     _text(canvas, names_w - 0.04, n + 0.15, "release", "small", style.SECONDARY, va="bottom", ha="right")

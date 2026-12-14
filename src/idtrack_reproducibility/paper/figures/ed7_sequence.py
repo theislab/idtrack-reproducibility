@@ -133,18 +133,18 @@ def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: flo
     tint), "grey" (a route that reads no history), "harm" (orange), "track" (an axis's pale track) or "ink"."""
     if length <= 0:
         return
+    if fill == "second":
+        D.successor(ax, x, y - height / 2, length, height, z=z).set_gid(
+            f"ground:record:{says or 'the successor by transcripts'}")
+        return
     kw = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
-          "second": {"facecolor": style.ground("record"), "edgecolor": style.HISTORY, "linewidth": 0.5},
           "inferred": {"facecolor": style.ground("inferred"), "edgecolor": style.EXTERNAL, "hatch": "//////",
                        "linewidth": 0.5},
           "grey": {"facecolor": style.MUTED, "edgecolor": "none"},
           "harm": {"facecolor": style.HARM, "edgecolor": "none"},
           "track": {"facecolor": style.LANE, "edgecolor": "none"},
           "ink": {"facecolor": style.INK, "edgecolor": "none"}}[fill]
-    patch = Rectangle((x, y - height / 2), length, height, zorder=z, **kw)
-    if fill == "second":
-        patch.set_gid(f"ground:record:{says or 'the successor by transcripts'}")
-    ax.add_patch(patch)
+    ax.add_patch(Rectangle((x, y - height / 2), length, height, zorder=z, **kw))
 
 
 def _scale(x0: float, x1: float, lo: float = 0.0, hi: float = 1.0):

@@ -76,7 +76,7 @@ __all__ = ["GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "UNI
            "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
            "join", "knot", "lane", "mark", "molecules", "note", "numeral", "open_volume", "page", "percent",
            "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span", "stamp",
-           "statement", "successor", "tie", "tinted", "verdict", "volume", "when", "words"]
+           "statement", "successor", "tie", "tinted", "verdict", "volume", "when", "words", "axis_title"]
 
 KNOT = 5.0
 """The height of a knot on a thread (pt)."""
@@ -477,6 +477,19 @@ def _text(fig, x: float, y: float, text: str, size: float, **kw):
     w, h = fig.get_size_inches()
     kw.setdefault("color", style.INK)
     return fig.text(x / w, y / h, text, fontsize=size, va="top", ha="left", linespacing=1.18, **kw)
+
+
+def axis_title(ax, x: float, y: float, text: str, **kw):
+    """The title of an axis drawn by hand, at (x, y) on `ax` (an axis, in its data, or the figure; or in `transform`):
+    in the one size and grey of every axis title (`style.AXIS_TITLE`, as `style.use` sets matplotlib's axis labels).
+    Placement (`ha`, `va`, `rotation`, `transform`, or `xytext` and `textcoords` to set it off from (x, y) as an
+    annotation does) is the caller's; size and colour are not."""
+    kw.setdefault("ha", "center")
+    kw.setdefault("va", "top")
+    look = {"fontsize": style.SIZE[style.AXIS_TITLE], "color": style.SECONDARY}
+    if "xytext" in kw:
+        return ax.annotate(text, (x, y), **look, **kw)
+    return ax.text(x, y, text, **look, **kw)
 
 
 def note(fig, text: str, left: float, top: float, size: str = "note", color: str = style.SECONDARY) -> float:

@@ -211,7 +211,8 @@ def weights(fig, src: Sources, top: float) -> float:
                     color=style.SECONDARY, annotation_clip=False)
         x += gap
     ax.set_xticks([])
-    D.note(fig, "weight on absent features", LEFT + INDENT - 0.02, plot_top + 0.17, "small")
+    D.axis_title(fig, LEFT + INDENT - 0.02, plot_top + 0.17, "weight on absent features", ha="left",
+                 transform=fig.dpi_scale_trans, linespacing=1.18)
     return plot_top - height - 0.14
 
 
@@ -261,8 +262,7 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
         D.mark(ax, d, yc, "idtrack", True, 2.6)
         ax.annotate(_name(model), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    ax.set_xlabel("absent features named, IDTrack minus every release", fontsize=style.SIZE["small"],
-                  color=style.SECONDARY, labelpad=1)
+    ax.set_xlabel("absent features named, IDTrack minus every release", labelpad=1)
     return plot_top - height - 0.3
 
 
@@ -330,8 +330,7 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
                            z=7 if route == ONE_CALL else 6)
             ax.annotate(_name(u), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                         va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    ax.set_xlabel("cells labeled as the authors did, points from the line", fontsize=style.SIZE["small"],
-                  color=style.SECONDARY, labelpad=1)
+    ax.set_xlabel("cells labeled as the authors did, points from the line", labelpad=1)
     # the routes' marks
     key = blank(fig, left + INDENT, plot_top - height - 0.36, right - left - INDENT, 0.1,
                 xlim=(0, right - left - INDENT), ylim=(0, 0.1))
@@ -421,7 +420,8 @@ def tutorial(fig, src: Sources, top: float) -> float:
                                         shrinkB=1.5) if abs(yl - b) > 0.004 else None)
         _text(ax, -0.25, 1.0, src.words(f"seed {seed}: {{aft:after.uc_models.tutorial_difference_seed_{seed}}}†"),
               "small", style.INK, va="bottom")
-    D.note(fig, "output", LEFT + INDENT - 0.02, plot_top + 0.14, "small")
+    D.axis_title(fig, LEFT + INDENT - 0.02, plot_top + 0.14, "output", ha="left", transform=fig.dpi_scale_trans,
+                 linespacing=1.18)
     # the differences pooled, and the control
     fx = RIGHT - forest_w + forest_labels
     forest = place(fig, fx, bottom + 0.3, forest_w - forest_labels - 0.04, height - 0.5)

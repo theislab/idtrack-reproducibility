@@ -288,8 +288,8 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         a.set_xlim(3.6, 11.2)
         a.set_xticks([5, 10])
     ax.tick_params(axis="x", labelbottom=False)
-    fig.text(x_in + (w_in + 0.05 + w_by) / 2, plot_bottom - 0.17, "years apart", ha="center", va="top",
-             fontsize=style.SIZE["note"], color=style.SECONDARY, transform=fig.dpi_scale_trans)
+    D.axis_title(fig, x_in + (w_in + 0.05 + w_by) / 2, plot_bottom - 0.17, "years apart",
+                 transform=fig.dpi_scale_trans)
     wrong_ax.set_yticks([0, 0.02])
     wrong_ax.set_yticklabels(["0", "2%"])
     wrong_ax.set_ylabel("in a wrong\nrow", labelpad=1.5, linespacing=1.0)
@@ -461,7 +461,7 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                 columns={"value": (25.0, "right\ngene"), "harm": (49.0, "another\ngene")})
     whiskers(ax, items, ys)
     # the axis says what the bars draw, in the weight of the columns' heads that say what the numbers count
-    ax.set_xlabel("not on the right gene", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
+    ax.set_xlabel("not on the right gene", labelpad=1.5)
     # the most any relabeling places, over the rows of the one library, named at its head
     ceiling = 1 - float(best["right_share"])
     ax.plot([ceiling, ceiling], [ys[4] - 0.5, ys[0] + 0.5], color=style.SECONDARY, linewidth=style.LINE,
@@ -738,14 +738,4 @@ def draw(repository: Path, data: Path | None = None):
     repair(fig, src, top=2.24, bottom=foot, left=LEFT, right=1.5)
     table_back(fig, src, top=2.24, bottom=foot, left=1.54, right=3.72)
     one_table(fig, src, top=2.24, bottom=foot, left=3.8, right=style.WIDTH - 0.02)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

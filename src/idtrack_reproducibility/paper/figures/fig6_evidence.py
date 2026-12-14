@@ -196,16 +196,17 @@ translations), the identical place and a shared identifier."""
 
 def _tier(ax, kind: str, x0: float, x1: float, y: float) -> None:
     """The tie of a statement between two cards, from x0 to x1 at height y: Ensembl's gene history a solid blue
-    ribbon; the successor by transcripts a bar of the record's tint with a blue edge (its one fill on every sheet);
+    ribbon; the successor by transcripts its one fill (`draw.successor`) on a band of the paper's white;
     the place and another database's identifier as `draw.tie` and the solid green of a source draw them."""
     if kind == "record":
         D.ribbon(ax, [x0, x1], [y, y], "record", "path", z=4)
     elif kind == "content":
-        h = style.RIBBON["path"] / 72
-        bar = Rectangle((x0, y - h / 2), x1 - x0, h, facecolor=style.ground("record"), edgecolor=style.HISTORY,
-                        linewidth=0.5, zorder=4)
-        bar.set_gid("ground:record:the successor by transcripts")
-        ax.add_patch(bar)
+        h, gap = style.RIBBON["path"] / 72, 0.016
+        # the paper's white over and under the bar, so that its pale fill reads on a row of the record's tint as it
+        # does in the key
+        ax.add_patch(Rectangle((x0, y - h / 2 - gap), x1 - x0, h + 2 * gap, facecolor=style.PAPER, edgecolor="none",
+                               zorder=3.9))
+        D.successor(ax, x0, y - h / 2, x1 - x0, h, z=4)
     elif kind == "keys":
         # another database's record is a source: a solid stroke between the filled squares of its identifier
         ax.plot([x0 + 0.03, x1 - 0.03], [y, y], color=style.EXTERNAL, linewidth=style.THREAD["focus"], zorder=4,
@@ -419,11 +420,11 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     zt = ly - 0.07
     zb = max(zt - 0.22, ey + 0.07)
     split = zb + (zt - zb) * second / (gene + second)
-    for (a, b), fill, says in (((zb, split), style.ground("record"), "transcripts"),
-                               ((split, zt), style.HISTORY, "gene history")):
-        part = Rectangle((lx, a), 0.035, b - a, facecolor=fill, edgecolor=style.HISTORY, linewidth=0.5, zorder=4)
-        part.set_gid(f"ground:record:{says}")
-        ax.add_patch(part)
+    D.successor(ax, lx, zb, 0.035, split - zb, z=4).set_gid("ground:record:transcripts")
+    gene_part = Rectangle((lx, split), 0.035, zt - split, facecolor=style.HISTORY, edgecolor=style.HISTORY,
+                          linewidth=0.5, zorder=4)
+    gene_part.set_gid("ground:record:gene history")
+    ax.add_patch(gene_part)
     ax.plot([xb + bar, lx], [cb, zt], color=style.HISTORY, linewidth=0.4, zorder=3)
     ax.plot([xb + bar, lx], [ca, zb], color=style.HISTORY, linewidth=0.4, zorder=3)
     _s(ax, lx + 0.06, (split + zt) / 2, src.words("gene history {record.fates_gene_tier_points}", bare="gene history"),

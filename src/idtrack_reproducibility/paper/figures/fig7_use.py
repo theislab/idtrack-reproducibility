@@ -255,10 +255,7 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     tally = blank(fig, x0, y - 0.36, width, 0.3, xlim=(0, total), ylim=(-0.16, 0.14))
     tally.add_patch(Rectangle((0, -0.03), gene, 0.06, facecolor=style.HISTORY, edgecolor="none", zorder=3))
     tally.plot([merged, merged], [-0.03, 0.03], color=style.PAPER, linewidth=0.6, zorder=4)
-    part = Rectangle((gene, -0.03), second, 0.06, facecolor=style.ground("record"), edgecolor=style.HISTORY,
-                     linewidth=0.5, zorder=3)
-    part.set_gid("ground:record:the successor by transcripts")
-    tally.add_patch(part)
+    D.successor(tally, gene, -0.03, second, 0.06)
     tally.add_patch(Rectangle((gene + second, -0.03), none, 0.06, facecolor=style.MUTED, edgecolor="none",
                               zorder=3))
     _text(tally, 0, 0.065, src.words("the {portal.removed} removed ids, by what the record says"),
@@ -347,7 +344,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     ax.set_xticks([])
     ax.spines["bottom"].set_visible(False)
     style.quiet(ax)
-    ax.set_ylabel("genes lost (log)", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    ax.set_ylabel("genes lost (log)", labelpad=2)
     labels = []
     for route, kind, dated, words in ROUTES_C:
         mine = sorted((int(r["k"]), float(r["lost"])) for r in space if r["route"] == route and int(r["k"]) >= 2)
@@ -374,8 +371,9 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         under.plot([a - 0.3, a - 0.3, b + 0.3, b + 0.3], [0.19, 0.17, 0.17, 0.19], color=style.MUTED,
                    linewidth=0.4)
         _text(under, (a + b) / 2, 0.16, str(release), "small", style.SECONDARY, ha="center", va="top")
-    _text(under, 0.5 - 0.3, 0.16, "release", "small", style.SECONDARY, ha="right", va="top")
-    _text(under, 0.5, 0.03, "datasets pooled, in order of their release", "small", style.SECONDARY)
+    D.axis_title(under, 0.5 - 0.3, 0.16, "release", ha="right", linespacing=1.1)
+    D.axis_title(under, 0.5, 0.03, "datasets pooled, in order of their release", ha="left", va="center",
+                 linespacing=1.1)
     # beside the chart: the variable genes lost
     vx = right - 0.02
     vax = blank(fig, vx - 0.62, base, 0.62, chart_top - base, xlim=(0, 0.62), ylim=(0, chart_top - base))
@@ -427,7 +425,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         pax.plot([at(v)] * 2, [foot, foot - 0.025], color=style.SECONDARY, linewidth=style.LINE)
         if words:
             _text(pax, at(v), foot - 0.035, words, "small", style.SECONDARY, ha="center", va="top")
-    _text(pax, a0 - 0.1, foot - 0.035, "(log)", "small", style.SECONDARY, ha="right", va="top")
+    D.axis_title(pax, a0 - 0.1, foot - 0.035, "(log)", ha="right", linespacing=1.1)
 
 
 # ---- d. a classifier under a portal's names ----------------------------------------------------------------------
@@ -472,8 +470,6 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=labels * 72 - 3,
            xlabel="absent features, a name found",
            columns={"value": (25, src.words("of {valn:uc_models.classifier_idtrack_back_share}"))})
-    ax.xaxis.label.set_fontsize(style.SIZE["small"])
-    ax.xaxis.label.set_color(style.SECONDARY)
     # the labels, read under the release a deposit states, against exact matching
     D.note(fig, D.wrap(fig, src.words(
         "cells labeled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the stated "
@@ -528,8 +524,7 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     out.set_xticks([0, 0.5, 1])
     out.set_xticklabels(["0", "0.5", "1"])
     style.quiet(out)
-    out.set_xlabel("the model’s output: correlation\nof the predicted change", fontsize=style.SIZE["small"],
-                   color=style.SECONDARY, labelpad=1.5, linespacing=1.15)
+    out.set_xlabel("the model’s output: correlation\nof the predicted change", labelpad=1.5, linespacing=1.15)
     for key, kind, dated, words, row in (("uc_models.tutorial_output_read", "idtrack", True, "targets read", 0.72),
                                          ("uc_models.tutorial_output_exact", "usual", False, "padded", 0.28)):
         value = float(src.raw(key))

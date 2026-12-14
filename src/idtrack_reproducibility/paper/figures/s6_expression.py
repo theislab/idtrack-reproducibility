@@ -159,8 +159,7 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
-    ax.set_xlabel("genes not joined to their own row (logarithmic)", fontsize=style.SIZE["small"],
-                  color=style.SECONDARY, labelpad=2)
+    ax.set_xlabel("genes not joined to their own row (logarithmic)", labelpad=2)
     canvas = blank(fig, 0, rows_bottom, style.WIDTH, rows_top - rows_bottom, xlim=(0, style.WIDTH), ylim=(0, n))
     for i, (route, kind, dated, words, sub) in enumerate(ROUTES):
         row = rates[(route, "all", "all")]
@@ -275,9 +274,8 @@ def deciles(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     ax.set_xticks(tenths)
     ax.set_xticklabels([str(t) for t in tenths])
     style.quiet(ax)
-    ax.set_ylabel("not joined to their own row", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
-    ax.set_xlabel("decile of expression, lowest to highest", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                  labelpad=2)
+    ax.set_ylabel("not joined to their own row", labelpad=2)
+    ax.set_xlabel("decile of expression, lowest to highest", labelpad=2)
     labels = []
     for route, kind, dated, words, _ in ROUTES:
         values = [_missed(rates[(route, "all", str(t))]) for t in tenths]
@@ -311,7 +309,7 @@ def truth(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     ax.set_yticks([0, 0.02, 0.04])
     ax.set_yticklabels(["0", "2%", "4%"])
     style.quiet(ax)
-    ax.set_xlabel("decile of expression", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=2)
+    ax.set_xlabel("decile of expression", labelpad=2)
     labels = []
     for kind_, words, color in (("control", "control missed", style.SECONDARY),
                                 ("hard_all", "nearby accepted", style.MUTED)):

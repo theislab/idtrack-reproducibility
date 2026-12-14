@@ -260,7 +260,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     for r in (75, 85, 95):
         ax.plot([ax_x(r)] * 2, [base, base - 0.02], color=style.SECONDARY, linewidth=style.LINE)
         _t(ax, ax_x(r), base - 0.055, str(r), color=style.SECONDARY, ha="center")
-    _t(ax, sx0 - 0.04, base - 0.055, "release", color=style.SECONDARY, ha="right")
+    D.axis_title(ax, sx0 - 0.04, base - 0.055, "release", ha="right", va="center")
 
 
 # ---- b: six tables, three routes --------------------------------------------------------------------------------
@@ -429,8 +429,7 @@ def tumors(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     heights = D.rows(ax, items, limits=(0, 10000), as_percent=False, ticks=(0, 10000), label_width=35,
            columns={"value": (25, "supported"), "harm": (57, "contradicted")})
     ax.set_xticklabels(["0", "10,000"])
-    ax.set_xlabel(src.words("rows supported, of {crossmodal.legacy_judged_rows}"), fontsize=style.SIZE["small"],
-                  labelpad=1.5)
+    ax.set_xlabel(src.words("rows supported, of {crossmodal.legacy_judged_rows}"), labelpad=1.5)
     for row, yc in zip(items, heights):  # the contradicted rows' count, keyed in orange beside it
         if not row.harm_text:  # no stated count of the join by name's contradicted rows: the cell says so
             ax.annotate("not counted", (10000, yc), xytext=(57, 0), textcoords="offset points", ha="right",
@@ -577,7 +576,7 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.set_xticks([0, 1, 2, 3])
     ax.set_xticklabels(["0", "1", "2", "3"])
     style.quiet(ax)
-    ax.set_xlabel("points, IDTrack minus Ensembl’s", fontsize=style.SIZE["small"], labelpad=1.0)
+    ax.set_xlabel("points, IDTrack minus Ensembl’s", labelpad=1.0)
     for k, (words, key, colour) in enumerate((("right", key_right, style.HISTORY),
                                               ("another gene", key_another, style.HARM))):
         yc = 1.45 - 0.95 * k
@@ -743,14 +742,4 @@ def draw(repository: Path, data: Path | None = None):
     forest(fig, src, top=2.95, bottom=1.25, left=1.705, right=3.385)
     array(fig, src, top=2.95, bottom=1.25, left=3.425, right=RIGHT)
     graph_only(fig, src, top=1.17, bottom=EDGE)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

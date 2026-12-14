@@ -169,7 +169,7 @@ def _bars(fig, left: float, bottom: float, width: float, height: float, items, l
     ax.set_xticks(list(ticks))
     ax.set_xticklabels([f"{t:g}" for t in ticks])
     ax.tick_params(axis="x", labelsize=style.SIZE["small"], pad=1.5)
-    ax.set_xlabel(label, fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY, linespacing=1.0)
+    ax.set_xlabel(label, labelpad=1.5, linespacing=1.0)
     style.quiet(ax)
     for k, value in enumerate(items):
         yc = n - k - 0.5
@@ -207,7 +207,7 @@ def _spread(fig, left: float, bottom: float, width: float, height: float, rows) 
     ax.set_xticklabels(["" if (len(ticks) - 1 - k) % 2 else f"{t / 1000:g} s" if t >= 1000 else f"{t:g} ms"
                         for k, t in enumerate(ticks)])
     ax.tick_params(axis="x", labelsize=style.SIZE["small"], pad=1.5)
-    ax.set_xlabel("one conversion (log)", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_xlabel("one conversion (log)", labelpad=1.5)
     style.quiet(ax)
     for k, r in enumerate(rows):
         yc = n - k - 0.5
@@ -391,11 +391,10 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
         if k:
             ax.tick_params(axis="y", labelleft=False)
         else:
-            ax.set_ylabel("seconds", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+            ax.set_ylabel("seconds", labelpad=1.5)
         ax.set_xticks([t for t in (50, 60, 70, 80) if lo - pad <= t <= hi + pad])
         if k == 1:
-            ax.set_xlabel("strings in the list (thousands)", fontsize=style.SIZE["small"], labelpad=1.5,
-                          color=style.SECONDARY)
+            ax.set_xlabel("strings in the list (thousands)", labelpad=1.5)
         ax.annotate(words, (0.5, 1.0), xycoords="axes fraction", xytext=(0, 3), textcoords="offset points",
                     ha="center", va="bottom", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
         for organism, n, s in calls[way]:
@@ -456,8 +455,8 @@ def range_(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.tick_params(labelsize=style.SIZE["small"], pad=1.5)
         ax.set_yticks(_ticks(ax.get_ylim()[1]))
         ax.set_xticks([1, 25, 50] if widest == 50 else [1, widest])
-        ax.set_xlabel("releases in the range", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
-        ax.set_ylabel(label, fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+        ax.set_xlabel("releases in the range", labelpad=1.5)
+        ax.set_ylabel(label, labelpad=1.5)
         D.series(ax, [r["releases"] for r in rows], [r[key] for r in rows], "idtrack", True, size=3.0)
 
 

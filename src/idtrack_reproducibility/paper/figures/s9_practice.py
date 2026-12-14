@@ -334,7 +334,7 @@ def agreement(fig, src: Sources, top: float, bottom: float, left: float, right: 
     ax.tick_params(axis="y", left=False, labelleft=False)
     ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1"])
-    ax.set_xlabel("Cohen’s kappa", fontsize=style.SIZE["small"], labelpad=1.5, color=style.SECONDARY)
+    ax.set_xlabel("Cohen’s kappa", labelpad=1.5)
     style.quiet(ax)
     yy = total
     for key, words, head, _ in ITEMS:

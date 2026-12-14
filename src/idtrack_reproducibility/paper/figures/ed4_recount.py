@@ -125,7 +125,7 @@ def _axis(ax, x0: float, x1: float, y: float, ticks, at, words, label: str | Non
         ax.plot([at(t)] * 2, [y, y - 0.025], color=style.SECONDARY, linewidth=style.LINE, zorder=2)
         _text(ax, at(t), y - 0.04, w, color=style.SECONDARY, ha="center", va="top")
     if label:
-        _text(ax, (x0 + x1) / 2, y - 0.135, label, color=colour, ha="center", va="top")
+        D.axis_title(ax, (x0 + x1) / 2, y - 0.135, label, linespacing=1.15).set_color(colour)
 
 
 def _pct(t: float) -> str:
@@ -636,14 +636,4 @@ def draw(repository: Path, data: Path | None = None):
     kept_cases(fig, src, top=2.5, bottom=1.66)
     second_rule(fig, src, top=1.6, bottom=0.04, left=left, right=2.5)
     retired(fig, src, top=1.6, bottom=0.04, left=2.6, right=right)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)

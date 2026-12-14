@@ -263,7 +263,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
     ticks = (-15, -2, -1, 0, 1, 2, 10, 20, 40)
     ax.set_xticks([_fold(t) for t in ticks])
     ax.set_xticklabels([str(t).replace("-", "−") for t in ticks])
-    ax.set_xlabel("points, IDTrack minus the sources in turn", fontsize=style.SIZE["small"], labelpad=1.5)
+    ax.set_xlabel("points, IDTrack minus the sources in turn", labelpad=1.5)
     for x in INNER:
         _strokes(ax, x, 0.0)
     y = top
@@ -400,7 +400,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         _plain(a)
         a.set_xticks(ticks)
         a.set_xticklabels(labels)
-        a.set_xlabel(words, fontsize=style.SIZE["small"], labelpad=1.5)
+        a.set_xlabel(words, labelpad=1.5)
     _strokes(ax, lo, 0.0)
     to_label = -(x_axis - label_x) * 72
 
@@ -502,7 +502,7 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
     ax = place(fig, left + 1.08, bottom + 0.3, right - left - 1.08 - 0.66, plot_top - bottom - 0.3)
     D.rows(ax, items, limits=(0, 0.25), ticks=(0, 0.1, 0.2), label_width=76,
            columns={"value": (24, "right"), "harm": (46, "another\ngene")})
-    ax.set_xlabel("not read right; orange: another gene", fontsize=style.SIZE["small"], labelpad=1.5)
+    ax.set_xlabel("not read right; orange: another gene", labelpad=1.5)
     ax.annotate("IDTrack minus it, points", (0.25, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
                 ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
@@ -569,14 +569,4 @@ def draw(repository: Path, data: Path | None = None):
     mutations(fig, src, top=2.62, bottom=0.04, left=LEFT, right=split - 0.05)
     proteomes(fig, src, top=2.62, bottom=1.28, left=split, right=style.WIDTH - EDGE + 0.01)
     antibodies(fig, src, top=1.2, bottom=0.04, left=split, right=style.WIDTH - EDGE + 0.01)
-    axis_titles(fig)
     return fig
-
-
-def axis_titles(fig) -> None:
-    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
-    for a in fig.axes:
-        for label in (a.xaxis.label, a.yaxis.label):
-            if label.get_text():
-                label.set_fontsize(style.SIZE["note"])
-                label.set_color(style.SECONDARY)
