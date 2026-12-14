@@ -417,14 +417,14 @@ def recipe_rows(fig, src: Sources, box: tuple[float, float, float, float], label
     ax.set_ylim(0, n)
     ax.set_axis_off()
     try:
-        for i, (step, full, brief, kind, dated, route, rests, key) in enumerate(RECIPE_ROUTES):
+        for i, (step, full, compact, kind, dated, route, rests, key) in enumerate(RECIPE_ROUTES):
             yc = n - i - 0.5
             row = _one(src.table(RATES, route=route, scope="sealed", subset="changed"), f"{RATES} {route}")
             share_bar(ax, yc, _number(row["right_1mb_share"]), _number(row["right_1mb_lo"]),
                       _number(row["right_1mb_hi"]), _number(row["far_share"]), kind, rests)
             bold = kind == "idtrack"
             numbered = bool(step) and not short
-            route_label(ax, 0, yc, brief if short else full, None, kind, dated, bold=bold,
+            route_label(ax, 0, yc, compact if short else full, None, kind, dated, bold=bold,
                         room=12.0 if numbered else 0.0)
             if numbered:  # the order the recipe tries the source in, a plain number in grey (not the method's steps)
                 ax.annotate(str(step), (0, yc), xytext=(-15.0, 0), textcoords="offset points", ha="center",
@@ -462,7 +462,7 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_ylim(0, 1.0)
     ax.set_yticks([0, 0.5, 1.0])
     ax.set_yticklabels([D.percent(t) for t in (0, 0.5, 1.0)])
-    ax.set_ylabel("matched near the lead variant", labelpad=1.5)
+    ax.set_ylabel("matched near its lead variant", labelpad=1.5)
     style.quiet(ax)
     routes = (("committee", "usual", False), ("composite", "careful", True), ("idtrack_date", "idtrack", True))
     try:
