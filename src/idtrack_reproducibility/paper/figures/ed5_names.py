@@ -24,11 +24,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
-from matplotlib.transforms import ScaledTranslation
 
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
+from idtrack_reproducibility.paper.figures.fig4_names import recipe_rows, route_label, share_bar, share_ticks
 from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "halves", "primers", "recipe", "signatures", "years"]
@@ -70,41 +70,6 @@ def _one(rows: list[dict], what: str) -> dict:
     if len(rows) != 1:
         raise ValueError(f"{len(rows)} rows of {what}")
     return rows[0]
-
-
-def _bar(ax, yc: float, share: float, low: float, high: float, harm: float, kind: str, rests: str | None,
-         tie: float = 0.0, h: float = 0.34) -> None:
-    """One route's row on an axis whose x is a share (0 to 1) and whose rows are one unit tall: the pale track, the
-    bar from zero filled by what its answers rest on (blue for Ensembl's record, else the route's grey), a tie that
-    holds the right gene after it as the mark of a tie (`draw.tied`: the box half filled on its diagonal), the
-    interval as a whisker over the bar and the answers on another gene as a thin orange bar under it."""
-    ax.add_patch(Rectangle((0, yc - h / 2), 1, h, facecolor=style.LANE, edgecolor="none", zorder=1))
-    ax.add_patch(Rectangle((0, yc - h / 2), share, h, zorder=2, edgecolor="none",
-                           facecolor=style.HISTORY if rests == "record" else style.ROUTE_GREY[kind]))
-    if tie > 0:  # a tie that holds the right gene: the box half filled on its diagonal, in the hue of the record
-        D.tied(ax, share, yc - h / 2, tie, h, color=style.HISTORY, z=2)
-    if high > low:
-        ax.plot([low, high], [yc + 0.06] * 2, color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
-        for end in (low, high):
-            ax.plot([end, end], [yc - 0.02, yc + 0.14], color=style.INK, linewidth=style.LINE, zorder=4,
-                    solid_capstyle="butt")
-    if harm > 0:
-        ax.add_patch(Rectangle((0, yc - h / 2 - 0.16), harm, 0.13, facecolor=style.HARM, edgecolor="none", zorder=2))
-
-
-def _label(ax, x: float, yc: float, words: str, sub: str | None, kind: str, dated: bool, bold: bool = False,
-           dx: float = -3.0, room: float = 0.0) -> None:
-    """A route's label left of (x, yc) of `ax`: its mark `dx` points left of the point, its words left of the mark
-    (`room` points further, for a numeral between them) and, under them, its second line in grey."""
-    shift = ax.transData + ScaledTranslation((dx - 1.5) / 72, 0, ax.figure.dpi_scale_trans)
-    D.mark(ax, x, yc, kind, dated, 3.2, transform=shift)
-    ax.annotate(words, (x, yc + (0.17 if sub else 0.0)), xytext=(dx - 6.0 - room, 0), textcoords="offset points",
-                ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
-                fontweight="bold" if bold else "normal", annotation_clip=False)
-    if sub:
-        ax.annotate(sub, (x, yc - 0.2), xytext=(dx - 6.0 - room, 0), textcoords="offset points", ha="right",
-                    va="center",
-                    fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
 # ---- a: names printed with their primers -----------------------------------------------------------------------------
@@ -159,17 +124,17 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                 row = _one(src.table(PRIMERS, fold="sealed", truth=truth, stratum=stratum, route=route),
                            f"{PRIMERS} {truth} {stratum} {route}")
                 total = _number(row["n"])
-                _bar(ax, yc, _number(row["right_share"]), _number(row["right_lo"]), _number(row["right_hi"]),
-                     _number(row["wrong_share"]), kind, rests, tie=_number(row["tie"]) / total if total else 0.0)
+                share_bar(ax, yc, _number(row["right_share"]), _number(row["right_lo"]), _number(row["right_hi"]),
+                          _number(row["wrong_share"]), kind, rests, tie=_number(row["tie"]) / total if total else 0.0)
                 lead = route == "idtrack_undated"  # the title's route; the dated reading in plain type
                 ax.text(1 / track, yc, D.percent(_number(row["right_share"])), fontsize=style.SIZE["small"],
                         ha="right", va="center", color=style.INK, fontweight="bold" if lead else "normal")
                 if j == 0:
-                    _label(ax, 0, yc, words, None, kind, dated, bold=lead)
+                    route_label(ax, 0, yc, words, None, kind, dated, bold=lead)
         except sources.Awaited as e:
             D.awaiting(ax, e.what, frame=False)
             return
-        _ticks(ax, (0, 1))
+        share_ticks(ax, (0, 1))
 
 
 def _fill_key(fig, left: float, top: float, items) -> None:
@@ -189,14 +154,6 @@ def _fill_key(fig, left: float, top: float, items) -> None:
             ax.add_patch(Rectangle((x, yc - 0.01), 0.13, 0.02, facecolor=style.HARM, edgecolor="none"))
         t = ax.text(x + 0.17, yc, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
         x += 0.17 + t.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi + 0.16
-
-
-def _ticks(ax, at=(0, 0.5, 1)) -> None:
-    """The ends (and the middle) of a share axis from zero, written under it inside its own width, so that small
-    multiples set side by side keep their numbers apart."""
-    for t, ha in ((t, {0: "left", 1: "right"}.get(t, "center")) for t in at):
-        ax.annotate(D.percent(t), (t, 0), xytext=(0, -1.5), textcoords="offset points", ha=ha, va="top",
-                    fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
 # ---- b: association names by the year of the paper, every route ------------------------------------------------------
@@ -276,54 +233,16 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 
 # ---- c: the recipe's sources, each alone and tried in turn -----------------------------------------------------------
 
-RECIPE_ROUTES = (  # step, words, kind, dated, route, what its answers rest on, the stated key of its share
-    (1, "an Ensembl gene id, walked", "other", True, "ensembl_id", "record", None),
-    (2, "HGNC’s table", "usual", False, "committee", None, "uc_gwas.committee_share"),
-    (3, "a placeholder, by NCBI’s history", "other", True, "loc_ncbi", None, None),
-    (4, "the table of the paper’s release", "other", True, "release_aware", "record", None),
-    (5, "the nearest archived table", "other", True, "archive_nearest", "record", None),
-    (None, "the five tried in turn", "careful", True, "composite", None, "uc_gwas.recipe_share"),
-    (None, "IDTrack, given the paper’s date", "idtrack", True, "idtrack_date", "record", "uc_gwas.idtrack_share"))
-
-
 def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The held-out association names read by each of the recipe's five sources alone, numbered in the order the
-    recipe tries them, by the five tried in turn and by IDTrack: the share within a megabase of its lead variant
-    from zero, with its interval, and the names read to a gene far from it in orange under the bar. The shares
-    printed are stated keys."""
+    recipe tries them, by the five tried in turn and by IDTrack: the rows main Figure 4d draws in short
+    (`fig4_names.recipe_rows`), here with the sources' words in full."""
     y = D.heading(fig, "c", "IDTrack alone matches nearly as many\nas the five sources tried in turn;\neach source "
                   "alone falls short", left, top,
                   "the names of b; orange: far from the variant")
     label_w, value_w = 1.3, 0.27
-    box = (left + label_w, bottom + 0.1, right - left - label_w - value_w, y - 0.04 - bottom - 0.1)
-    ax = place(fig, *box)
-    n = len(RECIPE_ROUTES)
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, n)
-    ax.set_axis_off()
-    try:
-        for i, (step, words, kind, dated, route, rests, key) in enumerate(RECIPE_ROUTES):
-            yc = n - i - 0.5
-            row = _one(src.table(RATES, route=route, scope="sealed", subset="changed"), f"{RATES} {route}")
-            _bar(ax, yc, _number(row["right_1mb_share"]), _number(row["right_1mb_lo"]), _number(row["right_1mb_hi"]),
-                 _number(row["far_share"]), kind, rests)
-            bold = kind == "idtrack"
-            _label(ax, 0, yc, words, None, kind, dated, bold=bold, room=12.0 if step else 0.0)
-            if step:  # the order the recipe tries the source in, a plain number in grey (not the method's steps)
-                ax.annotate(str(step), (0, yc), xytext=(-15.0, 0), textcoords="offset points", ha="center",
-                            va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-            shown = src.words(f"{{valc:{key}}}%", bare="") if key else D.percent(_number(row["right_1mb_share"]), 1)
-            if shown:
-                ax.annotate(shown, (1, yc), xytext=(value_w * 72, 0),
-                            textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["small"],
-                            color=style.INK, fontweight="bold" if bold else "normal", annotation_clip=False)
-            if step is None and i and RECIPE_ROUTES[i - 1][0]:  # a hairline between the sources and what tries them
-                ax.plot([-label_w / box[2], 1 + value_w / box[2]], [yc + 0.5] * 2, color=style.HAIRLINE,
-                        linewidth=style.LINE, clip_on=False, zorder=0)
-    except sources.Awaited as e:
-        D.awaiting(ax, e.what)
-        return
-    _ticks(ax, (0, 1))
+    recipe_rows(fig, src, (left + label_w, bottom + 0.1, right - left - label_w - value_w, y - 0.04 - bottom - 0.1),
+                label_w, value_w)
 
 
 # ---- d, e: published signatures, one column a signature --------------------------------------------------------------
