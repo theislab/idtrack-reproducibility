@@ -636,4 +636,14 @@ def draw(repository: Path, data: Path | None = None):
     kept_cases(fig, src, top=2.5, bottom=1.66)
     second_rule(fig, src, top=1.6, bottom=0.04, left=left, right=2.5)
     retired(fig, src, top=1.6, bottom=0.04, left=2.6, right=right)
+    axis_titles(fig)
     return fig
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)

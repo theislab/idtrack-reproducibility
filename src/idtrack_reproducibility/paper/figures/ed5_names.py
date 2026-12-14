@@ -213,8 +213,8 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     variant, by the year of the paper, with each year's interval, and the route's share over every year as a dashed
     line (its value printed at the right where a stated key holds it); under the first column the names of each
     year, to scale."""
-    y = D.heading(fig, "b", src.words("IDTrack reads association names of every year alike:\n"
-                                      "{valc:uc_gwas.idtrack_share}%, the recipe of five sources "
+    y = D.heading(fig, "b", src.words("IDTrack leads names of every year alike near the\n"
+                                      "lead variant: {valc:uc_gwas.idtrack_share}%; the recipe of five sources "
                                       "{valc:uc_gwas.recipe_share}%",
                                       bare="association names by the year of the paper, every route"), left, top,
                   src.words("{uc_gwas.names} held-out names of {uc_gwas.papers} papers; whiskers: 95% intervals;\n"
@@ -253,8 +253,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                 dashes=(2.0, 1.6))
         D.series(ax, xs, [_number(row["share"]) for row in rows], kind, dated, low=[_number(row["lo"]) for row in rows],
                  high=[_number(row["hi"]) for row in rows], size=2.3,
-                 color=style.HISTORY if rests == "record" else None,
-                 weight="focus" if kind == "idtrack" else "context")
+                 weight="focus" if kind == "idtrack" else "context")  # a route's mark in its grey, never a hue
         ax.set_xlim(first - 0.6, last + 0.6)
         ax.set_xticks([t for t in (2008, 2012, 2016, 2020) if first <= t <= last])
         ax.set_xticklabels([str(t) for t in ax.get_xticks()] if r == rows_n - 1 else [])
@@ -573,4 +572,14 @@ def draw(repository: Path, data: Path | None = None):
     recipe(fig, src, top=4.40, bottom=2.43, left=3.16, right=RIGHT)
     signatures(fig, src, top=2.30, bottom=0.03, left=LEFT, right=3.25)
     halves(fig, src, top=2.30, bottom=0.03, left=3.33, right=RIGHT)
+    axis_titles(fig)
     return fig
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)

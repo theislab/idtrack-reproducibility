@@ -646,7 +646,7 @@ def _points_right(ax, rows, x_value, x_n):
 def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
     """The rows only IDTrack answers, where no source tried in turn names a gene: their share of the legacy matrix's
     rows, on an axis from zero to 5 % (a blue bar); how often such answers are right, by table; and, as things, the
-    probe sets whose NCBI gene id is discontinued, with what IDTrack answers, what the probes judge, and what is right or
+    probe sets of discontinued NCBI gene ids, with what IDTrack answers, what the probes judge, and what is right or
     on another gene (counts after the opening, †). The title's words "under one in a hundred" stand only where
     the upper end of the share's interval is under 1 %."""
     share = _held(src, "crossmodal.graph_only_rows_share")

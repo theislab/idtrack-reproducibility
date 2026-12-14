@@ -246,7 +246,7 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.minorticks_off()
     style.quiet(ax)
     ax.tick_params(labelsize=style.SIZE["small"], pad=1.2)
-    ax.set_xlabel("count, logarithmic", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
+    ax.set_xlabel("count, logarithmic", labelpad=0.8)
 
 
 # ---- d, e, f: the age of the lists, on one axis of months ------------------------------------------------------
@@ -550,6 +550,7 @@ def draw(repository: Path, data: Path | None = None):
     collections(fig, src, top=1.6, bottom=0.04, left=_LEFT, right=_MID - 0.1)
     releases(fig, src, top=1.6, bottom=0.04, left=_MID, right=_RIGHT)
     _no_faint_type(fig)
+    axis_titles(fig)
     return fig
 
 
@@ -562,3 +563,12 @@ def _no_faint_type(fig) -> None:
     for t in fig.findobj(Text):
         if to_hex(t.get_color()) == style.MUTED:
             t.set_color(style.SECONDARY)
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)

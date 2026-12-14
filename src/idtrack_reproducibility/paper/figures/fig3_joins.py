@@ -230,7 +230,8 @@ def _by_assembly(src: Sources) -> dict[str, list[tuple[float, float]]]:
             within = sorted(v for y, v in pairs if low <= y <= high)
             if within:
                 n = len(within)
-                points.append(((low + high) / 2, (within[n // 2] if n % 2 else (within[n // 2 - 1] + within[n // 2]) / 2)))
+                middle = within[n // 2] if n % 2 else (within[n // 2 - 1] + within[n // 2]) / 2
+                points.append(((low + high) / 2, middle))
         if len(points) == len(DISTANCES):
             out[name] = points
     return out
@@ -329,8 +330,8 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                       xytext=(2.0, 3.0), textcoords="offset points", ha="left", va="bottom",
                       fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     # by assembly: the join by gene id within each assembly, by distance (an analysis after the opening)
-    by.annotate("by gene id, on\none assembly†", (3.1, KEPT[1]), xytext=(0, 2.0), textcoords="offset points", ha="center",
-                va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, linespacing=1.0,
+    by.annotate("by gene id, on\none assembly†", (3.1, KEPT[1]), xytext=(0, 2.0), textcoords="offset points",
+                ha="center", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, linespacing=1.0,
                 annotation_clip=False)
     for name, points in eras.items():
         xs, ys = [p[0] for p in points], [p[1] for p in points]
@@ -562,8 +563,8 @@ def _parse_gene(text: str) -> tuple[str, str]:
 
 def repair(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "e", src.words(
-        "the updater a widely used\ntoolkit ships rewrites {knowledge.updater_swapped}\nof {knowledge.approved_symbols} "
-        "approved symbols\nas other genes’",
+        "the updater a widely used\ntoolkit ships rewrites {knowledge.updater_swapped}\nof "
+        "{knowledge.approved_symbols} approved symbols\nas other genes’",
         bare="the updater a widely used\ntoolkit ships rewrites approved\nsymbols as other genes’"), left, top)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))

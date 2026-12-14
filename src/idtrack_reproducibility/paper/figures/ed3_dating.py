@@ -578,4 +578,14 @@ def draw(repository: Path, data: Path | None = None):
     once(fig, src, top=2.28, bottom=1.74, left=LEFT, right=RIGHT)
     own_dating(fig, src, top=1.66, bottom=0.02, left=LEFT, right=middle - 0.08)
     guessers(fig, src, top=1.66, bottom=0.02, left=middle, right=RIGHT)
+    axis_titles(fig)
     return fig
+
+
+def axis_titles(fig) -> None:
+    """Every axis title of the sheet in one size and one grey, a step under the labels of rows."""
+    for a in fig.axes:
+        for label in (a.xaxis.label, a.yaxis.label):
+            if label.get_text():
+                label.set_fontsize(style.SIZE["note"])
+                label.set_color(style.SECONDARY)
