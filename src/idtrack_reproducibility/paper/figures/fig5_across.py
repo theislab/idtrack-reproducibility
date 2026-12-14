@@ -375,9 +375,10 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
     route an open diamond, the sources tried in turn a filled square, IDTrack an open circle where given no release
     and filled where it dates the table itself; the first and the last joined); at the right, in orange, the share
     each puts on another gene, from zero, the three marks of a row a little apart in height (for the chromatin
-    scores' sources in turn, the span over the three orders in which they are tried). The title's words "most of the rows the usual join loses" stand only where, in every
-    table, IDTrack leaves fewer than half as many rows without their gene as the usual route (then it gives a gene to
-    more than half of the rows that route loses, whichever rows IDTrack itself loses)."""
+    scores' sources in turn, the span over the three orders in which they are tried). The title's words "most of the
+    rows the usual join loses" stand only where, in every table, IDTrack leaves fewer than half as many rows without
+    their gene as the usual route (then it gives a gene to more than half of the rows that route loses, whichever
+    rows IDTrack itself loses)."""
     try:
         rows = outcomes(src)
     except sources.Awaited as e:
@@ -564,10 +565,10 @@ def _swarm(xs: list[float], apart: float, step: float) -> list[float]:
 def forest(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """IDTrack less the sources tried in turn, in points of held-out rows read right: one mark per table, the tables
     of a kind on one row (the kinds in panel b's order), a table at the same place as another set beside it; the
-    scorecard's margin tinted; a table beyond the frame an arrow beside its end. The tables within the margin or ahead by
-    the scorecard's rule are grey; every other table with a verdict is in ink and named, with its difference (a row
-    of the table of analyses made after the opening, †). The title's count (`LEVEL`, †) stands only where it is the
-    count of the grey tables that have a verdict."""
+    scorecard's margin tinted; a table beyond the frame an arrow beside its end. The tables within the margin or
+    ahead by the scorecard's rule are grey; every other table with a verdict is in ink and named, with its difference
+    (a row of the table of analyses made after the opening, †). The title's count (`LEVEL`, †) stands only where it
+    is the count of the grey tables that have a verdict."""
     margin = src.raw("scorecard.margin_points") or 2
     try:
         tabs = paired_tables(src)
