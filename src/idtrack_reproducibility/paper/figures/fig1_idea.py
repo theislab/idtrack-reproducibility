@@ -478,9 +478,9 @@ def graph(ax, c: dict, src: Sources) -> None:
     for release, words, ha in (
             (told["best"], _say(src, "all found at {survey.case_best}"), "right"),
             (told["stated"], _say(src, "{survey.case_fewer} missing at stated {fig1.dates.stated}"), "left")):
-        ax.plot([at(release)] * 2, [h["stated"] - 0.006, h["said"] + 0.036], color=style.INK, linewidth=0.5,
+        ax.plot([at(release)] * 2, [h["stated"] - 0.004, h["said"] - 0.032], color=style.INK, linewidth=0.5,
                 zorder=3, solid_capstyle="butt")
-        ax.text(at(release) + (at.half if ha == "right" else -at.half), h["said"], words,
+        ax.text(at(release) + (-0.025 if ha == "right" else 0.025), h["said"], words,
                 fontsize=style.SIZE["small"], ha=ha, va="center", color=style.INK)
 
     # ---- the lanes
