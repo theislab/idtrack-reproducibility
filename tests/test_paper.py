@@ -1307,6 +1307,40 @@ def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2
     assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
 
 
+def test_a_row_under_a_task_is_printed_by_extended_data_table_2_alone():
+    """A row of `design.TASK_ROWS` (a task counted on another set) stands right under its task in Extended Data
+    Table 2, set in from it, every number a key the manuscript fills; the tasks of Figure 8b stay the tasks of
+    `design.TASKS`; a row under no task, and a number that is not declared, are problems."""
+    import re
+    from pathlib import Path
+
+    from idtrack_reproducibility.paper import design
+    from idtrack_reproducibility.paper import tasks as T
+
+    assert len(T.UNDER) == len(design.TASK_ROWS) >= 1
+    assert len(T.TASKS) == len(design.TASKS)  # Figure 8b draws the tasks alone
+    table, rows = T.written(Path("."))
+    assert table.source.path == ["TASK_ROUTES", "TASK_ROWS"]
+    assert len(rows) == len(T.TASKS) + len(T.UNDER)
+    plain = T.records()
+    for where, row in T.UNDER:
+        at = next(i for i, t in enumerate(T.TASKS) if t.task == where)
+        k = rows.index(plain[at]) + 1
+        assert rows[k]["task"].startswith(T.INDENT) and "\\emph" not in rows[k]["task"]
+        assert rows[k]["unit"] == T.latex_words(row.unit) and rows[k]["made"] == T.made_cell(row.made)
+        for cell in rows[k].values():  # no number typed
+            assert not re.search(r"\d", re.sub(r"\\(?:val|aft)[a-z]*\{[^}]*\}", "", cell)), cell
+    mouse = next(r for r in rows if "uc_lists.unread_idtrack_share_mouse" in r["call"])
+    assert mouse["n"] == "\\valn{uc_lists.unread_idtrack_share_mouse}"
+    assert mouse["usual"].endswith("\\val{uc_lists.unread_updater_share_mouse}")
+    assert mouse["careful"].endswith("\\val{uc_lists.unread_release_file_share_mouse}")
+    assert [r for r in rows if not r["task"].startswith(T.INDENT)] == plain
+    astray = ({**design.TASK_ROWS[0], "under": "no such task"},)
+    assert any("stands under no task" in p for p in T.problems(under=astray))
+    broken = ({**design.TASK_ROWS[0], "call": {"words": "", "key": "no.such_key"}},)
+    assert any("design.TASK_ROWS" in p and "no.such_key is not a stated key" in p for p in T.problems(under=broken))
+
+
 def test_the_scorecard_s_verdicts_follow_its_margin():
     """A row's verdict comes from its paired difference alone, by the margin fixed before the opening; under 30
     judged units there is none."""

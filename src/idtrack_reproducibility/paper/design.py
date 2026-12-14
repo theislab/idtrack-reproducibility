@@ -301,3 +301,15 @@ after the opening; "mark only", placed from the keys "<k> of <n>" of `place`; or
 where the key counts what the route misses, `counts` where the table prints a share as its count, k of n (a share of
 none, whose interval says nothing a reader needs); how IDTrack was called (`made`, a key of `CALLS`); and the task's
 words on Figure 8's sheet (`label`, `noun`). Figure 8b and Extended Data Table 2 are made from it (`paper.tasks`)."""
+
+TASK_ROWS = (
+    {"under": "give a count table deposited with symbols alone its gene ids back",
+     "task": "the same, for deposits of mouse",
+     "unit": "rows exact matching does not read", "n": "{valn:uc_lists.unread_idtrack_share_mouse}",
+     "usual": {"words": "a symbol updater", "key": "uc_lists.unread_updater_share_mouse"},
+     "careful": {"words": "the release’s own file", "key": "uc_lists.unread_release_file_share_mouse"},
+     "call": {"words": "", "key": "uc_lists.unread_idtrack_share_mouse"}, "made": "self"},
+)
+"""Rows of Extended Data Table 2 that stand under a task of `TASK_ROUTES` (`under`: the task's words): the task
+counted on another set, in the words of `task`, with its unit, its n, its three routes and its call as a task has
+them. Figure 8b does not draw them; the table prints each right under its task (`paper.tasks`)."""
