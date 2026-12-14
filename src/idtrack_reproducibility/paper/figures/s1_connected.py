@@ -117,23 +117,17 @@ class Scale:
         return self.x0 + self.width
 
 
-def _bar(ax, at: Scale, y: float, miss: Miss, kind: str, tall: float = 0.046, track: bool = True,
-         hatch: bool = False) -> None:
+def _bar(ax, at: Scale, y: float, miss: Miss, kind: str, tall: float = 0.046, track: bool = True) -> None:
     """One route’s bar at height `y` (its centre) on its scale: the pale track the length of the axis, the bar from
     zero in the route’s grey (what is not read right rests on nothing), its interval as a whisker over it and the
-    share on another gene as a thin orange bar under it. `hatch`: an answer where the database says none (a grey
-    hatch, never green, which means an inferred link)."""
+    share on another gene as a thin orange bar under it."""
     top, bottom = y + tall * 0.62, y - tall * 0.38
     if track:
         ax.add_patch(Rectangle((at.x0, bottom), at.width, top - bottom, facecolor=style.LANE, edgecolor="none",
                                zorder=1))
     grey = style.ROUTE_GREY[kind]
-    if hatch:
-        ax.add_patch(Rectangle((at.x0, bottom), at(miss.value) - at.x0, top - bottom, facecolor=style.PAPER,
-                               edgecolor=grey, hatch="//////", linewidth=0.4, zorder=2))
-    else:
-        ax.add_patch(Rectangle((at.x0, bottom), at(miss.value) - at.x0, top - bottom, facecolor=grey,
-                               edgecolor="none", zorder=2))
+    ax.add_patch(Rectangle((at.x0, bottom), at(miss.value) - at.x0, top - bottom, facecolor=grey, edgecolor="none",
+                           zorder=2))
     if miss.low is not None and miss.high is not None:
         yy = top + 0.012
         ax.plot([at(miss.low), at(miss.high)], [yy, yy], color=style.INK, linewidth=style.LINE, zorder=4,
@@ -157,7 +151,7 @@ def _axis(ax, at: Scale, y: float, ticks: Sequence[float], label: str | None = N
     y -= 0.045 + style.LEAD["tick"]
     if label:
         ax.text((at.x0 + at.x1) / 2, y, label, fontsize=style.SIZE["small"], ha="center", va="top",
-                color=style.INK)
+                color=style.SECONDARY)
         y -= style.LEAD["small"]
     return y
 
@@ -362,9 +356,9 @@ def eras(fig, src: Sources, top: float, bottom: float) -> None:
             for x, yv in zip(xs, ys):
                 D.mark(ax, x, yv, kind, kind != "idtrack", 3.4, z=6)
     ax.text(LEFT + 0.16, base + plot_h / 2, "share not read right", fontsize=style.SIZE["small"], ha="center",
-            va="center", color=style.INK, rotation=90)
+            va="center", color=style.SECONDARY, rotation=90)
     ax.text(style.WIDTH / 2, base - 0.12, "Ensembl releases of the last attachment, by era", fontsize=style.SIZE["small"],
-            ha="center", va="top", color=style.INK)
+            ha="center", va="top", color=style.SECONDARY)
 
 
 # ---- c: by what the record says ---------------------------------------------------------------------------------------
@@ -447,7 +441,7 @@ def records(fig, src: Sources, top: float, bottom: float) -> None:
             low = _axis(ax, Scale(columns[organism], width, limit), yy - 0.075, ticks)
         yy = low
     ax.text((columns["homo_sapiens"] + columns["mus_musculus"] + width) / 2, yy + 0.005, "share not read right",
-            fontsize=style.SIZE["small"], ha="center", va="top", color=style.INK)
+            fontsize=style.SIZE["small"], ha="center", va="top", color=style.SECONDARY)
 
 
 # ---- d: where the database says none -------------------------------------------------------------------------------
@@ -455,8 +449,8 @@ def records(fig, src: Sources, top: float, bottom: float) -> None:
 
 def declared(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     """Panel d: the held-out identifiers that their database withdrew (NCBI) or deleted (UniProt), whose truth is no
-    gene: the share each route answers with a gene, hatched (an answer where the database says none), human and
-    mouse; the call’s counts in human are rows of the table of analyses made after the opening (4.3)."""
+    gene: the share each route answers with a gene, in the route's grey (an answer where the database says none),
+    human and mouse; the call’s counts in human are rows of the table of analyses made after the opening (4.3)."""
     y = D.heading(fig, "d", "where the database says none, IDTrack\nanswers with the gene last attached", LEFT, top,
                   "identifiers their database withdrew or deleted")
     h = y - bottom
@@ -478,7 +472,7 @@ def declared(fig, src: Sources, top: float, bottom: float, right: float) -> None
                 row = _one(src, _path(RECORD, organism), family=family, route=route, fold="sealed",
                            record_status=status, truth_source="record_declared_none")
                 share = _float(row["answered_truth_none_share"])
-                _bar(ax, at, yy + dy, Miss(share), kind, tall=0.028, hatch=True)
+                _bar(ax, at, yy + dy, Miss(share), kind, tall=0.028)
                 D.mark(ax, at.x0 - 0.04, yy + dy + 0.004, kind, kind != "idtrack", 2.6, z=6)
                 # each bar its share: IDTrack's in human as the table of analyses after the opening states it
                 text = (src.words(f"{{aft:after.{row_name}}}†") if organism == "homo_sapiens" and kind == "idtrack"

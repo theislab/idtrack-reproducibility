@@ -473,6 +473,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
            xlabel="absent features, a name found",
            columns={"value": (25, src.words("of {valn:uc_models.classifier_idtrack_back_share}"))})
     ax.xaxis.label.set_fontsize(style.SIZE["small"])
+    ax.xaxis.label.set_color(style.SECONDARY)
     # the labels, read under the release a deposit states, against exact matching
     D.note(fig, D.wrap(fig, src.words(
         "cells labeled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the stated "
@@ -528,7 +529,7 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     out.set_xticklabels(["0", "0.5", "1"])
     style.quiet(out)
     out.set_xlabel("the model’s output: correlation\nof the predicted change", fontsize=style.SIZE["small"],
-                   labelpad=1.5, linespacing=1.15)
+                   color=style.SECONDARY, labelpad=1.5, linespacing=1.15)
     for key, kind, dated, words, row in (("uc_models.tutorial_output_read", "idtrack", True, "targets read", 0.72),
                                          ("uc_models.tutorial_output_exact", "usual", False, "padded", 0.28)):
         value = float(src.raw(key))
@@ -566,8 +567,8 @@ def counts(fig, src: Sources, left: float, right: float, top: float, bottom: flo
             lost, back = float(found["dropped_counts_share"]), float(found["restorable_counts_share"])
             yc = len(VOCABS) - k - 0.5
             ax.add_patch(Rectangle((0, yc - 0.22), 0.15, 0.44, facecolor=style.LANE, edgecolor="none", zorder=1))
-            ax.add_patch(Rectangle((0, yc - 0.22), lost, 0.44, facecolor=style.PAPER, edgecolor=style.INK,
-                                   linewidth=0.5, zorder=3))
+            ax.add_patch(Rectangle((0, yc - 0.22), lost, 0.44, facecolor=style.ROUTE_GREY["usual"], edgecolor="none",
+                                   zorder=3))
             ax.add_patch(Rectangle((0, yc - 0.22), back, 0.44, facecolor=style.HISTORY, edgecolor="none", zorder=4))
             if c == 0:
                 ax.annotate(words, (0, yc), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
@@ -576,7 +577,7 @@ def counts(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     # the key of the two parts of a bar
     w, h = fig.get_size_inches()
     ky = rows_bottom - 0.2
-    for k, (face, edge, words) in enumerate(((style.PAPER, style.INK, "not received"),
+    for k, (face, edge, words) in enumerate(((style.ROUTE_GREY["usual"], "none", "not received"),
                                              (style.HISTORY, "none", "of it, put back by Ensembl’s record"))):
         fig.add_artist(Rectangle((x0 / w, (ky - 0.03 - k * 0.11) / h), 0.14 / w, 0.06 / h, transform=fig.transFigure,
                                  facecolor=face, edgecolor=edge, linewidth=0.5))

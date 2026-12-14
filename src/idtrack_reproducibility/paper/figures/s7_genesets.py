@@ -151,7 +151,7 @@ def _axis(ax, limits, ticks, xlabel: str | None = None, labels: bool = True) -> 
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
     if xlabel:
-        ax.set_xlabel(xlabel, labelpad=1.5)
+        ax.set_xlabel(xlabel, fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
 
 
 def _bar(ax, y: float, value: float, kind: str, harm: float | None = None, low: float | None = None,
@@ -440,7 +440,7 @@ def signature(fig, src: Sources, top: float, bottom: float, left: float, right: 
             _labels(fig, ax, ys, routes, room=label_w, subs=subs)
     w, h = fig.get_size_inches()
     fig.text((left + label_w + width + gap / 2) / w, (plot_bottom - 0.17) / h, "tumors reassigned", ha="center",
-             va="top", fontsize=style.SIZE["label"], color=style.INK)
+             va="top", fontsize=style.SIZE["small"], color=style.SECONDARY)
 
 
 def draw(repository: Path, data: Path | None = None):

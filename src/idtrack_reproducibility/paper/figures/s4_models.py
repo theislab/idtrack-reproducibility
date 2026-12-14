@@ -261,7 +261,8 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
         D.mark(ax, d, yc, "idtrack", True, 2.6)
         ax.annotate(_name(model), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    ax.set_xlabel("absent features named, IDTrack minus every release", fontsize=style.SIZE["small"], labelpad=1)
+    ax.set_xlabel("absent features named, IDTrack minus every release", fontsize=style.SIZE["small"],
+                  color=style.SECONDARY, labelpad=1)
     return plot_top - height - 0.3
 
 
@@ -330,7 +331,7 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
             ax.annotate(_name(u), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                         va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     ax.set_xlabel("cells labeled as the authors did, points from the line", fontsize=style.SIZE["small"],
-                  labelpad=1)
+                  color=style.SECONDARY, labelpad=1)
     # the routes' marks
     key = blank(fig, left + INDENT, plot_top - height - 0.36, right - left - INDENT, 0.1,
                 xlim=(0, right - left - INDENT), ylim=(0, 0.1))
