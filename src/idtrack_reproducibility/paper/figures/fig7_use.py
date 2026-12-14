@@ -10,7 +10,8 @@ vocabulary are gene lists with a date; IDTrack reads data of another date into t
   variable genes each loses), then a pair of datasets read from their names alone and from their gene ids (the mean
   over every pair) (`pooling`);
 - d, a cell-type classifier under a portal's names: its absent weight and the absent features each route finds a
-  name of the portal for (`classifier`);
+  name of the portal for, and under them the cells IDTrack given no release labels as their authors did, less the
+  reading at the deposit's release (`classifier`);
 - e, a model's own perturbation tutorial: its padded targets, the targets each route reads into the vocabulary, and
   the model's output with the targets read and with the padding (`tutorial`);
 - f, symbol-keyed model vocabularies: the counts of three datasets they do not receive, and the part Ensembl's
@@ -19,8 +20,8 @@ vocabulary are gene lists with a date; IDTrack reads data of another date into t
 The key at the sheet's foot names the routes' marks and the fills of a bar.
 
 Sources: the experiments `portal`, `integration`, `uc_models` and `vocabularies` (docs/experiments); the numbers
-of panel c and the named case of panel a are rows of the table of analyses made after the opening
-(`results/paper/after_opening.tsv`).
+of panel c, the labels of panel d and the named case of panel a are rows of the table of analyses made after the
+opening (`results/paper/after_opening.tsv`).
 """
 from __future__ import annotations
 
@@ -58,6 +59,9 @@ MODELS = "results/experiments/uc_models/derived/tables/{label}/portal_models.tsv
 POOLED = "results/experiments/sealed/uc_models/derived/tables/{label}/portal_pooled_sealed.tsv"
 DEFAULT_MODEL = "Immune_All_Low"
 """The classifier's default model, the one the keys `uc_models.classifier_absent` and its companions read."""
+LABELS = "after.uc_models.labels.idtrack_undated.minus_reference"
+"""The row of the table of analyses made after the opening under panel d: the cells labeled as their authors did by
+IDTrack given no release less the reading at the deposit's release, in points, over the deposits both read."""
 TARGETS = "results/experiments/uc_models/derived/tables/{label}/finetune_inputs_targets.tsv"
 VOCABULARIES = "results/experiments/vocabularies/derived/scores/table.tsv"
 TUTORIAL_VOCABULARY = "scgpt_vocab_mirror"
@@ -241,7 +245,9 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     judged. Under it the removed ids as one bar by what Ensembl's record says of them: a successor in the gene history
     (solid blue; the part merged into a gene still present named under it, the rest right of a white line), a
     successor only by transcripts (its one fill), none (grey), the two thin parts named with their counts under the
-    bar; then, directly under it, each route's ids restored, of the judged, at the weight of panel d's rows."""
+    bar; then, directly under it, each route's ids restored, of the judged, at the weight of panel d's rows, each bar
+    split as the tally is: what the walk of Ensembl's gene history restores (blue), what the successor by transcripts
+    adds (its one fill), what an inferred link adds (hatched green)."""
     y = _heading(fig, "b", src.words(
         "IDTrack restores {portal.idtrack_restored} of {portal.judged} gene ids that a portal’s change of release "
         "removed"), left, right, top)
@@ -285,14 +291,19 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     def ends(policy: str) -> dict[str, float]:
         return {"low": count(policy, "right_by_place_lo") * judged, "high": count(policy, "right_by_place_hi") * judged}
 
-    recorded = count("idtrack_recorded")
+    # the bars split by what restores: Ensembl's gene history walked alone, then what the successor by transcripts
+    # adds, then (IDTrack) what an inferred link adds
+    gene, tiers, recorded = count("sum_recorded"), count("sum_recorded_tiers"), count("idtrack_recorded")
+    if not gene <= tiers <= recorded:
+        raise ValueError("the walk of the gene history restores more than both tiers or IDTrack's recorded links")
     items = [
         D.Row("the portal’s own rule", "usual", count("portal"), dated=False,
               text=src.words("{portal.rule_restored}"), **ends("portal")),
-        D.Row("both tiers", "careful", count("sum_recorded_tiers"), rests="record", dated=True,
+        D.Row(D.TIERS[1], "careful", tiers, dated=True, parts=((gene, "record"), (tiers - gene, "successor")),
               sub="walked from the pin", text=src.words("{portal.walk_restored}"), **ends("sum_recorded_tiers")),
         D.Row("IDTrack", "idtrack", count("idtrack_inferred"), bold=True, dated=True,
-              parts=((recorded, "record"), (count("idtrack_inferred") - recorded, "inferred")),
+              parts=((gene, "record"), (recorded - gene, "successor"),
+                     (count("idtrack_inferred") - recorded, "inferred")),
               harm=count("idtrack_inferred", "other_gene_at_place") + count("idtrack_inferred", "elsewhere"),
               text=src.words("{portal.idtrack_restored}"), harm_text=src.words("{portal.idtrack_another_gene}"),
               **ends("idtrack_inferred")),
@@ -510,11 +521,10 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=labels * 72 - 3,
            xlabel="absent features of the held-out models, a name found",
            columns={"value": (25, src.words("of {valn:uc_models.classifier_idtrack_back_share}"))})
-    # the labels, read under the release a deposit states, against exact matching
+    # the labels: IDTrack given no release less the reading at the deposit's release, over the deposits both read
     D.note(fig, D.wrap(fig, src.words(
-        "cells labeled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the stated "
-        "release {valk:uc_models.classifier_labels_careful}, of {valn:uc_models.classifier_labels_careful}"),
-        right - x0, "small"), x0, bottom + 0.2, size="small", color=style.INK)
+        "authors’ labels: IDTrack given no release less the deposit’s release, {aft:" + LABELS + "}† points, "
+        "{aftn:" + LABELS + "} deposits"), right - x0, "small"), x0, bottom + 0.2, size="small", color=style.INK)
 
 
 # ---- e. a model's own tutorial ------------------------------------------------------------------------------------
@@ -532,16 +542,9 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     pitch = min(0.05, width / columns)
     ux = blank(fig, x0, y - 0.25, width, 0.22, xlim=(0, width), ylim=(0, 0.22))
     _text(ux, 0, 0.2, "the tutorial’s perturbed genes; dashed: padded", "small", style.SECONDARY)
-    # one square per gene: in ink, given a token; padded, the dashed open square of what is lost (`draw.knot`)
-    size_pt = pitch * 0.72 * 72
-    for k in range(len(targets)):
-        row, col = divmod(k, columns)
-        ux_, uy_ = (col + 0.5) * pitch, 0.16 - (row + 0.5) * pitch
-        if k < len(targets) - n_padded:
-            ux.add_patch(Rectangle((ux_ - pitch * 0.36, uy_ - pitch * 0.36), pitch * 0.72, pitch * 0.72,
-                                   facecolor=style.INK, edgecolor="none", zorder=3))
-        else:
-            D.knot(ux, "none", ux_, uy_, size=size_pt / 0.72, z=3)
+    # one square per gene: in ink, given a token; padded, the dashed open square of what is lost (`draw.units`)
+    D.units(ux, 0.0, 0.16, [(len(targets) - n_padded, "ink", ""), (n_padded, "lost", "")], columns=columns,
+            pitch=pitch, size=pitch * 0.72, key=None)
     # the perturbed cells, those whose target is padded open
     cells = float(src.raw("uc_models.tutorial_cells"))
     cells_padded = float(src.raw("uc_models.tutorial_cells_padded"))
@@ -658,7 +661,7 @@ def _foot_key(fig, top: float) -> None:
     ax = blank(fig, 0.0, 0.0, w, top, xlim=(0, w), ylim=(0, top))
     x, y = LEFT + 0.05, top - 0.05
     for kind, dated, words in (("usual", False, "the usual route"), ("careful", True, "the careful route"),
-                               ("other", False, "a join by gene id"), ("idtrack", True, "IDTrack, given a release")):
+                               ("other", False, D.TRIANGLE[False]), ("idtrack", True, D.CALLED[True])):
         D.mark(ax, x, y, kind, dated, 3.2)
         t = _text(ax, x + 0.08, y, words, "note", style.SECONDARY)
         x += 0.08 + D.text_width(t) + 0.2

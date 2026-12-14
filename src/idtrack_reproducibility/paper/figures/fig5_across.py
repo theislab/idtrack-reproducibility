@@ -177,7 +177,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     lanes = {"usual": height - 0.25, "careful": height - 0.54, "idtrack": 0.29}
     words = {"usual": "a join by name", "careful": "the sources tried in turn",
              "idtrack": "IDTrack, from the id column"}
-    _t(ax, x_lane - 0.03, height - 0.045, "to the release asked", "note", fontweight="bold",
+    _t(ax, x_lane - 0.03, height - 0.045, "to the release asked for", "note", fontweight="bold",
        va="center_baseline")
     low, high = src.raw("crossmodal.legacy_dated_release") or (None, None)
     first, last = 74, TARGET
@@ -458,8 +458,9 @@ BEHIND = (("mouse array", "after.crossmodal.behind.arrays.gpl1261"),
           ("mouse chromatin", "after.crossmodal.behind.chromatin.geneannomm10"),
           ("macaque network", "after.crossmodal.behind.network.v11_5_macaca_fascicularis"))
 """The three tables in which IDTrack is behind (rows of the table of analyses after the opening)."""
-WITHIN = "after.crossmodal.tables_within_2"
-"""The row of the table of analyses after the opening that counts the tables within the margin of two points."""
+LEVEL = "after.crossmodal.verdict.level_or_ahead_of_judged"
+"""The row of the table of analyses after the opening that counts, of the tables with a verdict, those within the
+margin or ahead."""
 
 
 def _forest(ax, rows, limits, margin, says):
@@ -511,9 +512,10 @@ def _forest(ax, rows, limits, margin, says):
 def forest(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """IDTrack less the sources tried in turn, in points of rows read right, per table, each with its interval (its
     ends ticked, so that it shows beyond the mark); the scorecard's margin tinted; beneath the seven stated tables,
-    three further tables (†), the farthest behind among them. The title states what the stated tables show, and stands only where all of
-    them lie within the margin; the grey line counts the tables of every task within it (`WITHIN`, †, drawn whole in
-    Extended Data Fig. 6a), where the farthest table behind is among those drawn; else a title without a claim."""
+    three further tables (†), the farthest behind among them. The title states what the stated tables show, and
+    stands only where all of them lie within the margin; the grey line counts, of the tables of every task with a
+    verdict, those within the margin or ahead (`LEVEL`, †, drawn whole in Extended Data Fig. 6a), where the farthest
+    table behind is among those drawn; else a title without a claim."""
     keys = [f"crossmodal.paired.{task}.coalesced.right" for _, task in FOREST]
     central = [_central(src, k) for k in keys]
     margin = src.raw("scorecard.margin_points")
@@ -521,14 +523,14 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     behind = {name: row for name, row in ((n, src.after(n)) for n in src.after_rows
                                           if n.startswith("after.crossmodal.behind.")) if row.value is not None}
     worst = min(behind, key=lambda name: behind[name].value) if behind else None
-    within = src.after(WITHIN)
+    level = src.after(LEVEL)
     counted = {7: "seven", 6: "six", 5: "five", 4: "four", 3: "three"}
     note = None
     if margin == 2 and all(c is not None and abs(c) <= margin for c in central) and len(FOREST) in counted:
         title = f"IDTrack is within the margin\non all {counted[len(FOREST)]} kinds of table"
-        if within.k is not None and worst is not None and worst in {name for _, name in BEHIND}:
-            note = src.words(f"{{aftk:{WITHIN}}}† of {{aftn:{WITHIN}}} tables within it (Extended Data Fig. 6a); "
-                             "beneath the seven, three further tables", bare="")
+        if level.k is not None and worst is not None and worst in {name for _, name in BEHIND}:
+            note = src.words(f"{{aftk:{LEVEL}}}† of the {{aftn:{LEVEL}}} tables with a verdict within the margin or "
+                             "ahead (Extended Data Fig. 6a)", bare="")
     else:
         title = "against an expert’s sources tried in turn, table by table"
     y = D.heading(fig, "d", title if "\n" in title else D.wrap(fig, title, right - left - 0.17, "title", True,

@@ -16,8 +16,9 @@ IDTrack's circle is filled where the call was given the list's release or date (
 itself from the whole list) and open where it was given none (the printed scorecard's `call`, `TASK_DATED`); the
 careful route's square is always filled and the usual route's diamond always open.
 
-Every printed number is a stated key or a row of the table of analyses made after the opening; every mark is
-placed from them or from the stored scorecard. Sources: the experiments `uc_lists`, `survey`, `uc_lncrna`,
+Every printed number is a stated key, a row of the table of analyses made after the opening, or, for panel c's
+differences, the stored scorecard's cell as Extended Data Table 1 prints it (`table_difference`); every mark is placed
+from them or from the stored scorecard. Sources: the experiments `uc_lists`, `survey`, `uc_lncrna`,
 `uc_gwas`, `crossmodal`, `portal`, `uc_models`, `recount`, `tools`, `connected`, `authority_record`, `knowledge`
 (docs/experiments), through the registry and `results/paper/`.
 """
@@ -31,7 +32,9 @@ from pathlib import Path
 from matplotlib.patches import Rectangle
 
 from idtrack_reproducibility.paper import cases as C
-from idtrack_reproducibility.paper import design, sources
+from idtrack_reproducibility.paper import design, numbers, sources
+from idtrack_reproducibility.paper import scorecard as ed_table
+from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, style
 from idtrack_reproducibility.paper.figures.panels import Columns, Sources, follow, lane_of
@@ -41,8 +44,9 @@ __all__ = ["HEADLINE", "HEIGHT", "draw", "record", "scorecard", "tasks"]
 
 HEIGHT = 6.20
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-HEADLINE = ("IDTrack reads ten situations in which data carry a gene identifier, through time and across databases, "
-            "and shows for every answer its path, its tie or its silence; no single source reads across them.")
+HEADLINE = ("IDTrack reads a gene identifier in each of ten situations, through time and across databases: where "
+            "data judge, it is within the margin of the careful route or ahead; where a database's own record "
+            "judges, that database's own source is first and IDTrack adds to it.")
 EDGE = 0.045
 """The sheet's margin on every side: nothing nearer the trim."""
 LEFT = EDGE
@@ -207,10 +211,6 @@ CAREFUL = {
 situation's own words are the printed scorecard's (`kind`), in panel a as in panel c. The walk of both tiers is named
 in full in the row that first walks them (`draw.TIERS`) and by its two words after."""
 
-TURNED = {"authority_record.committee_margin_points"}
-"""Differences stated as the careful route less the call: printed turned, as IDTrack less the careful route, like
-their neighbours (the stated value, interval and all, with its sign changed), and drawn on IDTrack's side."""
-
 ADDED = {"authority_record.idtrack_share": ("after.authority_record.changed", "changed symbols")}
 """The situations whose own source was followed by IDTrack on a part of their lines after the opening: the rows'
 prefix in the table of analyses made after the opening, and the part in words (the row says its part: it is another
@@ -229,14 +229,28 @@ def _word(n: int) -> str:
     return WORDS[n] if 0 <= n < len(WORDS) else str(n)
 
 
-def _turned(text: str) -> str:
-    """A printed number with its sign changed: "6.0" as "−6.0", "−0.5" as "0.5"; an empty text stays empty."""
-    text = text.strip()
+def table_difference(r: dict[str, str]) -> str:
+    """A situation's paired difference, IDTrack less the careful route, with its interval, as Extended Data Table 1
+    prints it: its cell of `paper.scorecard.printed`, made by the table's formats (one decimal, two where an end of the
+    interval lies within a tenth of a point of zero), in plain type, the ends of the interval joined by "to" as the
+    sheet's other intervals are. Empty where the table prints none."""
+    def cell(fields: tuple[str, str, str], fmt):
+        def made(row: dict[str, str]) -> str:
+            if not all(row.get(f) for f in fields):
+                return ""
+            inner = fmt(row) if callable(fmt) and not isinstance(fmt, V.Format) else fmt
+            return V.interval(inner)([float(row[f]) for f in fields]).plain
+        return made
+
+    cells = {"idtrack": cell(("idtrack", "idtrack_low", "idtrack_high"), V.percent(1)),
+             "careful": cell(("careful", "careful_low", "careful_high"), V.percent(1)),
+             "difference": cell(("difference", "difference_low", "difference_high"), numbers._difference_places)}
+    text = next(x["difference"] for x in ed_table.printed([r], cells) if "difference" in x)
     if not text:
-        return text
-    if text[0] in "−-":
-        return text[1:]
-    return "−" + text
+        return ""
+    estimate, interval = text.split(" (", 1)
+    low, high = interval.rstrip(")").split("\u2013")
+    return f"{estimate} ({low} to {high})"
 
 
 def printed() -> dict[str, dict]:
@@ -262,7 +276,7 @@ def later(key: str) -> list[tuple[str, str, str, str, str]]:
     """The thin rows under a situation, of the analysis made after the opening: for each its words, its mark, the
     row of its share, the row of its paired difference and the words before the difference. Under a situation whose
     database's own history file was read (the printed scorecard's `files`): the file read first (the square of a
-    source; the difference is IDTrack less the file) and the file followed by IDTrack where the file is silent (the
+    source; the difference is IDTrack less the file) and the file followed by IDTrack where the file gives no gene (the
     filled triangle of another route, named by the row). Under a situation of `ADDED`: its own files followed by
     IDTrack, on the part of its lines that the row names."""
     row = printed()[key]
@@ -271,7 +285,7 @@ def later(key: str) -> list[tuple[str, str, str, str, str]]:
         prefix, file = row["files"]
         thin += [(f"† {file.replace(chr(39), '’')}, read first", "careful", f"{prefix}.history_first_right",
                   f"{prefix}.idtrack_minus_history_first", ""),
-                 ("† the file, then IDTrack where it is silent", "other", f"{prefix}.history_then_idtrack_right",
+                 ("† the file, then IDTrack where it gives no gene", "other", f"{prefix}.history_then_idtrack_right",
                   f"{prefix}.history_then_idtrack_minus_history_first", "adds ")]
     if key in ADDED:
         prefix, part = ADDED[key]
@@ -334,8 +348,8 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel c: the scorecard as a drawn table in two groups, by what judges a situation's answers (`JUDGES`), one
     row per situation (`ordered`): the situation and under it its careful route; IDTrack's share (circle, filled or
     open by how its call was made, the printed scorecard's `call`) over the careful route's (square), as numbers;
-    their paired difference with its interval on an axis of points with the margin tinted (`_forest`); the verdict
-    in words. Where the interval of a difference rounds to nothing the cell says that the answers are identical
+    their paired difference with its interval on an axis of points with the margin tinted (`_forest`), its value as
+    Extended Data Table 1 prints it (`table_difference`); the verdict in words. Where the interval of a difference rounds to nothing the cell says that the answers are identical
     (`NOTHING`). The row of the count tables, which has no paired difference, prints the rows read right by the
     release's own file through both tiers (`release_file`) and by IDTrack. Under a situation, the thin rows of the
     analysis after the opening (†; `later`). The title is the claim of the two groups where the rows hold it
@@ -420,14 +434,10 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         if diff is not None and r["difference_key"]:
             low, high = _number(r["difference_low"]), _number(r["difference_high"])
             _forest(ax, diff_x, yc, diff, low, high, "idtrack", dated=dated)
-            dk = r["difference_key"]
             if low is not None and high is not None and max(abs(low), abs(high)) < NOTHING:
                 text = "identical answers"
-            elif dk in TURNED:
-                c, lo, hi = (src.words(f"{{{part}:{dk}}}", bare="") for part in ("valc", "vallow", "valhigh"))
-                text = f"{_turned(c)} ({_turned(hi)} to {_turned(lo)})" if c else ""
             else:
-                text = src.words(f"{{valc:{dk}}} ({{vallow:{dk}}} to {{valhigh:{dk}}})", bare="")
+                text = table_difference(r)
             ax.text(tx, yc, text, fontsize=style.SIZE["tick"], ha="right", va="center_baseline", color=style.INK)
         elif key == "uc_lists.table_idtrack_dated_share" and file_right:
             if D.count(file_right[1]) != src.words(f"{{valn:{key}}}", bare=D.count(file_right[1])):
