@@ -316,7 +316,7 @@ def policies(fig, src: Sources, top: float) -> float:
         "and Ensembl’s record walked {portal.walk_restored}; the portal’s own rule restores {portal.rule_restored}"),
         LEFT, RIGHT, top, src.words(
         "on another gene: IDTrack {portal.idtrack_another_gene}, the record walked {portal.walk_another_gene}; "
-        "IDTrack less the record walked {valc:portal.idtrack_minus_walk} points "
+        "IDTrack minus the record walked {valc:portal.idtrack_minus_walk} points "
         "({vallow:portal.idtrack_minus_walk} to {valhigh:portal.idtrack_minus_walk})"))
     labels = 1.5
     x0 = LEFT + INDENT + labels

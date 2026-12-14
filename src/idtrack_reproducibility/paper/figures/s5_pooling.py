@@ -312,7 +312,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     diff.set_xlim(lo_d, hi_d)
     diff.set_xticks([-4, 0, 4, 8])
     diff.set_xticklabels(["−4", "0", "4", "8"])
-    diff.set_xlabel("harmonizer less name, points", fontsize=style.SIZE["small"], labelpad=2)
+    diff.set_xlabel("harmonizer minus name, points", fontsize=style.SIZE["small"], labelpad=2)
     diff.plot([0, 0], [0, n], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
     _text(canvas, 0, n + 0.15, "held out", "small", style.SECONDARY, va="bottom")
     _text(canvas, names_w - 0.04, n + 0.15, "release", "small", style.SECONDARY, va="bottom", ha="right")

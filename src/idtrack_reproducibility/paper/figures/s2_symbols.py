@@ -160,7 +160,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     head = yy - 0.17
     ax.text(share.x1 + 0.36, head, "on another gene", fontsize=style.SIZE["small"], ha="left", va="center_baseline",
             color=style.SECONDARY)
-    ax.text(pts.x0, head, "the table less IDTrack, points (95% CI)", fontsize=style.SIZE["small"], ha="left",
+    ax.text(pts.x0, head, "the table minus IDTrack, points (95% CI)", fontsize=style.SIZE["small"], ha="left",
             va="center_baseline", color=style.SECONDARY)
     yy = head - 0.21
     parts = (("ties", "ties that hold its gene", style.MUTED),

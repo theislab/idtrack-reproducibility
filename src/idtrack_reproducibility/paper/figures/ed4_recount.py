@@ -245,7 +245,7 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
         _series(ax, xs, [at(float(rows[(route, a)]["another_gene_share"])) for a in releases], kind, dated,
                 color=style.HARM, z=6 + 0.1 * k)
     # IDTrack less the record, on the right gene, with its interval
-    at = strip("IDTrack less Ensembl’s record, points on the right gene", 0.02, 0.16, (-0.001, 0, 0.002),
+    at = strip("IDTrack minus Ensembl’s record, points on the right gene", 0.02, 0.16, (-0.001, 0, 0.002),
                hi=0.0024, shown=(0, 0.002))
     for a in releases:
         r = paired[a]

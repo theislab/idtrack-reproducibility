@@ -820,7 +820,7 @@ def who_reads(fig, src: Sources, top: float, bottom: float, left: float, right: 
     IDTrack, its circle beside each verdict saying how it was called) and a fourth column of words that says what
     the careful route is for each case. Each row is one stored case of an experiment, chosen by its table's rule; a
     row is as tall as its words."""
-    y = D.heading(fig, "d", "IDTrack reads seven situations that otherwise need a source each", left, top)
+    y = D.heading(fig, "d", "IDTrack reads seven cases that otherwise need a source each", left, top)
     ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
     try:
         rows = _cases(src)

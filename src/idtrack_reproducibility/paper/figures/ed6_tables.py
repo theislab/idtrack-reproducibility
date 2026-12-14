@@ -32,7 +32,7 @@ HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels."""
-HEADLINE = ("Every table of nine tasks: IDTrack less the sources in turn for each table, mutations by study, "
+HEADLINE = ("Every table of nine tasks: IDTrack minus the sources in turn for each table, mutations by study, "
             "proteomes and antibody panels.")
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
@@ -262,7 +262,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
     ticks = (-15, -2, -1, 0, 1, 2, 10, 20, 40)
     ax.set_xticks([_fold(t) for t in ticks])
     ax.set_xticklabels([str(t).replace("-", "−") for t in ticks])
-    ax.set_xlabel("points, IDTrack less the sources in turn", fontsize=style.SIZE["small"], labelpad=1.5)
+    ax.set_xlabel("points, IDTrack minus the sources in turn", fontsize=style.SIZE["small"], labelpad=1.5)
     for x in INNER:
         _strokes(ax, x, 0.0)
     y = top
@@ -451,7 +451,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
                 fontweight="bold" if mine and xs[r] >= max(xs.values()) else "normal")
     over = "after.crossmodal.mutations_paired_over_studies"
     key = "crossmodal.paired.mutations.coalesced.right"
-    D.note(fig, src.words(f"IDTrack less the sources in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
+    D.note(fig, src.words(f"IDTrack minus the sources in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
                           f"{{valhigh:{key}}}) over rows,\n{{aftlow:{over}}} to {{afthigh:{over}}}{DAGGER} over the "
                           f"{{aftn:{over}}} studies"), label_x, bottom + 0.2, "small", color=style.INK)
 
@@ -495,7 +495,7 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
     D.rows(ax, items, limits=(0, 0.25), ticks=(0, 0.1, 0.2), label_width=76,
            columns={"value": (24, "right"), "harm": (46, "another\ngene")})
     ax.set_xlabel("not read right; orange: another gene", fontsize=style.SIZE["small"], labelpad=1.5)
-    ax.annotate("IDTrack less it, points", (0.25, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
+    ax.annotate("IDTrack minus it, points", (0.25, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
                 ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
@@ -529,7 +529,7 @@ def antibodies(fig, src: Sources, top: float, bottom: float, left: float, right:
     x0 = 0.84
     xv = right - left - 0.05
     yy = h - 0.16
-    _t(ax, xv, yy + 0.015, "IDTrack\nless it", ha="right", va="bottom", color=style.SECONDARY, linespacing=1.0)
+    _t(ax, xv, yy + 0.015, "IDTrack\nminus it", ha="right", va="bottom", color=style.SECONDARY, linespacing=1.0)
     for words, kind, route, filled in ANTIBODY_ROUTES:
         r = got.get(route)
         mid = yy - 1.5 * pitch

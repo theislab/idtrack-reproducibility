@@ -296,7 +296,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     heads_y = height - 0.08
     for x, words, ha in ((kx, "situation, and its careful route", "left"),
                          ((s0 + s1) / 2, "share read right", "center"),
-                         (d0, "IDTrack less the careful route, points (95% CI)", "left"),
+                         (d0, "IDTrack minus the careful route, points (95% CI)", "left"),
                          (vx, "verdict", "left")):
         ax.text(x, heads_y, words, fontsize=style.SIZE["small"], ha=ha, va="center_baseline",
                 color=style.SECONDARY)

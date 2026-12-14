@@ -442,7 +442,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     _text(tab, c2, yy - 0.02, src.words("of {aftn:" + hvg.format("name") + "}"), "small", style.SECONDARY,
           ha="right", va="top")
     _text(tab, 0.0, yy - 0.06 - lead, D.wrap(fig, src.words(
-        "cells a classifier trained on the pooled genes labels right: IDTrack less by name, "
+        "cells a classifier trained on the pooled genes labels right: IDTrack minus by name, "
         "{aft:after.integration.classifier_harmonizer_minus_name}† points "
         "({aftlow:after.integration.classifier_harmonizer_minus_name} to "
         "{afthigh:after.integration.classifier_harmonizer_minus_name})"), width - 0.02, "small"), "small", va="top")
@@ -493,7 +493,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     ax.xaxis.label.set_fontsize(style.SIZE["small"])
     # the labels, read under the release a deposit states, against exact matching
     D.note(fig, D.wrap(fig, src.words(
-        "cells labelled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the stated "
+        "cells labeled as their authors did: IDTrack {valk:uc_models.classifier_labels_idtrack}, the stated "
         "release {valk:uc_models.classifier_labels_careful}, of {valn:uc_models.classifier_labels_careful}"),
         right - x0, "small"), x0, bottom + 0.2, size="small", color=style.INK)
 

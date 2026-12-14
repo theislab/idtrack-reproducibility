@@ -538,7 +538,7 @@ def forest(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     _forest(ax, rows, (-2.5, 2.5), margin or 2, "the margin of the scorecard")
     ax.set_xticks([-2, 0, 2])
     ax.set_xticklabels(["−2", "0", "2"])
-    ax.set_xlabel("points, IDTrack less the sources in turn", fontsize=style.SIZE["small"], labelpad=1.5)
+    ax.set_xlabel("points, IDTrack minus the sources in turn", fontsize=style.SIZE["small"], labelpad=1.5)
     ax.annotate(src.words("margin ±{scorecard.margin_points}"), (0, ax.get_ylim()[1]), xytext=(0, 1.5),
                 textcoords="offset points", ha="center", va="bottom", fontsize=style.SIZE["small"],
                 color=style.SECONDARY, annotation_clip=False)
@@ -572,7 +572,7 @@ def array(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.set_xticks([0, 1, 2, 3])
     ax.set_xticklabels(["0", "1", "2", "3"])
     style.quiet(ax)
-    ax.set_xlabel("points, IDTrack less Ensembl’s", fontsize=style.SIZE["small"], labelpad=1.0)
+    ax.set_xlabel("points, IDTrack minus Ensembl’s", fontsize=style.SIZE["small"], labelpad=1.0)
     for k, (words, key, colour) in enumerate((("right", key_right, style.HISTORY),
                                               ("another gene", key_another, style.HARM))):
         yc = 1.45 - 0.95 * k

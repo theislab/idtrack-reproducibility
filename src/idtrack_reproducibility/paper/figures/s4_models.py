@@ -261,7 +261,7 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
         D.mark(ax, d, yc, "idtrack", True, 2.6)
         ax.annotate(_name(model), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    ax.set_xlabel("absent features named, IDTrack less every release", fontsize=style.SIZE["small"], labelpad=1)
+    ax.set_xlabel("absent features named, IDTrack minus every release", fontsize=style.SIZE["small"], labelpad=1)
     return plot_top - height - 0.3
 
 
@@ -273,9 +273,9 @@ def _labels_words(src: Sources) -> tuple[str, str]:
         "IDTrack labels cells as well as reading under the release a deposit states, which labels "
         "{valc:uc_models.accuracy_careful_minus_exact} points more as their authors did than exact matching"), src.words(
         
-        "IDTrack less the line {aft:after.uc_models.labels_idtrack_minus_reference}† "
+        "IDTrack minus the line {aft:after.uc_models.labels_idtrack_minus_reference}† "
         "({aftlow:after.uc_models.labels_idtrack_minus_reference} to "
-        "{afthigh:after.uc_models.labels_idtrack_minus_reference}); the line less exact matching "
+        "{afthigh:after.uc_models.labels_idtrack_minus_reference}); the line minus exact matching "
         "{valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
         "{valhigh:uc_models.accuracy_careful_minus_exact})")
 
@@ -430,7 +430,7 @@ def tutorial(fig, src: Sources, top: float) -> float:
     forest.set_xticklabels(["−0.1", "0"])
     _axis(forest)
     forest.axvline(0, color=style.INK, linewidth=style.LINE, zorder=1)
-    _text(forest, -0.15, 2.15, "IDTrack less padded", "small", style.SECONDARY, va="bottom")
+    _text(forest, -0.15, 2.15, "IDTrack minus padded", "small", style.SECONDARY, va="bottom")
     pooled = src.after("after.uc_models.tutorial_difference_pooled_conditions")
     control = src.after("after.uc_models.tutorial_fed_both_difference")
     c_low = src.after("after.uc_models.tutorial_fed_both_difference_t_low")

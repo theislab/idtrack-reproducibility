@@ -429,8 +429,8 @@ def _parse_gene(text: str) -> tuple[str, str]:
 def repair(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "e", src.words(
         "a widely used symbol\nupdater turns {knowledge.updater_swapped} of {knowledge.approved_symbols}\n"
-        "approved symbols into\nother genes’",
-        bare="a widely used symbol updater\nturns approved symbols into\nother genes’"), left, top)
+        "approved symbols into\nother genes’ symbols",
+        bare="a widely used symbol updater\nturns approved symbols into\nother genes’ symbols"), left, top)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:

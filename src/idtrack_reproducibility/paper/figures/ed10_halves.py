@@ -123,7 +123,7 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
     title = src.words("{halves.differ} of {halves.compared} differences exclude zero, where {halves.expected} "
                       "are expected by chance", bare="the differences between the halves")
     note = "\n".join(textwrap.wrap(
-        f"held-out half less open half, in points, with its 95% interval (cut at ±{REACH:.0f}); in ink, those whose "
+        f"held-out half minus open half, in points, with its 95% interval (cut at ±{REACH:.0f}); in ink, those whose "
         "interval excludes zero", 120))
     y = D.heading(fig, "d", title, LEFT, top, note)
     height = 0.95

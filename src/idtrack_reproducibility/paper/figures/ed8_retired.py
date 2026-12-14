@@ -324,7 +324,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
     h1 = height - 0.16
     _t(ax, (b0 + b1) / 2, h1, "not read right", color=style.SECONDARY, ha="center")
     _t(ax, c_right, h1, "right", color=style.SECONDARY, ha="right")
-    _t(ax, c_less, h1 + lead / 2, "IDTrack less the\nservice, points", color=style.SECONDARY, ha="right")
+    _t(ax, c_less, h1 + lead / 2, "IDTrack minus the\nservice, points", color=style.SECONDARY, ha="right")
     weights = {"rest_followed": "after.tools.weighted.followed_right", RECORDED: "after.tools.weighted.idtrack_right",
                "rest_one": "after.tools.weighted.once_right"}
     stated = {"rest_followed": "tools.service_followed_share", RECORDED: "tools.idtrack_recorded_share",
@@ -420,7 +420,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     under = foot - 0.17
     # left: the paired difference where the gene record names a successor, and where the truth decides
     _t(ax, 0.17, under, src.words(
-        "IDTrack less the service followed: {aft:after.tools.successor.idtrack_minus_followed} points "
+        "IDTrack minus the service followed: {aft:after.tools.successor.idtrack_minus_followed} points "
         "({aftlow:after.tools.successor.idtrack_minus_followed} to "
         "{afthigh:after.tools.successor.idtrack_minus_followed})" + DAGGER + "\nwhere the truth decides between "
         "genes:\nIDTrack {aftk:after.tools.decided.idtrack_right} of {aftn:after.tools.decided.idtrack_right}" + DAGGER

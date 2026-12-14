@@ -144,7 +144,7 @@ def routes(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     y = _heading(fig, "a", src.words(
         "IDTrack joins {aft:after.expression_twice.right.idtrack}† of genes measured twice to their own row; a join by "
         "name {aft:after.expression_twice.right.sym}†"), left, right, top, src.words(
-        "GTEx’s samples counted at two releases; IDTrack less the sources tried in turn "
+        "GTEx’s samples counted at two releases; IDTrack minus the sources tried in turn "
         "{aft:after.expression_twice.idtrack_minus_recipe}† points ({aftlow:after.expression_twice.idtrack_minus_recipe}"
         " to {afthigh:after.expression_twice.idtrack_minus_recipe}); orange: in another gene’s row"))
     x0 = left + INDENT

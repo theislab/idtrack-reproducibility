@@ -319,10 +319,10 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
         rows = None
     every = rows is not None and all(float(rows[(c, UPDATER[0])]["harm"]) > 0 for c, _ in REWRITTEN)
     title = ("Seurat’s UpdateSymbolList turns {knowledge.updater_swapped} of {knowledge.approved_symbols} "
-             "approved symbols into other genes’,\nand rewrites entries of every list here")
+             "approved symbols into other genes’ symbols,\nand rewrites entries of every list here")
     if not every:
         title = title.split(",\nand")[0]
-    y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’"),
+    y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
                   left, top, "numbers: entries answered with another gene")
     label_w, gap = 1.62, 0.2
     width = (right - left - label_w - (len(REWRITTEN) - 1) * gap) / len(REWRITTEN)
