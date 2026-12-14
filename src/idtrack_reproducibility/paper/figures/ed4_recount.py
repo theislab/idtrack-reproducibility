@@ -1,7 +1,8 @@
 """Extended Data Figure 4 of the paper: the same reads counted again, in every library and every pair of releases.
 
-It carries what Fig. 3c,d summarize, library by library and release by release, and the genes whose id is kept while
-their molecules moved:
+It carries what Fig. 3c summarizes, library by library and release by release, the genes whose id is kept while
+their molecules moved (one of them is the third case of Fig. 3a), and what a join by name loses in the units of an
+analysis:
 
 - a, human, every counted release joined to the target: each route's molecules not on the right gene and on another
   gene, pooled over the human libraries, and IDTrack less Ensembl's record with its interval (`by_release`);
@@ -15,7 +16,9 @@ their molecules moved:
   nine human libraries (`kept_cases`);
 - f, the second rule of assignment (half the read in the gene's span) beside the first (half in its exons)
   (`second_rule`);
-- g, retired ids where Ensembl's record ends, by the class of their place on the newer assembly (`retired`).
+- g, retired ids where Ensembl's record ends, by the class of their place on the newer assembly (`retired`);
+- h, in the units of an analysis: the cluster markers and the detected genes of one library that a join by name
+  loses (`in_units`).
 
 Marks: the join by gene id a triangle, open (no release is read); Ensembl's record (the careful route) a filled
 square; IDTrack a filled circle, given the older release of each pair (Supplementary Methods, the recount).
@@ -43,15 +46,18 @@ __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
 HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 7
+PANELS = 8
 """The number of lettered panels."""
 HEADLINE = ("Counted again, every library: molecules on the right gene and on another gene by route, the genes whose "
-            "id is kept while their molecules moved, the second rule of assignment, retired ids by their place.")
+            "id is kept while their molecules moved, the second rule of assignment, retired ids by their place, and "
+            "the markers and genes a join by name loses.")
 
 INTERVALS = "results/experiments/recount/tables/{label}/intervals.tsv"
 INTERVALS_HELD = "results/experiments/sealed/recount/tables/{label}/intervals_sealed.tsv"
 PAIRED_HELD = "results/experiments/sealed/recount/tables/{label}/intervals_paired_sealed.tsv"
 RETIRED = "results/experiments/sealed/recount/retired/{label}/homo_sapiens_by_place_class_sealed.tsv"
+SCORES = f"results/experiments/recount/truth/pbmc_1k_v3/exon50/93_{TARGET}/scores_{{label}}.tsv"
+"""The scores of the one library of Fig. 3, release 93 joined to the target: its row of the cluster markers."""
 
 HUMAN = ("pbmc_1k_v3", "500_PBMC_3p_LT_Chromium_X", "pbmc3k", "pbmc_10k_v3", "human_brain_3k",
          "10k_PBMC_3p_nextgem_Chromium_X", "5k_pbmc_v3", "pbmc_10k_protein_v3", "5k_pbmc_protein_v3_nextgem")
@@ -610,18 +616,66 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                   fontweight="bold" if kind == "idtrack" else "normal")
 
 
+# ---- h: in the units of an analysis --------------------------------------------------------------------------------
+
+def in_units(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """In the units of an analysis, a strip across the sheet: the cluster markers of one library joined by symbol,
+    one mark each (reached, in the usual route's grey; lost, the dashed open square of a loss; no single gene at the
+    release asked for), each kind named beside them, and the detected genes a join by symbol and a join by gene id
+    lose, as counts with their marks."""
+    y = D.heading(fig, "h", src.words(
+        "a join by name loses {recount.symbol_lost_markers} of {recount.cluster_markers} cluster markers and "
+        "{recount.symbol_lost_genes} of {recount.detected_genes} detected genes",
+        bare="a join by name loses cluster markers and detected genes"), left, top)
+    w, h = right - left, y - bottom
+    ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
+    try:
+        found = src.table(SCORES, fold="both", part="markers", route="exact_symbol")
+    except sources.Awaited as e:
+        D.awaiting(ax, e.what)
+        return
+    if len(found) != 1:
+        raise ValueError(f"{SCORES}: {len(found)} rows hold the markers joined by symbol")
+    markers = found[0]
+    n, kept = int(markers["genes"]), int(markers["verdict_right"])
+    lost, nowhere = int(markers["verdict_lost"]), int(markers["verdict_no_gene_at_b"])
+    if kept + lost + nowhere != n:
+        raise ValueError("the markers' verdicts do not add up to the markers")
+    lines, pitch, size = 3, 0.075, 0.058
+    x0, yy = 0.16, h - 0.015
+    ys = [yy - (k + 0.5) * pitch for k in range(lines)]
+    edge, _ = D.units(ax, x0, yy, [(kept, "grey", ""), (lost, "lost", ""), (nowhere, "light", "")],
+                      columns=-(-n // lines), pitch=pitch, size=size, key=None)
+    # each kind of mark, named beside the marks
+    kx = edge + 0.12
+    for ky, (how, words) in zip(ys, (("grey", "reached"),
+                                     ("lost", src.words("lost: {recount.symbol_lost_markers}", bare="lost")),
+                                     ("light", f"no single gene at {TARGET}"))):
+        D.units(ax, kx, ky + size / 2, [(1, how, "")], columns=1, pitch=size, size=size, key=None)
+        _text(ax, kx + size + 0.04, ky, words)
+    # the detected genes lost, as counts with their marks
+    gx = kx + 1.45
+    _text(ax, gx, ys[0], src.words("detected genes lost, of {recount.detected_genes}", bare="detected genes lost"),
+          color=style.SECONDARY)
+    for ry, (kind, words, key) in zip(ys[1:], (("usual", "by name", "recount.symbol_lost_genes"),
+                                               ("other", "by gene id", "recount.id_lost_genes"))):
+        D.mark(ax, gx + 0.03, ry, kind, False, 3.0)
+        _text(ax, gx + 0.1, ry, words)
+        _text(ax, gx + 0.95, ry, src.words("{" + key + "}"), fontweight="bold", ha="right")
+
+
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     right = style.WIDTH - 0.04
     left = style.MARGIN + 0.02
-    by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.055, bottom=4.82, left=left, right=2.58, key=True)
-    by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.055, bottom=4.82, left=2.68, right=right, key=False)
+    by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.055, bottom=4.87, left=left, right=2.58, key=True)
+    by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.055, bottom=4.87, left=2.68, right=right, key=False)
     # c and d: the libraries, each panel with its own words of the rows
     split = 2.95
     after = "after.recount.libraries_kept_id_every_gene"
-    top_cd = 4.7
+    top_cd = 4.79
     y_c = D.heading(fig, "c", src.words(
         "in all {recount.libraries_within_word} libraries, IDTrack and " + D.TIERS[1] + "\nkeep more molecules than a "
         "join by gene id",
@@ -633,9 +687,10 @@ def draw(repository: Path, data: Path | None = None):
         bare="where an id is kept while its\nmolecules moved, " + D.TIERS[1] + "\nmisplace more of them than IDTrack"),
         split + 0.1, top_cd)
     plot_top = min(y_c, y_d) - GAP
-    libraries(fig, src, top=plot_top, bottom=2.6, left=left, right=split)
-    kept_id(fig, src, top=plot_top, bottom=2.6, left=split + 0.1, right=right)
-    kept_cases(fig, src, top=2.5, bottom=1.66)
-    second_rule(fig, src, top=1.6, bottom=0.04, left=left, right=2.5)
-    retired(fig, src, top=1.6, bottom=0.04, left=2.6, right=right)
+    libraries(fig, src, top=plot_top, bottom=2.82, left=left, right=split)
+    kept_id(fig, src, top=plot_top, bottom=2.82, left=split + 0.1, right=right)
+    kept_cases(fig, src, top=2.78, bottom=1.94)
+    second_rule(fig, src, top=1.88, bottom=0.42, left=left, right=2.5)
+    retired(fig, src, top=1.88, bottom=0.42, left=2.6, right=right)
+    in_units(fig, src, top=0.38, bottom=0.015, left=left, right=right)
     return fig

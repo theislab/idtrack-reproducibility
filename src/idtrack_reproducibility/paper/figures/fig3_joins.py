@@ -1,23 +1,28 @@
 """Figure 3 of the paper: which join is safe, and what a join by name costs.
 
-- a, the opener: the same reads of one library counted at two releases, and two of its genes as loci, each with
-  what a join by gene id, by symbol and IDTrack make of its molecules (`opening`; the stored cases of
-  `paper.cases`, `cases_fig2.json`);
+- a, the opener: the same reads of one library counted at two releases, and three of its genes as loci, each with
+  what a join by gene id, by symbol and IDTrack make of its molecules: one renamed, one given a new id, one whose id
+  is kept while its molecules moved (`opening`; the stored cases of `paper.cases`, `cases_fig2.json`);
 - b, two lists some years apart: the share of protein-coding genes a join keeps, by the years between the lists
   (with the join by gene id within each assembly by distance) and across the change of assembly (with IDTrack on
   held-out lineages beside the join by gene id and Ensembl's gene history walked), and the genes a join by symbol
   puts in a wrong row (`apart`);
 - c, the same reads counted again: each route's molecules not on the right gene, in one library and over every
   human library (`counted`);
-- d, in the reader's units: the cluster markers and detected genes a join by symbol loses (`units`);
-- e, a symbol updater: approved symbols the updater a widely used toolkit ships turns into other genes' (`repair`);
-- f, a count table deposited with symbols alone gets its gene ids back, dated by its own names and given no
-  release (`table_back`);
-- g, one deposit joined to a portal's genes (`one_table`);
+- d, a second truth, expression measured twice: the genes each route does not join to their own row between two
+  tables of the same samples counted at two releases (`twice`; the rows are drawn by
+  `s6_expression.measured_twice`, which draws them for Supplementary Fig. 6 too);
+- e, a symbol updater: approved symbols the updater a widely used toolkit ships turns into other genes', and the gene
+  sets of a collection of 2017 that are not read back whole (`repair`; the sets are drawn by
+  `s7_genesets.sets_read_back`, which draws every route of them for Supplementary Fig. 7);
+- f, a list of names alone gets its gene ids back, dated by its own names and given no release: on the held-out
+  human deposits, and on the census's shared references with their gene ids hidden (`table_back`);
 - across the foot, the key of the routes' marks (`marks_key`).
 
 Sources: the experiments `record` (joins of every pair of human releases), `recount` (truth: by recounting),
-`knowledge` (truth: by the committee's record) and `uc_lists` (truth: the row's own gene id), docs/experiments.
+`expression_twice` (truth: the expression two tables share), `knowledge` (truth: by the committee's record) and
+`uc_lists` (truth: the row's own gene id), docs/experiments; and the table of analyses made after the held-out half
+was opened (its numbers carry a dagger).
 """
 from __future__ import annotations
 
@@ -29,12 +34,12 @@ from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures import panels
+from idtrack_reproducibility.paper.figures import panels, s6_expression, s7_genesets
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "apart", "counted", "draw", "marks_key", "one_table", "opening", "repair",
-           "table_back", "units"]
+__all__ = ["HEADLINE", "HEIGHT", "apart", "counted", "draw", "marks_key", "opening", "repair", "table_back",
+           "twice"]
 
 HEIGHT = 6.25
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -45,13 +50,10 @@ LEFT = style.MARGIN
 SAFETY = "results/experiments/record/homo_sapiens/facts_{label}_joins_safety.tsv"
 SAFETY_HELD = "results/experiments/sealed/record/homo_sapiens/facts_{label}_joins_safety_sealed.tsv"
 JOINS = "results/experiments/record/homo_sapiens/facts_{label}_joins_table.tsv"
-SCORES = f"results/experiments/recount/truth/pbmc_1k_v3/exon50/93_{TARGET}/scores_{{label}}.tsv"
 INTERVALS = "results/experiments/recount/tables/{label}/intervals.tsv"
 INTERVALS_HELD = "results/experiments/sealed/recount/tables/{label}/intervals_sealed.tsv"
-RATES = "results/experiments/knowledge/scores/{label}/rates.tsv"
 CHANGED = "results/experiments/knowledge/scores/{label}/tables/census_changed_by_updaters.tsv"
 POOLED = "results/experiments/sealed/uc_lists/derived/scores/{label}/pooled_sealed.tsv"
-PORTAL = "results/experiments/uc_lists/derived/endtoend/{label}/GSE163837/"
 
 
 def _idtrack() -> str:
@@ -69,23 +71,31 @@ def _one(src: Sources, path: str, **where) -> dict[str, str]:
 
 # ---- a: the opener --------------------------------------------------------------------------------------------
 
-WHAT = {"renamed": ("renamed, the same id", "external"), "new_id": ("a new id, the same name", "history")}
+WHAT = {"renamed": ("renamed, the same id", "external"), "new_id": ("a new id, the same name", "history"),
+        "id_kept": ("id kept, molecules moved", "event")}
 """What happened to a gene between the two releases, as its card says it: its words and the meaning of the hue of
-its ground (a symbol is a name; a new id is a step of Ensembl's record)."""
+its ground (a symbol is a name; a new id is a step of Ensembl's record; molecules under a kept id are on another
+gene)."""
 ROUTES = (("exact_id", "by gene id", "other", False), ("exact_symbol", "by name", "usual", False),
           ("idtrack", "IDTrack", "idtrack", True))
 """The joins whose verdict stands under each locus: the stored case's route, its words, its kind, its reading (the
 two keys a join can use, and IDTrack)."""
 PER = 100
 """The molecules one bead of a pile stands for."""
+TIES = "after.recount.libraries_kept_id.idtrack.tie_with_gene"
+"""The row of the table of analyses made after the opening that counts, over the human libraries, the genes whose id
+is kept while their molecules moved and for which IDTrack returns a tie that holds the molecules' gene."""
 
 
-def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, float], verdict_ys) -> None:
+def _locus(ax, src: Sources, case: dict, x0: float, x1: float, top: float, rows: tuple[float, float],
+           verdict_ys) -> None:
     """One gene at the two releases between x0 and x1, on a card in the tint of what happened to it: its model at
     the older release (grey) with the library's molecules piled over it, the model at the newer release (ink) of
-    the gene that takes those molecules, what changed in bold, and under them each join's verdict."""
+    the gene that takes those molecules, what misleads a join in bold (the name that changed, the id that changed,
+    the id that stayed on a model without molecules, drawn under the gene that took them), and under them each
+    join's verdict; where IDTrack's answer is a tie, the count of such genes for which it is one."""
     words, meaning = WHAT[case["kind"]]
-    bottom = verdict_ys[-1] - 0.07
+    bottom = verdict_ys[-1] - 0.155
     D.tinted(ax, x0, bottom, x1 - x0, top - bottom, meaning, words, rounding=0.04, z=0)
     ax.text(x0 + 0.07, top - 0.035, words, fontsize=style.SIZE["label"], fontweight="bold", ha="left", va="top",
             color=style.INK)
@@ -94,10 +104,12 @@ def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, 
     if len(later) != 1:
         raise ValueError("the opener draws a gene whose molecules go to one gene at the newer release")
     a, b = case["a"], later[0]
-    span = (min(a["start"], b["start"]), max(a["end"], b["end"]))
+    stayed = [m for m in case["b"] if m["gene"] == a["gene"] and m is not b]  # the old id, on another model
+    models = [a, b, *stayed]
+    span = (min(m["start"] for m in models), max(m["end"] for m in models))
     pad = 0.03 * (span[1] - span[0])
     span = (span[0] - pad, span[1] + pad)
-    left, right = x0 + 0.09, x1 - 0.09
+    left, right = x0 + 0.08, x1 - 0.08
 
     def one(model: dict, y: float, n: int, color: str, name_bold: bool, id_bold: bool) -> None:
         ends = D.gene_model(ax, left, right, y, model["start"], model["end"], model["exons"], model["strand"], span,
@@ -111,20 +123,29 @@ def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, 
 
     renamed, new_id = b["name"] != a["name"], b["gene"] != a["gene"]
     one(a, rows[0], case["molecules"], style.MUTED, renamed, new_id)
-    one(b, rows[1], takes[b["gene"]], style.INK, renamed, new_id)
-    moved = sum(k for g, k in case["transcripts_held"].items() if g != case["gene"])
-    ax.text(left, verdict_ys[0] + 0.1,
-            "its transcripts stay under its id" if not moved else "its transcripts are under the new id",
-            fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
+    one(b, rows[1], takes[b["gene"]], style.INK, renamed, new_id and not stayed)
+    for model in stayed:  # the id that stayed: its model at the newer release, which holds none of the molecules
+        if takes.get(model["gene"], 0):
+            raise ValueError("the opener draws a kept id whose model holds none of the molecules")
+        y = rows[1] - 0.125
+        D.gene_model(ax, left, right, y, model["start"], model["end"], model["exons"], model["strand"], span,
+                            color=style.INK, height=3.4)
+        ax.text(right, y, model["gene"], fontsize=style.SIZE["small"], ha="right", va="center_baseline",
+                color=style.INK, fontweight="bold")
     for (route, _, _, _), y in zip(ROUTES, verdict_ys):
         v = case["routes"][route]
-        x = x0 + 0.13
+        x = x0 + 0.12
         if v["verdict"] == "right":
             D.verdict(ax, "right", x, y, size=5.0)
             text = "on the right gene"
         elif v["another_gene"]:
             D.verdict(ax, "another", x, y, size=5.0)
             text = "on another gene"
+        elif ";" in (v["answer"] or ""):  # several genes: a tie, which holds the molecules' gene beside the kept id
+            D.tied(ax, x - 0.03, y - 0.03, 0.06, 0.06)
+            text = "a marked tie"
+            ax.text(x + 0.08, y - 0.092, src.words("{aftk:" + TIES + "}† of {aftn:" + TIES + "} such genes"),
+                    fontsize=style.SIZE["small"], ha="left", va="center_baseline", color=style.SECONDARY)
         else:
             D.verdict(ax, "lost", x, y, size=5.4)
             text = "lost"
@@ -133,12 +154,13 @@ def _locus(ax, case: dict, x0: float, x1: float, top: float, rows: tuple[float, 
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
-    """The opener: the same reads of one library counted against two releases of the annotation, and two of its
-    genes drawn at both releases with their molecules (one renamed, one given a new id), with what each join makes
-    of those molecules (`paper.cases`, read from the experiment `recount`)."""
+    """The opener: the same reads of one library counted against two releases of the annotation, and three of its
+    genes drawn at both releases with their molecules (one renamed, one given a new id, one whose id is kept while
+    its molecules moved to another gene), with what each join makes of those molecules (`paper.cases`, read from the
+    experiment `recount`)."""
     cases = C.load("fig2")
-    y = D.heading(fig, "a", "the same reads counted at a new release: a renamed gene is lost by name, a new id by "
-                  "gene id", LEFT, top, f"boxes, a gene’s exons merged over its transcripts; a bead, {PER} molecules")
+    y = D.heading(fig, "a", "the same reads, two releases: a name fails, an id fails, or only the reads know", LEFT,
+                  top)
     height = y - 0.02 - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
     if cases is None:
@@ -150,40 +172,41 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     years, _, _ = D.release_context("homo_sapiens", [a, b])
     top_y = height - 0.005
     rows = (top_y - 0.45, top_y - 0.8)
-    verdict_ys = [top_y - 1.02 - k * 0.088 for k in range(len(ROUTES))]
-    margin, gap = 1.24, 0.08
+    verdict_ys = [top_y - 1.075 - k * 0.088 for k in range(len(ROUTES))]
+    margin, gap = 1.14, 0.07
     width = (style.WIDTH - margin - 0.03 - gap * (len(shown) - 1)) / len(shown)
-    # the left column: the same reads, counted at each release; the joins, named once for every card
+    # the left column: what a bead is, the same reads counted at each release, and the joins, named once
+    scale = ax.text(margin - 0.08, top_y - 0.085, f"{PER} molecules", fontsize=style.SIZE["small"], ha="right",
+                    va="center_baseline", color=style.SECONDARY)
+    D.molecules(ax, margin - 0.08 - D.text_width(scale) - 0.05, top_y - 0.067, PER, PER)
     middle = (rows[0] + rows[1]) / 2 + 0.08
-    panels.reads(ax, 0.29, middle)
-    ax.text(0.29, middle - 0.08, "the same reads", fontsize=style.SIZE["small"], ha="center", va="top",
+    panels.reads(ax, 0.27, middle)
+    ax.text(0.27, middle - 0.08, "the same reads", fontsize=style.SIZE["small"], ha="center", va="top",
             color=style.SECONDARY)
     for release, y_row, label_y in ((a, rows[0], rows[0] + 0.13), (b, rows[1], rows[1] + 0.13)):
-        ax.annotate("", (0.6, label_y - 0.02), (0.5, middle + (0.04 if y_row == rows[0] else -0.04)),
+        ax.annotate("", (0.57, label_y - 0.02), (0.48, middle + (0.04 if y_row == rows[0] else -0.04)),
                     arrowprops={"arrowstyle": "-|>", "color": style.SECONDARY, "lw": style.LINE,
                                 "mutation_scale": 4.5, "shrinkA": 0, "shrinkB": 0})
         ax.text(margin - 0.08, label_y, f"release {release}", fontsize=style.SIZE["tick"], ha="right",
                 va="center", color=style.INK, fontweight="bold")
-        ax.text(margin - 0.08, label_y - 0.095, f"{years[release]}" + (", the release asked for" if release == b else ""),
-                fontsize=style.SIZE["small"], ha="right", va="center", color=style.SECONDARY)
-    ax.text(margin - 0.08, verdict_ys[0] + 0.1, "its molecules, joined", fontsize=style.SIZE["small"],
-            ha="right", va="center", color=style.SECONDARY)
+        ax.text(margin - 0.08, label_y - 0.095, f"{years[release]}", fontsize=style.SIZE["small"], ha="right",
+                va="center", color=style.SECONDARY)
     for (_, words, kind, dated), y_v in zip(ROUTES, verdict_ys):
         ax.text(margin - 0.17, y_v, words, fontsize=style.SIZE["tick"], ha="right", va="center_baseline",
                 color=style.INK, fontweight="bold" if kind == "idtrack" else "normal")
         D.mark(ax, margin - 0.1, y_v, kind, dated, 3.0)
     for k, case in enumerate(shown):
         x0 = margin + k * (width + gap)
-        _locus(ax, case, x0, x0 + width, top_y, rows, verdict_ys)
+        _locus(ax, src, case, x0, x0 + width, top_y, rows, verdict_ys)
 
 
 # ---- b: two lists some years apart ------------------------------------------------------------------------------
 
-SERIES = (("symbol", "usual", False, "by name"), ("id", "other", False, "by gene id"),
-          ("idtrack", "idtrack", True, "IDTrack, as by gene id"))
-"""The joins of panel b: the route as the record's tables name it, its kind, its fill and its words: the join by
-symbol the usual route's open diamond, the join by gene id the open triangle of a join by gene id, IDTrack, given
-the release of each list, a filled circle (its marks lie on those of the join by gene id, as its words say)."""
+SERIES = (("symbol", "usual", False), ("id", "other", False), ("idtrack", "idtrack", True))
+"""The joins of panel b: the route as the record's tables name it, its kind and its fill: the join by symbol the
+usual route's open diamond, the join by gene id the open triangle of a join by gene id, IDTrack, given the release
+of each list, a filled circle (its marks lie on those of the join by gene id). Panel a names the three marks beside
+its verdicts and the sheet's key at its foot."""
 KEPT = (0.78, 1.0)
 """The ends of panel b's axis of the genes kept: it starts above zero, and says so with a break."""
 PAIRS = "results/experiments/joins/homo_sapiens/{label}/pairs.tsv.gz"
@@ -244,24 +267,11 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     an axis of the genes kept that starts above zero (broken); under it, on a scale of its own, the genes a join by
     symbol puts in a wrong row. The numbers of the stratum and of the held-out lineages are analyses after the
     opening, marked † once on the panel."""
-    y = D.heading(fig, "b", src.words(
-        "five years apart, a join by\ngene id keeps {joins.id_kept_share} of\nprotein-coding genes, a "
-        "join by\nname {joins.symbol_kept_share}",
-        bare="five years apart, a join by gene\nid keeps more protein-coding\ngenes than a join by name"),
-        left, top)
-    # the key of the series, in two lines under the title: IDTrack's marks lie on those of the join by gene id; the
-    # walk of Ensembl's gene history is drawn across the change of assembly only
-    key = blank(fig, left + 0.16, y - 0.2, right - left - 0.16, 0.2, xlim=(0, right - left - 0.16), ylim=(0, 0.2))
-    kx = 0.03
-    for _, kind, dated, words in SERIES:
-        D.mark(key, kx, 0.145, kind, dated, 3.1 if kind != "usual" else 3.4)
-        t = key.text(kx + 0.05, 0.145, words, fontsize=style.SIZE["small"], ha="left", va="center",
-                     color=style.INK)
-        kx += 0.05 + D.text_width(t) + 0.08
-    D.mark(key, 0.03, 0.05, "careful", True, 3.0)
-    key.text(0.08, 0.05, "a walk of Ensembl’s gene history", fontsize=style.SIZE["small"], ha="left", va="center",
-             color=style.INK)
-    y -= 0.21
+    y = D.heading(fig, "b", D.wrap(fig, src.words(
+        "five years apart, gene ids keep {joins.id_kept_share} of protein-coding genes, names "
+        "{joins.symbol_kept_share}",
+        bare="five years apart, gene ids keep more protein-coding genes than names"),
+        right - left - 0.17, "title", True, vector=True), left, top)
     x_in, w_in = left + 0.38, 0.34
     x_by, w_by = x_in + w_in + 0.04, 0.34
     x_ac = x_by + w_by + 0.09  # the change of assembly stands apart, a plot of its own
@@ -303,7 +313,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     by.tick_params(axis="y", left=False, labelleft=False)
     try:
         rows = {}
-        for route, _, _, _ in SERIES:
+        for route, _, _ in SERIES:
             found = src.table(SAFETY_HELD if route == "idtrack" else SAFETY, gene_set="protein_coding", fold="both",
                               route=route)
             rows[route] = sorted(found, key=lambda r: int(r["years"]))
@@ -318,7 +328,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         D.awaiting(ax, e.what)
         return
     # the stated series, five and ten years apart, and the two points the title names
-    for route, kind, dated, _ in SERIES:
+    for route, kind, dated in SERIES:
         D.series(ax, [int(r["years"]) for r in rows[route]], [float(r["kept_median"]) for r in rows[route]],
                  kind, dated, size=3.1)
     # each printed share over its own mark, where nothing else is drawn (the join by gene id's above the plot)
@@ -491,52 +501,28 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                 fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- d: in the reader's units ---------------------------------------------------------------------------------
+# ---- d: a second truth, expression measured twice ----------------------------------------------------------------
 
-def units(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """In the reader's units: the cluster markers of one library joined by symbol, one mark each (reached, in the
-    usual route's grey; lost, the dashed open square of a loss; no single gene at the release asked for), large enough to
-    fill the panel's height, and the detected genes a join by symbol and a join by gene id lose, as counts with their
-    marks."""
-    y = D.heading(fig, "d", src.words(
-        "a join by name loses\n{recount.symbol_lost_markers} of {recount.cluster_markers} cluster\nmarkers and "
-        "{recount.symbol_lost_genes}\nof {recount.detected_genes} genes",
-        bare="a join by name loses\ncluster markers and\ndetected genes"), left, top)
-    w, h = right - left, y - bottom
-    ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
+TWICE = {"recipe": "id, else name", "walk_tiers": D.TIERS[1]}
+"""The words of two routes of panel d where they differ from the supplementary figure's: the two sources tried in
+turn (the gene id, else the updated name), and the walk of both tiers as panel c names it."""
+
+
+def twice(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """A second truth: the samples of one consortium counted at two releases give each gene of the earlier table its
+    own row in the later one by the expression they share. The routes as rows on a logarithmic axis of the genes not
+    joined to their own row, the share joined right printed (`s6_expression.measured_twice`, the first panel of
+    Supplementary Fig. 6); every number is a row of the table of analyses made after the opening."""
+    y = D.heading(fig, "d", D.wrap(fig, src.words(
+        "a second truth, expression: names join {aft:after.expression_twice.right.sym}†, IDTrack "
+        "{aft:after.expression_twice.right.idtrack}†"), right - left - 0.17, "title", True, vector=True), left, top,
+        D.wrap(fig, "GTEx’s samples, counted at two releases", right - left - 0.17, "note", vector=True))
+    rows_top, rows_bottom = y - 0.2, bottom + 0.3
     try:
-        markers = _one(src, SCORES, fold="both", part="markers", route="exact_symbol")
+        s6_expression.measured_twice(fig, src, left + 0.1, right, rows_top, rows_bottom, labels=None, words=TWICE,
+                                     xlabel="not joined to their own row")
     except sources.Awaited as e:
-        D.awaiting(ax, e.what)
-        return
-    n, kept = int(markers["genes"]), int(markers["verdict_right"])
-    lost, nowhere = int(markers["verdict_lost"]), int(markers["verdict_no_gene_at_b"])
-    if kept + lost + nowhere != n:
-        raise ValueError("the markers' verdicts do not add up to the markers")
-    x0, yy = 0.16, h - 0.12
-    ax.text(x0, yy, "cluster markers, by name", fontsize=style.SIZE["small"], ha="left", va="center",
-            color=style.SECONDARY)
-    columns, pitch, size = 11, 0.088, 0.07
-    _, foot = D.units(ax, x0, yy - 0.1, [(kept, "grey", ""), (lost, "lost", ""), (nowhere, "light", "")],
-                      columns=columns, pitch=pitch, size=size, key=None)
-    for k, (how, words) in enumerate((("grey", "reached"),
-                                      ("lost", src.words("lost: {recount.symbol_lost_markers}", bare="lost")),
-                                      ("light", f"no single gene at {TARGET}"))):
-        ky = foot - 0.09 - (k // 2) * 0.1
-        kx = x0 + (k % 2) * 0.48
-        D.units(ax, kx, ky + 0.025, [(1, how, "")], columns=1, pitch=0.05, size=0.05, key=None)
-        ax.text(kx + 0.07, ky, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK)
-    # the detected genes lost, as counts with their marks
-    yy = 0.3 + 0.33  # the last count level with the foot of panel c's bars
-    ax.text(x0, yy, src.words("detected genes lost, of {recount.detected_genes}", bare="detected genes lost"),
-            fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
-    for k, (kind, words, key) in enumerate((("usual", "by name", "recount.symbol_lost_genes"),
-                                            ("other", "by gene id", "recount.id_lost_genes"))):
-        ry = yy - 0.16 - k * 0.17
-        D.mark(ax, x0 + 0.04, ry, kind, False, 3.6)
-        ax.text(x0 + 0.12, ry, words, fontsize=style.SIZE["label"], ha="left", va="center", color=style.INK)
-        ax.text(w - 0.06, ry, src.words("{" + key + "}"), fontsize=style.SIZE["label"], ha="right", va="center",
-                color=style.INK, fontweight="bold")
+        D.awaiting(place(fig, left + 0.16, rows_bottom, right - left - 0.2, rows_top - rows_bottom), e.what)
 
 
 # ---- e: the usual repair --------------------------------------------------------------------------------------
@@ -563,38 +549,44 @@ def _parse_gene(text: str) -> tuple[str, str]:
     return symbol, (parts[1] if len(parts) > 1 else "")
 
 
+SETS = (s7_genesets.EXACT, (s7_genesets.UPDATER[0], "Seurat’s updater", *s7_genesets.UPDATER[2:]), s7_genesets.CALL)
+"""The routes of panel e's gene sets, as the supplementary figure names them (the updater in the panel's own short
+words): exact matching, the updater of the panel's title, and IDTrack."""
+COLLECTION = "msigdb_6.0"
+"""The collection of the gene sets, as the supplementary figure lists it with the year it was written."""
+
+
 def repair(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    y = D.heading(fig, "e", src.words(
-        "Seurat’s updater would\nrewrite {knowledge.updater_swapped} of "
-        "{knowledge.approved_symbols}\napproved symbols as\nother genes’",
-        bare="Seurat’s updater would\nrewrite approved symbols\nas other genes’"), left, top)
+    """A symbol updater's own fault: one approved symbol the updater rewrites as another gene's, as two cards; the
+    approved symbols its rules and a second updater so rewrite; and, of a collection of gene sets of 2017, the sets
+    each route does not read back whole, with the sets that gain another gene
+    (`s7_genesets.sets_read_back`, the panel of Supplementary Fig. 7 that draws every route)."""
+    y = D.heading(fig, "e", D.wrap(fig, src.words(
+        "Seurat’s updater would rewrite {knowledge.updater_swapped} of {knowledge.approved_symbols} approved "
+        "symbols as other genes’", bare="Seurat’s updater would rewrite approved symbols as other genes’"),
+        right - left - 0.17, "title", True, vector=True), left, top)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     try:
         case = _one(src, CHANGED, case="1", fold="open", updater="seurat_today")
-        cell = _one(src, RATES, collection="cc_genes_updated_2019", route="exact", fold="both", stratum_kind="all",
-                    stratum="all")
-        another = _one(src, RATES, collection="cc_genes_updated_2019", route="exact", fold="both",
-                       stratum_kind="cls", stratum="another_gene")
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
     # the case: the approved symbol the updater replaces, and the other gene whose symbol it writes
     (was, was_band), (now, now_band) = _parse_gene(case["its_gene"]), _parse_gene(case["returned"])
     cy, cw, x0 = h - 0.2, 0.5, 0.16
-    x1 = w - cw - 0.03
+    x1 = x0 + cw + 0.28
     _gene_card(ax, x0, cy, cw, was, was_band, None)
     _gene_card(ax, x1, cy, cw, now, now_band, "another")
     ax.add_patch(FancyArrowPatch((x0 + cw + 0.03, cy), (x1 - 0.03, cy), arrowstyle="-|>", mutation_scale=5,
                                  color=style.EVENT, linewidth=0.9, zorder=2, shrinkA=0, shrinkB=0))
     ax.text((x0 + cw + x1) / 2, cy + 0.03, "rewrites", fontsize=style.SIZE["small"], ha="center", va="bottom",
             color=style.INK)
-    ax.text(x0, cy - 0.155, src.words(f"{{knowledge.case_gene_sets}} gene sets of one collection\nhold {was}, "
-                                      "the symbol it replaces", bare=f"gene sets of one collection hold {was}"),
-            fontsize=style.SIZE["small"], ha="left", va="top", color=style.SECONDARY, linespacing=1.1)
+    ax.text(x1 + cw + 0.08, cy, src.words(f"{{knowledge.case_gene_sets}} gene sets\nhold {was}", bare=""),
+            fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY, linespacing=1.1)
     # its rules and a second updater: approved symbols turned into another gene's
-    label_w = 0.95
-    rows_ax = place(fig, left + label_w, bottom + cy - 0.8, w - label_w - 0.3, 0.34)
+    label_w, column = 0.95, s7_genesets.COLUMN + 0.06
+    rows_ax = place(fig, left + label_w, bottom + cy - 0.66, w - label_w - column, 0.39)
     D.rows(rows_ax, [D.Row("its rule today", "usual", None, int(src.estimate("knowledge.updater_swapped")),
                            dated=False, harm_text=src.words("{knowledge.updater_swapped}")),
                      D.Row("its rule of 2019", "usual", None, int(src.estimate("knowledge.updater_swapped_2019")),
@@ -602,129 +594,92 @@ def repair(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                      D.Row("limma’s aliases", "usual", None, int(src.estimate("knowledge.updater_second_swapped")),
                            dated=False, harm_text=src.words("{knowledge.updater_second_swapped}"))],
            limits=(0, 700), as_percent=False, axis=False, label_width=label_w * 72 - 2,
-           columns={"harm": (19.0, "symbols")})
-    # the cell-cycle list it ships
-    sy = cy - 0.87
-    ax.text(x0, sy, src.words("in the cell-cycle list it ships, {knowledge.cellcycle_swapped_word}\npositions "
-                              "carry another gene’s symbol", bare="the cell-cycle list it ships"),
-            fontsize=style.SIZE["small"], ha="left", va="top", color=style.INK, linespacing=1.1)
-    n, k = int(cell["n"]), int(another["n"])
-    D.units(ax, x0, sy - 0.2, [(k, "another", ""), (n - k, "light", "")], columns=33, pitch=0.04, size=0.031,
-            key=None)
+           columns={"harm": (s7_genesets.COLUMN * 72 - 4, "symbols")})
+    # the gene sets of a collection of 2017: those a route does not read back whole, and those that gain another gene
+    year = next(written for name, _, written in s7_genesets.LISTS if name == COLLECTION)
+    s7_genesets.sets_read_back(fig, src, SETS, left, right, bottom + cy - 0.93, bottom + 0.3, label_w=label_w,
+                               xlabel=f"gene sets of {year} not read back whole")
 
 
-# ---- f: a count table gets its gene ids back ------------------------------------------------------------------
+# ---- f: a list of names alone gets its gene ids back -------------------------------------------------------------
+
+SHARED = "after.uc_lists.shared_references"
+"""The rows of the table of analyses made after the opening that hold the census's shared references read with their
+gene ids hidden: `<SHARED>.all.<route>.right_weighted`, the share of rows read right, each reference weighted by
+the series that carry it, with its interval over references."""
+DEPOSITS = (("updater_target", "HGNC’s updater", "usual", False, None, "uc_lists.unread_updater_share"),
+            ("table_right_tiers", "the release’s file", "careful", True, "record",
+             "uc_lists.unread_release_file_share"),
+            ("idtrack_selfdated", "IDTrack", "idtrack", True, "record", "uc_lists.unread_idtrack_share"),
+            ("idtrack_undated", "given no release", "idtrack", False, "record", None))
+"""The routes of the deposits: the route as the pooled table names it, its words, its kind, whether it reads the
+list at its date, what its answers rest on, and the stated key of the rows it reads right."""
+REFERENCES = (("exact_target", "exact matching", "usual", False, None),
+              ("table_right_tiers", "the release’s file", "careful", True, "record"),
+              ("idtrack_selfdated", "IDTrack", "idtrack", True, "record"),
+              ("idtrack_undated", "given no release", "idtrack", False, "record"))
+"""The routes of the shared references: the route as the rows name it, its words, its kind, whether it reads the
+list at its date, and what its answers rest on."""
+ANOTHER = {"idtrack_selfdated": "{uc_lists.idtrack_another_human}",
+           "idtrack_undated": "{aftk:after.uc_lists.rows.human.idtrack_undated.wrong}†"}
+"""The deposits' rows on another gene that the paper states, by route: a stated key, and a row of the table of
+analyses made after the opening (†)."""
+
 
 def table_back(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Rows of held-out count tables deposited with names alone that exact matching misses, read right by each route
-    (bars from zero, filled by what the answers rest on), with each route's rows on another gene in a column of
-    their own, of the same rows (the deposits in their order): HGNC's or MGI's updater, the release's
-    file through both tiers, IDTrack dating the list by its own names and IDTrack given no release (its row named by
-    that alone, under IDTrack's). The title leads with what a date buys and says which two calls of IDTrack its two
-    numbers compare."""
-    human = {}
-    try:
-        for route in ("idtrack_selfdated", "idtrack_undated"):
-            human[route] = int(_one(src, POOLED, input="deposit_order", organism="homo_sapiens", fold="sealed",
-                                    route=route)["wrong"])
-    except sources.Awaited:
-        human = {}
-    title = ""
-    if human and human["idtrack_undated"] > human["idtrack_selfdated"]:  # the undated count is an analysis after
-        # the opening (†); the dated one a stated number
-        title = src.words("a table of names alone gets its gene ids back: IDTrack dating it by its names puts "
-                          "{uc_lists.idtrack_another_human} rows on another gene, given no release "
-                          "{aftk:after.uc_lists.rows.human.idtrack_undated.wrong}†", bare="")
-    title = D.wrap(fig, title or "IDTrack gives a count table deposited with names alone its gene ids back",
-                   right - left - 0.17, "title", True, vector=True)
-    y = D.heading(fig, "f", title, left, top)
-    label_w, columns_w = 0.88, 0.62
-    plot_bottom = bottom + 0.3
+    """A list of names alone, given its gene ids back, in two blocks of rows on one axis. First, the rows of the
+    held-out human deposits that exact matching misses, read right by each route (bars from zero, filled by what the
+    answers rest on), with each route's rows on another gene in a column of their own: HGNC's updater, the release's
+    file through both tiers, IDTrack dating the list by its own names and IDTrack given no release. Second, the same
+    test on the census's shared references with their gene ids hidden, named by the share of dated series that carry
+    one of them: the share of rows read right, each reference weighted by the series that carry it, by exact matching
+    and the same three routes (rows of the table of analyses made after the opening, each marked †)."""
+    title = src.words("deposits of names alone get their gene ids back, and so do {aftk:" + SHARED +
+                      ".references_tested}† shared references")
+    y = D.heading(fig, "f", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
+    label_w, columns_w = 0.88, 0.97
+    plot_bottom = bottom + 0.2
     ax = place(fig, left + label_w, plot_bottom, right - left - label_w - columns_w, y - plot_bottom - 0.17)
-    blocks = (("homo_sapiens", src.words("human, of {valn:uc_lists.unread_idtrack_share}", bare="human"),
-               "HGNC’s updater",
-               ("uc_lists.unread_updater_share", "uc_lists.unread_release_file_share", "uc_lists.unread_idtrack_share",
-                None)),
-              ("mus_musculus", src.words("mouse, of {valn:uc_lists.unread_idtrack_share_mouse}", bare="mouse"),
-               "MGI’s updater",
-               ("uc_lists.unread_updater_share_mouse", "uc_lists.unread_release_file_share_mouse",
-                "uc_lists.unread_idtrack_share_mouse", None)))
-    routes = (("updater_target", None, "usual", False, None, None),
-              ("table_right_tiers", "the release’s file", "careful", True, "record", None),
-              ("idtrack_selfdated", "IDTrack", "idtrack", True, "record", None),
-              ("idtrack_undated", "given no release", "idtrack", False, "record", None))
     items, harms = [], []
     try:
-        for organism, words, updater, keys in blocks:
-            for k, ((route, label, kind, dated, rests, sub), key) in enumerate(zip(routes, keys)):
-                row = _one(src, POOLED, input="deposit_order", organism=organism, fold="sealed", route=route)
-                wrong = int(row["wrong"])
-                harms.append((wrong, D.count(wrong)))
-                text = src.words("{valk:" + key + "}") if key else D.count(int(row["at_issue_right"]))
-                items.append(D.Row(label or updater, kind, float(row["at_issue_share"]), None,
-                                   float(row["at_issue_lo"]), float(row["at_issue_hi"]), dated=dated, text=text,
-                                   bold=kind == "idtrack" and dated, rests=rests, head=words if k == 0 else None,
-                                   sub=sub))
+        for k, (route, label, kind, dated, rests, key) in enumerate(DEPOSITS):
+            row = _one(src, POOLED, input="deposit_order", organism="homo_sapiens", fold="sealed", route=route)
+            wrong = int(row["wrong"])
+            harms.append((wrong, src.words(ANOTHER[route]) if route in ANOTHER else D.count(wrong)))
+            text = src.words("{valk:" + key + "}") if key else D.count(int(row["at_issue_right"]))
+            head = src.words("held-out human deposits, of {valn:uc_lists.unread_idtrack_share} rows exact matching "
+                             "misses", bare="held-out human deposits, rows exact matching misses")
+            items.append(D.Row(label, kind, float(row["at_issue_share"]), None, float(row["at_issue_lo"]),
+                               float(row["at_issue_hi"]), dated=dated, text=text, bold=kind == "idtrack" and dated,
+                               rests=rests, head=head if k == 0 else None))
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    ys = D.rows(ax, items, limits=(0, 1), ticks=(0, 1), xlabel="rows exact matching misses",
-                label_width=label_w * 72 - 2, columns={"value": (25.0, "read\nright")})
+    for k, (route, label, kind, dated, rests) in enumerate(REFERENCES):
+        name = f"{SHARED}.all.{route}.right_weighted"
+        after = src.after(name)
+        harms.append((0, None))
+        items.append(D.Row(label, kind, after.value, None, after.low, after.high, dated=dated,
+                           text=src.words("{aft:" + name + "}†"), bold=kind == "idtrack" and dated, rests=rests,
+                           head=src.words("the references of {aft:" + SHARED + ".series_covered}† of dated series, "
+                                          "gene ids hidden") if k == 0 else None))
+    ys = D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=label_w * 72 - 2,
+                columns={"value": (27.0, "read\nright")})
     whiskers(ax, items, ys)
-    # rows on another gene: a small orange bar on a scale of its own, the count where it is stated
+    # the deposits' rows on another gene: a small orange bar on a scale of its own, and the count
     most = max(w for w, _ in harms) or 1
-    ax.annotate("another\ngene", (1, len(items) + 0.72 * 2), xytext=(31.0, 2.5), textcoords="offset points",
+    ax.annotate("another\ngene", (1, len(items) + 0.72 * 2), xytext=(33.0, 2.5), textcoords="offset points",
                 ha="left", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
                 annotation_clip=False, linespacing=1.0)
     for yc, (wrong, text) in zip(ys, harms):
         length = 9.0 * wrong / most
         if wrong:
-            ax.add_patch(Rectangle((31.0, -1.4), max(length, 0.8), 2.8, transform=D._points(ax, 1, yc),
+            ax.add_patch(Rectangle((33.0, -1.4), max(length, 0.8), 2.8, transform=D._points(ax, 1, yc),
                                    facecolor=style.HARM, edgecolor="none", zorder=3, clip_on=False))
         if text is not None:
-            ax.annotate(text, (1, yc), xytext=(31.0 + (max(length, 0.8) + 1.5 if wrong else 0.0), 0),
+            ax.annotate(text, (1, yc), xytext=(33.0 + (max(length, 0.8) + 1.5 if wrong else 0.0), 0),
                         textcoords="offset points", ha="left", va="center", fontsize=style.SIZE["tick"],
                         color=style.INK, annotation_clip=False)
-
-
-# ---- g: one deposit joined to a portal's genes -----------------------------------------------------------------
-
-def one_table(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    y = D.heading(fig, "g", src.words(
-        "every one of {uc_lists.portal_markers}\ncell-type markers of one\ndeposit reaches its gene",
-        bare="every cell-type marker of\none deposit reaches its gene"), left, top,
-        "a row per cell type")
-    w, h = right - left, y - bottom
-    ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
-    try:
-        markers = src.table(PORTAL + "markers.tsv", fold="open")
-    except sources.Awaited as e:
-        D.awaiting(ax, e.what)
-        return
-    # the markers: one row per cell type, in the deposit's order, its markers by rank
-    kinds = list(dict.fromkeys(r["label"] for r in markers))
-    per = max(int(r["rank"]) for r in markers)
-    pitch, size = 0.046, 0.036
-    x0, y0 = 0.16, h - 0.02
-
-    def unit(px: float, py: float, alone: bool) -> None:
-        """A marker: in ink where IDTrack alone reaches it, in grey where the name reaches it too (an open mark is a
-        loss in every panel, so a gain is never drawn open)."""
-        ax.add_patch(Rectangle((px - size / 2, py - size / 2), size, size, zorder=3,
-                               facecolor=style.INK if alone else style.MUTED, edgecolor="none"))
-
-    for r in markers:
-        if r["idtrack_undated"] != "right":
-            raise ValueError("a marker IDTrack does not read: the panel's title no longer holds")
-        row, col = kinds.index(r["label"]), int(r["rank"]) - 1
-        unit(x0 + (col + 0.5) * pitch, y0 - (row + 0.5) * pitch, r["exact_pin"] != "right")
-    foot = y0 - len(kinds) * pitch
-    for k, (lost, words) in enumerate(((False, src.words("by name ({uc_lists.portal_name_markers}) and IDTrack",
-                                                         bare="by name and IDTrack")),
-                                       (True, "by IDTrack alone"))):
-        ky = foot - 0.1 - k * 0.11
-        unit(x0 + size / 2, ky, lost)
-        ax.text(x0 + size + 0.04, ky, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
 
 
 def marks_key(fig, bottom: float) -> float:
@@ -743,11 +698,10 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     foot = marks_key(fig, bottom=0.0) + 0.04
-    opening(fig, src, top=HEIGHT - 0.03, bottom=4.7)
-    apart(fig, src, top=4.6, bottom=2.3, left=LEFT, right=1.92)
-    counted(fig, src, top=4.6, bottom=2.3, left=2.0, right=3.94)
-    units(fig, src, top=4.6, bottom=2.3, left=3.96, right=style.WIDTH - 0.02)
-    repair(fig, src, top=2.24, bottom=foot, left=LEFT, right=1.5)
-    table_back(fig, src, top=2.24, bottom=foot, left=1.54, right=3.72)
-    one_table(fig, src, top=2.24, bottom=foot, left=3.8, right=style.WIDTH - 0.02)
+    opening(fig, src, top=HEIGHT - 0.03, bottom=4.64)
+    apart(fig, src, top=4.54, bottom=2.3, left=LEFT, right=1.92)
+    counted(fig, src, top=4.54, bottom=2.3, left=1.99, right=3.89)
+    twice(fig, src, top=4.54, bottom=2.3, left=3.94, right=style.WIDTH - 0.02)
+    repair(fig, src, top=2.24, bottom=foot, left=LEFT, right=2.3)
+    table_back(fig, src, top=2.24, bottom=foot, left=2.38, right=style.WIDTH - 0.02)
     return fig

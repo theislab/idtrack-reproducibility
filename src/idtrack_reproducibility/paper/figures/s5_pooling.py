@@ -1,6 +1,6 @@
 """Supplementary Figure 5: pooling public datasets of one tissue, pair by pair. For one pair of datasets a join by gene
-id loses the fewest genes; the harmonizer is for pooling many; and the classifier trained on the pooled datasets is
-not moved by the join.
+id loses the fewest genes; the harmonizer is for pooling many; the classifier trained on the pooled datasets is
+not moved by the join; and one deposit of names alone, joined to a portal's genes, keeps every cell-type marker.
 
 - a, every pair of the datasets by route: the genes each route loses from the pair's shared space and the rows it
   joins to two genes, every pair as a dot, the mean over pairs with its interval, and the same routes over all the
@@ -8,11 +8,15 @@ not moved by the join.
 - b, the pairs by the releases between their two datasets: the genes each route loses (`distance`);
 - c, the downstream classifier: for each dataset held out in turn, the share of its cells a classifier trained on the
   others labels as their authors did, and that share in the harmonizer's space less in the join by name's
-  (`classifier`).
+  (`classifier`);
+- d, one deposit of names alone joined to the gene list of a portal: its cell-type markers, a row per cell type,
+  each marker reached by name and by IDTrack or by IDTrack alone (`one_table`).
 
 Sources: the experiment `integration` (docs/experiments/integration.md): its tables `pairs.tsv`, `downstream.tsv` and
-the datasets' releases; it reads the open half only and has no held-out counterpart, so every number this figure prints
-is a row of the table of analyses made after the opening (`results/paper/after_opening.tsv`, part 5.8, row 8.5).
+the datasets' releases; it reads the open half only and has no held-out counterpart, so every number panels a to c
+print is a row of the table of analyses made after the opening (`results/paper/after_opening.tsv`, part 5.8, row
+8.5). Panel d reads the experiment `uc_lists` (docs/experiments/uc_lists.md): the markers of one deposit of the open
+half, and the stated keys `uc_lists.portal_markers` and `uc_lists.portal_name_markers`.
 """
 from __future__ import annotations
 
@@ -25,14 +29,15 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "classifier", "distance", "draw", "pairs"]
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "classifier", "distance", "draw", "one_table", "pairs"]
 
-HEIGHT = 4.60
+HEIGHT = 5.70
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 3
+PANELS = 4
 """The number of lettered panels."""
 HEADLINE = ("Pooling public datasets of one tissue, pair by pair: for one pair a join by gene id loses the fewest "
-            "genes, and the classifier trained on the pooled datasets is not moved by the join.")
+            "genes, the classifier trained on the pooled datasets is not moved by the join, and one deposit joined "
+            "to a portal's genes keeps every cell-type marker.")
 LEFT = style.MARGIN + 0.012
 """The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
 the trim."""
@@ -46,6 +51,8 @@ UNMAPPED = 0.05
 in (its bar is empty), and the bar says so in words."""
 DOWNSTREAM = "results/experiments/integration/scored_{label}/downstream.tsv"
 DATASETS = "results/experiments/integration/derived/datasets/datasets.tsv"
+PORTAL = "results/experiments/uc_lists/derived/endtoend/{label}/GSE163837/markers.tsv"
+"""The cell-type markers of one deposit of names alone joined to a portal's gene list (the experiment `uc_lists`)."""
 ROUTES = (("name", "usual", False, "by name"),
           ("id", "other", False, "by gene id"),
           ("release_aware", "careful", True, "Ensembl’s gene history walked"),
@@ -349,6 +356,42 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
                                    "})"), "small", fontweight="bold")
 
 
+# ---- d. one deposit joined to a portal's genes --------------------------------------------------------------------
+
+
+def one_table(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+    """The cell-type markers of one deposit of names alone, joined to a portal's gene list: one mark per marker, a
+    row per cell type in the deposit's order and its markers by rank, in ink where IDTrack alone reaches the marker's
+    gene and in grey where the name reaches it too (an open mark is a loss in every panel, so a gain is never drawn
+    open). The heading and the key stand left of the marks."""
+    markers = src.table(PORTAL, fold="open")
+    words = _wrap(fig, src.words("every one of {uc_lists.portal_markers} cell-type markers of one deposit reaches "
+                                 "its gene", bare="every cell-type marker of one deposit reaches its gene"),
+                  1.75, "title", bold=True)
+    y = D.heading(fig, "d", words, left, top, "a row per cell type", indent=INDENT)
+    kinds = list(dict.fromkeys(r["label"] for r in markers))
+    pitch, size = 0.05, 0.039
+    w, h = right - left, top - bottom
+    ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
+    x0, y0 = 2.05, h - 0.03
+
+    def unit(px: float, py: float, alone: bool) -> None:
+        ax.add_patch(Rectangle((px - size / 2, py - size / 2), size, size, zorder=3,
+                               facecolor=style.INK if alone else style.MUTED, edgecolor="none"))
+
+    for r in markers:
+        if r["idtrack_undated"] != "right":
+            raise ValueError("a marker IDTrack does not read: the panel's title no longer holds")
+        row, col = kinds.index(r["label"]), int(r["rank"]) - 1
+        unit(x0 + (col + 0.5) * pitch, y0 - (row + 0.5) * pitch, r["exact_pin"] != "right")
+    for k, (alone, said) in enumerate(((False, src.words("by name ({uc_lists.portal_name_markers}) and IDTrack",
+                                                         bare="by name and IDTrack")),
+                                       (True, "by IDTrack alone"))):
+        ky = y - bottom - 0.12 - k * 0.12
+        unit(INDENT + size / 2, ky, alone)
+        _text(ax, INDENT + size + 0.04, ky, said, "note")
+
+
 # ---- the sheet ----------------------------------------------------------------------------------------------------
 
 
@@ -375,12 +418,15 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
     top = HEIGHT - 0.05
-    middle = 2.50
+    foot = 1.10  # the last band, of panel d; the bands over it stand on it
+    middle = foot + 2.50
     split = 2.62
     _or_awaited(fig, "a", (LEFT, RIGHT, top, middle + 0.08), "the pairs of datasets", pairs, src, LEFT, RIGHT, top,
                 middle + 0.08)
-    _or_awaited(fig, "b", (LEFT, split - 0.06, middle, 0.0), "the pairs of datasets", distance, src, LEFT,
-                split - 0.06, middle, 0.0)
-    _or_awaited(fig, "c", (split, RIGHT, middle, 0.0), "the classifier’s runs", classifier, src, split, RIGHT,
-                middle, 0.0)
+    _or_awaited(fig, "b", (LEFT, split - 0.06, middle, foot), "the pairs of datasets", distance, src, LEFT,
+                split - 0.06, middle, foot)
+    _or_awaited(fig, "c", (split, RIGHT, middle, foot), "the classifier’s runs", classifier, src, split, RIGHT,
+                middle, foot)
+    _or_awaited(fig, "d", (LEFT, RIGHT, foot - 0.08, 0.03), "the markers of one deposit", one_table, src, LEFT,
+                RIGHT, foot - 0.08, 0.03)
     return fig
