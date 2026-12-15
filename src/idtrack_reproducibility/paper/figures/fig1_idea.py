@@ -60,6 +60,8 @@ call and the example of panel c."""
 RECORDS = "results/experiments/survey/records/"
 INSTANCE = RECORDS + f"census/instance_{C.FIG1['series']}.json"
 """The survey's record of the two samples: the molecules under each name of the ranking (panel a)."""
+ORGANISM = {"homo_sapiens": "human", "mus_musculus": "mouse"}
+"""An organism in a word, for a list that is not of the organism whose shelf the sheet draws."""
 
 
 def _say(src: Sources, template: str) -> str:
@@ -440,9 +442,9 @@ def _answer(ax, x: float, y: float, name: str | None, gene: str | None = None, w
 
 def deposit(src: Sources, first: int, last: int) -> dict:
     """The deposit whose gene ids tell another release than its entry states, from the survey's records: its series,
-    the release it states, the releases that hold every one of its gene ids, and how many of them each release from
-    `first` to `last` does not hold. It is the case of the stated numbers `survey.case_best`, `survey.case_fewer` and
-    `fig1.dates.stated`, and a record that is not theirs is refused."""
+    its organism, the release it states, the releases that hold every one of its gene ids, and how many of them each
+    release from `first` to `last` does not hold. It is the case of the stated numbers `survey.case_best`,
+    `survey.case_fewer` and `fig1.dates.stated`, and a record that is not theirs is refused."""
     try:
         case = [d for d in src.json(numbers.SURVEY, "validation", "disagreements") if d["kind"] == "ids"][0]
         row = [r for r in src.jsonl(RECORDS + f"series_datings_{case['organism']}.jsonl")
@@ -458,7 +460,8 @@ def deposit(src: Sources, first: int, last: int) -> dict:
             raise ValueError(f"{key}: the survey's case holds {value}, the stated number {src.raw(key)}")
     if case["band_lo"] != case["band_hi"] or missing[case["band_lo"]]:
         raise ValueError(f"{case['series']}: not one release that holds every gene id")
-    return {"series": case["series"], "stated": stated, "best": case["band_lo"], "missing": missing}
+    return {"series": case["series"], "organism": case["organism"], "stated": stated, "best": case["band_lo"],
+            "missing": missing}
 
 
 def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
@@ -510,11 +513,12 @@ def graph(ax, c: dict, src: Sources) -> None:
     two lists drawn out of it and the release asked for in ink, the numbers of these and of every fifth release
     clear of them on their spines (`_spines`), every second year named in full under the board; under it three
     lists dating themselves (`draw.dating_strip`, each on its own logarithmic scale), first a deposit that states a
-    release (`deposit`): the release that holds every one of its gene ids under a ring, the release it states as a
-    bar in ink, each named close under the strip in one phrase with what it holds of the list; then, set apart, the
-    two samples. Under that the lanes of the gene ids followed, one group for each thing that happens to a row, in
-    the stored cases' words, each lane with the band of a name (or of another database's identifier) over the
-    releases at which Ensembl attached it to the gene. A row is read where its list's date (a dotted line down from
+    release (`deposit`; a deposit of another organism than the shelf's says which beside its accession): the
+    release that holds every one of its gene ids under a ring, the release it states as a bar in ink, each named
+    close under the strip in one phrase with what it holds of the list; then, set apart, the two samples. Under
+    that the lanes of the gene ids followed, one group for each thing that happens to a row, in the stored cases'
+    words, each lane with the band of a name (or of another database's identifier) over the releases at which
+    Ensembl attached it to the gene. A row is read where its list's date (a dotted line down from
     its strip) meets the band or the lane, and followed along Ensembl's record to the release asked for; the ring of
     a row read and the tick of a new version are named once, under the first lane; a link inferred through a shared
     name leaves the lane, within the id's last release, for the name's band and comes down on the lane of the gene
@@ -568,7 +572,10 @@ def graph(ax, c: dict, src: Sources) -> None:
     # ---- each list dates itself: a deposit that states a release, then the two samples
     xs = [at(r) for r in range(first, last + 1)]
     told = deposit(src, first, last)
-    dated = [(told["series"], [told["missing"][r] for r in range(first, last + 1)], h["stated"])]
+    name = told["series"]
+    if told["organism"] != page["organism"]:  # a deposit of another organism under this shelf says which
+        name += ", " + ORGANISM[told["organism"]]
+    dated = [(name, [told["missing"][r] for r in range(first, last + 1)], h["stated"])]
     dated += [(lst["sample"], [lst["not_found"][str(r)] for r in range(first, last + 1)], h["strips"][k])
               for k, lst in enumerate((older, newer))]
     bars = len(ax.patches)
@@ -745,14 +752,14 @@ EXAMPLE = {"words": 0.68, "bar": 0.52, "line": 0.094}
 """The opening example at the right of panel c (inches), from the left edge of the sheet's right column: the room
 of a line's words, the length of a bar's track and the lines' pitch."""
 SAMPLES = (
-    ("IDTrack, from names", "idtrack", True, "{uc_lists.instance_names_alone_own_rows}", False),
-    ("by name", "usual", False, "{uc_lists.instance_names_alone_name_rows}", True),
-    ("by gene id", "other", False, "{aftk:after.survey.instance_open.by_id_meet}", True),
+    ("IDTrack, from names", "idtrack", True, "{uc_lists.instance_names_alone_own_rows}"),
+    ("by name", "usual", False, "{uc_lists.instance_names_alone_name_rows}"),
+    ("by gene id", "other", False, "{aftk:after.survey.instance_open.by_id_meet}"),
 )
 """The rows of the older sample that pair with their own gene's row in the newer, of `SAMPLES_OF`, by three routes:
 IDTrack given the names alone, a join by name, and a join by the gene ids that both lists carry. Each with its
-words, the kind of its mark (`style.MARKS`), whether the mark is filled, its count as the figures' words write it,
-and whether the count was computed after the held-out half was opened (the dagger)."""
+words, the kind of its mark (`style.MARKS`), whether the mark is filled, and its count as the figures' words write
+it: a stated number, or a row of the table of analyses made after the opening, which carries the dagger."""
 SAMPLES_OF = "{uc_lists.instance_names_alone_rows}"
 """The rows of the older sample that `SAMPLES` counts in."""
 GAINS = (
@@ -830,9 +837,10 @@ def gains(ax, src: Sources, top: float, foot: float) -> None:
 def restored(ax, src: Sources, c: dict, top: float) -> float:
     """The opening example closed, on a blank axis in inches, in the sheet's right column under the row of panel a
     and the card of panel b: the call as the package writes it, in one line on a grey ground whose top is `top`; an
-    arrow; the gene's one row with its molecules in both samples (`_matrix`), under the name and the gene id of the
-    release asked for; and under it the rows of the older sample that pair with their own gene's row in the newer by
-    three routes (`SAMPLES`). Returns the height of the last line."""
+    arrow, with the words that the two lists are then joined by the gene ids the call returns; the gene's one row
+    with its molecules in both samples (`_matrix`), under the name and the gene id of the release asked for; and
+    under it the rows of the older sample that pair with their own gene's row in the newer by three routes
+    (`SAMPLES`). Returns the height of the last line."""
     g = EXAMPLE
     x0 = COLUMN
     width = RIGHT - 0.01 - x0
@@ -848,18 +856,20 @@ def restored(ax, src: Sources, c: dict, top: float) -> float:
     page = top - 0.165 - 0.13 - height
     _matrix(ax, x0, page, rows, None, "", width=width)
     _arrow(ax, x0 + width / 2, top - 0.185, x0 + width / 2, page + height + 0.025)
+    ax.text(x0 + width / 2 + 0.05, top - 0.165 - 0.07, "joined by id", fontsize=style.SIZE["small"], ha="left",
+            va="center", color=style.SECONDARY)
     said = page - 0.1
     lines = [said - 0.1 - k * g["line"] for k in range(len(SAMPLES))]
     ax.text(x0, said, _say(src, "rows paired with their own gene, of " + SAMPLES_OF),
             fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
     mark_x = x0 + g["words"] + 0.05
     value_x = RIGHT - 0.06
-    for y, (words, kind, filled, count, after) in zip(lines, SAMPLES):
+    for y, (words, kind, filled, count) in zip(lines, SAMPLES):
         ax.text(x0, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK)
         D.mark(ax, mark_x, y, kind, filled, 3.4 if kind != "other" else 3.1)
         _bar(ax, src, mark_x + 0.07, y, g["bar"], count, SAMPLES_OF,
              style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind], value_x, bold=kind == "idtrack",
-             after=after)
+             after=count.startswith("{aft"))
     return lines[-1]
 
 
