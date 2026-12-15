@@ -99,7 +99,8 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     `TASK_DATED`), joined by a line; at the right the task's unit and its n. No sum and no mean over tasks. The title
     speaks for both calls of IDTrack, and says that it misses less than the usual route only where it does so in
     every task that has the usual route's mark. A task without a usual route's mark names its careful route in the
-    row, in the design's words."""
+    row, in the design's words. Where the square and the circle of a row would hide each other they stand over and
+    under the row's line; a share of zero stands apart at the left, past a break that is clear of its mark."""
     shares_by_task = [{name: missed(src, t, getattr(t, name)) for name in ("usual", "careful", "call")} for t in TASKS]
     fewer = all(v["usual"] is None or v["call"] is None or v["call"] < v["usual"] for v in shares_by_task)
     title = ("{scorecard.tasks} tasks: given a release or none, IDTrack misses a fraction of what the usual route "
@@ -109,8 +110,10 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     width = style.WIDTH - left - EDGE
     ax = blank(fig, left, bottom, width, y - bottom, xlim=(0, width), ylim=(0, y - bottom))
     height = y - bottom
-    x0, x1 = 1.27, 2.33                                  # the axis, inches from the panel's left
-    foot = x0 - 0.1                                      # where a share of zero stands
+    x0, x1 = 1.31, 2.33                                  # the axis, inches from the panel's left
+    foot = x0 - 0.14                                     # where a share of zero stands
+    gap = foot + 0.085                                   # the break between zero and the axis, clear of a mark
+    near = 0.035                                         # two marks nearer than this stand over each other
     span = math.log10(LOG[1]) - math.log10(LOG[0])
 
     def at(share: float) -> float:
@@ -149,17 +152,23 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             ax.plot([min(placed), max(placed)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
                     zorder=2, solid_capstyle="butt")
         if any(v is not None and v <= 0 for v in shares.values()):
-            D.break_mark(ax, foot + 0.062, yc, rise=0.028)
+            D.break_mark(ax, gap, yc, rise=0.028)
         if shares["usual"] is None and task.usual.key == NO_MARK and task.careful.words:
-            D.mark(ax, foot + 0.02, yc, "careful", True, 2.9, z=6)   # no usual route: the careful one is named
-            ax.text(foot + 0.065, yc, src.words(task.careful.words), fontsize=style.SIZE["note"],
-                    ha="left", va="center_baseline", color=style.SECONDARY,
+            # no usual route: the careful one is named, in words alone that end before the row's first mark, so
+            # that no mark stands off its value
+            before = min((at(v) for v in shares.values() if v is not None), default=x1)
+            ax.text(before - 0.065, yc, "against " + src.words(task.careful.words), fontsize=style.SIZE["small"],
+                    ha="right", va="center_baseline", color=style.SECONDARY,
                     bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
-        for name, kind, dated, size in (("careful", "careful", True, 3.5), ("usual", "usual", False, 4.1),
-                                        ("call", "idtrack", TASK_DATED.get(task.call.key, True), 3.8)):
+        # where the careful route's square and IDTrack's circle would hide each other, the square stands a little
+        # over the row's line and the circle a little under it
+        both = shares["careful"] is not None and shares["call"] is not None
+        lift = 0.017 if both and abs(at(shares["careful"]) - at(shares["call"])) < near else 0.0
+        for name, kind, dated, size, dy in (("careful", "careful", True, 3.5, lift), ("usual", "usual", False, 4.1, 0),
+                                            ("call", "idtrack", TASK_DATED.get(task.call.key, True), 3.8, -lift)):
             v = shares[name]
             if v is not None:
-                D.mark(ax, at(v), yc, kind, dated, size, z=6 if name != "call" else 7)
+                D.mark(ax, at(v), yc + dy, kind, dated, size, z=6 if name != "call" else 7)
         ax.text(x1 + 0.09, yc, f"{src.words(task.n, bare='n')} {task.noun}", fontsize=style.SIZE["note"],
                 ha="left", va="center_baseline", color=style.INK)
     # the axis
@@ -170,8 +179,8 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
                 fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
     ax.plot([foot] * 2, [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE)
     ax.text(foot, axis_y - 0.04, "0", fontsize=style.SIZE["tick"], ha="center", va="top", color=style.SECONDARY)
-    D.break_mark(ax, foot + 0.062, axis_y, rise=0.028)
-    D.axis_title(ax, (foot + x1) / 2, axis_y - 0.15, "share missed: not read right, lost or left out")
+    D.break_mark(ax, gap, axis_y, rise=0.028)
+    D.axis_title(ax, (foot + x1) / 2, axis_y - 0.15, "share missed, log scale: not read right, lost or left out")
 
 
 def _key(ax, x: float, y: float, items, size: str = "small", gap: float = 0.1) -> float:
@@ -361,7 +370,8 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     row per situation (`ordered`): the situation and under it its careful route; IDTrack's share (circle, filled or
     open by how its call was made, the printed scorecard's `call`) over the careful route's (square), as numbers;
     their paired difference with its interval on an axis of points with the margin tinted and named at the axis's
-    foot (`_forest`), its value as Extended Data Table 1 prints it (`table_difference`); the verdict in words. Where
+    foot, where the triangle of the thin rows is named too (`_forest`), its value as Extended Data Table 1 prints
+    it (`table_difference`); the verdict in words. Where
     the interval of a difference rounds to nothing (`NOTHING`) the cell prints the share of identical answers
     (`identical`). The row of the count tables, which has no paired difference, prints the rows read right by the
     release's own file through both tiers (`release_file`) and by IDTrack. Under a situation, the thin rows of the
@@ -398,9 +408,10 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     thin, apart, group = 0.5, 0.1, 0.56   # in rows: a thin row, the space around a situation's thin rows, a heading
     units = (len(rows) + sum(thin * len(t) + 2 * apart for t in thin_rows.values() if t) + group * len(JUDGES))
     unit = (first - axis_y - 0.01) / units
-    D.tinted(ax, diff_x(-margin), axis_y, diff_x(margin) - diff_x(-margin), first - axis_y, "grey",
+    rule = first - 0.012                  # the rule under the heads: the margin and the zero line end at it
+    D.tinted(ax, diff_x(-margin), axis_y, diff_x(margin) - diff_x(-margin), rule - axis_y, "grey",
              f"the margin, ±{margin_words} points", z=0)
-    ax.plot([diff_x(0)] * 2, [axis_y, first], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    ax.plot([diff_x(0)] * 2, [axis_y, rule], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
     yy = first
     values = src.values.values
     file_right = release_file(src)
@@ -494,6 +505,10 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     D.tinted(ax, d1 + 0.12, ky - 0.03, 0.14, 0.06, "grey", "the margin, in words beside it", z=0)
     ax.text(d1 + 0.3, ky, f"the margin, ±{margin_words} points", fontsize=style.SIZE["note"], ha="left",
             va="center_baseline", color=style.SECONDARY)
+    if any(mark == "other" for t in thin_rows.values() for _, mark, _, _, _ in t):  # the thin rows' triangle
+        t = ax.text(d0 - 0.12, ky, "a source, then IDTrack", fontsize=style.SIZE["note"], ha="right",
+                    va="center_baseline", color=style.SECONDARY)
+        D.mark(ax, d0 - 0.12 - D.text_width(t) - 0.06, ky, "other", True, 2.9, z=5, color=style.SECONDARY)
 
 
 def _forest(ax, x_of, y: float, value: float, low: float | None, high: float | None, kind: str,
@@ -521,24 +536,30 @@ cut at the frame."""
 def halves(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     """Panel a: every accuracy of IDTrack that the paper states and that both halves can estimate, as one point,
     the open half against the held-out half, with the line of equal halves; in ink the accuracies whose difference
-    excludes zero. Under it the held-out half less the open half of each, with its interval, ordered, and over that
-    strip the count of the differences that exclude zero beside the count expected by chance. Before the table of
-    the halves exists, the frame."""
+    excludes zero; words in the plot's free corner say what a point is, since a difference of two routes can lie
+    under zero. Under it the held-out half less the open half of each, with its interval, ordered, an interval cut
+    at the frame marked by an arrowhead past it, and over that strip, after the ink mark itself, the count of the
+    differences that exclude zero beside the count expected by chance. Before the table of the halves exists, the
+    frame."""
     rows = halves_records(src.repository)
     y = D.heading(fig, "a", "the held-out half agrees\nwith the open half", LEFT, top)
     ax_left, size = LEFT + 0.47, right - LEFT - 0.52
     if not rows:
         framed(fig, ax_left, y - 0.08 - size, size, size, "the table of the halves", "open half", "held-out half")
         return
-    halves_scatter(fig, rows, ax_left, y - 0.08 - size, size, (-0.06, 1.0), (0.0, 0.5, 1.0), ("0", "50%", "100%"),
-                   mark=2.6)
+    plot = halves_scatter(fig, rows, ax_left, y - 0.08 - size, size, (-0.06, 1.0), (0.0, 0.5, 1.0),
+                          ("0", "50%", "100%"), mark=2.6)
+    plot.text(0.04, 0.99, "a point: an accuracy, %,\nor a difference of\nroutes, points", transform=plot.transAxes,
+              ha="left", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY, linespacing=1.12)
+    line = y - 0.08 - size - 0.38
+    key = blank(fig, LEFT + 0.16, line - style.LEAD["note"], 0.1, style.LEAD["note"], xlim=(0, 1), ylim=(0, 1))
+    key.plot([0.3], [0.52], marker="o", markersize=2.6, linestyle="none", markeredgewidth=0.0, color=style.INK)
     strip_top = D.note(fig, src.words(
-        "ink: {halves.differ} of {halves.compared} differences exclude\nzero, where {halves.expected} are expected "
-        "by chance", bare="ink: the differences that exclude zero"), LEFT + 0.16, y - 0.08 - size - 0.38,
-        color=style.INK) - 0.04
-    strip = place(fig, ax_left, bottom + 0.03, size, strip_top - bottom - 0.03)
+        "{halves.differ} of {halves.compared} differences exclude\nzero; {halves.expected} expected by chance",
+        bare="the differences that exclude zero"), LEFT + 0.16 + 0.085, line, color=style.INK) - 0.04
+    strip = place(fig, ax_left, bottom + 0.05, size, strip_top - bottom - 0.07)
     halves_differences(strip, rows, REACH, weights=(0.55, 0.3), marks=(1.7, 0.9), ticks=(-REACH, 0, REACH),
-                       pad=4.0)
+                       pad=4.0, cut=1.5)
     strip.set_ylabel("held-out minus\nopen, points", labelpad=2, linespacing=1.1)
 
 

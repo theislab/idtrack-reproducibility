@@ -100,10 +100,12 @@ def _text(ax, x: float, y: float, text: str, size: str = "small", color: str = s
 
 def journey(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     """From a release to a deposit, drawn: an Ensembl release as a volume, the vendor's packaged references made
-    from releases (the largest, each as wide as the series that carry it), an experiment counted on one, its
+    from releases (the largest, of mouse and of human, each as wide as the series that carry it and, where its
+    spine is wide enough, with the release it is made from), an experiment counted on one, its
     submission and its first public date, on one time line in months from the release. Under the line the census's
     medians as spans from the release: to the submission, to the first public date, and (thin) the same for series
-    on the vendor's newest packaged reference of their day, which is measured to the first public date."""
+    on the vendor's newest packaged reference of their day, which is measured to the first public date; one word
+    left of the spans says that they are medians."""
     h = top - bottom
     ax = blank(fig, 0.0, bottom, right, h, xlim=(0, right), ylim=(0, h))
     D.heading(fig, "a", src.words("a list is a median of {valc:survey.age_median_months} months old when submitted",
@@ -118,24 +120,25 @@ def journey(fig, src: Sources, top: float, bottom: float, right: float) -> None:
         return x0 + months * per
 
     # ---- the time line, in months from the release
-    axis_y = 0.38
+    axis_y = 0.36
     ax.plot([at(0), at(end)], [axis_y, axis_y], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
     for m in range(0, end + 1, 12):
         ax.plot([at(m), at(m)], [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
         _text(ax, at(m), axis_y - 0.035, f"{m} months" if m == end else str(m), "small",
               ha="left" if m == end else "center", va="top")
     # ---- the medians, as spans from the release
-    spans = ((to_sub, 0.21, 2.6, style.INK, src.words("{valc:survey.age_median_months} months")),
-             (to_public, 0.125, 2.6, style.MUTED, src.words("{survey.age_public_months} months")),
-             (newest, 0.04, 0.9, style.SECONDARY,
+    spans = ((to_sub, 0.195, 2.6, style.INK, src.words("{valc:survey.age_median_months} months")),
+             (to_public, 0.115, 2.6, style.MUTED, src.words("{survey.age_public_months} months")),
+             (newest, 0.035, 0.9, style.SECONDARY,
               src.words("{valc:survey.age_newest_reference_months} on the vendor’s newest reference, when public")))
     for months, y, weight, color, words in spans:
         ax.plot([at(0), at(months)], [y, y], color=color, linewidth=weight, solid_capstyle="butt", zorder=4)
         ax.plot([at(months)] * 2, [y - 0.03, y + 0.03], color=color, linewidth=style.LINE, zorder=4)
         _text(ax, at(months) + 0.04, y, words, "small", color=style.INK)
+    _text(ax, at(0) - 0.05, spans[1][1], "median", "small", ha="right")  # what the three spans are
 
     # ---- the objects, on the line
-    row, tall = 0.65, 0.2  # the foot of the objects and their height
+    row, tall = 0.7, 0.18  # the foot of the objects and their height
     cap = row - 0.05  # the top of the captions
     # an Ensembl release: a volume drawn out of a few on a board
     for k, dx in enumerate((-0.1, -0.06, -0.02, 0.02, 0.06)):
@@ -154,12 +157,12 @@ def journey(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     x = left
     for k, p in enumerate(top_refs):
         w = 0.15 * p["series"] / most
-        D.volume(ax, x, row, w, tall, str(p["band"][-1]) if w > 0.045 else None, fill=style.SPINES[k % 2])
+        D.volume(ax, x, row, w, tall, str(p["band"][-1]) if w > 0.06 else None, fill=style.SPINES[k % 2])
         x += w + 0.012
     ax.add_patch(Rectangle((left - 0.02, row - 0.015), x - left + 0.033, 0.015, facecolor=style.SPINES[1],
                            edgecolor=style.SECONDARY, linewidth=style.LINE, zorder=2))
-    _text(ax, (left + x) / 2, cap, "the vendor’s packaged\nreferences", "small", color=style.INK, ha="center",
-          va="top")
+    _text(ax, (left + x) / 2, cap, "the vendor’s mouse and\nhuman references, by\nrelease; width, series",
+          "small", color=style.INK, ha="center", va="top")
     _arrow(ax, (at(0) + 0.15, row + tall / 2), (left - 0.04, row + tall / 2))
     # an experiment counted on one: a page
     px = x + 0.47
@@ -278,11 +281,13 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 
 
 def census(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The releases the census's lists date to, by year of deposit (the year of the first public date): for each
-    year a row with a bar at every release, as tall as that release's share of the year's dated series, and the
+    """The releases the census's lists date to, by year of deposit (the year of the first public date, named over
+    the years): for each year a row with a bar at every release, as tall as that release's share of the year's
+    dated series, and the
     newest release published by the end of the year as a stepped line, with the releases not yet published on a
     grey ground: the horizontal gap from a year's bars to its step is the age of its lists (the bars and the step
-    are said once, over the rows). Beside each row the median age at submission as a bar from zero; a year's
+    are said once, over the rows). Beside each row the median age at submission as a bar from zero with its number
+    at the bar's end; a year's
     median that the table of analyses made after the opening holds carries the mark. Where the median fell in one
     year only, the row of that year names what its lists moved to: the release that gained the largest share of the
     year's lists, where it is one that the vendor's packaged references are made from."""
@@ -307,7 +312,7 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     first = min(min(c) for c in by_year.values())
     last = TARGET
     bars_w = 0.62
-    ax_left, ax_right = left + 0.42, right - bars_w - 0.1
+    ax_left, ax_right = left + 0.42, right - bars_w - 0.17
     axis_bottom = bottom + 0.26
     ax = place(fig, ax_left, axis_bottom, ax_right - ax_left, y - 0.2 - axis_bottom)
     ax.set_axis_off()
@@ -336,7 +341,9 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     annotation_clip=False)
     ax.plot(step_x, step_y, color=style.INK, linewidth=0.9, zorder=4, solid_joinstyle="miter")
     # how to read a row: the bars' words over the rows' left end, and the step's where the step begins
-    ax.annotate("a year’s lists, by release", (scale.span[0], n + 0.15), xytext=(3, 1.5),
+    D.axis_title(ax, scale.span[0], n + 0.15, "public in", xytext=(-4, 1.5), textcoords="offset points", ha="right",
+                 va="bottom", annotation_clip=False)
+    ax.annotate("lists, by release", (scale.span[0], n + 0.15), xytext=(3, 1.5),
                 textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
                 color=style.SECONDARY, annotation_clip=False)
     ax.annotate("the newest release", (step_x[0], n + 0.15), xytext=(-2, 1.5),
@@ -383,25 +390,25 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         m = medians.get(str(year), {}).get("median")
         if m is None:
             continue
-        bx.add_patch(Rectangle((0, base + 0.22), 72, 0.5, facecolor=style.LANE, edgecolor="none", zorder=1))
         bx.add_patch(Rectangle((0, base + 0.22), m, 0.5, facecolor=style.SECONDARY, edgecolor="none", zorder=2))
         mark = "†" if AFTER_YEAR.format(year=year) in src.after_rows else ""
         bx.annotate(f"{m:.0f}{mark}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
-                    va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
-                    bbox={"facecolor": style.LANE if m < 66 else style.PAPER, "edgecolor": "none", "pad": 0.2})
-    D.axis_title(bx, 72, n + 0.15, "median age, months", xytext=(0, 1.5), textcoords="offset points",
-                 ha="right", va="bottom", annotation_clip=False)
+                    va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
+    D.axis_title(bx, 84, n + 0.15, "median age at\nsubmission, months", xytext=(0, 1.5), textcoords="offset points",
+                 ha="right", va="bottom", annotation_clip=False, linespacing=1.05)
 
 
 # ---- e: statements against lists ------------------------------------------------------------------------------
 
 
 def statements(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Four strips, each a share as a bar from zero on its track, its count of its own denominator printed over it
+    """Five strips, each a share as a bar from zero on its track, its count of its own denominator printed over it
     and what the denominator counts under that: the stated releases of series with a dated list that the series' own
     list contradicts; of the contradicting lists that deposits name as a vendor's package, those whose package is
-    of the release the list dates to (`ARBITER`, a row of the table of analyses made after the opening); the series
-    with several dated lists that mix releases; the series deposited with symbols alone."""
+    of the release the list dates to (`ARBITER`, a row of the table of analyses made after the opening); of the
+    whole lists the census dated, those whose range is one or two releases wide (this strip reads as one sentence
+    across its bar); the series with several dated lists that mix releases; the series deposited with symbols
+    alone."""
     y = D.heading(fig, "e", src.words(
         "one stated release in {survey.contradicted_in_word}\nis contradicted by the\nseries’ own list",
         bare="stated releases are often\ncontradicted by the series’\nown list"), left, top)
@@ -410,8 +417,11 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
     items = (("contradicted", "stated releases with a dated list",
               src.words("{survey.contradicted_series} of {survey.contradicted_stated}"),
               v["survey.contradicted_series"].raw / v["survey.contradicted_stated"].raw),
-             ("match the package", "contradicting lists named as a package",
+             ("dated right", "contradicting lists of a vendor package",
               src.words("{aftk:" + ARBITER + "} of {aftn:" + ARBITER + "}†"), agrees.k / agrees.n),
+             ("whole lists", "date to one or two releases",
+              src.words("{survey.width_within_two_lists} of {survey.width_dated_lists}"),
+              v["survey.width_within_two_lists"].raw / v["survey.width_dated_lists"].raw),
              ("mix releases", "series with several dated lists",
               src.words("{survey.mixed_series_count} of {survey.mixed_series_of}"),
               v["survey.mixed_series_count"].raw / v["survey.mixed_series_of"].raw),
@@ -436,20 +446,24 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
 
 
 def contradicted(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Each contradicted statement, the release stated against the release the list dates to, with the releases of
-    the vendor's packaged references as hairlines named over the plot (`panels.stated_against_dated`); under the
-    title one line that names the marks: their area by two sizes, and the filled mark of a deposit that names a
-    vendor's package."""
+    """Each contradicted statement, the release stated against the release the list dates to (the last release of
+    its range; the ranges' strokes are left to Extended Data Figure 3), with the releases of the vendor's packaged
+    references as hairlines named over the plot (`panels.stated_against_dated`) and the line of agreement named
+    beside its foot; under the title one line that names the marks: their area by two sizes, and the filled mark of a
+    deposit that names a vendor's package."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
     vendor = vendor_releases(src.repository)
     y = D.heading(fig, "f", "the contradicting lists gather at\nthe vendor’s releases", left, top)
     key_h = 0.13
     ax_left, foot = left + 0.4, bottom + 0.27
     scale = 0.8
-    ax, biggest = stated_against_dated(fig, record, vendor, ax_left, foot, right - ax_left - 0.05,
-                                       y - key_h - 0.14 - foot, last=TARGET, early=EARLY, scale=scale,
-                                       agree=13.0)
+    wide, tall = right - ax_left - 0.05, y - key_h - 0.14 - foot
+    ax, biggest = stated_against_dated(fig, record, vendor, ax_left, foot, wide, tall, last=TARGET, early=EARLY,
+                                       scale=scale, agree=None, ranges=False, clear=2.0)
     low, high = ax.get_xlim()
+    floor = ax.get_ylim()[0]
+    ax.text(floor + 6.6, floor + 7.5, "agree", ha="right", va="center", fontsize=style.SIZE["small"],
+            color=style.SECONDARY)  # the word at its line, under the first marks
     ax.annotate("the vendor’s releases", ((sum(vendor) / len(vendor) - low) / (high - low), 1.0),
                 xycoords="axes fraction", xytext=(0, 1.5), textcoords="offset points", ha="center", va="bottom",
                 fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
@@ -490,13 +504,26 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     no single release is drawn at its best range and at the release that, with it, holds nearly all its ids,
     joined by a hairline. On the row of a list whose makers publish its release (or pin a version from which it
     follows, or name an assembly) that release is an open box, as Extended Data Figure 3 draws it list by list
-    (`ed3_dating.published`); the note counts the boxes that their rows' ranges hold."""
+    (`ed3_dating.published`), lower than its row so that the boxes of neighbouring rows stand apart. Under the
+    title a key of two lines: the ink and the grey of a range (older and newer than the dashed line of six years
+    ago), and the box with the count of the boxes that their rows' ranges hold."""
     y = D.heading(fig, "g", src.words(
         "{vocabularies.six_years_or_more} of {vocabularies.lists_dated} lists in use were\nwritten six or more years "
         "ago", bare="lists in use were written\nyears ago"), left, top)
-    y = D.note(fig, src.words("box: the release its makers publish,\nin the range for {fig1.dating.holds} of "
-                              "{fig1.dating.checked}", bare="box: the release its makers publish"),
-               left + 0.16, y - 0.012)
+    # the key of the rows' marks, two lines under the title: the two greys of a range, and the makers' box
+    kw, kh = right - left - 0.16, 2 * style.LEAD["note"]
+    key = blank(fig, left + 0.16, y - 0.012 - kh, kw, kh, xlim=(0, kw), ylim=(0, kh))
+    upper, lower = 0.75 * kh, 0.25 * kh
+    x = 0.0
+    for color, words in ((style.INK, "older"), (style.MUTED, "newer")):
+        key.plot([x, x + 0.11], [upper, upper], color=color, linewidth=1.6, solid_capstyle="butt")
+        t = _text(key, x + 0.14, upper, words, va="center_baseline")
+        x += 0.14 + D.text_width(t) + 0.1
+    key.add_patch(Rectangle((0.02, lower - 0.022), 0.07, 0.044, facecolor="none", edgecolor=style.INK,
+                            linewidth=0.4))
+    _text(key, 0.14, lower, src.words("makers’ release, in the range for {fig1.dating.holds} of "
+                                      "{fig1.dating.checked}", bare="makers’ release"), va="center_baseline")
+    y -= 0.012 + kh
     table = [r for r in src.table(K.TABLE, reads=("years_from_target", "cls", "dated_range", "name", "stated",
                                                   "stated_in_range"), status="read") if r["dated_range"]]
     for r in table:
@@ -517,8 +544,8 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.annotate(str(r), (scale.x(r), -0.7), xytext=(0, -D.SPINE - 1.6), textcoords="offset points",
                     ha="center", va="top", fontsize=style.SIZE["small"], color=style.SECONDARY,
                     annotation_clip=False)
-    D.axis_title(ax, scale.span[0], -0.7, "release", xytext=(-2, -D.SPINE - 1.6), textcoords="offset points",
-                 ha="right", annotation_clip=False)
+    D.axis_title(ax, scale.x(min(r for r in scale.shown if r % 10 == 0)), -0.7, "release",
+                 xytext=(-7, -D.SPINE - 1.6), textcoords="offset points", ha="right", annotation_clip=False)
     rows = [(n - 0.5 - k, r) for k, r in enumerate(table)]
     old = [here for here, r in rows if float(r["years_from_target"]) >= 6]
     for here, r in rows:
@@ -530,9 +557,9 @@ def joined(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     linewidth=0.3, zorder=3)
         if r["stated_in_range"] in ("yes", "no"):  # the release its makers publish: an open box on its row
             for group in runs(stated_releases(r["stated"], first)[0]):
-                xa, xb = scale.x(group[0]) - 0.45, scale.x(group[-1]) + 0.45
-                ax.add_patch(Rectangle((xa, here - 0.42), xb - xa, 0.84, facecolor="none", edgecolor=style.INK,
-                                       linewidth=0.4, zorder=5, clip_on=False))
+                xa, xb = scale.x(group[0]) - 0.4, scale.x(group[-1]) + 0.4
+                ax.add_patch(Rectangle((xa, here - 0.3), xb - xa, 0.6, facecolor="none", edgecolor=style.INK,
+                                       linewidth=0.3, zorder=5, clip_on=False))
     # six years before the current release: a dashed line beside the rows it parts
     dates = _release_dates()
     six = max(r for r, d in dates.items() if (dates[last].year - d.year) * 12 + dates[last].month - d.month >= 72)
