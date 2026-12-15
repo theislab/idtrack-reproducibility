@@ -10,6 +10,10 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    env:
+      # The tests of the IDTrack a step imports (tests/test_idtrack_import.py) commit a made checkout and import from
+      # it; bytecode written into that checkout makes its work tree differ from its commit, which the import refuses.
+      PYTHONDONTWRITEBYTECODE: 1
     strategy:
       fail-fast: false
       matrix:
