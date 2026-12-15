@@ -7,8 +7,8 @@ keys `halves.*`. The points and the ordered differences are the forms of `panels
 Panels: a, every compared accuracy as one point, open half against held-out half, on the whole scale; b and c, the
 same points near one and near zero, enlarged; d, the held-out half less the open half of each, with its 95 % interval
 (`halves.difference_*`), ordered, those whose interval excludes zero in ink (`differs`), an interval cut at the frame
-ending in an arrowhead, with the count of them beside one in twenty of the compared rows (`halves.differ`,
-`halves.compared`, `halves.expected`); e, the compared accuracies of each experiment, one square each, those that
+ending in an arrowhead, with the count of them among the distinct rows beside one in twenty of the distinct
+rows (`DISTINCT`, rows of the table of analyses made after the opening); e, the compared accuracies of each experiment, one square each, those that
 differ in ink, and beside them each accuracy's difference as a point on one axis of points.
 
 Before the table exists the panels are their frames.
@@ -57,8 +57,13 @@ EXPERIMENTS = {
 }
 """The words of each experiment, as the main figures name what it measures."""
 OTHER = "other experiments"
-COUNTED = ("{halves.differ} of {halves.compared} intervals exclude zero; one in twenty would be {halves.expected}")
-"""Panel d's title: the count of the compared rows whose interval excludes zero, beside one in twenty of them."""
+DISTINCT = "after.halves.distinct"
+"""The rows of the table of analyses made after the opening on the compared numbers counted once (a number that
+stands under a second key is one number): `DISTINCT` itself the distinct ones of those compared, `_differ` those of
+them whose interval excludes zero, `_one_in_twenty` a twentieth of the distinct ones."""
+COUNTED = ("{aftk:" + DISTINCT + "_differ} of {aftn:" + DISTINCT + "_differ}† distinct rows exclude zero; one in "
+           "twenty would be {aft:" + DISTINCT + "_one_in_twenty}")
+"""Panel d's title: of the distinct rows, those whose interval excludes zero, beside one in twenty of them."""
 WRAP = 27
 """Panel e sets at most this many squares on a line; a longer row goes on under itself."""
 SWING = 5.0
@@ -92,7 +97,9 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
     title = src.words(COUNTED, bare="the differences between the halves")
     note = "\n".join(textwrap.wrap(
         f"held-out half minus open half, in points, with its 95% interval (an arrowhead where it is cut at "
-        f"±{REACH:.0f}); in ink, those whose interval excludes zero; the rows share items", 125))
+        f"±{REACH:.0f}); in ink, those whose interval excludes zero; " + src.words(
+            "{aftn:" + DISTINCT + "} rows are drawn, {aftk:" + DISTINCT + "}† of them distinct; ", bare="")
+        + "the rows share items", 125))
     y = D.heading(fig, "d", title, LEFT, top, note)
     height = 0.95
     left, width = INDENT + 0.3, W - INDENT - 0.35

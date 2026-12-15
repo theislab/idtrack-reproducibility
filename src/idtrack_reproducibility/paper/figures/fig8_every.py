@@ -312,13 +312,6 @@ def later(key: str) -> list[tuple[str, str, str, str, str]]:
     return thin
 
 
-def overtaken(src: Sources, key: str) -> bool:
-    """Whether a situation's own file, read first after the opening, reads more than IDTrack (the thin row of the
-    file: the whole interval of IDTrack less the file under zero). The verdict against the route fixed beforehand
-    then stands in regular weight, so that the rows under it are read with it."""
-    return any(src.after(diff).high < 0 for _, mark, _, diff, _ in later(key) if mark == "careful")
-
-
 def _number(text: str) -> float | None:
     return float(text) if text not in ("", "nan", "None") else None
 
@@ -354,8 +347,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     made with inferred links off) over the careful route's (square), as numbers; their paired difference with its
     interval on an axis of points with the margin tinted and named at the axis's foot, where the triangle of the
     thin rows is named too (`_forest`), its value as Extended Data Table 1 prints it (`table_difference`); the
-    verdict in words, bold, and in regular weight where the situation's own file, read first after the opening,
-    reads more than IDTrack (`overtaken`). Where the interval of a difference rounds to nothing (`NOTHING`) the
+    verdict in words, as fixed, in bold. Where the interval of a difference rounds to nothing (`NOTHING`) the
     cell prints the share of identical answers (`identical`). The row of the count tables, which has no paired
     difference, prints the rows read right by the release's own file through both tiers (`release_file`, a row of
     the table of analyses made after the opening, marked † at its share and at its count) and by IDTrack. Under a
@@ -470,7 +462,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         vkey = f"scorecard.verdict.{key}"
         if vkey in values:
             ax.text(vx, yc, values[vkey].plain, fontsize=style.SIZE["tick"], ha="left", va="center_baseline",
-                    color=style.INK, fontweight="normal" if overtaken(src, key) else "bold")
+                    color=style.INK, fontweight="bold")
         else:
             verdict = "no verdict"
             if r["verdict"] == "few":
