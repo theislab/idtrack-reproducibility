@@ -2,13 +2,14 @@
 and that has at least `values.SMALL` judged units in both halves, on the open half against the held-out half, read
 from the table of the halves (`paper.halves`, `halves.FILE`, in this repository; `panels.halves_records`) and from the
 keys `halves.*`. The points and the ordered differences are the forms of `panels.halves_scatter` and
-`panels.halves_differences`, which Figure 8 draws too.
+`panels.halves_differences`.
 
 Panels: a, every compared accuracy as one point, open half against held-out half, on the whole scale; b and c, the
 same points near one and near zero, enlarged; d, the held-out half less the open half of each, with its 95 % interval
-(`halves.difference_*`), ordered, those whose interval excludes zero in ink (`differs`), with the count of them beside
-the count expected by chance (`halves.differ`, `halves.compared`, `halves.expected`); e, the compared accuracies of
-each experiment, one mark each, those that differ in ink.
+(`halves.difference_*`), ordered, those whose interval excludes zero in ink (`differs`), an interval cut at the frame
+ending in an arrowhead, with the count of them beside one in twenty of the compared rows (`halves.differ`,
+`halves.compared`, `halves.expected`); e, the compared accuracies of each experiment, one square each, those that
+differ in ink, and beside them each accuracy's difference as a point on one axis of points.
 
 Before the table exists the panels are their frames.
 """
@@ -26,7 +27,7 @@ from idtrack_reproducibility.paper.figures.panels import (Sources, framed, halve
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 5.06
+HEIGHT = 5.38
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The lettered panels, a to e."""
@@ -56,6 +57,12 @@ EXPERIMENTS = {
 }
 """The words of each experiment, as the main figures name what it measures."""
 OTHER = "other experiments"
+COUNTED = ("{halves.differ} of {halves.compared} intervals exclude zero; one in twenty would be {halves.expected}")
+"""Panel d's title: the count of the compared rows whose interval excludes zero, beside one in twenty of them."""
+WRAP = 27
+"""Panel e sets at most this many squares on a line; a longer row goes on under itself."""
+SWING = 5.0
+"""Panel e's strips run from minus to plus this many points."""
 
 
 def _row1(fig, rows, top: float) -> float:
@@ -82,11 +89,10 @@ def _row1(fig, rows, top: float) -> float:
 
 def _row2(fig, src: Sources, rows, top: float) -> float:
     """d: each difference with its interval, ordered."""
-    title = src.words("{halves.differ} of {halves.compared} differences exclude zero, where {halves.expected} "
-                      "are expected by chance", bare="the differences between the halves")
+    title = src.words(COUNTED, bare="the differences between the halves")
     note = "\n".join(textwrap.wrap(
-        f"held-out half minus open half, in points, with its 95% interval (cut at ±{REACH:.0f}); in ink, those whose "
-        "interval excludes zero", 120))
+        f"held-out half minus open half, in points, with its 95% interval (an arrowhead where it is cut at "
+        f"±{REACH:.0f}); in ink, those whose interval excludes zero; the rows share items", 125))
     y = D.heading(fig, "d", title, LEFT, top, note)
     height = 0.95
     left, width = INDENT + 0.3, W - INDENT - 0.35
@@ -94,31 +100,59 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
         framed(fig, left, y - 0.06 - height, width, height, "the table of the halves", None, "points")
         return y - 0.06 - height - 0.1
     ax = place(fig, left, y - 0.06 - height, width, height)
-    halves_differences(ax, rows, REACH)
+    halves_differences(ax, rows, REACH, cut=2.0)
     ax.text(0.0, -0.06, "each accuracy, from the largest fall to the largest rise", transform=ax.transAxes,
             fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left", va="top")
     return y - 0.06 - height - 0.16
 
 
 def _row3(fig, rows, top: float) -> float:
-    """e: the compared accuracies of each experiment, one mark each."""
+    """e: the compared accuracies of each experiment: at the left one square each (in ink, those whose interval
+    excludes zero; at most `WRAP` on a line), at the right each accuracy's difference, the held-out half less the
+    open half, as a point on one axis of points for all experiments (within `SWING`, a difference past it as an
+    arrowhead at the strip's end; the intervals are panel d's)."""
     y = D.heading(fig, "e", "the accuracies compared, by experiment", LEFT, top,
-                  "one square per accuracy; in ink, those that differ")
-    groups: dict[str, list[bool]] = {}
+                  "one square per accuracy and, at the right, its difference (an arrowhead where it lies past "
+                  f"±{SWING:.0f}); in ink, those whose interval excludes zero")
+    groups: dict[str, list[tuple[bool, float]]] = {}
     for r in rows:
-        groups.setdefault(EXPERIMENTS.get(r["experiment"], OTHER), []).append(r["differs"] == "1")
+        groups.setdefault(EXPERIMENTS.get(r["experiment"], OTHER), []).append(
+            (r["differs"] == "1", 100 * float(r["difference"])))
     order = sorted(groups, key=lambda g: (-len(groups[g]), g))
     pitch, size, step = 0.09, 0.036, 0.047
-    height = max(len(order), 1) * pitch + 0.02
+    lines = {g: max(1, -(-len(groups[g]) // WRAP)) for g in order}
+    head, foot = 0.1, 0.22
+    height = sum(lines.values()) * pitch + head + foot
     ax = blank(fig, 0.0, y - 0.04 - height, W, height, xlim=(0, W), ylim=(0, height))
     label_end, start = INDENT + 1.72, INDENT + 1.8
-    for i, group in enumerate(order):
-        yc = height - (i + 0.5) * pitch
+    s0, s1 = start + WRAP * step + 0.3, W - 0.2      # the strips' axis, inches
+
+    def at(points: float) -> float:
+        return s0 + (min(max(points, -SWING), SWING) + SWING) / (2 * SWING) * (s1 - s0)
+
+    ax.text((s0 + s1) / 2, height - 0.03, "held-out minus open, points", fontsize=style.SIZE["small"],
+            color=style.SECONDARY, ha="center", va="center")
+    ax.plot([at(0)] * 2, [foot - 0.02, height - head + 0.01], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    yy = height - head
+    for group in order:
+        yc = yy - pitch / 2
         ax.text(label_end, yc, group, fontsize=style.SIZE["small"], color=style.INK, ha="right", va="center")
-        marks = sorted(groups[group], reverse=True)
-        for k, lead in enumerate(marks):
-            ax.add_patch(Rectangle((start + k * step, yc - size / 2), size, size, linewidth=0.0, zorder=3,
-                                   facecolor=style.INK if lead else style.SPINES[1]))
+        for k, (marked, _) in enumerate(sorted(groups[group], key=lambda m: not m[0])):
+            ax.add_patch(Rectangle((start + (k % WRAP) * step, yc - (k // WRAP) * pitch - size / 2), size, size,
+                                   linewidth=0.0, zorder=3, facecolor=style.INK if marked else style.SPINES[1]))
+        ax.plot([s0, s1], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=0)
+        for marked, points in sorted(groups[group]):
+            # a difference past the strip's end stands at the end as an arrowhead that points on, as in panel d
+            form = "o" if abs(points) <= SWING else ("<" if points < 0 else ">")
+            ax.plot([at(points)], [yc], marker=form, markersize=2.4 if marked else 1.9, linestyle="none",
+                    markeredgewidth=0.0, color=style.INK if marked else style.MUTED, zorder=4 if marked else 3,
+                    clip_on=False)
+        yy -= lines[group] * pitch
+    ax.plot([s0, s1], [foot - 0.02] * 2, color=style.SECONDARY, linewidth=style.LINE)
+    for v in (-4, -2, 0, 2, 4):
+        ax.plot([at(v)] * 2, [foot - 0.02, foot - 0.045], color=style.SECONDARY, linewidth=style.LINE)
+        ax.text(at(v), foot - 0.06, f"{v:+d}".replace("+0", "0").replace("-", "−"), fontsize=style.SIZE["small"],
+                ha="center", va="top", color=style.SECONDARY)
     return y - 0.04 - height
 
 
