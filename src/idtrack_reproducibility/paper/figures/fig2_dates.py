@@ -68,9 +68,9 @@ MIXED_KEY = "vocabularies.mixed_ids"
 identifiers fit no single release. The figure takes the row from the key's own source, so that it names no list."""
 PER_MARK = 100
 """Series per mark of panel c's unit chart."""
-AFTER_YEAR = "after.survey.age_by_year.{year}"
-"""The row of the table of analyses made after the opening that holds one year's median age, where the table has
-one: panel d marks that year's number."""
+AFTER_YEAR = "after.survey.age_by_public_year.{year}"
+"""The rows of the table of analyses made after the opening that hold, for the dated series that became public in a
+year, the median age of their list at submission: the right column of panel d, marked once at its head."""
 PAIRS = "after.survey.series_pairs.human"
 """The rows of the table of analyses made after the opening on two dated human series taken at random: panel b."""
 ARBITER = "after.survey.arbiter.agrees"
@@ -287,12 +287,13 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     newest release published by the end of the year as a stepped line, with the releases not yet published on a
     grey ground: the horizontal gap from a year's bars to its step is the age of its lists (the bars and the step
     are said once, over the rows). Beside each row the median age at submission as a bar from zero with its number
-    at the bar's end; a year's
-    median that the table of analyses made after the opening holds carries the mark. Where the median fell in one
+    at the bar's end, each a row of the table of analyses made after the opening (`AFTER_YEAR`), whose mark stands
+    once, at the column's head. Where the median fell in one
     year only, the row of that year names what its lists moved to: the release that gained the largest share of the
     year's lists, where it is one that the vendor's packaged references are made from."""
-    medians = src.json(K.CENSUS, "age", "to_submission_by_year")
-    aged = [(int(year), m["median"]) for year, m in sorted(medians.items()) if m.get("median") is not None]
+    stem = AFTER_YEAR.format(year="")
+    medians = {int(name[len(stem):]): src.after(name).value for name in src.after_rows if name.startswith(stem)}
+    aged = sorted(medians.items())
     falls = [year for (_, before), (year, now) in zip(aged, aged[1:]) if now < before]
     fall = falls[0] if len(falls) == 1 else None
     y = D.heading(fig, "d", src.words(
@@ -387,15 +388,14 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     bx.tick_params(axis="x", labelsize=style.SIZE["small"], length=2, pad=1.5, colors=style.SECONDARY)
     for k, year in enumerate(years):
         base = n - 1 - k
-        m = medians.get(str(year), {}).get("median")
+        m = medians.get(year)
         if m is None:
             continue
         bx.add_patch(Rectangle((0, base + 0.22), m, 0.5, facecolor=style.SECONDARY, edgecolor="none", zorder=2))
-        mark = "†" if AFTER_YEAR.format(year=year) in src.after_rows else ""
-        bx.annotate(f"{m:.0f}{mark}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
+        bx.annotate(f"{m:.0f}", (m, base + 0.47), xytext=(1.5, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    D.axis_title(bx, 84, n + 0.15, "median age at\nsubmission, months", xytext=(0, 1.5), textcoords="offset points",
-                 ha="right", va="bottom", annotation_clip=False, linespacing=1.05)
+    D.axis_title(bx, 84, n + 0.15, "median age at\nsubmission, months" + ("†" if medians else ""), xytext=(0, 1.5),
+                 textcoords="offset points", ha="right", va="bottom", annotation_clip=False, linespacing=1.05)
 
 
 # ---- e: statements against lists ------------------------------------------------------------------------------
