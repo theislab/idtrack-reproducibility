@@ -24,7 +24,7 @@ IDTrack is asked again.
   judged line, answered or not (`tier2_reliability.tsv`);
 - 16.8 (`recount`): the measured cost of counting the pilot library again (the steps of `recount.recount_core_hours`);
 - 16.9 (`knowledge`): HGNChelper on the approved symbols every route decides, and on the gene sets of 2017;
-- 16.10 (`uc_gwas`): every held-out reported name, approved today or not, matched to a gene near the lead variant;
+- 16.10 (`uc_gwas`): every held-out reported name, approved today or not, matched to a gene near the paper's lead variant;
 - 16.11 (`survey`): IDTrack's own dating on the stated lists both published guessers were run on;
 - 16.12 (`crossmodal`, `tools`): the protein network's links of two held-out proteins (`NETWORK_HELD`, computed by
   `tables`), and the share right of the Human Cell Atlas's rule for retired ids.
