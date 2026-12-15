@@ -28,7 +28,8 @@ How a row is printed (`printed`), by the formats of `paper.values`:
   `values.interval` rounds them, so that the printed interval holds the computed one; the ends of a row whose unit is
   text are those of its share k of n, printed as percentages; the ends of an interval read at the bar of a contest
   (`lines`) with the fewest more places that print each end on its side of the bar (an upper end of 89.958% under a
-  bar of 90% prints 89.96%, not 90%).
+  bar of 90% prints 89.96%, not 90%); two rows that are the ends of one interval (`end_rows`) at the more places of
+  the two, rounded outwards.
 
 The rule of places (`places`): one decimal; a value whose magnitude, as printed, is above 0 and below 0.1 keeps two
 significant digits (−0.056, not −0.1); never more places than the stored value holds (a stored `43.5` prints `43.5`,
@@ -47,8 +48,8 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.after.base import Row
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["MACROS", "PART_NAMES", "Numbers", "check", "lines", "macros_text", "numbers", "places", "printed", "stored",
-           "texts", "write"]
+__all__ = ["ENDS", "MACROS", "PART_NAMES", "Numbers", "check", "end_rows", "lines", "macros_text", "numbers", "places",
+           "printed", "stored", "texts", "write"]
 
 MACROS = "after_opening.tex"
 """The definitions of the rows for the text, in the manuscript's `generated/` folder."""
@@ -128,9 +129,34 @@ def _ends(r: Row, d: int, share: bool, line: float | None) -> int:
     return d
 
 
-def printed(r: Row, plain: bool = False, line: float | None = None) -> dict[str, str]:
+ENDS = ("_t_low", "_t_high")
+"""The endings of two rows that are the ends of one interval, each a row of its own (`<stem>_t_low`, `<stem>_t_high`:
+a Student's t interval stated beside the row `<stem>`)."""
+
+
+def end_rows(rows_: list[Row]) -> dict[str, tuple[int, str]]:
+    """{name: (places, bound)} of the rows that are the two ends of one interval (`ENDS`): both printed with the more
+    places of the two by the rule of places, the lower end rounded down and the upper up, as the ends of an interval
+    are (−0.145 to 0.033, not −0.1 to 0.033)."""
+    by_name = {r.name: r for r in rows_}
+    out: dict[str, tuple[int, str]] = {}
+    for r in rows_:
+        if not r.name.endswith(ENDS[0]) or r.unit == "text":
+            continue
+        high = by_name.get(r.name[: -len(ENDS[0])] + ENDS[1])
+        if high is None or high.unit != r.unit:
+            continue
+        scale = 2 if r.unit == "share" else 0
+        d = max(places(r.value, scale), places(high.value, scale))
+        out[r.name], out[high.name] = (d, "at_least"), (d, "at_most")
+    return out
+
+
+def printed(r: Row, plain: bool = False, line: float | None = None,
+            end: tuple[int, str] | None = None) -> dict[str, str]:
     """{text, k, n, low, high} of a row as LaTeX (with `plain`, as a figure prints it), each empty where the row
-    holds none; `line`, the bar its interval is read at (`lines`)."""
+    holds none; `line`, the bar its interval is read at (`lines`); `end`, the places and the rounding of a row that is
+    one end of an interval stated as two rows (`end_rows`)."""
     out = {"text": "", "k": "", "n": "", "low": "", "high": ""}
     for c in ("k", "n"):
         if getattr(r, c):
@@ -153,6 +179,8 @@ def printed(r: Row, plain: bool = False, line: float | None = None) -> dict[str,
     unit = ("%" if plain else "\\%") if r.unit == "percent" else ""
     if whole:
         out["text"] = _pick(V.count()(int(r.value)), plain)
+    elif end:
+        out["text"] = _number(r.value, end[0], end[1], percent=share, plain=plain) + unit
     else:
         out["text"] = _number(r.value, d, percent=share, plain=plain) + unit
     if r.low:
@@ -194,9 +222,10 @@ def numbers(repository: Path) -> dict[str, Numbers]:
 
 
 def texts(rows_: list[Row]) -> dict[str, dict[str, str]]:
-    """{name: printed(row)} of the rows, each interval read at a bar printed by its bar (`lines`)."""
-    bars = lines(rows_)
-    return {r.name: printed(r, line=bars.get(r.name)) for r in rows_}
+    """{name: printed(row)} of the rows, each interval read at a bar printed by its bar (`lines`), the two rows that
+    are the ends of one interval at one precision (`end_rows`)."""
+    bars, ends = lines(rows_), end_rows(rows_)
+    return {r.name: printed(r, line=bars.get(r.name), end=ends.get(r.name)) for r in rows_}
 
 
 def macros_text(rows_: list[Row]) -> str:

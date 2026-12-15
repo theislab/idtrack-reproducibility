@@ -93,7 +93,7 @@ FURTHER = (
     {"under": "give a count table deposited with symbols alone its gene ids back",
      "unit": "rows exact matching does not read, deposits of mouse",
      "n": "{valn:uc_lists.unread_idtrack_share_mouse}",
-     "usual": {"words": "a symbol updater", "key": "uc_lists.unread_updater_share_mouse"},
+     "usual": {"words": "a symbol updater on MGI’s table", "key": "uc_lists.unread_updater_share_mouse"},
      "careful": {"words": "the release’s own file", "key": "uc_lists.unread_release_file_share_mouse"},
      "call": {"words": "", "key": "uc_lists.unread_idtrack_share_mouse"}, "made": "self"},
 )

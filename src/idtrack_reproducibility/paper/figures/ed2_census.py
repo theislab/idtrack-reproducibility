@@ -8,7 +8,7 @@ Eight panels on one sheet:
 - a, what was read (`read`): every series of the universe by how its gene list can be reached, the lists read from
   the series whose list can be reached by what became of each, and the series dated by their whole lists, as three
   bars joined where one feeds the next;
-- b, the series whose list can be read, by year of deposit (`reach`);
+- b, the series whose list can be reached, by year of deposit (`reach`);
 - c, the forms of the lists (`forms`): series and lists by the identifiers a list carries, on a logarithmic count;
 - d, e, f, the age of the lists on one axis of months: by organism (`organisms`); by packaged reference, with the
   series that carry each and the share of dated series they cover together (`references`); and against the vendor's
@@ -22,7 +22,8 @@ table of dated series, `records/census/figure1_series.tsv`; docs/experiments/sur
 paths (`paper.sources`), and the census's own table of the vendor's packaged references (`survey.stated`). The dating
 these panels draw is the dating by overlap, the census's instrument, which reads no answer of IDTrack and counts both
 halves; the held-out twin of the analysis holds only IDTrack's own dating and its checks, which no panel of this
-figure draws. A number printed is a stated key; every other quantity is drawn.
+figure draws. A number printed is a stated key, or in g the size of a collection as the census's record holds it;
+every other quantity is drawn.
 """
 from __future__ import annotations
 
@@ -183,7 +184,7 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
           "small", style.INK)
 
 
-# ---- b: the series whose list can be read, by year --------------------------------------------------------------
+# ---- b: the series whose list can be reached, by year -----------------------------------------------------------
 
 
 def reach(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -191,7 +192,7 @@ def reach(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     can be reached (a list of its own or inside a matrix file), with its Wilson interval."""
     least = 100
     by_year = {int(y): v for y, v in src.json(K.CENSUS, "reach", "reachable_by_year").items() if v["n"] >= least}
-    y = D.heading(fig, "b", "year by year, more series deposit a\ngene list that can be read", left, top,
+    y = D.heading(fig, "b", "year by year, more series deposit a\ngene list that can be reached", left, top,
                   "a list of its own or in a matrix file;\n95% intervals")
     ax = place(fig, left + 0.3, bottom + 0.13, right - left - 0.32, y - 0.07 - bottom - 0.13)
     years = sorted(by_year)
@@ -448,17 +449,19 @@ def vendor(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def collections(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The census, a second archive's own single-cell studies and a seeded sample of bulk series: the share that
-    states the release (with its interval) and the age of the dated lists at the first public date (the median with
-    its interval and the tenth to ninetieth percentile; not measured for the second archive)."""
+    """The census, a second archive's own single-cell studies and a seeded sample of bulk series, each with its number
+    of series or studies: the share that states the release by the census's fixed patterns (with its interval) and
+    the age of the dated lists at the first public date (the median with its interval and the tenth to ninetieth
+    percentile; not measured for the second archive)."""
     census = src.json(K.CENSUS)
     ae, bulk = census["arrayexpress"], census["bulk"]
     states = census["front"]["statements"]["states_release"]["all"]
     y = D.heading(fig, "g", "few series state the release in\nthree collections; lists are years old",
-                  left, top, "95% intervals; age as in d")
-    rows = [("GEO, single-cell", "the census", states, census["age"]["all"]),
-            ("ArrayExpress", "single-cell studies", ae["stated"], None),
-            ("GEO, bulk", "a sample", bulk["states_release"], bulk["age"])]
+                  left, top, "stated: by fixed patterns; 95% intervals; age as in d")
+    rows = [("GEO, single-cell", src.words("the census, {survey.universe}", bare="the census"), states,
+             census["age"]["all"]),
+            ("ArrayExpress", f"{D.count(ae['stated']['n'])} single-cell", ae["stated"], None),
+            ("GEO, bulk", f"a sample of {D.count(bulk['states_release']['n'])}", bulk["states_release"], bulk["age"])]
     label = 0.86
     gap = 0.1
     width = (right - left - label - gap) / 2

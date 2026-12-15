@@ -244,10 +244,13 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     """Retired ids with recorded links, by the highest score Ensembl gives one of their successors: the share whose
     successors include the gene of the old sequence, scored 0.9 or more (a thick blue bar) and below 0.9 (a thin blue
     bar under it), each with its interval over lineages, through a change of assembly and within one; a cell of fewer
-    than thirty lineages is a dotted track, and an organism with no such ids has no track."""
+    than thirty lineages is a dotted track; an organism with no such ids has no track, and one whose retired ids
+    have recorded successors (the gene history's, panel b's table) but none judged by sequence says so."""
     try:
         rows = {(r["organism"], r["scope"], r["decile"]): r for r in src.table(CALIBRATION, scope=("across", "within"),
                                                                                 decile=(HIGH, LOW))}
+        recorded = {(r["organism"], r["scope"]): int(r["record_gene"])
+                    for r in src.table(TIERS, scope=("across", "within"))}
     except sources.Awaited as e:
         D.heading(fig, "a", "recorded successors by Ensembl's score", left, top, f"awaiting: {e.what}")
         return
@@ -276,7 +279,8 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
             x = _scale(x0, x1)
             cells = [rows.get((org, scope, d)) for d in (HIGH, LOW)]
             if not any(c and int(c["ids"]) for c in cells):
-                _t(ax, (x0 + x1) / 2, yy, "no such ids", color=style.SECONDARY, ha="center")
+                words = "none judged" if recorded.get((org, scope)) else "no such ids"
+                _t(ax, (x0 + x1) / 2, yy, words, color=style.SECONDARY, ha="center")
                 continue
             for cell, dy, thick in ((cells[0], 0.011, 0.026), (cells[1], -0.017, 0.011)):
                 if not cell or not int(cell["ids"]):
@@ -312,17 +316,19 @@ def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     except sources.Awaited as e:
         D.heading(fig, "b", D.TIERS[0], left, top, f"awaiting: {e.what}")
         return
-    y = _head(fig, "b", src.words(
-        "across assemblies, the successor by transcripts adds one for {sequence.tier2_names_range_share} of ids, "
-        "the gene of the old sequence for {sequence.tier2_right_range_share}",
+    _head(fig, "b", src.words(
+        "across assemblies, in the five organisms of development, the successor by transcripts adds one for "
+        "{sequence.tier2_names_range_share} of ids, the gene of the old sequence for "
+        "{sequence.tier2_right_range_share}",
         bare=f"{D.TIERS[0]}, judged by sequence"), left, right, top)
-    width, height = right - left, min(y, under) - bottom
+    # the rows level with panel a's: the title takes a line more than a's, the columns' heads one line each
+    width, height = right - left, under - bottom
     ax = _canvas(fig, left, bottom, width, height)
     label, s0, s1, j0, j1 = 0.66, 0.72, 1.40, 1.56, 2.38
     pitch, gap = PITCH, 0.035
     head = height - 0.09
-    _t(ax, (s0 + s1) / 2, head, "what names\na successor", color=style.SECONDARY, ha="center")
-    _t(ax, (j0 + j1) / 2, head, "by transcripts, the gene\nof the old sequence", color=style.SECONDARY, ha="center")
+    _t(ax, (s0 + s1) / 2, head - 0.045, "names a successor", color=style.SECONDARY, ha="center")
+    _t(ax, (j0 + j1) / 2, head - 0.045, "the gene of the old sequence", color=style.SECONDARY, ha="center")
     rows_ = _organism_rows(head - 0.1, pitch, gap)
     _labels(ax, rows_, label)
     _groups_ruled(ax, rows_, pitch, gap, 0.05, width - 0.05)

@@ -6,7 +6,7 @@ The figure takes apart what Figure 3e summarizes, on the published lists of the 
 - a, published lists by the year they were written: the entries each route does not read right (`lists`);
 - b, marker entries by the year of the paper each cites (`markers`);
 - c, entries that each symbol updater, the committee's file and the careful route turn into another gene's, list by
-  list (`rewritten`);
+  list, the approved symbols counted on those every route decides, with IDTrack's count beside them (`rewritten`);
 - d, gene sets whose genes did not change since 2017, read back whole (`genesets`; its rows are drawn by
   `sets_read_back`, which Fig. 3 calls for three of the routes);
 - e, a subtype signature's calls on two cohorts when the join of its symbols changes (`signature`).
@@ -14,7 +14,9 @@ The figure takes apart what Figure 3e summarizes, on the published lists of the 
 Every truth is one IDTrack did not write: the committee's identifier for an approved symbol, the identifier written
 beside each symbol for the other lists. The halves follow the paper's rule (docs/fold.md, "Which half each stated
 number reads"): a panel that sets a route beside IDTrack reads every route on the held-out half (panels a, b and
-d); a panel without an answer of IDTrack reads both halves (panels c and e, the usual routes alone).
+d); a panel without an answer of IDTrack reads both halves (panels c and e, the usual routes alone), save the one
+answer of IDTrack panel c draws, the approved symbols it answers with another gene, a row of the table of analyses
+made after the opening on both halves (marked †).
 
 Every bar carries its value, read from the experiment's published tables: a share of entries, sets or tumors as a
 whole percentage ("<1%" for a share under half a percent), a count of entries in panel c, a count of sets in panel d.
@@ -315,15 +317,19 @@ def markers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
 REWRITTEN = (("census_hgnc", "approved symbols"), ("msigdb_2026.2.Hs", "MSigDB 2026.2"),
              ("panglaodb", "PanglaoDB 2020"), ("cellmarker2", "CellMarker 2.0"), ("msigdb_6.0", "MSigDB 6.0"))
-CENSUS_KEYS = {"seurat_today": "{knowledge.updater_swapped}", "seurat_2019": "{knowledge.updater_swapped_2019}",
-               "limma_table": "{knowledge.updater_second_swapped}"}
-"""The stated counts of the approved symbols each updater turns into another gene's, printed at its bar."""
+CENSUS = "census_hgnc"
+"""The approved symbols: their column counts every route on the symbols that every route decides (the stratum
+`common` of the experiment's rates), so that the walk, which decides fewer, and IDTrack stand on the same symbols."""
+CENSUS_AFTER = {"seurat_today": "after.knowledge.approved_another_gene.updater",
+                "idtrack_none": "after.knowledge.approved_another_gene.idtrack"}
+"""The rows of the table of analyses made after the opening that count the same symbols, printed at their bars."""
 
 
 def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL)
+    routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL, CALL)
     try:
-        rows = {(c, r[0]): _rate(src, c, r[0], BOTH) for c, _ in REWRITTEN for r in routes}
+        rows = {(c, r[0]): _rate(src, c, r[0], BOTH, *(("common", "all") if c == CENSUS else ()))
+                for c, _ in REWRITTEN for r in routes if c == CENSUS or r != CALL}
     except sources.Awaited:
         rows = None
     every = rows is not None and all(float(rows[(c, UPDATER[0])]["harm"]) > 0 for c, _ in REWRITTEN)
@@ -332,7 +338,8 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
     if not every:
         title = title.split(",\nand")[0]
     y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
-                  left, top, "numbers: entries answered with another gene")
+                  left, top, src.words("numbers: entries answered with another gene; approved symbols: the "
+                                       "{aftn:after.knowledge.approved_another_gene.idtrack} every route decides"))
     label_w, gap = 1.62, 0.2
     width = (right - left - label_w - (len(REWRITTEN) - 1) * gap) / len(REWRITTEN)
     plot_top, plot_bottom = y - 0.2, bottom + 0.3
@@ -350,6 +357,8 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
             D.awaiting(ax, "the experiment’s rates")
             continue
         for k, route in enumerate(routes):
+            if (collection, route[0]) not in rows:  # IDTrack is counted on the approved symbols alone
+                continue
             row = rows[(collection, route[0])]
             harm = float(row["harm_share"])
             ax.add_patch(Rectangle((0, k - 0.2), limit, 0.4, facecolor=style.LANE, edgecolor="none", zorder=1))
@@ -358,8 +367,12 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
             if row["harm_boot_lo"] and harm:
                 lo, hi = float(row["harm_boot_lo"]), float(row["harm_boot_hi"])
                 ax.plot([lo, hi], [k, k], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
-            if collection == "census_hgnc" and route[0] in CENSUS_KEYS:
-                shown = src.words(CENSUS_KEYS[route[0]])
+            if collection == CENSUS and route[0] in CENSUS_AFTER:
+                after = src.after(CENSUS_AFTER[route[0]])
+                if (int(after.k), int(after.n)) != (int(row["harm"]), int(row["n"])):
+                    raise ValueError(f"{route[0]}: {row['harm']} of {row['n']} drawn, the after-opening row "
+                                     f"{after.k} of {after.n}")
+                shown = src.words(f"{{aftk:{CENSUS_AFTER[route[0]]}}}†")
             else:
                 shown = D.count(int(row["harm"]))
             _value(ax, max(harm, hi), k, shown)

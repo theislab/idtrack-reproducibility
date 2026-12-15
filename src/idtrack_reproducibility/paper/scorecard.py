@@ -223,10 +223,9 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     with no interval (the cells of `numbers`, and here the careful route scored after the opening). A kind with a
     stronger careful route scored after the opening (`careful_after`) prints that route's share in the careful column,
     with its interval where the row's units allow one, and the row across the table gives, beside that route's words,
-    the route the scorecard names with its share; a kind whose scored set was fixed
-    after its rates had been read carries `SET_MARK`, a kind whose halves differ in period `PERIOD_MARK`. A
-    difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its interval, the
-    share of identical answers."""
+    the route the scorecard names with its share; a kind whose scored set was fixed after its rates had been read
+    carries `SET_MARK`, a kind whose halves differ in period `PERIOD_MARK`. A difference whose interval rounds to
+    nothing at two decimals (`NOTHING`) prints, in place of its interval, the share of identical answers."""
     from idtrack_reproducibility.paper.tables import SPAN, latex_text
     from idtrack_reproducibility.paper.tasks import AFTER_MARK, latex_words, made_cell
 

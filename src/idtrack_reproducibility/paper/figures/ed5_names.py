@@ -86,16 +86,16 @@ PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
     ("IDTrack, dated from the paper’s names", "idtrack", True, "idtrack_self_dated", "record"))
 PRIMER_MULTIPLES = (("clone-based\nnames", "primer", "kind=clone"),
                     ("accession-based\nnames", "primer", "kind=accession"),
-                    ("genes on the\nprimary assembly", "primer", "region=primary"),
+                    ("genes on the primary\nassembly", "primer", "region=primary"),
                     ("every name, by the\nprinted gene id", "printed", "all"))
 
 
 def primers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Small multiples of the held-out names that papers print with their primers, one for each kind of name, one
     for the names whose genes lie on the primary assembly, one for every name judged by the gene id the paper prints
-    beside it: each route's share read to the right gene from zero, with its interval and its value (the experiment's
-    table), a tie that holds the gene after it as the mark of a tie and the names read as another gene in orange
-    under it."""
+    beside it, each headed by the names it judges (n, the same for every route): each route's share read to the
+    right gene from zero, with its interval and its value (the experiment's table), a tie that holds the gene after
+    it as the mark of a tie and the names read as another gene in orange under it."""
     y = D.heading(fig, "a", "given no release, IDTrack matches as many printed names to their gene as the newest\n"
                   "archive, in every kind of name and by either truth", left, top, src.words(
                       "held-out names of {uc_lncrna.primers_papers} papers; whiskers: 95% intervals over papers",
@@ -115,6 +115,12 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         ax.set_xlim(0, 1 / track)
         ax.set_ylim(0, n)
         ax.set_axis_off()
+        try:  # the names the column judges, one n for every route
+            judged = {_number(row["n"]) for row in src.table(PRIMERS, fold="sealed", truth=truth, stratum=stratum)}
+        except sources.Awaited:
+            judged = set()
+        if len(judged) == 1:
+            head += f", n = {D.count(judged.pop())}"
         ax.annotate(head, (0, n), xytext=(0, 2.0), textcoords="offset points", ha="left", va="bottom",
                     fontsize=style.SIZE["small"], fontweight="bold", color=style.INK, annotation_clip=False,
                     linespacing=1.05)
@@ -170,8 +176,8 @@ YEAR_ROUTES = (  # words, kind, dated, route, what its answers rest on, the stat
 def years(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Small multiples, one a route: the share of held-out names read to a gene within a megabase of its lead
     variant, by the year of the paper, with each year's interval, and the route's share over every year as a dashed
-    line (its value printed at the right where a stated key holds it); under the first column the names of each
-    year, to scale."""
+    line, its value printed after the route (the stated key where one holds it, else the experiment's table that the
+    line is drawn from); under the first column the names of each year, to scale."""
     y = D.heading(fig, "b", src.words("IDTrack matches names of every year alike to a gene near\n"
                                       "its lead variant: {valc:uc_gwas.idtrack_share}%; the recipe of five sources "
                                       "{valc:uc_gwas.recipe_share}%",
@@ -216,7 +222,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         ax.set_xlim(first - 0.6, last + 0.6)
         ax.set_xticks([t for t in (2008, 2012, 2016, 2020) if first <= t <= last])
         ax.set_xticklabels([str(t) for t in ax.get_xticks()] if r == rows_n - 1 else [])
-        head = words + (src.words(f": {{valc:{key}}}%", bare="") if key else "")
+        head = words + (src.words(f": {{valc:{key}}}%", bare="") if key else f": {D.percent(share, 1)}")
         ax.annotate(head, (first - 0.6, 1.0), xytext=(0, 3.0), textcoords="offset points", ha="left", va="bottom",
                     fontsize=style.SIZE["small"], color=style.INK, fontweight="bold" if kind == "idtrack" else "normal",
                     annotation_clip=False, linespacing=1.05)
