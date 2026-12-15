@@ -26,7 +26,9 @@ How a row is printed (`printed`), by the formats of `paper.values`:
 - k and n: whole numbers grouped; a weighted count that is not whole as a decimal number by the rule of places;
 - the ends of an interval: in the row's unit and places, rounded outwards (the lower end down, the upper up), as
   `values.interval` rounds them, so that the printed interval holds the computed one; the ends of a row whose unit is
-  text are those of its share k of n, printed as percentages.
+  text are those of its share k of n, printed as percentages; the ends of an interval read at the bar of a contest
+  (`lines`) with the fewest more places that print each end on its side of the bar (an upper end of 89.958% under a
+  bar of 90% prints 89.96%, not 90%).
 
 The rule of places (`places`): one decimal; a value whose magnitude, as printed, is above 0 and below 0.1 keeps two
 significant digits (−0.056, not −0.1); never more places than the stored value holds (a stored `43.5` prints `43.5`,
@@ -45,8 +47,8 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.after.base import Row
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["MACROS", "PART_NAMES", "Numbers", "check", "macros_text", "numbers", "places", "printed", "stored", "texts",
-           "write"]
+__all__ = ["MACROS", "PART_NAMES", "Numbers", "check", "lines", "macros_text", "numbers", "places", "printed", "stored",
+           "texts", "write"]
 
 MACROS = "after_opening.tex"
 """The definitions of the rows for the text, in the manuscript's `generated/` folder."""
@@ -98,9 +100,37 @@ def _tally(cell: str, plain: bool = False) -> str:
     return _number(cell, places(cell), plain=plain)
 
 
-def printed(r: Row, plain: bool = False) -> dict[str, str]:
+def lines(rows_: list[Row]) -> dict[str, float]:
+    """{name: bar} of the rows whose interval is read at the bar of a contest (`design.CONTEST_BAR`): a row whose
+    words are a verdict at the bar (`values.BAR_WORDS`), and a row whose own row `<name>.verdict` is one."""
+    from idtrack_reproducibility.paper import design
+
+    verdict = {r.name for r in rows_ if r.unit == "text" and r.value in V.BAR_WORDS}
+    return {r.name: design.CONTEST_BAR for r in rows_
+            if r.low and r.high and (r.name in verdict or f"{r.name}.verdict" in verdict)}
+
+
+def _ends(r: Row, d: int, share: bool, line: float | None) -> int:
+    """The places of the ends of a row's interval: the row's own (`d`), and where the interval is read at a bar
+    (`line`), the fewest more that print each end on its side of the bar as the verdict reads it (an upper end below
+    the bar never at or above it, a lower end at or above it never below), rounded outwards as always."""
+    if line is None:
+        return d
+    scale = 2 if share else 0
+    bar = Decimal(str(line)).scaleb(scale)
+
+    def wrong(places: int) -> bool:
+        low = V.rounded(Decimal(r.low).scaleb(scale), places, "at_least")
+        high = V.rounded(Decimal(r.high).scaleb(scale), places, "at_most")
+        return ((Decimal(r.high).scaleb(scale) < bar <= high) or (low < bar <= Decimal(r.low).scaleb(scale)))
+    while wrong(d) and d < 4:
+        d += 1
+    return d
+
+
+def printed(r: Row, plain: bool = False, line: float | None = None) -> dict[str, str]:
     """{text, k, n, low, high} of a row as LaTeX (with `plain`, as a figure prints it), each empty where the row
-    holds none."""
+    holds none; `line`, the bar its interval is read at (`lines`)."""
     out = {"text": "", "k": "", "n": "", "low": "", "high": ""}
     for c in ("k", "n"):
         if getattr(r, c):
@@ -109,6 +139,7 @@ def printed(r: Row, plain: bool = False) -> dict[str, str]:
         out["text"] = r.value if plain else latex_text(r.value)
         if r.low:  # the interval of its share k of n
             d = places(str(Decimal(r.k) / Decimal(r.n)), 2) if r.k and r.n and Decimal(r.n) else 1
+            d = _ends(r, d, True, line)
             out["low"] = _number(r.low, d, "at_least", percent=True, plain=plain)
             out["high"] = _number(r.high, d, "at_most", percent=True, plain=plain)
         return out
@@ -128,6 +159,7 @@ def printed(r: Row, plain: bool = False) -> dict[str, str]:
         if whole:
             out["low"], out["high"] = _pick(V.count()(int(r.low)), plain), _pick(V.count()(int(r.high)), plain)
         else:
+            d = _ends(r, d, share, line)
             out["low"] = _number(r.low, d, "at_least", percent=share, plain=plain) + unit
             out["high"] = _number(r.high, d, "at_most", percent=share, plain=plain) + unit
     return out
@@ -162,22 +194,27 @@ def numbers(repository: Path) -> dict[str, Numbers]:
 
 
 def texts(rows_: list[Row]) -> dict[str, dict[str, str]]:
-    """{name: printed(row)} of the rows."""
-    return {r.name: printed(r) for r in rows_}
+    """{name: printed(row)} of the rows, each interval read at a bar printed by its bar (`lines`)."""
+    bars = lines(rows_)
+    return {r.name: printed(r, line=bars.get(r.name)) for r in rows_}
 
 
 def macros_text(rows_: list[Row]) -> str:
     """`generated/after_opening.tex`: one `\\setaft{name}{text}{k}{n}{low}{high}` line per row, in the table's
-    order."""
+    order, and `\\aftcount` defined as the number of rows, thousands grouped (`values.count`), in place of the
+    manuscript's own counter of the lines."""
     from idtrack_reproducibility.paper.after import FILE, _order
 
     head = [f"% Generated by `idtrack-repro paper after --to` from {FILE} (repository): every row of the table of",
-            "% analyses made after the opening as \\setaft{name}{text}{k}{n}{low}{high}. Never edited by hand."]
-    lines = []
+            "% analyses made after the opening as \\setaft{name}{text}{k}{n}{low}{high}, then \\aftcount, how many",
+            "% rows it holds, as the paper prints a count. Never edited by hand."]
+    out = []
+    texts_ = texts(rows_)
     for r in sorted(rows_, key=_order):
-        p = printed(r)
-        lines.append("\\setaft{" + r.name + "}" + "".join("{" + p[c] + "}" for c in ("text", "k", "n", "low", "high")))
-    return "\n".join(head + lines) + "\n"
+        p = texts_[r.name]
+        out.append("\\setaft{" + r.name + "}" + "".join("{" + p[c] + "}" for c in ("text", "k", "n", "low", "high")))
+    out.append("\\renewcommand{\\aftcount}{" + V.count()(len(rows_)).tex + "}")
+    return "\n".join(head + out) + "\n"
 
 
 def written(rows_: list[Row]) -> dict[str, str]:

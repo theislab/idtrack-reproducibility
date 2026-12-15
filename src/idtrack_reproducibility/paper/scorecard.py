@@ -27,7 +27,7 @@ from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper import halves as H
 from idtrack_reproducibility.paper.values import SMALL
 
-__all__ = ["COLUMNS", "FILE", "PRINTED_COLUMNS", "margin", "printed", "read", "text", "verdict", "write"]
+__all__ = ["COLUMNS", "FILE", "PRINTED_COLUMNS", "few", "margin", "printed", "read", "text", "verdict", "write"]
 
 FILE = "results/paper/scorecard.tsv"
 """The scorecard, in this repository."""
@@ -129,11 +129,30 @@ SET_MARK = "$^{\\ddagger}$"
 `set_after_rates`); the table's caption says what it means."""
 
 
-def _after_cell(name: str, interval: bool = False) -> str:
+def _after_cell(name: str, interval: bool = False, few: bool = False) -> str:
     """A number of the table of analyses made after the opening as the manuscript prints it, a difference with its
-    interval (a share's interval is in that table; the row's first cell carries the mark of such a number)."""
+    interval (a share's interval is in that table; the row's first cell carries the mark of such a number); on fewer
+    than `values.SMALL` judged units, a share as its count, k of n, with no interval."""
+    if few:
+        return f"\\aftk{{{name}}} of \\aftn{{{name}}}"
     ends = f" (\\aftlow{{{name}}}--\\afthigh{{{name}}})" if interval else ""
     return f"\\aft{{{name}}}{ends}"
+
+
+def few(r: dict[str, str]) -> bool:
+    """Whether a row of the stored scorecard rests on fewer than `values.SMALL` judged units: its shares are then
+    printed as counts, k of n, with no interval (the paper's rule of a rate on few units)."""
+    try:
+        return float(r.get("units") or "nan") < SMALL
+    except ValueError:
+        return False
+
+
+def _call(words: str) -> tuple[str, bool]:
+    """A thin row's call (`design.SCORECARD_PRINTED`, `thin`): a key of `design.CALLS`, and whether inferred links
+    were off ("recorded" after the key)."""
+    made, _, recorded = words.partition(" ")
+    return made, recorded == "recorded"
 
 
 PERIOD_MARK = "$^{\\S}$"
@@ -198,9 +217,13 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     with the careful route's (`concordance`) and IDTrack given no release (`undated`); under a kind whose database's
     own history file was read after the opening, two rows of that table: the file read first, and the file followed
     by IDTrack where it is silent (their shares without the intervals that table gives, their differences with them).
-    A kind with a stronger careful route scored after the opening (`careful_after`) prints that route's share in the
-    careful column (its interval is in the table of analyses made after the opening), and the row across the table
-    gives, beside that route's words, the route the scorecard names with its share; a kind whose scored set was fixed
+    Under a kind with further rows of that table (`thin`), one row each: its words, how IDTrack was called, the two
+    shares (the kind's own where the design names none, "as above") and their difference with its interval where
+    that table holds one. A row on fewer than `values.SMALL` judged units (`few`) prints its shares as counts, k of n,
+    with no interval (the cells of `numbers`, and here the careful route scored after the opening). A kind with a
+    stronger careful route scored after the opening (`careful_after`) prints that route's share in the careful column,
+    with its interval where the row's units allow one, and the row across the table gives, beside that route's words,
+    the route the scorecard names with its share; a kind whose scored set was fixed
     after its rates had been read carries `SET_MARK`, a kind whose halves differ in period `PERIOD_MARK`. A
     difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its interval, the
     share of identical answers."""
@@ -230,7 +253,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         if p.get("careful_after"):
             name, declared = p["careful_after"]
             careful += f" ({latex_words(declared)}: {cells['careful']})"
-            cells["careful"] = _after_cell(name) + AFTER_MARK
+            cells["careful"] = _after_cell(name, interval=not few(r), few=few(r)) + AFTER_MARK
         if p.get("concordance") and _nothing(r):
             stem = f"after.scorecard.concordance.{p['concordance'][0]}"
             cells["difference"] = (cells["difference"].split(" (")[0]
@@ -253,6 +276,12 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.history_then_idtrack_minus_history_first", True),
                         "verdict": "--"})
+        for words_, made, idtrack, other, difference in p.get("thin", ()):
+            out.append({"kind": f"\\hspace{{1em}}{latex_text(words_)}{AFTER_MARK}",
+                        "call": made_cell(*_call(made)),
+                        "idtrack": _after_cell(idtrack) if idtrack else "as above",
+                        "careful": _after_cell(other) if other else "as above",
+                        "difference": _after_cell(difference, True) if difference else "--", "verdict": "--"})
     return out
 
 

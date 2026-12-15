@@ -17,6 +17,9 @@ from __future__ import annotations
 
 import csv
 import json
+import re
+from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -367,7 +370,8 @@ def _interval(fields: tuple[str, str, str], inner: V.Format, units: str = ""):
     a format or a function of the record that gives it (the format of the row's own number)."""
     def cell(r: dict[str, str]) -> str:
         if units and r.get(units) and float(r[units]) < V.SMALL:
-            return V.count()(int(float(r[units]))).tex + " units"
+            n = int(float(r[units]))
+            return V.count()(n).tex + (" unit" if n == 1 else " units")
         if not all(r.get(f) for f in fields):
             return "--"
         fmt = inner(r) if callable(inner) and not isinstance(inner, V.Format) else inner
@@ -395,6 +399,49 @@ def _difference_places(r: dict[str, str]) -> V.Format:
     return V.Format("number", 2 if any(abs(x) < 0.1 for x in ends) else 1, scale=100)
 
 
+def _counted(fields: tuple[str, str, str], key: str, inner: V.Format) -> Callable[[dict[str, str]], str]:
+    """A share of Extended Data Table 1: its estimate with its interval (`_interval`), or, where the row rests on
+    fewer than `values.SMALL` judged units (`scorecard.few`), its count, k of n, by the parts of the stated key the
+    row names in `key` (the paper's rule of a rate on few units: no interval)."""
+    from idtrack_reproducibility.paper import scorecard
+
+    whole = _interval(fields, inner)
+
+    def cell(r: dict[str, str]) -> str:
+        if scorecard.few(r) and r.get(key):
+            return f"\\valk{{{r[key]}}} of \\valn{{{r[key]}}}"
+        return whole(r)
+    return cell
+
+
+def _difference_cell(points: Callable[[dict[str, str]], V.Format]) -> Callable[[dict[str, str]], str]:
+    """The difference of the two halves of Extended Data Table 3, in points with its interval (`_interval`); where
+    the interval excludes zero (`differs`) and its end nearer zero would print as zero at the row's places, with the
+    fewest more places that print that end on its side of zero."""
+    def cell(r: dict[str, str]) -> str:
+        fmt = points(r)
+        if r.get("differs") == "1" and all(r.get(f) for f in ("difference_low", "difference_high")):
+            low, high = float(r["difference_low"]), float(r["difference_high"])
+            end, bound = (low, "at_least") if low > 0 else (high, "at_most")
+            places = fmt.decimals
+            while V.rounded(Decimal(str(end)) * Decimal(str(fmt.scale)), places, bound) == 0 and places < 6:
+                places += 1
+            fmt = V.Format(fmt.kind, places, scale=fmt.scale)
+        return _interval(("difference", "difference_low", "difference_high"), fmt)(r)
+    return cell
+
+
+DIFFERENCE = re.compile(r"(^|[._])(margin|minus)([._]|$)")
+"""A key named for a margin or for one route less another: a paired difference of two shares, printed in points
+(Extended Data Table 3), whatever the format of the key's own sentence."""
+
+
+def no_units(r: dict[str, str]) -> bool:
+    """Whether a row of the table of the halves has no judged unit in either half (Extended Data Table 3 leaves it
+    out; Supplementary Table 2 keeps it)."""
+    return all(float(r.get(f"{h}_units") or 0) == 0 for h in ("open", "sealed"))
+
+
 def not_printed(key: str) -> bool:
     """Whether Extended Data Table 3 leaves a row of the table of the halves out (`design.HALVES_NOT_PRINTED`: a key,
     or the start of keys)."""
@@ -415,13 +462,14 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
     if (repository / halves.FILE).is_file():
         with open(repository / halves.FILE, newline="", encoding="utf-8") as fh:
             stored = list(csv.DictReader(fh, delimiter="\t"))
-        rows = [r for r in stored if not not_printed(r["key"])]
-        left = sorted(r["key"] for r in stored if not_printed(r["key"]))
+        rows = [r for r in stored if not not_printed(r["key"]) and not no_units(r)]
+        left = sorted(r["key"] for r in stored if not_printed(r["key"]) or no_units(r))
         with open(repository / S.LIST, newline="", encoding="utf-8") as fh:
             listed = {r["key"]: r for r in csv.DictReader(fh, delimiter="\t")}
 
         def own(r: dict[str, str]) -> V.Format:  # the row's number as the list prints it: a percentage, or points
-            return _inner(listed, r["key"])
+            fmt = _inner(listed, r["key"])
+            return _as_points(fmt) if DIFFERENCE.search(r["key"]) else fmt
 
         def points(r: dict[str, str]) -> V.Format:
             return _as_points(_inner(listed, r["key"]))
@@ -432,15 +480,15 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
         columns = (Column("key", key),) + tuple(
             Column(f"{h}_estimate", _interval((f"{h}_estimate", f"{h}_low", f"{h}_high"), own, f"{h}_units"))
             for h in halves.HALVES) + (
-            Column("difference", _interval(("difference", "difference_low", "difference_high"), points)),)
+            Column("difference", _difference_cell(points)),)
         where = {"key": {"not": left}} if left else {}
         out.append((Table("halves", columns, V.Source(halves.FILE, {"where": where, "column": list(halves.COLUMNS)})),
                     rows))
     if (repository / scorecard.FILE).is_file():
         with open(repository / scorecard.FILE, newline="", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
-        cells = {"idtrack": _interval(("idtrack", "idtrack_low", "idtrack_high"), share),
-                 "careful": _interval(("careful", "careful_low", "careful_high"), share),
+        cells = {"idtrack": _counted(("idtrack", "idtrack_low", "idtrack_high"), "idtrack_key", share),
+                 "careful": _counted(("careful", "careful_low", "careful_high"), "comparator_key", share),
                  "difference": _interval(("difference", "difference_low", "difference_high"), _difference_places)}
         columns = tuple(Column(name, (lambda field: lambda r: r[field])(name)) for name in scorecard.PRINTED_COLUMNS)
         out.append((Table("scorecard", columns, V.Source(scorecard.FILE, {"where": {},
