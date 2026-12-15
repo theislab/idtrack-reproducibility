@@ -22,6 +22,8 @@ What was run and scored, on the reference tree `d4c2dda` and its graphs:
 
 The complete run on the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees); 2026-11-24): `runs/main/<organism>/` of all five organisms, every set with every correction of the judge, with `run.json`, `report.tsv`, causes and the authority measure ([results](#on-main)); mouse and human have no run of the reference tree to compare with.
 
+The complete run on the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees); scored 2026-12-10 and 2026-12-11): `runs/v0.2.0/<organism>/` of all five organisms, the same sets with the same corrections of the judge, with `run.json`, `report.tsv`, causes and the authority measure ([results](#on-v020)).
+
 What is not built:
 
 - the family's panel ([Measurement design](../methods.md#measurement-design)); C's modest selection is built (`panels/<organism>/modest_v1`, [the modest set](../modest.md)), from mouse's and human's c1 and c2 only (their c3 to c7 were published after it, 2026-11-24).
@@ -128,6 +130,41 @@ python -m idtrack_reproducibility.families.c.authority_c --organism <o> --run <f
 A rescoring after a correction of the judge reads the stored answers (`runner ... --submit 0 --score`); nothing is asked again.
 
 ## Results
+
+### On v0.2.0
+
+Runs `<families>/c/runs/v0.2.0/<organism>/`, every line of the seven parts in the five organisms with every correction of the judge, as on `main`, the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of C was left out. Result files `results/c/v0.2.0/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `authority.tsv`). Totals (in brackets the wrong answers of the views `best` and `all`):
+
+| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| c | pig | 52,239,278 | 51,807,227 | 125,047 (11,435 · 113,612) | 307,004 | 0.99759 (0.99758–0.99761) | 0.99980 |
+| c | mouse | 96,475,558 | 96,344,760 | 87,105 (28,315 · 58,790) | 43,693 | 0.99910 (0.99909–0.99910) | 0.99943 |
+| c | human | 124,579,798 | 124,367,533 | 149,401 (32,503 · 116,898) | 62,864 | 0.99880 (0.99879–0.99881) | 0.99989 |
+| c | rhesus | 51,559,210 | 51,255,806 | 43,203 (28 · 43,175) | 260,201 | 0.99916 (0.99915–0.99917) | 1.00000 |
+| c | cynomolgus | 34,471,762 | 34,229,902 | 52,487 (0 · 52,487) | 189,373 | 0.99847 (0.99846–0.99848) | 1.00000 |
+
+No answer timed out or raised an error. The view `best` moves little (pig 0.99980 on `main` to 0.99956, mouse 0.99945 to 0.99941, human 0.99992 to 0.99948, rhesus and cynomolgus 1.00000 on both; the rates of the views summed from `report.tsv`); the view `all` falls (pig 0.99979 to 0.99562, mouse 0.99942 to 0.99878, human 0.99987 to 0.99812, rhesus 1.00000 to 0.99832, cynomolgus 1.00000 to 0.99694), most in the values read at an old release and carried to the target (`c7_refseq`, `c7_ncbi`) and in retired and old accessions (`c2_oldver`, `c2_retired`, `c3_retired`).
+
+**What moved**, read line by line as A*'s are ([A*](astar.md#on-v020)): both trees' wrong and undetermined answers, the class each answer of `v0.2.0` is stored with (`flags.answer_class`) and, for the view `all`, the outcome of the same question's view `best` (answers; for a line to a database the genes are that database's values):
+
+| answers | pig | mouse | human | rhesus | cynomolgus |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| wrong on both trees | 1,906 | 54,317 | 11,873 | 66 | 1 |
+| wrong now: the view `all` holds every expected gene and adds genes, the view `best` right | 100,506 | 28,928 | 81,134 | 43,137 | 52,486 |
+| wrong now: the answer holds the expected gene and adds genes (the view `best` and its view `all`) | 21,127 | 3,379 | 55,078 | 0 | 0 |
+| wrong now: Ensembl's history ends, a gene away from the old place (undetermined on `main` · right there) | 1,464 · 44 | 430 · 26 | 712 · 98 | 0 · 0 | 0 · 0 |
+| wrong now: another gene, or a gene where none is expected | 0 | 25 | 506 | 0 | 0 |
+| undetermined now, right on `main` (the view `best`) | 14,058 | 2,777 | 3,142 | 26,805 | 33,964 |
+| wrong on `main`: right now · undetermined now | 0 · 8,731 | 0 · 404 | 6 · 1,651 | 0 · 0 | 0 · 0 |
+
+- **The view `all` lists more than the answer** (the second row): the view `best` is right on `v0.2.0`, the answer decided by Ensembl's record (pig 95,542, mouse 26,384, human 77,327, rhesus 40,118, cynomolgus 51,225), the release's own table (1,931, 520, 2,200, 1,762, 658) or a tie (3,033, 2,024, 1,606, 1,257, 603).
+- **The answer holds the expected gene and adds genes** (the third row: the view `best` pig 10,558, mouse 1,680, human 27,519, and their view `all`), decided by a tie in pig 21,127, mouse 3,362 and human 55,042 of the row's answers. The stored explained paths (`explain_wrong.jsonl.gz`, the lines `explain_qids.tsv` selects) hold 1,621, 381 and 4,474 of the lines of the view `best`, and on every one the expected gene is reached through its history or its own reading and the added ones only through the transcripts it kept (`kept_transcript`, `transcript_history`): the first exception's tie.
+- **Where Ensembl's history ends** (the fourth row and the sixth): a gene the transcripts reach, the gene at the identical place, a gene through a shared identifier or a tie of these, beyond Ensembl's record; the sixth row's answers lie at the old place or where places are not comparable (no chain across pig's, rhesus's and cynomolgus's assembly changes). The fifth row is human's and mouse's answers of another gene or where none is expected (human 506, mouse 25).
+- `main`'s wrong answers that are undetermined now (pig 8,731, mouse 404, human 1,651) are answers where the history ends that `main` gave away from the old place.
+
+The stored causes (`causes.tsv.gz`, C's plugin over the explained paths) give of the moved answers a value of another database of the answered gene at the release read (`value_of_another_database`: pig 24,665, mouse 7,728, human 41,066, rhesus 5,194, cynomolgus 1,697), names in a database the truth does not read (`name_in_db_not_in_truth`: pig 74, mouse 1,381, human 3,585), pig's 608 answers elsewhere where the history ends (`no_successor_answer_elsewhere`) and a few hundred others, and leave the rest `unexplained` (pig 97,769, mouse 23,533, human 92,651, rhesus 37,937, cynomolgus 50,786). The modest set's sample of C ([its comparison](../modest.md#the-tree-v020)) classes the moved lines of the view `best` as the first exception's tie (pig 4) and an answer where none is expected (human 2), and finds the moved lines of the view `all` holding every expected gene and more on human 103 of 105 and every one of mouse's 57, pig's 239, rhesus's 121 and cynomolgus's 115.
+
+What these moves rest on is stated on IDTrack's page of known limitations ([the view `all` lists more genes than the answer](https://idtrack.readthedocs.io/en/stable/limitations.html#limitation-view-all), [an id kept while its transcripts moved to another gene](https://idtrack.readthedocs.io/en/stable/limitations.html#an-id-kept-while-its-transcripts-moved-to-another-gene), [a retired gene id whose gene record names no successor](https://idtrack.readthedocs.io/en/stable/limitations.html#a-retired-gene-id-whose-gene-record-names-no-successor)); how they were accepted is rule [`truth_judges`](../rules.md#truth_judges). C's rows of the known-limitations table on this tree: `results/limitations/c_v0.2.0.tsv`.
 
 ### On main
 
