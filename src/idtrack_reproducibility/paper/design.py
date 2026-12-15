@@ -72,8 +72,8 @@ CALLS = {
     "date": ("release at the date", "given the release current at the date the item was written"),
 }
 """How IDTrack was called in a row of the scorecard or a real task, as Extended Data Tables 1 and 2 print it: the
-short words of the table's column and the long form of its legend. A row's call may add "recorded links only", printed
-"(recorded)" (inferred links off)."""
+short words of the table's column and the long form of its legend. A row's call may add that inferred links were off,
+printed ", without inferred links"."""
 
 SCORECARD_PRINTED = (
     {"idtrack": "recount.pooled.within_idtrack", "kind": "Ensembl gene ids within one assembly",
@@ -124,9 +124,14 @@ SCORECARD_PRINTED = (
      "population": "NCBI-era symbols unknown to HGNC's current file, read to NCBI's gene of their date",
      "judge": "record", "call": "date", "careful": ""},
     {"idtrack": "uc_lists.table_idtrack_dated_share", "kind": "symbols of count tables deposited without ids",
-     "population": "the rows of {aftn:after.uc_lists.held_out_human_lists} held-out human deposits "
-                   "({aft:after.uc_lists.held_out_human_lists} distinct gene lists), read by order against their own "
-                   "reference",
+     "population": "the rows of {aftn:after.uc_lists.held_out_human_lists} held-out human deposits of "
+                   "{aft:after.uc_lists.held_out_human_lists} distinct gene lists, read by order against their own "
+                   "reference; each list once, IDTrack {aftk:after.uc_lists.distinct_lists.idtrack_selfdated.right} of "
+                   "{aftn:after.uc_lists.distinct_lists.idtrack_selfdated.right} rows "
+                   "({aftk:after.uc_lists.distinct_lists.idtrack_selfdated.at_issue_right} of the "
+                   "{aftn:after.uc_lists.distinct_lists.idtrack_selfdated.at_issue_right} exact matching does not "
+                   "read), the careful route {aftk:after.uc_lists.distinct_lists.table_right_tiers.right} "
+                   "({aftk:after.uc_lists.distinct_lists.table_right_tiers.at_issue_right})",
      "judge": "data", "undated": ("uc_lists.table_idtrack_undated_share", ""),
      "call": "self", "careful": "the annotation file of the deposit's reference release, through both tiers",
      "careful_after": ("after.uc_lists.rows.human.table_right_tiers.right", "gene history alone, as fixed")},
@@ -231,7 +236,7 @@ TASK_ROUTES = (
      "label": "take association papers’ genes", "noun": "names"},
     {"task": "give a count table deposited with symbols alone its gene ids back",
      "unit": "rows exact matching does not read", "n": "{valn:uc_lists.unread_idtrack_share}",
-     "usual": {"words": "a symbol updater", "key": "uc_lists.unread_updater_share"},
+     "usual": {"words": "an updater we built on HGNC’s file", "key": "uc_lists.unread_updater_share"},
      "careful": {"words": "the release’s own file", "key": "uc_lists.unread_release_file_share"},
      "call": {"words": "", "key": "uc_lists.unread_idtrack_share"}, "made": "self",
      "label": "give a count table its gene ids", "noun": "rows"},
@@ -291,7 +296,8 @@ TASK_ROUTES = (
      "label": "move a portal’s pinned release", "noun": "removed ids"},
     {"task": "apply a classifier under a portal's names",
      "unit": "absent features for which a name is found", "n": "{valn:uc_models.classifier_idtrack_back_share}",
-     "usual": {"words": "a symbol updater", "key": "uc_models.classifier_updater_back_share"},
+     "usual": {"words": "an updater we built on HGNC’s file",
+               "key": "uc_models.classifier_updater_back_share"},
      "careful": {"words": "the tables of every release", "key": "uc_models.classifier_archives_back_share"},
      "call": {"words": "", "key": "uc_models.classifier_idtrack_back_share"}, "made": "release",
      "label": "apply a classifier to a portal", "noun": "absent features"},

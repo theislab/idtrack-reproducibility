@@ -133,8 +133,8 @@ CORRECTED = (
 """Notes of Table 1 that the list of stated numbers fixed before the held-out half was opened and that say more than
 the number counts, each with what the number counts (the supplementary files' README)."""
 LABELLED = (
-    ("tools.converter_", "the ID History Converter's table read by a rule of ours (the Converter was not run)"),
-    ("tools.merged_", "Geneslator's documented rule composed from its published data (Geneslator was not run)"),
+    ("tools.converter_", "the ID History Converter's table read by a rule of ours"),
+    ("tools.merged_", "Geneslator's documented rule composed from its published data"),
 )
 """The numbers of Table 1 that read another tool's published data by a rule written for this comparison, the tool not
 run, each by the start of its keys and the words that label it: they open the number's printed note (the keys and
