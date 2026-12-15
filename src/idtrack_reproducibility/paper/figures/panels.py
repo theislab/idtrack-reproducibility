@@ -13,6 +13,8 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from matplotlib.transforms import offset_copy
+
 from idtrack_reproducibility import words as W
 from idtrack_reproducibility.paper import numbers, sources
 from idtrack_reproducibility.paper.figures import draw as D
@@ -283,7 +285,7 @@ def series_mark(n: int, biggest: int, scale: float = 1.0) -> float:
 
 def stated_against_dated(fig, records: Sequence[Mapping], vendor: Sequence[int], left: float, bottom: float,
                          width: float, height: float, *, last: int, early: int, scale: float = 1.0,
-                         agree: float = 8.0):
+                         agree: float | None = 8.0, ranges: bool = True, clear: float = 0.0):
     """Each contradicted statement of `records` (a series' stated release that the range of one of its lists does not
     hold: its `series`, the release `stated`, the range `band_lo` to `band_hi` and the `reference` the deposit names)
     on an axis placed at (`left`, `bottom`), `width` by `height` inches: the release stated (x) against the release
@@ -292,7 +294,9 @@ def stated_against_dated(fig, records: Sequence[Mapping], vendor: Sequence[int],
     filled where the deposit names a vendor's packaged reference, open where it names a release. The dashed diagonal
     is where the two would agree, named `agree` releases over the axis's foot, left of the line; the hairlines are
     the releases `vendor` (those of the vendor's packaged references). A stated release before `early` stands in one column at the left, past a break of the axis; the
-    axes end at the release `last`. Returns the axis and the series of the largest mark."""
+    axes end at the release `last`. Returns the axis and the series of the largest mark. A small panel may leave the
+    word to its caller (`agree` None), the ranges' strokes out (`ranges` False: each mark then stands at its range's
+    last release alone) and begin the diagonal `clear` releases over the axis's foot, clear of the break."""
     groups: dict[tuple, set] = defaultdict(set)
     for r in records:
         groups[(r["stated"], r["band_lo"], r["band_hi"], r["reference"].startswith("vendor:"))].add(r["series"])
@@ -323,13 +327,14 @@ def stated_against_dated(fig, records: Sequence[Mapping], vendor: Sequence[int],
     for v in vendor:
         ax.axvline(v, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
         ax.axhline(v, color=style.HAIRLINE, linewidth=style.LINE, zorder=0)
-    ax.plot([lo_axis, last + 1], [lo_axis, last + 1], color=style.SECONDARY, linewidth=style.LINE,
+    ax.plot([lo_axis + clear, last + 1], [lo_axis + clear, last + 1], color=style.SECONDARY, linewidth=style.LINE,
             dashes=(2.0, 1.6), zorder=1)
-    ax.text(lo_axis + 1.5, lo_axis + agree, "agree", fontsize=style.SIZE["small"], color=style.SECONDARY,
-            linespacing=1.12, ha="left", va="bottom")
+    if agree is not None:
+        ax.text(lo_axis + 1.5, lo_axis + agree, "agree", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                linespacing=1.12, ha="left", va="bottom")
     for (stated, lo, hi, named), series in sorted(groups.items(), key=lambda kv: -len(kv[1])):
         xs = x_of(stated)
-        if hi > lo:
+        if hi > lo and ranges:
             ax.plot([xs, xs], [lo, hi], color=style.INK, linewidth=0.6, zorder=3)
         ax.plot([xs], [hi], marker="o", markersize=series_mark(len(series), biggest, scale), linestyle="none",
                 zorder=4, markerfacecolor=style.MUTED if named else style.PAPER, markeredgecolor=style.INK,
@@ -387,13 +392,14 @@ def halves_scatter(fig, rows: Sequence[Mapping[str, str]], left: float, bottom: 
 
 def halves_differences(ax, rows: Sequence[Mapping[str, str]], reach: float, *,
                        weights: tuple[float, float] = (0.7, 0.5), marks: tuple[float, float] = (2.4, 1.8),
-                       ticks: Sequence[float] | None = None, pad: float = 1.0) -> None:
+                       ticks: Sequence[float] | None = None, pad: float = 1.0, cut: float = 0.0) -> None:
     """On `ax`, the held-out half less the open half of every compared accuracy of `rows` (`halves_records`), in
     points, with its 95 % interval, ordered from the largest fall to the largest rise, on a zero line; in ink, those
     whose interval excludes zero (`differs`). The axis runs from minus to plus `reach` points, and an interval that
     reaches further is cut there. `weights` and `marks` are the line weights and the mark sizes (pt) of those that
     differ and of the others; `ticks` the labelled differences (default: the ends, their halves and zero); `pad`
-    the room, in accuracies, between the axis and the first and after the last."""
+    the room, in accuracies, between the axis and the first and after the last; `cut` the size (pt) of the small
+    arrowhead that marks, just past the axis's end, an interval cut there (0: none)."""
     order = sorted(rows, key=lambda r: float(r["difference"]))
     ax.set_xlim(-pad, len(order) - 1 + pad)
     ax.set_ylim(-reach, reach)
@@ -406,6 +412,12 @@ def halves_differences(ax, rows: Sequence[Mapping[str, str]], reach: float, *,
                 zorder=3 if marked else 2, solid_capstyle="butt")
         ax.plot([k], [100 * float(r["difference"])], marker="o", markersize=marks[0] if marked else marks[1],
                 linestyle="none", markeredgewidth=0.0, color=color, zorder=4 if marked else 3)
+        if cut:
+            for end, column, head, side in ((-reach, "difference_low", "v", -1), (reach, "difference_high", "^", 1)):
+                if side * 100 * float(r[column]) > reach:
+                    past = offset_copy(ax.transData, fig=ax.figure, y=side * 0.45 * cut, units="points")
+                    ax.plot([k], [end], marker=head, markersize=cut, linestyle="none", markeredgewidth=0.0,
+                            color=color, zorder=5, clip_on=False, transform=past)
     ax.set_xticks([])
     shown = list(ticks) if ticks is not None else [-reach, -reach / 2, 0, reach / 2, reach]
     ax.set_yticks(shown)
