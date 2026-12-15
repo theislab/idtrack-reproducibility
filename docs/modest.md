@@ -16,7 +16,7 @@ A family's part is a published selection of qids, `<families>/<family>/panels/<o
 
 ## Where the runs lie
 
-A tree's run is a folder `<out>` (the `--out` of `modest run`, [Commands](#commands)) that holds `<out>/<organism>/<part>/` and the comparisons. In the data root of record ([data](data.md#layout)) the runs are `modest/<tree>/`, one per tree of the configuration (`d4c2dda`, `71690ab`, `next`, `r1`, `r1b`, `r2`, `v013`); this document writes that folder `<modest>` (so `<modest>/r2/compare.tsv` is the data root's `modest/r2/compare.tsv`), and the commands below write `<folder>` for it, so that `<folder>/<tree>` is `modest/<tree>/` there. `results.toml` names the runs whose tables are the results (`folder = "modest/<tree>/{organism}/<part>"`).
+A tree's run is a folder `<out>` (the `--out` of `modest run`, [Commands](#commands)) that holds `<out>/<organism>/<part>/` and the comparisons. In the data root of record ([data](data.md#layout)) the runs are `modest/<tree>/`, one per tree of the configuration (`d4c2dda`, `71690ab`, `next`, `r1`, `r1b`, `r2`, `v013`, `v0.2.0`), and `f7base` and `engine`, the runs of IDTrack's commits `89ac0e7` and `fcf823f` ([below](#the-tree-with-the-engine-fcf823f-against-the-tree-before-it-89ac0e7)); this document writes that folder `<modest>` (so `<modest>/r2/compare.tsv` is the data root's `modest/r2/compare.tsv`), and the commands below write `<folder>` for it, so that `<folder>/<tree>` is `modest/<tree>/` there. `results.toml` names the runs whose tables are the results (`folder = "modest/<tree>/{organism}/<part>"`).
 
 ## Size
 
@@ -292,6 +292,38 @@ From IDTrack 0.2.0's engine on, a result carries what Ensembl's gene record alon
 
 - **the record's answer, scored beside the answer**: for the harness's sets, A* and A, whose truth is Ensembl's gene record, each organism's part has a scoring of the record's answer, `<out>/<organism>/<part>/record/` (`families.record_answer`, the part's last command), on the same lines and judge as the answer. A line then states two outcomes: the answer's (`<part>/`) and the record's (`<part>/record/`); where the engine departs from the record, the two differ, and `modest compare` compares each with the other tree's, so a later rule that moves answers away from the record shows as a move of the answer while the record's own outcome stays. On a tree whose results have no `record_answer` the command writes nothing and the part is as before;
 - **the writer**: every family is asked with `written_by="annotation"`, the reading their truth (Ensembl's tables) judges, on a tree whose `convert` takes it; the load records say so (`answers/load_*.json`, `written_by`). The families do not measure the committees' reading (`written_by="authority"`); that is the experiments' ([authority record](experiments/authority_record.md)).
+
+## The tree `v0.2.0`
+
+`v0.2.0` is IDTrack's release 0.2.0 ([Trees](../README.md#trees)): its runs at `f37b9dd`, whose package the tag `v0.2.0` holds and which the data root's `[trees."v0.2.0"]` names, asked on the graphs of release 115 that its own builder made (`graphs/v0.2.0/<organism>/`). IDTrack 0.2.0 has no source inference: D2's lines are asked through the dating of a list (`API.date_list`) and judged by the same rule on the list's range ([`within_band`](rules.md#within_band)). Its modest run (the selections of `r2`'s; family D's `modest_v2`, which holds only the strata of D's published sets) was made and compared by `idtrack-repro iterate v0.2.0` against the previous tree `v013` and the reference `d4c2dda` ([an iteration](iterate.md); `<iterations>/v0.2.0/iterate_report.md` and `.tsv`, 2026-12-11), every part scored under today's judge.
+
+**The judge did not move.** Both trees' scorings read the same sets (the same names and sha256) in every part but D, whose sets are later revisions of the same lines; on the 3,364,143 line-views of the view `best` that both trees hold, the expected answer, the broad set, the rule and the question are equal. Every move below is therefore a move of IDTrack's answer, and D2's moves are moves of the call asked.
+
+**The verdicts** (`<modest>/v0.2.0/compare_vs_v013.tsv`, `compare_vs_d4c2dda.tsv`): against `v013` every part of every organism is a regression (at least one line went from right to wrong) but family E in rhesus and cynomolgus, which is ok under both judges; against `d4c2dda` every part is a regression but family E's `decided` judge in pig, rhesus and cynomolgus.
+
+**The moves.** Against `v013`, 23,137 answers went from right to wrong (both views; E's two judges counted apart): 1,474 of the view `best` and 21,663 of the view `all`. Outside D2, every one of them but 8 first moved at the engine's landing (`fcf823f`, [above](#the-tree-with-the-engine-fcf823f-against-the-tree-before-it-89ac0e7)), where the answer was already `v0.2.0`'s; none moved between `v013` and `89ac0e7`. The 1,456 lines of the view `best` (E's judges counted once), by the rule that gave the later answer, read from the two stored answers, the expectation and the later answer's class, and asked again with `explain` on the tree where the stored answers carry no notes:
+
+| class of the later answer | lines | human | mouse | pig | the rule |
+| --- | ---: | ---: | ---: | ---: | --- |
+| D2: the dating's range | 840 | 341 | 365 | 134 | the range of a dating runs from the lowest to the highest release that fits the list, so where the releases that fit are not consecutive it holds releases that fit significantly worse, which `within_band` judges wrong; 0.1.3's source inference answered the band with its gaps (a known limitation of 0.2.0, [D](families/d.md#d2-source-inference)) |
+| the first exception's tie | 507 | 343 | 81 | 83 | an id whose transcripts another gene holds more of is answered as a tie of the id's gene and that gene, for a release the caller gives (the note `id_kept_content_moved`); the record names the id's gene alone, which the judge expects. Every one of the 507 reads one gene (a gene id; the gene of a transcript or translation id; a name) |
+| an answer where none is expected | 83 | 72 | 10 | 1 | a statement beyond Ensembl's record where the record is silent: the transcripts' holders (69), the identical place (6), a tie (4); and 4 lines of later reading rules (two mouse `EG` ids; a string in backquotes, human and mouse) |
+| another gene | 10 | 10 | 0 | 0 | the copy rule (6: a gene outside the reference sequence stands apart where a gene of the reference sequence is among the answer's genes); the reading's order among the genes a name is read as (2: `SNORA24`, `SNORA76`, read first as the gene the committee's symbol names, whose record is silent); a fault (2: `RNU6-318P` and `RNU6-292P` at 75, where the copy rule sets apart the own id of the gene the name is read as, an exemption IDTrack makes for an Ensembl id alone) |
+| one relation of family E | 16 | 0 | 0 | 16 | a fault: pig `BHMT-2` in a batch beside `BHMT` is read as its numbered copy, alone as the name it is; it is an exact name at releases 67 to 82, spelt in another letter case in the graph, so by rule [`made_unique_copies`](rules.md#made_unique_copies) it is no copy, and the batch breaks [`batch_agrees_with_single`](rules.md#batch_agrees_with_single) |
+
+The two faults are stated, with their reproducers, on IDTrack's page of known limitations. The 21,663 moves of the view `all`: 21,260 (98.1 %) hold every expected gene and further genes (the view returns every gene the engine's statements name); 396 give genes where nothing is expected (the identical place 320, the transcripts' holders 70, a tie 4, later rules 2); 7 lack every expected gene (the view `all` of the lines of the class "another gene"); none lacks only some. On the same lines the view `best` of `v0.2.0` is right for 20,888.
+
+**The net of the view `best`** (the lines both trees hold, E's judges counted once: 3,073,659 line-views):
+
+| outcome | `v013` | `v0.2.0` |
+| --- | ---: | ---: |
+| right | 2,946,829 (95.87 %) | 2,934,798 (95.48 %) |
+| wrong | 9,038 | 9,869 |
+| undetermined | 108,488 | 119,683 |
+| an error the truth expects | 9,304 | 9,304 |
+| timeout | 0 | 5 |
+
+Without D2's lines wrong goes from 8,886 to 8,877. By organism, wrong: human 2,774 to 3,578, pig 1,345 to 1,520, mouse 2,422 to 2,353, rhesus 1,271 to 1,239, cynomolgus 1,226 to 1,179. Of the 10,787 lines that went from right to undetermined, 10,568 are lines where 0.1.3 answered nothing and nothing is expected, and 0.2.0 answers a gene by the transcripts' holders or the identical place: the judge, whose truth is Ensembl's record, cannot judge such an answer, and the experiments do ([the contests](experiments/contests.md), [the reach and the reliability](experiments/reliability.md)). The counts are of the modest set's lines (up to 500 per stratum, the harness's sets whole), not an accuracy over any population of questions. How these moves were accepted is rule [`truth_judges`](rules.md#truth_judges).
 
 ## What it can and cannot detect
 
