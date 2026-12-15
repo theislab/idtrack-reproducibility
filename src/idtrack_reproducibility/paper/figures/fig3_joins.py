@@ -33,6 +33,7 @@ from matplotlib.transforms import ScaledTranslation
 
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import sources
+from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels, s6_expression, s7_genesets
@@ -643,24 +644,35 @@ ANOTHER = {"idtrack_selfdated": "{uc_lists.idtrack_another_human}",
            "idtrack_undated": "{aftk:after.uc_lists.rows.human.idtrack_undated.wrong}†"}
 """The deposits' rows on another gene that the paper states, by route: a stated key, and a row of the table of
 analyses made after the opening (†)."""
+ROWS = "uc_lists.table_idtrack_dated_share"
+"""The stated key whose n is every row of the held-out human deposits read by order: the rows among which the column
+of rows on another gene counts, exact matching's misses or not."""
+
+
+def _interval(low: float, high: float, units: int) -> tuple[float | None, float | None]:
+    """A row's interval where it is taken over at least `values.SMALL` units; over fewer, none is drawn."""
+    return (low, high) if units >= V.SMALL else (None, None)
 
 
 def table_back(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """A list of names alone, given its gene ids back, in two blocks of rows on one axis. First, the rows of the
     held-out human deposits that exact matching misses, read right by each route (bars from zero, filled by what the
-    answers rest on), with each route's rows on another gene in a column of their own: HGNC's updater, the release's
-    file through both tiers, IDTrack dating the list by its own names and IDTrack given no release. Second, the same
-    test on the census's shared references with their gene ids hidden, named by the share of dated series that carry
-    one of them: the share of rows read right, each reference weighted by the series that carry it, by exact matching
-    and the same three routes (rows of the table of analyses made after the opening, each marked †); the column of
-    the rows on another gene holds a dash there, where the panel counts none."""
+    answers rest on), with each route's rows on another gene in a column of their own, which counts among all the
+    deposits' rows and says so at its head (`ROWS`): HGNC's updater, the release's file through both tiers, IDTrack
+    dating the list by its own names and IDTrack given no release. Second, the same test on the census's shared
+    references with their gene ids hidden, named by the share of dated series that carry one of them: the share of
+    rows read right, each reference weighted by the series that carry it, by exact matching and the same three routes
+    (rows of the table of analyses made after the opening, each marked †); the column of the rows on another gene
+    holds a dash there, where the panel counts none. A row carries its interval where the interval is taken over at
+    least `values.SMALL` units (`_interval`): the references' rows do, over the references; the deposits' rows, over
+    the deposits, do not."""
     title = src.words("deposits of names alone get their gene ids back, and so do {aftk:" + SHARED +
                       ".references_tested}† shared references")
     y = D.heading(fig, "f", D.wrap(fig, title, right - left - 0.17, "title", True, vector=True), left, top)
     label_w, columns_w = 0.88, 0.97
     plot_bottom = bottom + 0.2
     ax = place(fig, left + label_w, plot_bottom, right - left - label_w - columns_w, y - plot_bottom - 0.17)
-    items, harms = [], []
+    items, harms, counted_in = [], [], set()
     try:
         for k, (route, label, kind, dated, rests, key) in enumerate(DEPOSITS):
             row = _one(src, POOLED, input="deposit_order", organism="homo_sapiens", fold="sealed", route=route)
@@ -669,28 +681,36 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
             text = src.words("{valk:" + key + "}") if key else D.count(int(row["at_issue_right"]))
             head = src.words("held-out human deposits, of {valn:uc_lists.unread_idtrack_share} rows exact matching "
                              "misses", bare="held-out human deposits, rows exact matching misses")
-            items.append(D.Row(label, kind, float(row["at_issue_share"]), None, float(row["at_issue_lo"]),
-                               float(row["at_issue_hi"]), dated=dated, text=text, bold=kind == "idtrack" and dated,
-                               rests=rests, head=head if k == 0 else None))
+            low, high = _interval(float(row["at_issue_lo"]), float(row["at_issue_hi"]), int(row["judged_units"]))
+            counted_in.add(D.count(int(row["n"])))
+            items.append(D.Row(label, kind, float(row["at_issue_share"]), None, low, high, dated=dated, text=text,
+                               bold=kind == "idtrack" and dated, rests=rests, head=head if k == 0 else None))
+        of_all = src.words("{valn:" + ROWS + "}")
+        if counted_in != {of_all}:
+            raise ValueError(f"the deposits' routes count among {sorted(counted_in)} rows, the column's head says "
+                             f"{of_all}")
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
+    references = int(src.after(SHARED + ".references_tested").value)
     for k, (route, label, kind, dated, rests) in enumerate(REFERENCES):
         name = f"{SHARED}.all.{route}.right_weighted"
         after = src.after(name)
+        low, high = _interval(after.low, after.high, references)
         harms.append((0, "–"))  # not counted here: a dash, where an empty cell would read as none
-        items.append(D.Row(label, kind, after.value, None, after.low, after.high, dated=dated,
+        items.append(D.Row(label, kind, after.value, None, low, high, dated=dated,
                            text=src.words("{aft:" + name + "}†"), bold=kind == "idtrack" and dated, rests=rests,
                            head=src.words("the references of {aft:" + SHARED + ".series_covered}† of dated series, "
                                           "gene ids hidden") if k == 0 else None))
     ys = D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=label_w * 72 - 2,
                 columns={"value": (27.0, "read\nright")})
     whiskers(ax, items, ys)
-    # the deposits' rows on another gene: a small orange bar on a scale of its own, and the count
+    # the deposits' rows on another gene, among all their rows: a small orange bar on a scale of its own, and the
+    # count
     most = max(w for w, _ in harms) or 1
-    ax.annotate("another\ngene", (1, len(items) + 0.72 * 2), xytext=(33.0, 2.5), textcoords="offset points",
-                ha="left", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                annotation_clip=False, linespacing=1.0)
+    ax.annotate(f"another\ngene, of all\n{of_all} rows", (1, len(items) + 0.72 * 2), xytext=(33.0, 2.5),
+                textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
+                color=style.SECONDARY, annotation_clip=False, linespacing=1.0)
     for yc, (wrong, text) in zip(ys, harms):
         length = 9.0 * wrong / most
         if wrong:
