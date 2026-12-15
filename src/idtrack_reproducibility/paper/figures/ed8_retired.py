@@ -1,5 +1,5 @@
 """Extended Data Figure 8: retired gene ids in full. The held-out questions on retired human gene ids of the
-comparison with Ensembl's own history service (Figure 6f), taken apart: what each route answers that is not right,
+comparison with Ensembl's own history service (Figure 6e), taken apart: what each route answers that is not right,
 by kind; the two forms of the set on which IDTrack is judged; the same shares weighted to every retired id; the
 split by whether the gene history names a successor; the routes by distance, region and tier of the record; and the
 default call with inferred links.
@@ -16,7 +16,7 @@ default call with inferred links.
 
 Sources: the experiment `tools` (docs/experiments/tools.md), its held-out tables under
 `results/experiments/sealed/tools/tables/`, and the table of analyses made after the held-out half was opened
-(`results/paper/after_opening.tsv`). The routes drawn are those of Figure 6f; a table of merged releases and the
+(`results/paper/after_opening.tsv`). The routes drawn are those of Figure 6e; a table of merged releases and the
 converter's branches are not drawn.
 """
 from __future__ import annotations
@@ -62,7 +62,7 @@ DEFAULT = f"idtrack_{sources.LABEL}_inferred"
 ROUTES = (("service, to its end", "careful", "rest_followed"),
           ("IDTrack", "idtrack", RECORDED),
           ("service, asked once", "usual", "rest_one"))
-"""The routes of Figure 6f, in its order: Ensembl's service followed to the end of every chain (a careful route),
+"""The routes of Figure 6e, in its order: Ensembl's service followed to the end of every chain (a careful route),
 IDTrack on recorded links, the service asked once (what is usually done). Each question is asked with its own releases,
 so IDTrack's circle is filled; the careful route's square is filled and the usual route's diamond open, as
 everywhere (`filled`)."""
@@ -510,7 +510,7 @@ def _finding(src: Sources, by: str, plain: str) -> str:
 def groups(fig, src: Sources, by: str, left: float, right: float, top: float, bottom: float) -> None:
     """One small multiple under its heading: the held-out questions grouped by `by` (the distance in releases, the
     region of the id at its release, the tier of Ensembl's record that names a successor), and in each group, per
-    route of Figure 6f, the share of the group's questions it does not read right, a mark on a hairline from zero;
+    route of Figure 6e, the share of the group's questions it does not read right, a mark on a hairline from zero;
     a group that holds few of the questions says so under its words. No interval is drawn: the questions of one
     lineage go together."""
     width = right - left
