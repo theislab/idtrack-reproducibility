@@ -31,6 +31,7 @@ is in the repository.
 from __future__ import annotations
 
 import csv
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
@@ -103,12 +104,17 @@ LABELS = {
 ORGANISM_WORDS = {"homo_sapiens": "human", "mus_musculus": "mouse"}
 """The organisms' common names a label of panel a may add to the words of a list's name."""
 
-GUESSERS = (("genevintage, by gene ids", "other", "genevintage"),
+HELD = (("stated_in_set_within", "at most\ntwo wide†"), ("stated_in_answer_set", "any\nwidth"))
+"""Panel f's two counts of a route's answers that hold the stated release, by the field of the census's analysis:
+the answers at most `WITHIN` releases wide (the dark bar), and the answers of any width (the pale bar past it), each
+with the head of its column of numbers."""
+GUESSERS = (("genevintage, by gene ids", "careful", "genevintage"),
             ("cbGenes, by gene ids", "other", "cbgenes_ids"),
             ("cbGenes, by names", "other", "cbgenes_symbols"),
             ("the range by overlap", "other", "overlap"))
-"""Panel f's rows: words, mark (`style.MARKS`: each a route named in its panel, the filled triangle; the careful
-route's square is kept for sources tried in turn) and the route's name in the census's analysis."""
+"""Panel f's rows: words, mark (`style.MARKS`) and the route's name in the census's analysis. The published
+guesser that Figure 8 sets beside IDTrack as the careful route of its task carries that route's square here too; the
+others are routes named in their panel, the filled triangle."""
 
 LENGTHS = (("10000-24999", "10,000 to 24,999"), ("25000-39999", "25,000 to 39,999"), ("40000-more", "40,000 or more"))
 """Panel e's bins of length of list (identifiers), as the census's analysis names them, and their words."""
@@ -317,28 +323,55 @@ def vendor_releases(repository: Path) -> list[int]:
 def contradictions(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Each contradicted statement (a series' stated release that the range of one of its lists does not hold): the
     release stated against the release its list dates to, with the releases of the vendor's packaged references as
-    hairlines (the form of `panels.stated_against_dated`, which Figure 2 draws too), and beside it the key of the
+    hairlines (the form of `panels.stated_against_dated`, which Figure 2 draws smaller and without the ranges). The
+    fuller form: each mark carries the stroke of its list's range; at the right, on the plot's own axis of
+    releases, the series at each release that a list dates to, in ink at a release of the vendor's packaged
+    references, so that the gathering of the title is counted; and inside the plot's empty corner the key of the
     marks' areas. A stated release before `EARLY` stands in one column at the left, past a break of the axis."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
+    vendor = vendor_releases(src.repository)
     y = D.heading(fig, "c", "against the release they state, contradicted\nlists gather at the vendor’s releases",
                   left, top)
     y = D.note(fig, src.words(
-        "{survey.contradicted_series} stated releases outside the range of their list;\nfilled: a vendor’s "
-        "package named; grey lines: the vendor’s releases"), left + INDENT, y - 0.012)
-    key_w = 0.42
+        "{survey.contradicted_series} stated releases outside the range of their list; stroke: the\nrange; filled: "
+        "a vendor’s package named; bars: the series at each\ndated release, in ink at a vendor’s release (grey "
+        "lines)"), left + INDENT, y - 0.012)
+    side_w = 0.4
     ax_left, foot = left + 0.48, bottom + 0.27
-    _, biggest = stated_against_dated(fig, record, vendor_releases(src.repository), ax_left, foot,
-                                      right - ax_left - key_w - 0.06, y - 0.07 - foot, last=TARGET, early=EARLY)
-    key_left = right - key_w
     h = y - 0.07 - foot
-    key = blank(fig, key_left, foot, key_w, h, xlim=(0, key_w), ylim=(0, h))
-    _text(key, 0.0, h - 0.04, "series", color=style.SECONDARY)
+    ax, biggest = stated_against_dated(fig, record, vendor, ax_left, foot, right - ax_left - side_w - 0.1, h,
+                                       last=TARGET, early=EARLY)
+    # the key of the marks' areas, in the plot's empty lower right corner
     shown = [n for n in (1, 10, 50) if n <= biggest]
     for k, n in enumerate(shown):
-        yy = h - 0.16 - k * 0.15
-        key.plot([0.06], [yy], marker="o", markersize=series_mark(n, biggest), linestyle="none",
-                 markerfacecolor=style.PAPER, markeredgecolor=style.INK, markeredgewidth=0.4)
-        _text(key, 0.16, yy, D.count(n), color=style.SECONDARY)
+        at = (0.66 + 0.07 * k + 0.025 * k * k, 0.075)
+        ax.plot([at[0]], [at[1]], marker="o", markersize=series_mark(n, biggest), linestyle="none", zorder=6,
+                markerfacecolor=style.PAPER, markeredgecolor=style.INK, markeredgewidth=0.4,
+                transform=ax.transAxes)
+    ax.text(0.635, 0.075, "series: " + ", ".join(D.count(n) for n in shown), transform=ax.transAxes, ha="right",
+            va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
+            bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.5}, zorder=5)
+    # the series at each dated release
+    groups: dict[tuple, set] = defaultdict(set)
+    for r in record:
+        groups[(r["stated"], r["band_lo"], r["band_hi"], r["reference"].startswith("vendor:"))].add(r["series"])
+    dated: Counter = Counter()
+    for (_, _, hi, _), series in groups.items():
+        dated[hi] += len(series)
+    side = place(fig, right - side_w, foot, side_w - 0.04, h)
+    side.set_ylim(*ax.get_ylim())
+    most = max(dated.values())
+    side.set_xlim(0, most * 1.04)
+    for release, n in dated.items():
+        side.add_patch(Rectangle((0, release - 0.4), n, 0.8, edgecolor="none", zorder=2,
+                                 facecolor=style.INK if release in vendor else style.MUTED))
+    style.quiet(side)
+    side.tick_params(axis="y", left=False, labelleft=False)
+    side.spines["left"].set_color(style.HAIRLINE)
+    step = 10 ** (len(str(most)) - 1)
+    side.set_xticks([0, most // step * step])
+    side.tick_params(axis="x", labelsize=style.SIZE["small"], length=2, pad=1.5, colors=style.SECONDARY)
+    side.set_xlabel("series", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
 
 
 # ---- d: the series counted once ---------------------------------------------------------------------------------
@@ -465,54 +498,70 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
 
 
 def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Every route on the same stated lists (human and mouse, both halves, the lists that every route answered), at
-    one width for every route: the share whose answer is at most `WITHIN` releases wide and holds the stated release
-    (`stated_in_set_within`), as a bar from zero with its interval over series and its count in ink beside it; and
-    at the right how many releases each route's answer spans, its median with the 10th to 90th percentile, on a
-    logarithmic axis of releases. The title compares the range by overlap with genevintage at that width."""
+    """Every route on the same stated lists (human and mouse, both halves, the lists that every route answered): the
+    lists whose answer holds the stated release, by two counts (`HELD`): an answer at most `WITHIN` releases wide,
+    as a dark bar from zero with its interval over series, and an answer of any width, as a pale bar past it; the
+    two counts stand in two headed columns right of the track. At the right, under its own head, how many releases
+    each route's answer spans: its median with the 10th to 90th percentile, on a logarithmic axis of releases. The
+    title gives the pair of the range by overlap and genevintage at any width, as the text cites it; the pair at
+    most `WITHIN` releases wide stands in its column."""
     common = src.json(K.CENSUS, "guessers_common_by_half", "both", "all_organisms", "common", "all")
-    held = {route: common[route]["stated_in_set_within"] for _, _, route in GUESSERS}
-    y = D.heading(fig, "f", f"at most {_word(WITHIN)} releases wide, the range by overlap\nholds "
-                  f"{D.count(held['overlap']['k'])} of {D.count(held['overlap']['n'])} stated lists, genevintage "
-                  f"{D.count(held['genevintage']['k'])}", left, top)
-    y = D.note(fig, "human and mouse lists that every route answered; held: an answer\nat most "
-                    f"{_word(WITHIN)} releases wide that contains the stated release†", left + INDENT, y - 0.012)
-    label_w, side_w, gap = 0.98, 0.62, 0.36
+    narrow, any_width = ({route: common[route][field] for _, _, route in GUESSERS} for field, _ in HELD)
+    y = D.heading(fig, "f", f"the range by overlap holds {D.count(any_width['overlap']['k'])}† of "
+                  f"{D.count(any_width['overlap']['n'])}\nstated releases, genevintage "
+                  f"{D.count(any_width['genevintage']['k'])}", left, top)
+    y = D.note(fig, "human and mouse lists that every route answered; held: an answer\nthat contains the stated "
+                    f"release; dark: at most {_word(WITHIN)} releases wide†", left + INDENT, y - 0.012)
+    label_w, side_w, gap, cols = 0.9, 0.42, 0.1, 0.58
     ax_left, foot = left + INDENT + label_w, bottom + 0.26
-    bar_w = right - ax_left - side_w - gap
-    height = y - 0.07 - foot
+    bar_w = right - ax_left - side_w - gap - cols
+    height = y - 0.2 - foot
     ax = place(fig, ax_left, foot, bar_w, height)
-    side = place(fig, right - side_w, foot, side_w - 0.02, height)
+    side = place(fig, right - side_w, foot, side_w - 0.03, height)
     n = len(GUESSERS)
-    _axis(ax, "stated release held")
-    _axis(side, "answer (releases)")
+    _axis(ax, "lists held")
+    _axis(side, "releases")
+    side.set_xlabel("")
     for a in (ax, side):
         a.set_ylim(0, n)
         _rowless(a)
     ax.set_xlim(0, 1)
-    ax.set_xticks([0, 0.5, 1.0])
-    ax.set_xticklabels(["0%", "50%", "100%"])
+    ax.set_xticks([0, 1.0])
+    ax.set_xticklabels(["0%", "100%"])
     side.set_xscale("log")
     side.set_xlim(0.8, 80)
     side.minorticks_off()
-    side.set_xticks([1, 4, 16, 64])
-    side.set_xticklabels(["1", "4", "16", "64"])
+    side.set_xticks([1, 8, 64])
+    side.set_xticklabels(["1", "8", "64"])
+    # the heads of the two columns of counts and of the answers' width, on one line over the rows
+    heads = ax.get_xaxis_transform()
+    column = [3.0 + 0.5 * cols * 72 * (k + 1) - 2.0 for k in range(len(HELD))]  # right edges, points past the track
+    for (_, words), dx in zip(HELD, column):
+        ax.annotate(words, (1.0, 1.0), xycoords=heads, xytext=(dx, 2.0), textcoords="offset points", ha="right",
+                    va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, linespacing=1.05,
+                    annotation_clip=False)
+    side.annotate("width,\nreleases", (1.0, 1.0), xycoords="axes fraction", xytext=(0, 2.0),
+                  textcoords="offset points", ha="right", va="bottom", fontsize=style.SIZE["small"],
+                  color=style.SECONDARY, linespacing=1.05, annotation_clip=False)
     for k, (words, kind, route) in enumerate(GUESSERS):
         r = common[route]
         here = n - k - 0.5
-        share, spread = held[route], r["answer_set_median"]
+        share, wide, spread = narrow[route], any_width[route], r["answer_set_median"]
         grey = style.ROUTE_GREY[kind]
         ax.add_patch(Rectangle((0, here - 0.2), 1.0, 0.4, facecolor=style.LANE, edgecolor="none", zorder=1))
+        ax.add_patch(Rectangle((0, here - 0.2), wide["share"], 0.4, facecolor=style.SPINES[1], edgecolor="none",
+                               zorder=1.5))
         ax.add_patch(Rectangle((0, here - 0.2), share["share"], 0.4, facecolor=grey, edgecolor="none", zorder=2))
         if "lo" in share:
             ax.plot([share["lo"], share["hi"]], [here] * 2, color=style.PAPER, linewidth=1.7, zorder=3.6,
                     solid_capstyle="butt")
             ax.plot([share["lo"], share["hi"]], [here] * 2, color=style.INK, linewidth=style.LINE, zorder=4,
                     solid_capstyle="butt")
-        # the count held, in ink, in a column right of the track
-        ax.annotate(D.count(share["k"]), (1.0, here), xytext=(3.0, 0), textcoords="offset points", ha="left",
-                    va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
-                    fontweight="bold" if route == "overlap" else "normal")
+        # the two counts held, in ink, in two columns right of the track
+        for held, dx in zip((share, wide), column):
+            ax.annotate(D.count(held["k"]), (1.0, here), xytext=(dx, 0), textcoords="offset points", ha="right",
+                        va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
+                        fontweight="bold" if route == "overlap" else "normal")
         _label_left(ax, 0, here, words, 11)
         D.mark(ax, 0, here, kind, True, 3.2, transform=ax.transData + _shift(fig, -5.0))
         side.plot([spread["p10"], spread["p90"]], [here] * 2, color=grey, linewidth=0.9, zorder=3,

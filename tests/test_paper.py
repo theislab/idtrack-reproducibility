@@ -870,7 +870,7 @@ def test_every_figure_draws_without_its_data(tmp_path, monkeypatch):
 
     assert [n for n, f in figures.FIGURES.items() if f.kind == "main"] == [
         "fig1_idea", "fig2_dates", "fig3_joins", "fig4_names", "fig5_across", "fig6_evidence", "fig7_use", "fig8_every"]
-    assert all(f.panels >= 3 for f in figures.FIGURES.values() if f.kind == "main")
+    assert all(f.panels >= 2 for f in figures.FIGURES.values() if f.kind == "main")
     for name, entry in figures.FIGURES.items():
         awaited.clear()
         pdf = figures.render(name, tmp_path, ROOT, None)

@@ -151,7 +151,8 @@ def journey(fig, src: Sources, top: float, bottom: float, right: float) -> None:
             zorder=2)
     _text(ax, at(0), cap, "an Ensembl\nrelease", "small", color=style.INK, ha="center", va="top")
     # the vendor's packaged references: the largest, each as wide as the series that carry it
-    top_refs = src.json(K.CENSUS, "front", "packaged_references", "top")[:6]
+    top_refs = sorted(src.json(K.CENSUS, "front", "packaged_references", "top")[:6],
+                      key=lambda p: (p["band"][-1], -p["series"]))  # the largest six, in the order of time
     most = max(p["series"] for p in top_refs)
     left = at(0) + 0.42
     x = left
@@ -184,23 +185,25 @@ def journey(fig, src: Sources, top: float, bottom: float, right: float) -> None:
 
 
 def pairs(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Two dated human series taken at random (rows of the table of analyses made after the opening, `PAIRS`): the
-    title gives the share of such pairs that are of different releases; under it, on one scale from zero, the genes
-    that a join of the two lists loses on average over every pair, by name (the usual route's open diamond; in a
-    darker grey from zero the named protein-coding genes among them) and by gene id (the open triangle of a join by
-    gene id), each with its number."""
-    title = D.wrap(fig, src.words("{aft:" + PAIRS + ".differ}† of pairs of human series differ in release"),
-                   right - left - 0.17, "title", True, vector=True)
+    """Two dated human series taken at random (rows of the table of analyses made after the opening, `PAIRS`): on
+    one scale from zero, the genes that a join of the two lists loses on average over every pair, by name (the usual
+    route's open diamond; in a darker grey from zero the named protein-coding genes among them) and by gene id (the
+    open triangle of a join by gene id), each with its number. The title states the two numbers drawn; the note
+    under it gives the share of such pairs that are of different releases."""
+    lost = "{aft:" + PAIRS + ".expected.%s}†"
+    title = D.wrap(fig, src.words(f"joined by name, two human series lose {lost % 'name_lost_all'} genes; by gene "
+                                  f"id, {lost % 'id_lost_all'}"), right - left - 0.17, "title", True, vector=True)
     y = D.heading(fig, "b", title, left, top)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     name, coding, by_id = (src.after(f"{PAIRS}.expected.{part}") for part in
                            ("name_lost_all", "name_lost_pc", "id_lost_all"))
     x0 = 0.16
-    D.axis_title(ax, x0, h - 0.07, "genes a join loses, on average", ha="left", va="center")
+    _text(ax, x0, h - 0.055, src.words("on average over all pairs;\n{aft:" + PAIRS + ".differ}† of pairs differ in "
+                                       "release"), "note", va="top")
     b0, b1 = x0 + 0.56, w - 0.36  # the bars' zero and the end of the longest
-    rows = (("usual", "by name", name, "name_lost_all", h - 0.25), ("other", "by gene id", by_id, "id_lost_all",
-                                                                   h - 0.57))
+    rows = (("usual", "by name", name, "name_lost_all", h - 0.36), ("other", "by gene id", by_id, "id_lost_all",
+                                                                   h - 0.62))
     for kind, words, row, part, yy in rows:
         D.mark(ax, x0 + 0.04, yy, kind, False, 3.6)
         _text(ax, x0 + 0.12, yy, words, "tick", color=style.INK)
@@ -408,10 +411,10 @@ def statements(fig, src: Sources, top: float, bottom: float, left: float, right:
     of the release the list dates to (`ARBITER`, a row of the table of analyses made after the opening); of the
     whole lists the census dated, those whose range is one or two releases wide (this strip reads as one sentence
     across its bar); the series with several dated lists that mix releases; the series deposited with symbols
-    alone."""
-    y = D.heading(fig, "e", src.words(
-        "one stated release in {survey.contradicted_in_word}\nis contradicted by the\nseries’ own list",
-        bare="stated releases are often\ncontradicted by the series’\nown list"), left, top)
+    alone. The title says what the five counts show together: a statement is contradicted one time in five and
+    the list is then right, a whole list dates sharply, one series can hold lists of several releases, and for
+    some series the names are all there is."""
+    y = D.heading(fig, "e", "a deposit’s release\nhas to be read from\nits lists, list by list", left, top)
     v = src.values.values
     agrees = src.after(ARBITER)
     items = (("contradicted", "stated releases with a dated list",

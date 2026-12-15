@@ -52,7 +52,7 @@ FIGURES = {
     "fig5_across": Figure("fig5_across", "main", 5),
     "fig6_evidence": Figure("fig6_evidence", "main", 7),
     "fig7_use": Figure("fig7_use", "main", 6),
-    "fig8_every": Figure("fig8_every", "main", 3),
+    "fig8_every": Figure("fig8_every", "main", 2),
     "ed1_language": Figure("ed1_language", "extended"),
     "ed2_census": Figure("ed2_census", "extended"),
     "ed3_dating": Figure("ed3_dating", "extended"),
