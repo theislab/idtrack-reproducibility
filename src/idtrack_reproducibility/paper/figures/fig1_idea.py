@@ -11,14 +11,15 @@
   two samples (`deposit`); under that the lanes of the gene ids followed, one group for each thing that happens to
   a row, each lane under the band of a name (or of another database's identifier) that lies over the releases at
   which Ensembl attached it to the gene, a row read where its list's date meets the band or the lane and followed
-  to the release asked for, the ring of a row read and the tick of a new version named on the first lane; at the
-  right what each reading answers (a gene, a tie, no gene), the first answer as a card with what it rests on and
-  the gene's identifiers in other databases (`graph`, `card`);
+  to the release asked for, the lanes' marks named in one line of key at the drawing's foot (`KEY`); at the right
+  what each reading answers (a gene, a tie, no gene), the first answer as a card with what it rests on and the
+  gene's identifiers in other databases (`graph`, `card`);
 - c, what one call returns (`payoff`): at the left three situations of the paper with what the usual route reads
-  of each and what IDTrack reads, under a key of the three marks (`gains`); at the right, under the row of panel a
-  and the card of panel b, the call as one line, the row of panel a as it reads once both names are read to their
-  gene, and the rows of the older sample that pair with their own gene's row by IDTrack from the names alone, by
-  name and by gene id (`restored`).
+  of each and what IDTrack reads, the first the census's shared references read from their names alone, under a
+  key of the panel's four marks (`gains`); at the right, under the row of panel a and the card of panel b, the
+  call as one line, the row of panel a as it reads once both names are read to their gene, and the rows of the
+  older sample that pair with their own gene's row by IDTrack from the names alone, by name and by gene id
+  (`restored`).
 
 Each panel is a function that takes the figure, the sources and its place in inches; `draw` places them from the top
 down, and the right-hand parts of the three share one left edge (`COLUMN`). Every identifier, name, release and year
@@ -308,20 +309,25 @@ def problem(fig, src: Sources, top: float) -> float:
 
 # ---- b: the idea ------------------------------------------------------------------------------------------------
 
-GEOMETRY = {"foot": 0.035, "band": 0.112, "band_tall": 0.08, "inner": 0.045, "gap": 0.1, "over": 0.085,
+GEOMETRY = {"foot": 0.035, "key": 0.09, "band": 0.112, "band_tall": 0.08, "inner": 0.045, "gap": 0.085, "over": 0.075,
             "strip": 0.1, "strip_gap": 0.035, "apart": 0.055, "said": 0.095, "ring": 3.0, "years": 0.15,
             "volume": 0.21, "lift": 0.04, "names": 0.1, "spine": 0.07, "seam": 0.011, "every": 5, "clear": 2}
-"""The drawing's measures (inches), from its foot up: the room under the lowest lane; how high over its lane the band
-of a name lies and how tall it is; the room between a lane and the band of a second lane under it; the room between
-two groups of lanes; the room between the highest band and the lowest dating strip; the height of a list's dating
-strip and the room between the two samples'; the room that sets the deposit's strip apart from them and, over it,
-the room of the line that says what the deposit's strip shows; the size of a strip's ring (points: two rings of
-neighbouring releases stand apart); the room of the years under the shelf; a volume's height and the lift of a volume
-drawn out; the room of the assemblies' names over the shelf; the width of a volume whose spine carries its number
-and the room between two such neighbours; and which releases' spines do beside those the drawing names (every fifth
-that stands more than `clear` releases from one of them)."""
-TIED = 0.094
-"""How far before the end of a lane the mark of a tie stands where another reading ends on that lane (inches)."""
+"""The drawing's measures (inches), from its foot up: the room under the key of the lanes' marks and the room of that
+key's line under the lowest lane; how high over its lane the band of a name lies and how tall it is; the room
+between a lane and the band of a second lane under it; the room between two groups of lanes; the room between the
+highest band and the lowest dating strip; the height of a list's dating strip and the room between the two samples';
+the room that sets the deposit's strip apart from them and, over it, the room of the line that says what the
+deposit's strip shows; the size of a strip's ring (points: two rings of neighbouring releases stand apart); the room
+of the years under the shelf; a volume's height and the lift of a volume drawn out; the room of the assemblies'
+names over the shelf; the width of a volume whose spine carries its number and the room between two such neighbours;
+and which releases' spines do beside those the drawing names (every fifth that stands more than `clear` releases
+from one of them)."""
+TIED = 0.12
+"""How far before the end of a lane the mark of a tie stands where another reading ends on that lane (inches): a
+stretch of the lane lies between the two marks, so that each reads."""
+KEY = (("read", "where a row is read"), ("version", "new version"), ("retirement", "id ends"),
+       ("inferred", "inferred link"), ("tie", "tie"))
+"""The key of the lanes' marks, one line at the drawing's foot: each mark as the lanes draw it, and its words."""
 SHELF_X = (1.05, 3.2)
 """The shelf's left and right ends on the sheet (inches): left of it the words of each row, right of it the sheet's
 right column (`COLUMN`)."""
@@ -331,13 +337,13 @@ def _heights(c: dict) -> dict:
     """The drawing's heights from its foot up (`GEOMETRY`): the height of each group's lane (of its upper lane
     where one name is on two genes, and how far under it the lower one lies), the top of the lanes, the bases of the
     two samples' dating strips, the line that says what the deposit's strip shows, the base of that strip, the
-    shelf's board and the drawing's whole height."""
+    shelf's board and the drawing's whole height. Under the lowest lane lies the line of the key (`_key`)."""
     g = GEOMETRY
     kinds = [grp["kind"] for grp in c["groups"]] + ["crossing"] * len(c["crossings"])
     under = 0.03 + g["inner"] + g["band_tall"] / 2 + g["band"]
     over = [g["band"] + g["band_tall"] / 2 + (0.012 if k == 0 else 0.0) for k in range(len(kinds))]
     slots = [up + 0.03 + (under if kind == "two_genes" else 0.0) for up, kind in zip(over, kinds)]
-    lanes_top = g["foot"] + sum(slots) + g["gap"] * (len(slots) - 1)
+    lanes_top = g["foot"] + g["key"] + sum(slots) + g["gap"] * (len(slots) - 1)
     lanes, y = [], lanes_top
     for up, slot in zip(over, slots):
         lanes.append(y - up)
@@ -415,6 +421,33 @@ def _entry(ax, at: P.Columns, release: int, y: float, band_y: float, kind: str =
     P.entry(ax, x, y + 0.012, band_y)
     D.knot(ax, kind, x, band_y, size=4.6, z=8)
     D.knot(ax, "read", x, y, size=6.8 if lead else 6.0, z=9)
+
+
+def _key(ax, x: float, y: float) -> None:
+    """The key of the lanes' marks (`KEY`) on one line from x at height y: each mark drawn as the lanes draw it (the
+    ring where a row is read; the tick of a new version and the bar of an id's end, each on a stretch of Ensembl's
+    record; the dashed link between its two open squares; the mark of a tie), then its words in the sheet's
+    smallest grey type."""
+    for kind, words in KEY:
+        if kind == "read":
+            D.knot(ax, "read", x + 0.035, y, size=6.0, z=9)
+            wide = 0.07
+        elif kind == "tie":
+            _tie(ax, x + 0.0375, y)
+            wide = 0.075
+        elif kind == "inferred":
+            D.ribbon(ax, [x + 0.03, x + 0.19], [y, y], "inferred", "path", z=5)
+            for end in (x + 0.03, x + 0.19):
+                D.knot(ax, "inferred", end, y, size=4.6, z=8)
+            wide = 0.22
+        else:
+            D.ribbon(ax, [x, x + 0.12], [y, y], "record", "path", z=4)
+            tick = kind == "version"
+            D.knot(ax, kind, x + (0.06 if tick else 0.12), y, size=6.6 if tick else 7.0, z=7)
+            wide = 0.12 if tick else 0.13
+        said = ax.text(x + wide + 0.04, y, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="left",
+                       va="center")
+        x += wide + 0.04 + D.text_width(said) + 0.12
 
 
 def _answer(ax, x: float, y: float, name: str | None, gene: str | None = None, words: str | None = None,
@@ -519,13 +552,13 @@ def graph(ax, c: dict, src: Sources) -> None:
     that the lanes of the gene ids followed, one group for each thing that happens to a row, in the stored cases'
     words, each lane with the band of a name (or of another database's identifier) over the releases at which
     Ensembl attached it to the gene. A row is read where its list's date (a dotted line down from
-    its strip) meets the band or the lane, and followed along Ensembl's record to the release asked for; the ring of
-    a row read and the tick of a new version are named once, under the first lane; a link inferred through a shared
+    its strip) meets the band or the lane, and followed along Ensembl's record to the release asked for; the lanes'
+    marks are named once, in one line of key at the drawing's foot (`_key`); a link inferred through a shared
     name leaves the lane, within the id's last release, for the name's band and comes down on the lane of the gene
     that carries the name there. At the release asked for stands what each reading answers (`_answer`): a gene with
-    its id; a tie, its mark at the end of the lane of each of its genes (on the other gene's lane before that
-    lane's own answer), with the id of the lane's gene and the name of the gene it is tied with; no gene; and for
-    the row the paper opens on the card of the answer (`card`)."""
+    its id; a tie, its mark at the end of the lane of each of its genes (on the other gene's lane a stretch of the
+    lane before that lane's own answer, `TIED`), with the id of the lane's gene and the name of the gene it is tied
+    with; no gene; and for the row the paper opens on the card of the answer (`card`)."""
     g = GEOMETRY
     page = c["page"]
     older, newer = page["lists"]
@@ -630,12 +663,6 @@ def graph(ax, c: dict, src: Sources) -> None:
             for r in reads:
                 _entry(ax, at, r["read_at"], y, band_y, lead=lead)
             D.knot(ax, "answer", x_end, y, size=7.0, z=7)
-            if lead:  # the ring and the tick, named once: under the last row read and beside the first new version
-                turns = [s["new_release"] for s in reads[0]["steps"] if W.step_reason(s["reason"]) == "new_version"]
-                for x, words, ha in ((at(max(r["read_at"] for r in reads)) - 0.03, "row read", "right"),
-                                     (at.step(min(turns)) + 0.025, "new version", "left")):
-                    ax.text(x, y - 0.088, words, fontsize=style.SIZE["small"], color=style.SECONDARY, ha=ha,
-                            va="center")
         elif kind == "two_genes":  # one name on two gene ids: each list reads it on the gene that carried it then
             ys = {gene: y - i * h["under"] for i, gene in enumerate(grp["lanes"])}
             asked = reads[0]["name"]
@@ -654,7 +681,7 @@ def graph(ax, c: dict, src: Sources) -> None:
                           and P.base_id(s["to"]) in ys and P.base_id(s["to"]) != r["gene"]]
                 if r["status"] == "tie":  # a tie: the lane's own gene and the gene that holds its transcripts, the
                     for other in others:  # mark of a tie at the end of each, before the other lane's own answer
-                        D.bend(ax, x_end - 0.225, ly, x_end - TIED - 0.025, ys[other], "record", weight, z=4.3)
+                        D.bend(ax, x_end - 0.32, ly, x_end - TIED - 0.025, ys[other], "record", weight, z=4.3)
                         _tie(ax, x_end - TIED, ys[other], z=7.5)
                     _answer(ax, x_end, ly, name_at(r["gene"], last), r["gene"],
                             "tie with " + ", ".join(name_at(t, last) for t in others), tied=True)
@@ -720,7 +747,8 @@ def graph(ax, c: dict, src: Sources) -> None:
         for a_, b_ in ((min(read_ys[k]), h["strips"][k] + g["strip"]), (board - 0.045, board - 0.03)):
             ax.plot([x, x], [a_, b_], color=style.SECONDARY, linewidth=style.LINE, dashes=(1.0, 1.6), zorder=1.6)
 
-    # ---- the card of the first answer, where its lane arrives
+    # ---- the key of the lanes' marks, and the card of the first answer, where its lane arrives
+    _key(ax, EDGE, g["foot"] + 0.005)
     lead_y = h["lanes"][0]
     bottom = lead_y - 0.085
     card(ax, c, COLUMN, bottom, RIGHT - 0.01 - COLUMN, board + g["volume"] + g["lift"] - bottom)
@@ -762,21 +790,30 @@ words, the kind of its mark (`style.MARKS`), whether the mark is filled, and its
 it: a stated number, or a row of the table of analyses made after the opening, which carries the dagger."""
 SAMPLES_OF = "{uc_lists.instance_names_alone_rows}"
 """The rows of the older sample that `SAMPLES` counts in."""
+SHARED = "after.uc_lists.shared_references"
+"""The rows of the table of analyses made after the opening that hold the census's shared references read with their
+gene ids hidden: `<SHARED>.all.<route>.right_weighted`, the share of rows read to their own gene, each reference
+weighted by the series that carry it; `<SHARED>.series_covered`, the share of the census's dated series that carry
+one of these references."""
 GAINS = (
-    ("names exact matching misses", True, "{valk:uc_lists.unread_idtrack_share}",
-     "{valn:uc_lists.unread_idtrack_share}", "an updater", "{valk:uc_lists.unread_updater_share}"),
+    ("gene ids from names alone", True, "{aft:" + SHARED + ".all.idtrack_selfdated.right_weighted}", None,
+     "exact matching", "{aft:" + SHARED + ".all.exact_target.right_weighted}",
+     "on the references of {aft:" + SHARED + ".series_covered}† of dated series"),
     ("names printed with primers", False, "{uc_lncrna.primers_idtrack_right}", "{uc_lncrna.primers_names}",
-     "HGNC’s table", "{uc_lncrna.primers_committee_right}"),
+     "HGNC’s table", "{uc_lncrna.primers_committee_right}", None),
     ("gene ids a portal removed", True, "{portal.idtrack_restored}", "{portal.judged}",
-     "its rule", "{portal.rule_restored}"),
+     "its rule", "{portal.rule_restored}", None),
 )
 """Three situations of the paper, each with its words, whether IDTrack reads it at the list's date or release (a
 filled circle) or was given none (an open one), what IDTrack reads and of how many, the usual route's words and
-what it reads; a count is a stated key or a part of one (`values.parts`), written as the figures' words write it.
-In order: rows of count tables deposited with names alone that exact matching misses; names that papers print with
-primers, matched to the gene the primers amplify; gene ids that a portal's change of release removed, restored to
-the right gene."""
-ROWS = {"words": 1.17, "bar": 0.75, "value": 0.36, "line": 0.094}
+what it reads, and the words of what the numbers are of where they are not the count of all. A number is a stated
+key or a part of one (`values.parts`), or a row of the table of analyses made after the opening (a share, with no
+count of all; it carries the dagger), written as the figures' words write it. In order: the rows of the census's
+shared references, read with their gene ids hidden, that are given their own gene id from the names alone (IDTrack
+dating each list by itself; exact matching to today's table), with the share of dated series that carry one of
+these references; names that papers print with primers, matched to the gene the primers amplify; gene ids that a
+portal's change of release removed, restored to the right gene."""
+ROWS = {"words": 1.1, "bar": 0.66, "value": 0.36, "line": 0.094}
 """The situations' rows (inches): the room of their words, the length of a bar's track, the room of a count and the
 pitch of a situation's two lines."""
 
@@ -786,13 +823,21 @@ def _count(src: Sources, template: str) -> float:
     return float(_say(src, template).replace(",", ""))
 
 
-def _bar(ax, src: Sources, x: float, y: float, length: float, count: str, of: str, fill: str, value_x: float,
-         bold: bool, after: bool = False) -> None:
+def _bar(ax, src: Sources, x: float, y: float, length: float, count: str, of: str | None, fill: str, value_x: float,
+         bold: bool) -> bool:
     """One route's line at height y: a track `length` long from x, on it the bar of `count` in `of` (both as the
-    figures' words write them) in `fill`, the count right-aligned at `value_x`, and a dagger after it where it was
-    computed after the opening."""
+    figures' words write them; with no `of`, `count` is a row of the table of analyses made after the opening that
+    holds a share) in `fill`, the number right-aligned at `value_x`, and a dagger after it where it is a row of that
+    table. Returns whether it carries the dagger."""
     ax.add_patch(Rectangle((x, y - 0.026), length, 0.052, facecolor=style.LANE, edgecolor="none", zorder=1))
-    share = _count(src, count) / _count(src, of)
+    after = count.startswith("{aft")
+    if of is None:
+        row = src.after(D._PART.fullmatch(count).group(2))
+        if row.unit != "share":
+            raise ValueError(f"{count}: a row that is no share is given no count of all")
+        share = float(row.value)
+    else:
+        share = _count(src, count) / _count(src, of)
     if share > 0:
         ax.add_patch(Rectangle((x, y - 0.026), length * share, 0.052, facecolor=fill, edgecolor="none", zorder=2))
     ax.text(value_x, y, _say(src, count), fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK,
@@ -800,27 +845,35 @@ def _bar(ax, src: Sources, x: float, y: float, length: float, count: str, of: st
     if after:
         ax.text(value_x + 0.005, y + 0.012, "†", fontsize=style.SIZE["small"], ha="left", va="center",
                 color=style.INK)
+    return after
 
 
 def gains(ax, src: Sources, top: float, foot: float) -> None:
     """Three situations as rows, on a blank axis in inches between `top` and `foot` (`GAINS`, `ROWS`), their words
     at the sheet's shared left edge: for each, on one line its words, IDTrack's circle and its bar (in the hue of
     Ensembl's record) with its count in bold and the count of all; on the line under it the usual route's words,
-    its open diamond and its bar in the route's grey with its count. Each bar lies on a track the length of all;
-    the marks are named once, over the first row (IDTrack's circle, its open circle where IDTrack was given no
-    release, the usual route's diamond); the last line stands at height `foot`."""
+    its open diamond and its bar in the route's grey with its count. Each bar lies on a track the length of all (of
+    every row, where the numbers are shares); right of the numbers stands what they are of. The panel's marks are
+    named once, on one line from the shared left edge over the first row, in the words of the sheets' keys
+    (`draw.CALLED`, `draw.TRIANGLE`): IDTrack's circle, its open circle with IDTrack's name again where it was given
+    no release, the usual route's diamond and the open triangle of a join by gene id (a route of the example at the
+    right); the last line stands at height `foot`."""
     g = ROWS
     mark_x = EDGE + g["words"] + 0.05
     bar0 = mark_x + 0.07
     value_x = bar0 + g["bar"] + g["value"]
-    for x, kind, filled, words in ((0.02, "idtrack", True, "IDTrack"), (0.45, "idtrack", False, "given no release"),
-                                   (1.155, "usual", False, "usual route")):
-        D.mark(ax, bar0 + x, top, kind, filled, 3.4)
-        ax.text(bar0 + x + 0.06, top, words, fontsize=style.SIZE["small"], color=style.INK, ha="left", va="center",
-                fontweight="bold" if filled else "normal")
+    x = EDGE + 0.025
+    for kind, filled, words in (("idtrack", True, "IDTrack"), ("idtrack", False, D.CALLED[False]),
+                                ("usual", False, "the usual route"), ("other", False, D.TRIANGLE[False])):
+        D.mark(ax, x, top, kind, filled, 3.4 if kind != "other" else 3.1)
+        said = ax.text(x + 0.06, top, words, fontsize=style.SIZE["small"], color=style.INK, ha="left", va="center",
+                       fontweight="bold" if filled else "normal")
+        x += 0.06 + D.text_width(said) + 0.13
     y = top - 0.15
-    pitch = (y - g["line"] - foot) / (len(GAINS) - 1)
-    for words, dated, idtrack, of, usual, usual_count in GAINS:
+    lines = sum(3 if where else 2 for *_, where in GAINS)
+    gap = (y - foot - (lines - len(GAINS)) * g["line"]) / (len(GAINS) - 1)  # the room between two situations
+    for words, dated, idtrack, of, usual, usual_count, where in GAINS:
+        marked = False
         for k, (text, kind, filled, count, fill) in enumerate((
                 (words, "idtrack", dated, idtrack, style.HISTORY),
                 (usual, "usual", False, usual_count, style.ROUTE_GREY["usual"]))):
@@ -828,10 +881,13 @@ def gains(ax, src: Sources, top: float, foot: float) -> None:
             ax.text(EDGE, yy, text, fontsize=style.SIZE["tick" if k == 0 else "small"], ha="left", va="center",
                     color=style.INK if k == 0 else style.SECONDARY)
             D.mark(ax, mark_x, yy, kind, filled, 3.4)
-            _bar(ax, src, bar0, yy, g["bar"], count, of, fill, value_x, bold=k == 0)
-        ax.text(value_x + 0.04, y, "of " + _say(src, of), fontsize=style.SIZE["small"], ha="left", va="center",
-                color=style.SECONDARY)
-        y -= pitch
+            marked = _bar(ax, src, bar0, yy, g["bar"], count, of, fill, value_x, bold=k == 0) or marked
+        ax.text(value_x + (0.075 if marked else 0.04), y, "of " + _say(src, of) if of else "of rows",
+                fontsize=style.SIZE["small"], ha="left", va="center", color=style.SECONDARY)
+        if where:  # on which lists: a third line, under the two bars
+            ax.text(bar0, y - 2 * g["line"], _say(src, where), fontsize=style.SIZE["small"], ha="left",
+                    va="center", color=style.SECONDARY)
+        y -= ((2 if where else 1) * g["line"]) + gap
 
 
 def restored(ax, src: Sources, c: dict, top: float) -> float:
@@ -868,14 +924,13 @@ def restored(ax, src: Sources, c: dict, top: float) -> float:
         ax.text(x0, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK)
         D.mark(ax, mark_x, y, kind, filled, 3.4 if kind != "other" else 3.1)
         _bar(ax, src, mark_x + 0.07, y, g["bar"], count, SAMPLES_OF,
-             style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind], value_x, bold=kind == "idtrack",
-             after=count.startswith("{aft"))
+             style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind], value_x, bold=kind == "idtrack")
     return lines[-1]
 
 
 def payoff(fig, src: Sources, top: float) -> float:
-    """Panel c: its title with the call beside it; three situations at the left (`gains`); the opening example
-    closed at the right (`restored`). Returns the panel's foot."""
+    """Panel c: its title with the call beside it; the key of its marks and three situations at the left (`gains`);
+    the opening example closed at the right (`restored`). Returns the panel's foot."""
     c = C.load("fig1")
     if c is None:
         raise sources.Awaited("the cases of the illustration (idtrack-repro paper cases)")
@@ -916,9 +971,9 @@ def draw(repository: Path, data: Path | None = None):
     fig.canvas.draw()  # a renderer, for the widths of words
     top = HEIGHT - style.MARGIN - 0.01
     a_foot = _or_awaited(fig, "a", (top, top - 2.31), "the two samples of the opening example", problem, src, top)
-    b_top = a_foot - 0.1
-    b_foot = _or_awaited(fig, "b", (b_top, b_top - 2.8), "the graph of the opening example", idea, src, b_top)
-    c_top = b_foot - 0.12
+    b_top = a_foot - 0.09
+    b_foot = _or_awaited(fig, "b", (b_top, b_top - 2.82), "the graph of the opening example", idea, src, b_top)
+    c_top = b_foot - 0.11
     foot = _or_awaited(fig, "c", (c_top, style.MARGIN), "what one call returns", payoff, src, c_top)
     if foot < 0:
         raise ValueError(f"the last panel ends {-foot:.3f} in under the sheet: set HEIGHT")
