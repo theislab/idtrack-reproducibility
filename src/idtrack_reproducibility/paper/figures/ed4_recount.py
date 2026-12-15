@@ -16,7 +16,8 @@ analysis:
   nine human libraries (`kept_cases`);
 - f, the second rule of assignment (half the read in the gene's span) beside the first (half in its exons)
   (`second_rule`);
-- g, retired ids where Ensembl's record ends, by the class of their place on the newer assembly (`retired`);
+- g, retired ids where Ensembl's record ends, by the class of their place on the newer assembly, with a note of why
+  IDTrack names fewer than the place does (`retired`);
 - h, in the units of an analysis: the cluster markers and the detected genes of one library that a join by name
   loses (`in_units`).
 
@@ -509,7 +510,7 @@ PALE = style.HAIRLINE
 
 def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "f", "with half the read in the gene’s span, more\nmolecules leave their gene, in the same "
-                  "order", left, top, "human libraries pooled; dark: half the read in its exons; pale: in its span")
+                  "order", left, top, "human, pooled; dark: half the read in its exons; pale: in its span")
     w, h = right - left, y - GAP - bottom
     ax = _canvas(fig, left, bottom, w, h)
     try:
@@ -563,12 +564,16 @@ less than half, several of which none holds most, no gene; or the chain gives th
 NAMERS = (("place", "its place", "careful"), ("sequence", "its sequence", "careful"),
           ("idtrack", "IDTrack", "idtrack"))
 """The three that name a gene for a retired id: its place and its sequence (the careful route's two instruments,
-a bar in its grey) and IDTrack, whose answers where the record ends rest on inferred links (hatched green)."""
+a bar in its grey) and IDTrack, whose answers where the record ends rest on inferred links (hatched green): the
+place of the careful route is any overlap of the old gene's exons carried onto the newer assembly, IDTrack answers
+only where an inferred link holds, which the panel's note says, since it is why IDTrack names fewer."""
 
 
 def retired(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    # why IDTrack names fewer than the place does: the place is any overlap, IDTrack's answer here an inferred link
     y = D.heading(fig, "g", "retired ids where the record ends: IDTrack\nalso names the gene where no one gene\n"
-                  "holds the old place", left, top)
+                  "holds the old place", left, top,
+                  "its place: any overlap; IDTrack: an inferred link alone")
     w, h = right - left, y - GAP - bottom
     ax = _canvas(fig, left, bottom, w, h)
     try:
@@ -582,7 +587,7 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
             total[r["place_class"]][column] += int(r[column])
     label_w, count_w, gap = 0.82, 0.3, 0.09
     col_w = (w - label_w - count_w - 3 * gap - 0.02) / 3
-    rows_top, rows_bottom = h - HEADS, 0.12
+    rows_top, rows_bottom = h - HEADS, 0.09
     pitch = (rows_top - rows_bottom) / (len(CLASSES) + 1)
     xs = [label_w + count_w + gap * (k + 1) + col_w * k for k in range(3)]
     bar_room = col_w - 0.2
@@ -673,12 +678,15 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     right = style.WIDTH - 0.04
     left = style.MARGIN + 0.02
-    by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.055, bottom=4.87, left=left, right=2.58, key=True)
-    by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.055, bottom=4.87, left=2.68, right=right, key=False)
+    lift = 0.05  # the last strip stands clear of the sheet's bottom edge: every panel under a and b is lifted
+    by_release(fig, src, "a", "homo_sapiens", top=HEIGHT - 0.055, bottom=4.87 + lift, left=left, right=2.58,
+               key=True)
+    by_release(fig, src, "b", "mus_musculus", top=HEIGHT - 0.055, bottom=4.87 + lift, left=2.68, right=right,
+               key=False)
     # c and d: the libraries, each panel with its own words of the rows
     split = 2.95
     after = "after.recount.libraries_kept_id_every_gene"
-    top_cd = 4.79
+    top_cd = 4.79 + lift
     y_c = D.heading(fig, "c", src.words(
         "in all {recount.libraries_within_word} libraries, IDTrack and " + D.TIERS[1] + "\nkeep more molecules than a "
         "join by gene id",
@@ -690,10 +698,10 @@ def draw(repository: Path, data: Path | None = None):
         bare="where an id is kept while its\nmolecules moved, " + D.TIERS[1] + "\nmisplace more of them than IDTrack"),
         split + 0.1, top_cd)
     plot_top = min(y_c, y_d) - GAP
-    libraries(fig, src, top=plot_top, bottom=2.82, left=left, right=split)
-    kept_id(fig, src, top=plot_top, bottom=2.82, left=split + 0.1, right=right)
-    kept_cases(fig, src, top=2.78, bottom=1.94)
-    second_rule(fig, src, top=1.88, bottom=0.42, left=left, right=2.5)
-    retired(fig, src, top=1.88, bottom=0.42, left=2.6, right=right)
-    in_units(fig, src, top=0.38, bottom=0.015, left=left, right=right)
+    libraries(fig, src, top=plot_top, bottom=2.82 + lift, left=left, right=split)
+    kept_id(fig, src, top=plot_top, bottom=2.82 + lift, left=split + 0.1, right=right)
+    kept_cases(fig, src, top=2.78 + lift, bottom=1.94 + lift)
+    second_rule(fig, src, top=1.88 + lift, bottom=0.42 + lift, left=left, right=2.5)
+    retired(fig, src, top=1.88 + lift, bottom=0.42 + lift, left=2.6, right=right)
+    in_units(fig, src, top=0.38 + lift, bottom=0.015 + lift, left=left, right=right)
     return fig
