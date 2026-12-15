@@ -253,7 +253,7 @@ head's colour (the orange of the thin bar that draws the names read to a gene fa
 def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The held-out association names by what each route answers, a route a row of two lines (the recipe's five
     sources alone, numbered in the order the recipe tries them and in their words in full, the five tried in turn,
-    IDTrack): the names read to a gene within a megabase of the lead variant as a bar from zero with its interval,
+    IDTrack): the names read to a gene within a megabase of their lead variant as a bar from zero with its interval,
     filled by what the answers rest on, and the names read to a gene far from the variant in orange under it;
     beside the bar each outcome counted (the experiment's table: near; a tie, an answer of several genes; far; no
     gene; a route's few answers off the primary assembly are no column), the head of the names far in the orange
