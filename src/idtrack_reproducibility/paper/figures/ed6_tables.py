@@ -1,9 +1,10 @@
-"""Extended Data Figure 6 of the paper: every table of nine tasks. It names the tables that Figure 5c draws as marks
+"""Extended Data Figure 6 of the paper: every table of nine kinds. It names the tables that Figure 5c draws as marks
 (IDTrack beside an expert's sources tried in turn), each with its interval, and draws in full the three kinds of
 table that Figure 5b draws as one row each. The readers of the experiment's tables, the tables' words and the
 scorecard's verdict of a table are Figure 5's (`fig5_across`).
 
-- a, IDTrack less the sources tried in turn in each of the seventy tables of nine tasks, by task, the tables where
+- a, IDTrack less the sources tried in turn in each of the seventy tables of nine kinds (the experiment's nine
+  tasks), by kind, the tables where
   IDTrack is behind named with their values (`tables`; `paired_sealed.tsv`, and the rows 7.2, 7.3 and 7.6 of the
   table of analyses made after the opening);
 - b, the mutation tables, study by study and by what a row carries, three routes (`mutations`; `rates.tsv` and its
@@ -45,7 +46,7 @@ HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels."""
-HEADLINE = ("Every table of nine tasks: IDTrack minus the sources in turn for each table, mutations by study, "
+HEADLINE = ("Every table of nine kinds: IDTrack minus the sources in turn for each table, mutations by study, "
             "proteomes and antibody panels.")
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
@@ -246,10 +247,10 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     level = src.after(LEVEL) if LEVEL in src.after_rows else None
     if level is not None and (level.k, level.n) == (sum(v in ("ahead", "within") for v in verdicts),
                                                     sum(v != "few" for v in verdicts)):
-        title = src.words(f"across nine tasks, IDTrack is within the margin or ahead on {{aftk:{LEVEL}}}{DAGGER} of "
-                          f"the {{aftn:{LEVEL}}} tables with a verdict")
+        title = src.words(f"across nine kinds of table, IDTrack is within the margin or ahead on {{aftk:{LEVEL}}}"
+                          f"{DAGGER} of the {{aftn:{LEVEL}}} with a verdict")
     else:
-        title = "across nine tasks, IDTrack against the sources tried in turn, table by table"
+        title = "across nine kinds of table, IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "a", title, LEFT, top)
     y = D.note(fig, src.words(f"grey ground: the margin, ±{{scorecard.margin_points}} points; dotted: one point, "
                               f"within it {{aftk:{one}}}{DAGGER}; in ink: the {{aftk:{below}}}{DAGGER} whose interval "
