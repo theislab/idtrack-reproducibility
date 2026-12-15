@@ -584,8 +584,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
 
     def held(key: str, route: str, label: str, kind: str, **kw) -> D.Row:
         row = pooled[route]
-        return D.Row(label, kind, float(row["share"]), low=float(row["lower"]), high=float(row["upper"]),
-                     text=src.words("{valk:" + key + "}"), **kw)
+        return D.Row(label, kind, float(row["share"]), text=src.words("{valk:" + key + "}"), **kw)
 
     recorded = float(pooled["idtrack_recorded:given"]["share"])
     whole = float(pooled["idtrack_inferred:given"]["share"])
