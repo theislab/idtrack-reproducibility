@@ -12,7 +12,7 @@
   route's, their paired difference against the margin fixed beforehand and the verdict; under a situation whose
   database's own file was read after the opening, that file read first and the file followed by IDTrack
   (`scorecard`; `results/paper/scorecard.tsv`; for the count tables the release's own file through both tiers,
-  `POOLED`).
+  `RELEASE_FILE`).
 
 IDTrack's circle is filled where the call was given the list's release or date (by the caller, or dated by the call
 itself from the whole list) and open where it was given none (the printed scorecard's `call`, `TASK_DATED`); the
@@ -32,7 +32,7 @@ import math
 from collections.abc import Sequence
 from pathlib import Path
 
-from idtrack_reproducibility.paper import design, numbers, sources
+from idtrack_reproducibility.paper import design, numbers
 from idtrack_reproducibility.paper import scorecard as ed_table
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import draw as D
@@ -53,9 +53,13 @@ EDGE = 0.045
 LEFT = EDGE
 SCORECARD = "results/paper/scorecard.tsv"
 """The scorecard as `idtrack-repro paper scorecard` writes it (docs/paper.md, "The scorecard")."""
-POOLED = "results/experiments/sealed/uc_lists/derived/scores/{label}/pooled_sealed.tsv"
-"""The held-out count tables pooled by route (`uc_lists`): panel c reads from it the rows that the release's own file
-reads right when followed through both tiers (the route `table_right_tiers`)."""
+RELEASE_FILE = "after.uc_lists.rows.human.table_right_tiers.right"
+"""The row of the table of analyses made after the opening that holds the rows of the held-out human count tables
+that the file of the deposit's release reads right when each gene is followed through both tiers: panel c prints it,
+with the table's mark, as the careful route of the count tables."""
+RECORDED = "(recorded links)"
+"""What panel c says at IDTrack's mark in a row whose call was made with inferred links off (the printed
+scorecard's `recorded`)."""
 
 # ---- b: the sixteen tasks ------------------------------------------------------------------------------------------
 
@@ -341,16 +345,12 @@ def _number(text: str) -> float | None:
 
 def release_file(src: Sources) -> tuple[int, int] | None:
     """The rows of the held-out human count tables that the release's own file reads right when it is followed
-    through both tiers, and the rows asked (`POOLED`: the route `table_right_tiers`, the deposits read by order, the
-    held-out half); None where the table is awaited."""
-    try:
-        found = src.table(POOLED, reads=("right", "n"), input="deposit_order", organism="homo_sapiens",
-                          fold="sealed", route="table_right_tiers")
-    except sources.Awaited:
+    through both tiers, and the rows asked (the row `RELEASE_FILE` of the table of analyses made after the opening:
+    the deposits read by order, the held-out half); None where the table has no such row."""
+    if RELEASE_FILE not in src.after_rows:
         return None
-    if len(found) != 1:
-        raise ValueError(f"{POOLED}: {len(found)} rows of the release's file read by order")
-    return int(found[0]["right"]), int(found[0]["n"])
+    row = src.after(RELEASE_FILE)
+    return int(row.k), int(row.n)
 
 
 def _share(src: Sources, key: str, value: float | None) -> str:
@@ -368,13 +368,15 @@ def _share(src: Sources, key: str, value: float | None) -> str:
 def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel c: the scorecard as a drawn table in two groups, by what judges a situation's answers (`JUDGES`), one
     row per situation (`ordered`): the situation and under it its careful route; IDTrack's share (circle, filled or
-    open by how its call was made, the printed scorecard's `call`) over the careful route's (square), as numbers;
+    open by how its call was made, the printed scorecard's `call`; before the circle `RECORDED` where the call was
+    made with inferred links off) over the careful route's (square), as numbers;
     their paired difference with its interval on an axis of points with the margin tinted and named at the axis's
     foot, where the triangle of the thin rows is named too (`_forest`), its value as Extended Data Table 1 prints
     it (`table_difference`); the verdict in words. Where
     the interval of a difference rounds to nothing (`NOTHING`) the cell prints the share of identical answers
     (`identical`). The row of the count tables, which has no paired difference, prints the rows read right by the
-    release's own file through both tiers (`release_file`) and by IDTrack. Under a situation, the thin rows of the
+    release's own file through both tiers (`release_file`, a row of the table of analyses made after the opening,
+    marked † at its share and at its count) and by IDTrack. Under a situation, the thin rows of the
     analysis after the opening (†; `later`), each with its mark where its share stands. Where the rows hold the
     panel's claim (`claim`) the title states it for the situations that data judge and the second group's heading
     for those that a database's own record judges."""
@@ -422,12 +424,21 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         ax.text(tx, y_ - 0.057, lower, fontsize=style.SIZE["note"], ha="right", va="center_baseline",
                 color=style.SECONDARY)
 
-    def share(y_: float, kind: str, dated: bool, text: str, strong: bool, size: float) -> None:
-        """A share of the column: the route's mark and its number."""
+    def share(y_: float, kind: str, dated: bool, text: str, strong: bool, size: float, after: bool = False,
+              call: str = "") -> None:
+        """A share of the column: the route's mark and its number; `after`, the mark of the table of analyses made
+        after the opening, hung right of the number so that the column's digits stay in line; `call`, words on how
+        the call was made, before the route's mark."""
         if text:
             D.mark(ax, mx, y_, kind, dated, size, z=5, color=None if strong else style.SECONDARY)
             ax.text(sx, y_, text, fontsize=style.SIZE["tick" if strong else "note"], ha="right",
                     va="center_baseline", color=style.INK if strong else style.SECONDARY)
+            if after:
+                ax.text(sx, y_, "†", fontsize=style.SIZE["tick" if strong else "note"], ha="left",
+                        va="center_baseline", color=style.INK if strong else style.SECONDARY)
+            if call:
+                ax.text(mx - 0.075, y_, call, fontsize=style.SIZE["note"], ha="right", va="center_baseline",
+                        color=style.SECONDARY)
 
     judge = None
     for r in rows:
@@ -451,10 +462,12 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
                 color=style.SECONDARY)
         call, other = _number(r["idtrack"]), _number(r["careful"])
         other_key = r["comparator_key"]
-        if key == "uc_lists.table_idtrack_dated_share" and file_right:
+        marked = key == "uc_lists.table_idtrack_dated_share" and bool(file_right)
+        if marked:
             other, other_key = file_right[0] / file_right[1], ""
-        share(yc + 0.034, "idtrack", dated, _share(src, key, call), True, 3.3)
-        share(yc - 0.057, "careful", True, _share(src, other_key, other), False, 3.0)
+        share(yc + 0.034, "idtrack", dated, _share(src, key, call), True, 3.3,
+              call=RECORDED if words[key].get("recorded") else "")
+        share(yc - 0.057, "careful", True, _share(src, other_key, other), False, 3.0, after=marked)
         diff = _number(r["difference"])
         if diff is not None and r["difference_key"]:
             low, high = _number(r["difference_low"]), _number(r["difference_high"])
@@ -466,8 +479,8 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
             ax.text(tx, yc, text, fontsize=style.SIZE["tick"], ha="right", va="center_baseline", color=style.INK)
         elif key == "uc_lists.table_idtrack_dated_share" and file_right:
             if D.count(file_right[1]) != src.words(f"{{valn:{key}}}", bare=D.count(file_right[1])):
-                raise ValueError(f"{POOLED}: the release's file and IDTrack are not counted on the same rows")
-            two(yc, src.words(f"{{valk:{key}}} and {D.count(file_right[0])}", bare=""),
+                raise ValueError(f"{RELEASE_FILE}: the release's file and IDTrack are not counted on the same rows")
+            two(yc, src.words(f"{{valk:{key}}} and {D.count(file_right[0])}†", bare=""),
                 src.words(f"of {{valn:{key}}} rows", bare=""))
         else:
             two(yc, src.words(f"({{vallow:{key}}} to {{valhigh:{key}}})", bare=""), "IDTrack’s 95% interval")
