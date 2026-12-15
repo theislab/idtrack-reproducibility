@@ -7,6 +7,7 @@ import math
 import numpy as np
 import pytest
 
+from idtrack_reproducibility.corpus import _common as C
 from idtrack_reproducibility.corpus import compare as CMP
 from idtrack_reproducibility.corpus import pipeline as P
 from idtrack_reproducibility.corpus import run_harmonize as RH
@@ -246,3 +247,21 @@ def test_harmonize_configurations_follow_the_corpus_summary():
                     ("ncbi_latest", 115, "EntrezGene")]
     summary["databases_main"].append("NCBI gene")
     assert RH.configurations("sus_scrofa", 115, summary)[2] == ("ncbi_latest", 115, "NCBI gene")
+
+
+# ------------------------------------------------------------------------------------------------------ graph files
+
+
+@pytest.mark.parametrize("name", ["graph_sus_scrofa_assembly11_min56_max115_narrow.npz",
+                                  "graph_sus_scrofa_assembly111_min56_max115.npz",
+                                  "graph_homo_sapiens_assembly38_min48_max110_sessions.npz"])
+def test_graph_files_of_every_generation_are_read_by_their_names(name):
+    """Fails if the corpus reads the graph of one generation's naming only (`_narrow` of d4c2dda's): a tree whose
+    graphs are named otherwise could not be asked."""
+    assert C.graph_of(f"/x/{name}")[0] in ("sus_scrofa", "homo_sapiens")
+    assert C.graph_of(f"/x/{name}")[1] in (110, 115)
+
+
+def test_a_file_that_is_no_graph_is_refused():
+    with pytest.raises(SystemExit, match="not a graph file name"):
+        C.graph_of("/x/graph_sus_scrofa.npz")

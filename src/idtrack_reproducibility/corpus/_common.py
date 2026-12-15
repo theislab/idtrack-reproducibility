@@ -15,15 +15,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import resource
 import sys
 import time
 
 from idtrack_reproducibility import config as CFG
-
-# A graph file of idtrack (narrow, all forms): graph_<organism>_assembly<key>_min<first>_max<last>_narrow.npz
-GRAPH_NAME = re.compile(r"^graph_(?P<organism>.+)_assembly-?\d+_min\d+_max(?P<snapshot>\d+)_narrow\.npz$")
+# A graph file of idtrack, of every generation's naming (`_narrow` in d4c2dda's; none from the graphs of format 7 on).
+from idtrack_reproducibility.graphs.common import GRAPH_NAME
 
 # The symbol database of each organism (the harmonize part converts to it).
 SYMBOL_DB = {
@@ -72,7 +70,7 @@ def graph_of(path: str) -> tuple[str, int]:
     """Organism and snapshot release of a graph file, read from its name."""
     m = GRAPH_NAME.match(os.path.basename(path))
     if not m:
-        raise SystemExit(f"not a graph file name (graph_<organism>_assembly<key>_min<first>_max<last>_narrow.npz): {path}")
+        raise SystemExit(f"not a graph file name (graph_<organism>_assembly<key>_min<first>_max<last>[_narrow].npz): {path}")
     return m.group("organism"), int(m.group("snapshot"))
 
 
