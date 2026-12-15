@@ -129,19 +129,19 @@ The snapshot-110 graphs are built by the tree from the same downloaded tables, t
 
 ### On v0.2.0
 
-Runs `<families>/a/runs/v0.2.0/<organism>/` (every line of A's sets), A0 `<families>/a/a0/v0.2.0/<organism>/` (the tree's graphs against Ensembl's tables) and A8 `runs/v0.2.0_s110/<organism>/` (pig and human, on the snapshot-110 graphs the tree's builder made: `graphs/v0.2.0_s110`, not judged against `d4c2dda`'s), the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of A was left out. Result files `results/a/v0.2.0/<organism>/` (as `main`'s, with `a0_summary.tsv`) and `results/a/v0.2.0_s110/<organism>/`. Totals (in brackets the wrong answers of the views `best` and `all`):
+Runs `<families>/a/runs/v0.2.0/<organism>/` (every line of A's sets), A0 `<families>/a/a0/v0.2.0/<organism>/` (the tree's graphs against Ensembl's tables) and A8 `runs/v0.2.0_s110/<organism>/` (pig and human, on the snapshot-110 graphs the tree's builder made: `graphs/v0.2.0_s110`, not judged against `d4c2dda`'s), the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of A was left out. Result files `results/a/v0.2.0/<organism>/` (as `main`'s, with `a0_summary.tsv`) and `results/a/v0.2.0_s110/<organism>/`. Totals (in brackets the wrong answers of the views `best` and `all`; the columns `answer (view best)` and `listing (view all)` give each view's rate, right / (right + wrong + error): the answer is what a conversion returns by default (`result.targets()`), the listing every gene a statement names):
 
-| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| a | pig | 58,633,038 | 55,509,540 | 576,574 (23,627 · 552,947) | 2,546,924 | 0.98972 (0.98969–0.98975) | 0.99936 |
-| a | mouse | 91,126,681 | 88,161,832 | 561,754 (48,362 · 513,392) | 2,403,095 | 0.99367 (0.99365–0.99368) | 0.99879 |
-| a | human | 121,303,881 | 117,290,237 | 1,118,109 (230,046 · 888,063) | 2,895,535 | 0.99056 (0.99054–0.99057) | 0.99758 |
-| a | rhesus | 72,162,026 | 69,450,537 | 294,811 (0 · 294,811) | 2,416,678 | 0.99577 (0.99576–0.99579) | 1.00000 |
-| a | cynomolgus | 59,089,484 | 57,709,580 | 204,462 (0 · 204,462) | 1,175,442 | 0.99647 (0.99645–0.99648) | 1.00000 |
-| a [v0.2.0_s110] | pig | 4,817,680 | 4,342,053 | 40,981 (3,106 · 37,875) | 434,646 | 0.99065 (0.99056–0.99074) | 0.99911 |
-| a [v0.2.0_s110] | human | 11,962,848 | 11,597,748 | 138,980 (33,376 · 105,604) | 226,120 | 0.98816 (0.98810–0.98822) | 0.99933 |
+| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| a | pig | 58,633,038 | 55,509,540 | 576,574 (23,627 · 552,947) | 2,546,924 | 0.98972 (0.98969–0.98975) | 0.99916 | 0.98014 | 0.99936 |
+| a | mouse | 91,126,681 | 88,161,832 | 561,754 (48,362 · 513,392) | 2,403,095 | 0.99367 (0.99365–0.99368) | 0.99892 | 0.98833 | 0.99879 |
+| a | human | 121,303,881 | 117,290,237 | 1,118,109 (230,046 · 888,063) | 2,895,535 | 0.99056 (0.99054–0.99057) | 0.99617 | 0.98479 | 0.99758 |
+| a | rhesus | 72,162,026 | 69,450,537 | 294,811 (0 · 294,811) | 2,416,678 | 0.99577 (0.99576–0.99579) | 1.00000 | 0.99150 | 1.00000 |
+| a | cynomolgus | 59,089,484 | 57,709,580 | 204,462 (0 · 204,462) | 1,175,442 | 0.99647 (0.99645–0.99648) | 1.00000 | 0.99290 | 1.00000 |
+| a [v0.2.0_s110] | pig | 4,817,680 | 4,342,053 | 40,981 (3,106 · 37,875) | 434,646 | 0.99065 (0.99056–0.99074) | 0.99858 | 0.98272 | 0.99911 |
+| a [v0.2.0_s110] | human | 11,962,848 | 11,597,748 | 138,980 (33,376 · 105,604) | 226,120 | 0.98816 (0.98810–0.98822) | 0.99431 | 0.98201 | 0.99933 |
 
-The view `best` moves little (pig 0.99939 on `main` to 0.99916, mouse 0.99887 to 0.99892, human 0.99780 to 0.99617, rhesus and cynomolgus 1.00000 on both; A8 pig 0.99914 to 0.99858, human 0.99940 to 0.99431; the rates of the views summed from `report.tsv`); the view `all` falls (pig 0.99933 to 0.98014, mouse 0.99871 to 0.98833, human 0.99736 to 0.98479, rhesus 1.00000 to 0.99150, cynomolgus 1.00000 to 0.99290; A8 pig 0.99908 to 0.98272, human 0.99927 to 0.98201), most in the full matrix across a handoff (`A6_forward_handoff`, `A6_backward_handoff`), A1, `A3_first` and human's A8 lines asked on the graph of 115. A0's rows not explained (`results/limitations/a0_v0.2.0.tsv`, `L-a0-unexplained`, `L-event-versions`, `L-id-shared-across-types`) are those of `main` but two mouse classes of BioMart's synonyms (`a0:names:synonym:graph_extra` 3 rows on `main`, 6 now; `a0:names:synonym:missing` 6 and 9).
+On `main` the answer and the listing were right at pig 0.99939 and 0.99933, mouse 0.99887 and 0.99871, human 0.99780 and 0.99736, rhesus and cynomolgus 1.00000 and 1.00000; A8 pig 0.99914 and 0.99908, human 0.99940 and 0.99927 (the rates of the views summed from `report.tsv`): the answer moves little but in human's A8, the listing falls, most in the full matrix across a handoff (`A6_forward_handoff`, `A6_backward_handoff`), A1, `A3_first` and human's A8 lines asked on the graph of 115. A0's rows not explained (`results/limitations/a0_v0.2.0.tsv`, `L-a0-unexplained`, `L-event-versions`, `L-id-shared-across-types`) are those of `main` but two mouse classes of BioMart's synonyms (`a0:names:synonym:graph_extra` 3 rows on `main`, 6 now; `a0:names:synonym:missing` 6 and 9).
 
 **What moved**, on the graphs of 115, read line by line as A*'s are ([A*](astar.md#on-v020)): both trees' wrong and undetermined answers, the class each answer of `v0.2.0` is stored with (`flags.answer_class`) and, for the view `all`, the outcome of the same question's view `best` (answers):
 

@@ -180,22 +180,22 @@ The truth's own fetches for A* (beyond the harness's): `python -m idtrack_reprod
 
 ### On v0.2.0
 
-Runs `<families>/astar/runs/v0.2.0/<organism>/` (gene lines) and `runs/v0.2.0_tx/<organism>/` (transcripts and translations), every line of A*'s sets with their revision sets, as on `main`, the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of A* was left out. Result files `results/astar/v0.2.0/<organism>/` (`report.tsv`, `scores.tsv`, A*'s own tables) and `results/astar/v0.2.0_tx/<organism>/`. Totals (answers are lines x views, in brackets the wrong answers of the views `best` and `all`; the interval of a total is Wilson's):
+Runs `<families>/astar/runs/v0.2.0/<organism>/` (gene lines) and `runs/v0.2.0_tx/<organism>/` (transcripts and translations), every line of A*'s sets with their revision sets, as on `main`, the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of A* was left out. Result files `results/astar/v0.2.0/<organism>/` (`report.tsv`, `scores.tsv`, A*'s own tables) and `results/astar/v0.2.0_tx/<organism>/`. Totals (answers are lines x views, in brackets the wrong answers of the views `best` and `all`; the interval of a total is Wilson's; the columns `answer (view best)` and `listing (view all)` give each view's rate, right / (right + wrong + error): the answer is what a conversion returns by default (`result.targets()`), the listing every gene a statement names):
 
-| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| astar | pig | 38,719,226 | 36,168,796 | 829,689 (11,120 · 818,569) | 1,720,741 | 0.97758 (0.97753–0.97762) | 0.99957 |
-| astar | mouse | 108,689,726 | 103,887,841 | 1,376,115 (111,393 · 1,264,722) | 3,425,770 | 0.98693 (0.98691–0.98695) | 0.99774 |
-| astar | human | 108,317,648 | 101,542,794 | 2,304,253 (405,280 · 1,898,973) | 4,470,601 | 0.97781 (0.97778–0.97784) | 0.99374 |
-| astar | rhesus | 30,703,584 | 29,638,238 | 548,062 (0 · 548,062) | 517,284 | 0.98184 (0.98180–0.98189) | 0.99996 |
-| astar | cynomolgus | 3,385,652 | 3,344,019 | 38,361 (0 · 38,361) | 3,272 | 0.98866 (0.98855–0.98877) | 0.99991 |
-| astar [v0.2.0_tx] | pig | 2,959,016 | 2,658,457 | 107,202 (1,058 · 106,144) | 193,357 | 0.96124 (0.96101–0.96147) | 0.99970 |
-| astar [v0.2.0_tx] | mouse | 4,346,302 | 3,905,512 | 115,136 (9,803 · 105,333) | 325,654 | 0.97136 (0.97120–0.97153) | 0.99522 |
-| astar [v0.2.0_tx] | human | 6,817,212 | 5,792,299 | 304,620 (71,823 · 232,797) | 720,293 | 0.95004 (0.94986–0.95021) | 0.97981 |
-| astar [v0.2.0_tx] | rhesus | 1,448,730 | 1,382,433 | 35,377 (0 · 35,377) | 30,920 | 0.97505 (0.97479–0.97530) | 1.00000 |
-| astar [v0.2.0_tx] | cynomolgus | 276,146 | 271,684 | 4,378 (0 · 4,378) | 84 | 0.98414 (0.98367–0.98460) | 1.00000 |
+| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| astar | pig | 38,719,226 | 36,168,796 | 829,689 (11,120 · 818,569) | 1,720,741 | 0.97758 (0.97753–0.97762) | 0.99940 | 0.95567 | 0.99957 |
+| astar | mouse | 108,689,726 | 103,887,841 | 1,376,115 (111,393 · 1,264,722) | 3,425,770 | 0.98693 (0.98691–0.98695) | 0.99788 | 0.97597 | 0.99774 |
+| astar | human | 108,317,648 | 101,542,794 | 2,304,253 (405,280 · 1,898,973) | 4,470,601 | 0.97781 (0.97778–0.97784) | 0.99224 | 0.96322 | 0.99374 |
+| astar | rhesus | 30,703,584 | 29,638,238 | 548,062 (0 · 548,062) | 517,284 | 0.98184 (0.98180–0.98189) | 1.00000 | 0.96369 | 0.99996 |
+| astar | cynomolgus | 3,385,652 | 3,344,019 | 38,361 (0 · 38,361) | 3,272 | 0.98866 (0.98855–0.98877) | 1.00000 | 0.97732 | 0.99991 |
+| astar [v0.2.0_tx] | pig | 2,959,016 | 2,658,457 | 107,202 (1,058 · 106,144) | 193,357 | 0.96124 (0.96101–0.96147) | 0.99924 | 0.92301 | 0.99970 |
+| astar [v0.2.0_tx] | mouse | 4,346,302 | 3,905,512 | 115,136 (9,803 · 105,333) | 325,654 | 0.97136 (0.97120–0.97153) | 0.99513 | 0.94749 | 0.99522 |
+| astar [v0.2.0_tx] | human | 6,817,212 | 5,792,299 | 304,620 (71,823 · 232,797) | 720,293 | 0.95004 (0.94986–0.95021) | 0.97659 | 0.92313 | 0.97981 |
+| astar [v0.2.0_tx] | rhesus | 1,448,730 | 1,382,433 | 35,377 (0 · 35,377) | 30,920 | 0.97505 (0.97479–0.97530) | 1.00000 | 0.95010 | 1.00000 |
+| astar [v0.2.0_tx] | cynomolgus | 276,146 | 271,684 | 4,378 (0 · 4,378) | 84 | 0.98414 (0.98367–0.98460) | 1.00000 | 0.96828 | 1.00000 |
 
-The view `best` moves little (gene lines: pig 0.99960 on `main` to 0.99940, mouse 0.99785 to 0.99788, human 0.99398 to 0.99224, rhesus 0.99996 to 1.00000, cynomolgus 0.99991 to 1.00000; the rates of the views summed from `report.tsv`); the view `all` falls (pig 0.99954 to 0.95567, mouse 0.99763 to 0.97597, human 0.99349 to 0.96322, rhesus 0.99996 to 0.96369, cynomolgus 0.99991 to 0.97732), most in the strata across a handoff (`backward_handoff`, `forward_handoff`), and the identity lines (`same`), right on every answer on `main`, have wrong answers of the view `all` (pig 54, mouse 705, human 389, rhesus 84; the view `best` none).
+On `main` the answer and the listing of the gene lines were right at pig 0.99960 and 0.99954, mouse 0.99785 and 0.99763, human 0.99398 and 0.99349, rhesus 0.99996 and 0.99996, cynomolgus 0.99991 and 0.99991 (the rates of the views summed from `report.tsv`): the answer moves little, the listing falls, most in the strata across a handoff (`backward_handoff`, `forward_handoff`), and the identity lines (`same`), right on every answer on `main`, have wrong answers of the view `all` (pig 54, mouse 705, human 389, rhesus 84; the view `best` none).
 
 **What moved**, gene lines, read line by line from both trees' wrong and undetermined answers (`wrong.tsv.gz`, `undetermined.tsv.gz` of the run folders), from the class each answer of `v0.2.0` is stored with (`flags.answer_class` of `answers/`: what decided it) and, for an answer of the view `all`, the outcome of the same question's view `best` (answers):
 

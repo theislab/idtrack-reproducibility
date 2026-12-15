@@ -172,12 +172,12 @@ Runs `<families>/d/runs/v0.2.0_d2/<organism>/`, the tree `v0.2.0` (IDTrack 0.2.0
 
 ### D3 on `v0.2.0`: marker lists
 
-Runs `<families>/d/runs/v0.2.0_d3/<organism>/` (mouse, human), the tree `v0.2.0` on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), every line of D3 judged with the sets `main_d3` is judged with (`d3_r4`, mouse `d3_r2`: the corrected judge `names_broad`); result files `results/d/v0.2.0_d3/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `authority.tsv`). Totals (both views; in brackets the wrong answers of the views `best` and `all`):
+Runs `<families>/d/runs/v0.2.0_d3/<organism>/` (mouse, human), the tree `v0.2.0` on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), every line of D3 judged with the sets `main_d3` is judged with (`d3_r4`, mouse `d3_r2`: the corrected judge `names_broad`); result files `results/d/v0.2.0_d3/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `authority.tsv`). Totals (both views; in brackets the wrong answers of the views `best` and `all`; the columns `answer (view best)` and `listing (view all)` give each view's rate, right / (right + wrong + error): the answer is what a conversion returns by default (`result.targets()`), the listing every gene a statement names):
 
-| organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mouse | 518,208 | 465,188 | 1,203 (414 · 789) | 51,817 | 0.99742 (0.99727–0.99756) | 0.99864 |
-| human | 828,520 | 698,676 | 6,153 (2,441 · 3,712) | 123,691 | 0.99127 (0.99105–0.99148) | 0.99560 |
+| organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| mouse | 518,208 | 465,188 | 1,203 (414 · 789) | 51,817 | 0.99742 (0.99727–0.99756) | 0.99823 | 0.99661 | 0.99864 |
+| human | 828,520 | 698,676 | 6,153 (2,441 · 3,712) | 123,691 | 0.99127 (0.99105–0.99148) | 0.99310 | 0.98943 | 0.99560 |
 
 **What moved**, read line by line from both trees' wrong and undetermined answers (`wrong.tsv.gz`, `undetermined.tsv.gz` of the run folders) and from the class each answer of `v0.2.0` is stored with (`flags.answer_class` of `answers/`: what decided it). Of human's 6,153 wrong answers 3,074 are wrong on `main` too (`main`'s other 28 are undetermined now); of mouse's 1,203, 633 (`main`'s other 2 undetermined). The others (human 3,079, mouse 570) lie in CellMarker's lines (human 2,064 read from the list's release and 958 without a release, mouse 376 and 187) and a few of MSigDB and PanglaoDB, and are of three classes:
 
@@ -189,17 +189,17 @@ The classes above count every moved line. D's causes on this tree (`causes.tsv.g
 
 ### D4 on `v0.2.0`: mixed lists
 
-Runs `<families>/d/runs/v0.2.0_d4/<organism>/` (all five), the tree `v0.2.0` on its own graphs of release 115, the sets `d4_v1`, `d4_r1` to `d4_r3` as on `main`; its single calls are the tree's answers to the harness's sets in its modest run. Result files `results/d/v0.2.0_d4/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `batch_vs_single.tsv`). Totals (both views; the items of a list holding a blank count as their documented error, as on `main`):
+Runs `<families>/d/runs/v0.2.0_d4/<organism>/` (all five), the tree `v0.2.0` on its own graphs of release 115, the sets `d4_v1`, `d4_r1` to `d4_r3` as on `main`; its single calls are the tree's answers to the harness's sets in its modest run. Result files `results/d/v0.2.0_d4/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `batch_vs_single.tsv`). Totals (both views; the items of a list holding a blank count as their documented error, as on `main`; the columns `answer (view best)` and `listing (view all)` give each view's rate, right / (right + wrong + error): the answer is what a conversion returns by default (`result.targets()`), the listing every gene a statement names):
 
-| organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| pig | 152,328 | 149,684 | 534 (8 · 526) | 2,110 | 0.99645 (0.99613–0.99673) | 0.99977 |
-| mouse | 152,530 | 148,886 | 580 (23 · 557) | 3,064 | 0.99612 (0.99579–0.99642) | 0.99958 |
-| human | 156,282 | 153,653 | 428 (44 · 384) | 2,201 | 0.99722 (0.99695–0.99747) | 0.99933 |
-| rhesus | 152,782 | 151,404 | 203 (17 · 186) | 1,175 | 0.99866 (0.99846–0.99883) | 0.99979 |
-| cynomolgus | 153,606 | 152,076 | 100 (0 · 100) | 1,430 | 0.99934 (0.99920–0.99946) | 1.00000 |
+| organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| pig | 152,328 | 149,684 | 534 (8 · 526) | 2,110 | 0.99645 (0.99613–0.99673) | 0.99989 | 0.99299 | 0.99977 |
+| mouse | 152,530 | 148,886 | 580 (23 · 557) | 3,064 | 0.99612 (0.99579–0.99642) | 0.99969 | 0.99255 | 0.99958 |
+| human | 156,282 | 153,653 | 428 (44 · 384) | 2,201 | 0.99722 (0.99695–0.99747) | 0.99943 | 0.99501 | 0.99933 |
+| rhesus | 152,782 | 151,404 | 203 (17 · 186) | 1,175 | 0.99866 (0.99846–0.99883) | 0.99978 | 0.99755 | 0.99979 |
+| cynomolgus | 153,606 | 152,076 | 100 (0 · 100) | 1,430 | 0.99934 (0.99920–0.99946) | 1.00000 | 0.99869 | 1.00000 |
 
-The view `best` alone is right as often as on `main` or more often (pig 0.99989 against 0.99977, mouse 0.99969 against 0.99959, human 0.99943 against 0.99934, rhesus 0.99978 and cynomolgus 1.00000 on both); the moves are in the stratum of old gene ids, `d4_id_old` (wrong pig 18 to 517, mouse 64 to 574, human 54 to 370, rhesus 0 to 170, cynomolgus 0 to 88; undetermined 1,666 to 1,978, 1,756 to 2,987, 1,760 to 2,090, 862 to 1,148, 850 to 1,408, of 18,754, 19,194, 20,206, 18,884 and 19,600 answers), and in at most 12 answers of other strata per organism. Read line by line as D3's above:
+The answer is right as often as on `main` or more often (`main`: pig 0.99977, mouse 0.99959, human 0.99934, rhesus 0.99978, cynomolgus 1.00000); the moves are in the stratum of old gene ids, `d4_id_old` (wrong pig 18 to 517, mouse 64 to 574, human 54 to 370, rhesus 0 to 170, cynomolgus 0 to 88; undetermined 1,666 to 1,978, 1,756 to 2,987, 1,760 to 2,090, 862 to 1,148, 850 to 1,408, of 18,754, 19,194, 20,206, 18,884 and 19,600 answers), and in at most 12 answers of other strata per organism. Read line by line as D3's above:
 
 - **The view `all` holds every expected gene and adds genes** (pig 507 answers, mouse 493, human 334, rhesus 171, cynomolgus 100; each right on `main`): on every one the view `best` of the same item is right on `v0.2.0`; the answer was decided by Ensembl's record (pig 143, mouse 307, human 130, rhesus 66, cynomolgus 29), a tie (364, 181, 196, 104, 59) or the release's own table (0, 5, 8, 1, 12), and the view lists the genes the other statements name beside it. These are pig's 507 of the 517 wrong answers of `d4_id_old`; its other 10 are items undetermined on `main` whose view `all` adds a gene away from the old id's place, which Ensembl's history gives no successor (by the place 6, a shared identifier 4), and `main`'s 18 wrong answers of the stratum are undetermined now.
 - **An item whose history ends, answered where `main` answered nothing** (pig 152 lines in each view, mouse 627 and 618, human 157, rhesus 143, cynomolgus 279; every one expects nothing, so `main` was right by answering nothing): `v0.2.0` answers a gene the transcripts reach (pig 141, mouse 13, human 77, rhesus 139, cynomolgus 274), the gene at the identical place (10, 614, 79, 0, 0) or a tie, which the judge cannot decide where Ensembl's history ends (undetermined): an answer beyond Ensembl's record where the record is silent. These and `main`'s wrong answers that are undetermined now (pig 18, mouse 18, human 24) are the rise of the undetermined answers.

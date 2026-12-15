@@ -133,17 +133,17 @@ A rescoring after a correction of the judge reads the stored answers (`runner ..
 
 ### On v0.2.0
 
-Runs `<families>/c/runs/v0.2.0/<organism>/`, every line of the seven parts in the five organisms with every correction of the judge, as on `main`, the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of C was left out. Result files `results/c/v0.2.0/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `authority.tsv`). Totals (in brackets the wrong answers of the views `best` and `all`):
+Runs `<families>/c/runs/v0.2.0/<organism>/`, every line of the seven parts in the five organisms with every correction of the judge, as on `main`, the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of C was left out. Result files `results/c/v0.2.0/<organism>/` (`report.tsv`, `scores.tsv`, `causes_summary.tsv`, `authority.tsv`). Totals (in brackets the wrong answers of the views `best` and `all`; the columns `answer (view best)` and `listing (view all)` give each view's rate, right / (right + wrong + error): the answer is what a conversion returns by default (`result.targets()`), the listing every gene a statement names):
 
-| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| c | pig | 52,239,278 | 51,807,227 | 125,047 (11,435 · 113,612) | 307,004 | 0.99759 (0.99758–0.99761) | 0.99980 |
-| c | mouse | 96,475,558 | 96,344,760 | 87,105 (28,315 · 58,790) | 43,693 | 0.99910 (0.99909–0.99910) | 0.99943 |
-| c | human | 124,579,798 | 124,367,533 | 149,401 (32,503 · 116,898) | 62,864 | 0.99880 (0.99879–0.99881) | 0.99989 |
-| c | rhesus | 51,559,210 | 51,255,806 | 43,203 (28 · 43,175) | 260,201 | 0.99916 (0.99915–0.99917) | 1.00000 |
-| c | cynomolgus | 34,471,762 | 34,229,902 | 52,487 (0 · 52,487) | 189,373 | 0.99847 (0.99846–0.99848) | 1.00000 |
+| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| c | pig | 52,239,278 | 51,807,227 | 125,047 (11,435 · 113,612) | 307,004 | 0.99759 (0.99758–0.99761) | 0.99956 | 0.99562 | 0.99980 |
+| c | mouse | 96,475,558 | 96,344,760 | 87,105 (28,315 · 58,790) | 43,693 | 0.99910 (0.99909–0.99910) | 0.99941 | 0.99878 | 0.99943 |
+| c | human | 124,579,798 | 124,367,533 | 149,401 (32,503 · 116,898) | 62,864 | 0.99880 (0.99879–0.99881) | 0.99948 | 0.99812 | 0.99989 |
+| c | rhesus | 51,559,210 | 51,255,806 | 43,203 (28 · 43,175) | 260,201 | 0.99916 (0.99915–0.99917) | 1.00000 | 0.99832 | 1.00000 |
+| c | cynomolgus | 34,471,762 | 34,229,902 | 52,487 (0 · 52,487) | 189,373 | 0.99847 (0.99846–0.99848) | 1.00000 | 0.99694 | 1.00000 |
 
-No answer timed out or raised an error. The view `best` moves little (pig 0.99980 on `main` to 0.99956, mouse 0.99945 to 0.99941, human 0.99992 to 0.99948, rhesus and cynomolgus 1.00000 on both; the rates of the views summed from `report.tsv`); the view `all` falls (pig 0.99979 to 0.99562, mouse 0.99942 to 0.99878, human 0.99987 to 0.99812, rhesus 1.00000 to 0.99832, cynomolgus 1.00000 to 0.99694), most in the values read at an old release and carried to the target (`c7_refseq`, `c7_ncbi`) and in retired and old accessions (`c2_oldver`, `c2_retired`, `c3_retired`).
+No answer timed out or raised an error. On `main` the answer and the listing were right at pig 0.99980 and 0.99979, mouse 0.99945 and 0.99942, human 0.99992 and 0.99987, rhesus and cynomolgus 1.00000 and 1.00000 (the rates of the views summed from `report.tsv`): the answer moves little, the listing falls, most in the values read at an old release and carried to the target (`c7_refseq`, `c7_ncbi`) and in retired and old accessions (`c2_oldver`, `c2_retired`, `c3_retired`).
 
 **What moved**, read line by line as A*'s are ([A*](astar.md#on-v020)): both trees' wrong and undetermined answers, the class each answer of `v0.2.0` is stored with (`flags.answer_class`) and, for the view `all`, the outcome of the same question's view `best` (answers; for a line to a database the genes are that database's values):
 

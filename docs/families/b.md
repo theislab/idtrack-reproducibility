@@ -169,20 +169,20 @@ python -m idtrack_reproducibility.families.b.report_b --organism <o> --run <fami
 
 ### On v0.2.0
 
-Runs `<families>/b/runs/v0.2.0/<organism>/`, every line of B1 to B9 with every revision set, as on `main`, scored under both judges (`scores_now`, `scores_decided`), the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of B was left out. Result files `results/b/v0.2.0/<organism>/` (the same names as `main`'s). Totals (the groups of `report_b.tsv`, B2 its measured part, as on `main`):
+Runs `<families>/b/runs/v0.2.0/<organism>/`, every line of B1 to B9 with every revision set, as on `main`, scored under both judges (`scores_now`, `scores_decided`), the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of B was left out. Result files `results/b/v0.2.0/<organism>/` (the same names as `main`'s). Totals (the groups of `report_b.tsv`, B2 its measured part, as on `main`; the columns `answer (view best)` and `listing (view all)` give each view's rate, right / (right + wrong + error): the answer is what a conversion returns by default (`result.targets()`), the listing every gene a statement names; the views' rates are over every line of the judge's `report.tsv`, B2's part whose history ends included):
 
-| family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | `main` |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| b (now) | pig | 7,115,074 | 7,000,225 | 17,532 | 97,317 | 0.99750 (0.99746–0.99754) | 0.99948 |
-| b (now) | mouse | 26,271,678 | 25,800,190 | 151,055 | 320,433 | 0.99418 (0.99415–0.99421) | 0.99604 |
-| b (now) | human | 29,628,008 | 29,195,449 | 151,402 | 281,157 | 0.99484 (0.99481–0.99487) | 0.99883 |
-| b (now) | rhesus | 9,224,742 | 9,090,859 | 16,651 | 117,232 | 0.99817 (0.99814–0.99820) | 0.99977 |
-| b (now) | cynomolgus | 3,607,892 | 3,593,484 | 4,350 | 10,058 | 0.99879 (0.99875–0.99883) | 0.99993 |
-| b (decided) | pig | 7,115,074 | 6,999,569 | 17,924 | 97,581 | 0.99745 (0.99741–0.99748) | 0.99943 |
-| b (decided) | mouse | 26,271,678 | 25,800,054 | 151,405 | 320,219 | 0.99417 (0.99414–0.99420) | 0.99602 |
-| b (decided) | human | 29,628,008 | 29,194,816 | 151,888 | 281,304 | 0.99482 (0.99480–0.99485) | 0.99882 |
-| b (decided) | rhesus | 9,224,742 | 9,090,395 | 17,090 | 117,257 | 0.99812 (0.99810–0.99815) | 0.99972 |
-| b (decided) | cynomolgus | 3,607,892 | 3,593,108 | 4,689 | 10,095 | 0.99870 (0.99866–0.99873) | 0.99983 |
+| family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| b (now) | pig | 7,115,074 | 7,000,225 | 17,532 | 97,317 | 0.99750 (0.99746–0.99754) | 0.99944 | 0.99546 | 0.99948 |
+| b (now) | mouse | 26,271,678 | 25,800,190 | 151,055 | 320,433 | 0.99418 (0.99415–0.99421) | 0.99591 | 0.99235 | 0.99604 |
+| b (now) | human | 29,628,008 | 29,195,449 | 151,402 | 281,157 | 0.99484 (0.99481–0.99487) | 0.99737 | 0.99221 | 0.99883 |
+| b (now) | rhesus | 9,224,742 | 9,090,859 | 16,651 | 117,232 | 0.99817 (0.99814–0.99820) | 0.99988 | 0.99640 | 0.99977 |
+| b (now) | cynomolgus | 3,607,892 | 3,593,484 | 4,350 | 10,058 | 0.99879 (0.99875–0.99883) | 0.99997 | 0.99761 | 0.99993 |
+| b (decided) | pig | 7,115,074 | 6,999,569 | 17,924 | 97,581 | 0.99745 (0.99741–0.99748) | 0.99938 | 0.99540 | 0.99943 |
+| b (decided) | mouse | 26,271,678 | 25,800,054 | 151,405 | 320,219 | 0.99417 (0.99414–0.99420) | 0.99589 | 0.99233 | 0.99602 |
+| b (decided) | human | 29,628,008 | 29,194,816 | 151,888 | 281,304 | 0.99482 (0.99480–0.99485) | 0.99735 | 0.99220 | 0.99882 |
+| b (decided) | rhesus | 9,224,742 | 9,090,395 | 17,090 | 117,257 | 0.99812 (0.99810–0.99815) | 0.99982 | 0.99636 | 0.99972 |
+| b (decided) | cynomolgus | 3,607,892 | 3,593,108 | 4,689 | 10,095 | 0.99870 (0.99866–0.99873) | 0.99987 | 0.99752 | 0.99983 |
 
 The two judges differ on `v0.2.0` by as many answers as on `main`. Over every line of the judge `now` (`now_report.tsv`, B2's part whose history ends included), the wrong answers of the views `best` and `all` are pig 1,976 and 15,928 (`main`: 1,998 and 2,681), mouse 53,307 and 98,989 (53,112 and 51,621), human 38,746 and 114,010 (16,956 and 18,963), rhesus 555 and 16,375 (1,378 and 868), cynomolgus 60 and 4,290 (215 and 50): the view `all` moves in every organism, the view `best` in human. B2's part whose history ends (reported apart, no rate): pig 13,048 right, 372 wrong, 135,062 undetermined of 148,482 answers (`main`: 17,580, 1,047, 129,855), mouse 960, 1,241, 31,761 of 33,962 (1,266, 1,272, 31,424), human 1,466, 1,354, 37,924 of 40,744 (1,840, 1,672, 37,232), rhesus 12,414, 297, 171,859 of 184,570 (19,774, 188, 164,608), cynomolgus 668, 0, 20,180 of 20,848 (1,930, 0, 18,918).
 
