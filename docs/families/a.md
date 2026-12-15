@@ -127,6 +127,43 @@ The snapshot-110 graphs are built by the tree from the same downloaded tables, t
 
 ## Results
 
+### On v0.2.0
+
+Runs `<families>/a/runs/v0.2.0/<organism>/` (every line of A's sets), A0 `<families>/a/a0/v0.2.0/<organism>/` (the tree's graphs against Ensembl's tables) and A8 `runs/v0.2.0_s110/<organism>/` (pig and human, on the snapshot-110 graphs the tree's builder made: `graphs/v0.2.0_s110`, not judged against `d4c2dda`'s), the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made (`[graphs."v0.2.0"]` of `results.toml`), scored 2026-12-10 and 2026-12-11; nothing of A was left out. Result files `results/a/v0.2.0/<organism>/` (as `main`'s, with `a0_summary.tsv`) and `results/a/v0.2.0_s110/<organism>/`. Totals (in brackets the wrong answers of the views `best` and `all`):
+
+| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | `main` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| a | pig | 58,633,038 | 55,509,540 | 576,574 (23,627 · 552,947) | 2,546,924 | 0.98972 (0.98969–0.98975) | 0.99936 |
+| a | mouse | 91,126,681 | 88,161,832 | 561,754 (48,362 · 513,392) | 2,403,095 | 0.99367 (0.99365–0.99368) | 0.99879 |
+| a | human | 121,303,881 | 117,290,237 | 1,118,109 (230,046 · 888,063) | 2,895,535 | 0.99056 (0.99054–0.99057) | 0.99758 |
+| a | rhesus | 72,162,026 | 69,450,537 | 294,811 (0 · 294,811) | 2,416,678 | 0.99577 (0.99576–0.99579) | 1.00000 |
+| a | cynomolgus | 59,089,484 | 57,709,580 | 204,462 (0 · 204,462) | 1,175,442 | 0.99647 (0.99645–0.99648) | 1.00000 |
+| a [v0.2.0_s110] | pig | 4,817,680 | 4,342,053 | 40,981 (3,106 · 37,875) | 434,646 | 0.99065 (0.99056–0.99074) | 0.99911 |
+| a [v0.2.0_s110] | human | 11,962,848 | 11,597,748 | 138,980 (33,376 · 105,604) | 226,120 | 0.98816 (0.98810–0.98822) | 0.99933 |
+
+The view `best` moves little (pig 0.99939 on `main` to 0.99916, mouse 0.99887 to 0.99892, human 0.99780 to 0.99617, rhesus and cynomolgus 1.00000 on both; A8 pig 0.99914 to 0.99858, human 0.99940 to 0.99431; the rates of the views summed from `report.tsv`); the view `all` falls (pig 0.99933 to 0.98014, mouse 0.99871 to 0.98833, human 0.99736 to 0.98479, rhesus 1.00000 to 0.99150, cynomolgus 1.00000 to 0.99290; A8 pig 0.99908 to 0.98272, human 0.99927 to 0.98201), most in the full matrix across a handoff (`A6_forward_handoff`, `A6_backward_handoff`), A1, `A3_first` and human's A8 lines asked on the graph of 115. A0's rows not explained (`results/limitations/a0_v0.2.0.tsv`, `L-a0-unexplained`, `L-event-versions`, `L-id-shared-across-types`) are those of `main` but two mouse classes of BioMart's synonyms (`a0:names:synonym:graph_extra` 3 rows on `main`, 6 now; `a0:names:synonym:missing` 6 and 9).
+
+**What moved**, on the graphs of 115, read line by line as A*'s are ([A*](astar.md#on-v020)): both trees' wrong and undetermined answers, the class each answer of `v0.2.0` is stored with (`flags.answer_class`) and, for the view `all`, the outcome of the same question's view `best` (answers):
+
+| answers | pig | mouse | human | rhesus | cynomolgus |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| wrong on both trees | 27,533 | 79,723 | 247,563 | 0 | 0 |
+| wrong now: the view `all` holds every expected gene and adds genes, the view `best` right | 518,782 | 435,798 | 629,649 | 294,811 | 204,462 |
+| wrong now: a tie of the expected gene and more genes (the view `best` and its view `all`) | 22,048 | 14,040 | 200,731 | 0 | 0 |
+| wrong now: Ensembl's history ends, a gene away from the old place (undetermined on `main` · right there) | 5,630 · 2,581 | 27,404 · 4,789 | 23,775 · 14,119 | 0 · 0 | 0 · 0 |
+| wrong now: another gene, or a gene where none is expected | 0 | 0 | 2,272 | 0 | 0 |
+| undetermined now, right on `main` (the view `best`) | 222,578 | 467,623 | 272,753 | 289,760 | 228,236 |
+| wrong on `main`: right now · undetermined now | 0 · 8,549 | 0 · 28,866 | 1 · 40,023 | 0 · 0 | 0 · 0 |
+
+- **The view `all` lists more genes than the answer** (the second row; right on `main` but human 380 and mouse 264 undetermined there; the view `best` right on `v0.2.0`): the answer decided by Ensembl's record (pig 284,980, mouse 328,918, human 552,176, rhesus 222,191, cynomolgus 194,893), by a tie (233,793, 106,327, 77,054, 72,578, 9,362) or by the release's own table, and the view adds the genes the other statements name.
+- **A tie of the expected gene and more genes** (the third row: the view `best` pig 8,595, mouse 7,020, human 100,357, and their view `all`), each decided by a tie. The stored explained paths (`explain_wrong.jsonl.gz`) hold every one of these lines of the view `best`: on pig 8,595 of 8,595, mouse 7,020 of 7,020 and human 100,303 of 100,357 the expected gene is reached through its history or its own id and the added ones only through the transcripts it kept (`kept_transcript`, `transcript_history`): the first exception's tie. Human's are 100,357 of the 116,938 new wrong answers of its view `best`.
+- **Where Ensembl's history ends** (the fourth and fifth rows and the sixth): where the truth's walk reaches nothing, `v0.2.0` answers a gene the transcripts reach, the gene at the identical place, a gene through a shared identifier or a tie of these, beyond Ensembl's record; away from the old place it is wrong, overlapping it or where places are not comparable (no chain across pig's, rhesus's and cynomolgus's assembly changes) undetermined.
+- `main`'s wrong answers that are undetermined now (pig 8,549, mouse 28,866, human 40,023) are answers where the history ends that `main` gave away from the old place.
+
+A8 on the snapshot-110 graphs moves the same way (pig, human): wrong on both trees 916 and 4,754; the view `all` with every expected gene and more, its view `best` right, 33,840 and 70,960; ties of the expected gene and more genes 5,389 and 61,060 (the view `best` 2,656 and 30,530, so that human's view `best` of A8 falls from 0.99940 to 0.99431); answers where the history ends away from the old place 836 and 2,192, and human 14 of another gene; right on `main` and undetermined now (view `best`) 37,037 and 16,578. Its run stores no explained path. The stored causes (`causes.tsv.gz`, A's plugin) leave the moved answers `unexplained` but human `external_bridge` 8,208, `gtf_lacks_core_gene` 3,799, `strict_walk_drops_living_id` 86 and 3 more, mouse `external_bridge` 4,044, pig `external_bridge` 816. The modest set's sample of A ([its comparison](../modest.md#the-tree-v020)) classes the moved lines of the view `best` as the first exception's tie (human 46, mouse 6, pig 9), an answer where none is expected (human 2, mouse 1) and another gene (human 3, the copy rule), and finds the moved lines of the view `all` holding every expected gene and more on human 489 of 498, mouse 268 of 275 and every one of pig's 352, rhesus's 165 and cynomolgus's 129.
+
+What these moves rest on is stated on IDTrack's page of known limitations ([the view `all` lists more genes than the answer](https://idtrack.readthedocs.io/en/stable/limitations.html#limitation-view-all), [an id kept while its transcripts moved to another gene](https://idtrack.readthedocs.io/en/stable/limitations.html#an-id-kept-while-its-transcripts-moved-to-another-gene), [a retired gene id whose gene record names no successor](https://idtrack.readthedocs.io/en/stable/limitations.html#a-retired-gene-id-whose-gene-record-names-no-successor)); how they were accepted is rule [`truth_judges`](../rules.md#truth_judges). A's rows of the known-limitations table on this tree: `results/limitations/a_v0.2.0.tsv` (`L-unexplained`, the wrong answers its map does not class: pig 549,199, mouse 483,900, human 878,109, rhesus 294,811, cynomolgus 204,462 answers) and `a0_v0.2.0.tsv`.
+
 ### On main
 
 Runs `<families>/a/runs/main/<organism>/` (every line of A's sets), A0 `<families>/a/a0/main/<organism>/` (main's graphs against Ensembl's tables) and A8 `runs/main_s110/<organism>/` (pig and human, on the snapshot-110 graphs `main`'s builder made: `graphs/main_s110`, built from Ensembl's tables of 110, not judged against `d4c2dda`'s), the tree `main` (IDTrack's main `cabfd9a`, whose answers are those of the releases 0.1.2 and 0.1.3: [Trees](../../README.md#trees)), on `r2`'s graph files, which `main`'s own builder rebuilt with the same content digests (`[graphs.main]` of `results.toml`), 2026-11-24. Result files `results/a/main/<organism>/` and `results/a/main_s110/<organism>/`. Totals:
