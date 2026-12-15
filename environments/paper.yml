@@ -2,7 +2,7 @@
 # and the manuscript's checks of its built PDFs (PyMuPDF). IDTrack itself is installed for its own tables: the months
 # Ensembl published its releases (idtrack.releases) and the organisms' assemblies and short names
 # (idtrack.organisms), which the figures' release axes and labels read. It is the version the paper states, 0.2.0,
-# installed from its commit (at its release, from its tag).
+# installed from its tag v0.2.0, whose package (idtrack/) is that of the commit f37b9dd every stored answer names.
 #   mamba env create -n idtrack_paper -f environments/paper.yml
 # The repository runs from its checkout (PYTHONPATH=<checkout>/src), as the manuscript's Makefile runs it.
 name: idtrack_paper
@@ -29,4 +29,4 @@ dependencies:
       - networkx==3.7
       - PyMySQL==1.2.4
       - tqdm==4.70.1
-      - idtrack @ git+https://github.com/theislab/idtrack@f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9
+      - idtrack @ git+https://github.com/theislab/idtrack@v0.2.0

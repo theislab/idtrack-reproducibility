@@ -456,7 +456,7 @@ In the manuscript, `make check`:
 
 ## Environment
 
-`environments/paper.yml` (Python 3.13 with numpy, pandas, pyarrow, scipy, matplotlib, fontTools, PyMuPDF and pytest, every version pinned, and IDTrack 0.2.0, the version the paper states, installed from its commit, for its tables of release dates and organisms: `idtrack.releases.release_dates` and `idtrack.organisms`' assemblies, which the release axes read):
+`environments/paper.yml` (Python 3.13 with numpy, pandas, pyarrow, scipy, matplotlib, fontTools, PyMuPDF and pytest, every version pinned, and IDTrack 0.2.0, the version the paper states, installed from its tag `v0.2.0`, for its tables of release dates and organisms: `idtrack.releases.release_dates` and `idtrack.organisms`' assemblies, which the release axes read):
 
 ```
 mamba env create -n idtrack_paper -f environments/paper.yml
