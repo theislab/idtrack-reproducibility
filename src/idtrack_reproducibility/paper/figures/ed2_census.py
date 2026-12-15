@@ -53,7 +53,7 @@ _SERIES_TABLE = numbers.published("survey", "records/census/figure1_series.tsv")
 """Every series dated by overlap, one row per series and organism: its first public date, its release, the packaged
 reference its lists are and its age in months to the first public date."""
 _ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa", "pig"),
-              ("macaca_mulatta", "rhesus macaque"), ("macaca_fascicularis", "cynomolgus macaque"))
+              ("macaca_mulatta", "rhesus"), ("macaca_fascicularis", "cynomolgus"))
 _REACH = (("alone", "ink", "a list of its own"), ("range", "dark", "in a matrix file"),
           ("table", "light", "genes only in a dense table"), ("none", "open", "no gene list"))
 """The reach of a series' list (the census's `reach`; docs/experiments/survey.md, "The frame"): its fill and words."""

@@ -72,7 +72,7 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE",
+__all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE", "TWO_TIERS",
            "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key",
            "break_mark", "listing", "measure", "text_width", "tied", "units", "wrap", "awaiting", "bend",
            "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
@@ -112,9 +112,12 @@ TRIANGLE = {False: "a join by gene id", True: "another route, named in the panel
 """The two forms of the triangle (`style.MARKS["other"]`), by whether it is filled: they are keyed apart and never
 exchanged. A route that is neither is drawn with the mark of its kind (a source or sources tried in turn: the careful
 route's square; exact matching or an updater: the usual route's diamond)."""
-TIERS = ("Ensembl’s gene history and the successor by transcripts", "both tiers")
-"""What a sheet calls the walk of both: in full where the sheet first names it, and after that by the two words. The
-successor by transcripts is derived from Ensembl's recorded events, never itself called recorded."""
+TIERS = ("a walk of both tiers by hand", "both tiers")
+"""What a sheet calls the careful walk of both tiers of Ensembl's record: in full where the sheet first names it, and
+after that by the two words."""
+TWO_TIERS = "Ensembl’s gene history and the successor by transcripts"
+"""The two tiers themselves, where a sheet means them and not the walk: the successor by transcripts is derived from
+Ensembl's recorded events, never itself called recorded."""
 
 
 def _hue(kind: str) -> str:

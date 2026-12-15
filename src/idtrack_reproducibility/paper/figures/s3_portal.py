@@ -68,7 +68,7 @@ POLICY_ROWS = (
     ("two_file_any", "the same, the gene need not be new", "other", None, False),
     ("symbol_exact", "gene id, then exact name", "other", None, False),
     ("sum_recorded", "Ensembl’s gene history walked", "careful", "record", False),
-    ("sum_recorded_tiers", "with the successor by transcripts", "careful", "record", False),
+    ("sum_recorded_tiers", D.TIERS[0], "careful", "record", False),
     ("idtrack_recorded", "IDTrack, recorded links only", "idtrack", "record", False),
     ("idtrack_inferred", "IDTrack", "idtrack", None, True),
 )
@@ -312,7 +312,7 @@ def policies(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "b", src.words(
         "of {portal.judged} removed human ids, IDTrack restores {portal.idtrack_restored} to the gene at their place "
-        "and a walk of " + D.TIERS[0] + " {portal.walk_restored}; the portal’s "
+        "and " + D.TIERS[0] + " {portal.walk_restored}; the portal’s "
         "own rule restores {portal.rule_restored}"),
         LEFT, RIGHT, top, src.words(
         "on another gene: IDTrack {portal.idtrack_another_gene}, the walk {portal.walk_another_gene}; "

@@ -314,11 +314,11 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     foot = ys[-1] - pitch / 2 - 0.005
     _axis(ax, b0, b1, foot, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%"), hi=0.15)
     _t(ax, 0.17, foot - 0.17, _wrap(fig, src.words(
-        "the Converter, computed from its table; IDTrack minus it: "
+        "the Converter’s table read by a rule of ours; IDTrack minus it: "
         "all {valc:tools.converter_all_margin} points ({vallow:tools.converter_all_margin} to "
         "{valhigh:tools.converter_all_margin}), best branch {valc:tools.converter_best_margin} "
         "({vallow:tools.converter_best_margin} to {valhigh:tools.converter_best_margin})",
-        bare="the Converter computed from its table"), width - 0.19, "small"), color=style.SECONDARY, va="top")
+        bare="the Converter’s table read by a rule of ours"), width - 0.19, "small"), color=style.SECONDARY, va="top")
 
 
 # ---- b: weighted to every retired id ---------------------------------------------------------------------------------
@@ -576,7 +576,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, (b0 + b1) / 2, h1, "not read right", color=style.SECONDARY, ha="center")
     _t(ax, c_right, h1, "right", color=style.SECONDARY, ha="right")
     _t(ax, c_other, h1 + lead / 2, "another\ngene", color=style.SECONDARY, ha="right")
-    rows = (("recorded links only", RECORDED, _pct(src, "tools.idtrack_recorded_share"),
+    rows = (("without inferred links", RECORDED, _pct(src, "tools.idtrack_recorded_share"),
              src.words("{tools.idtrack_recorded_another_gene}", bare="")),
             ("with inferred links", DEFAULT, src.words("{aft:after.tools.default.right}") + DAGGER,
              src.words("{aftk:after.tools.default.another_gene}") + DAGGER))
@@ -626,7 +626,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
             ax.plot([a + 0.004] * 2, [sy + 0.03, ty - lead2 + 0.01], color=style.SECONDARY, linewidth=0.4, zorder=2)
     _t(ax, sx0, sy - 0.045 - 2.25 * lead2, _wrap(fig, src.words(
         "by default, IDTrack names a gene on {aftk:after.tools.default.beyond_recorded_links}" + DAGGER
-        + " questions where recorded links alone give none"), sx1 - sx0, "small"), color=style.SECONDARY, va="top")
+        + " questions where it gives none without inferred links"), sx1 - sx0, "small"), color=style.SECONDARY, va="top")
 
 
 # ---- the sheet ------------------------------------------------------------------------------------------------------
