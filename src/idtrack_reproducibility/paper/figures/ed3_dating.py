@@ -108,6 +108,10 @@ HELD = (("stated_in_set_within", "at most\ntwo wide†"), ("stated_in_answer_set
 """Panel f's two counts of a route's answers that hold the stated release, by the field of the census's analysis:
 the answers at most `WITHIN` releases wide (the dark bar), and the answers of any width (the pale bar past it), each
 with the head of its column of numbers."""
+OWN = "after.survey.guessers_lists.idtrack_holds"
+"""The rows of the table of analyses made after the opening on IDTrack's own dating of panel f's lists: `OWN` the
+lists whose range dated by IDTrack holds a stated release, `OWN` with `_within` those whose range is also at most
+`WITHIN` releases wide."""
 GUESSERS = (("genevintage, by gene ids", "careful", "genevintage"),
             ("cbGenes, by gene ids", "other", "cbgenes_ids"),
             ("cbGenes, by names", "other", "cbgenes_symbols"),
@@ -504,12 +508,30 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
     two counts stand in two headed columns right of the track. At the right, under its own head, how many releases
     each route's answer spans: its median with the 10th to 90th percentile, on a logarithmic axis of releases. The
     title gives the pair of the range by overlap and genevintage at any width, as the text cites it; the pair at
-    most `WITHIN` releases wide stands in its column."""
+    most `WITHIN` releases wide stands in its column. IDTrack's own dating of the same lists (`OWN`): where its two
+    counts are those of the range by overlap, that row is named for both, carries both marks, and the title says
+    so; where they differ, IDTrack's dating has a row of its own, without a width."""
     common = src.json(K.CENSUS, "guessers_common_by_half", "both", "all_organisms", "common", "all")
     narrow, any_width = ({route: common[route][field] for _, _, route in GUESSERS} for field, _ in HELD)
-    y = D.heading(fig, "f", f"the range by overlap holds {D.count(any_width['overlap']['k'])}† of "
-                  f"{D.count(any_width['overlap']['n'])}\nstated releases, genevintage "
-                  f"{D.count(any_width['genevintage']['k'])}", left, top)
+    own = ([src.after(OWN + part) for part in ("_within", "")]
+           if all(OWN + part in src.after_rows for part in ("_within", "")) else [])
+    if own and any(int(o.n) != held["overlap"]["n"] for o, held in zip(own, (narrow, any_width))):
+        raise ValueError(f"{OWN}: IDTrack's dating and the routes are not counted on the same lists")
+    same = bool(own) and all(int(o.k) == held["overlap"]["k"] for o, held in zip(own, (narrow, any_width)))
+    rows = [(words, kind, route, None) for words, kind, route in GUESSERS]
+    if same:  # one row for the two datings, with both marks
+        rows[-1] = ("the range by overlap and\nIDTrack’s own dating†", "other", "overlap", "idtrack")
+    elif own:
+        rows.append(("IDTrack’s own dating†", "idtrack", None, None))
+    if same:
+        title = (f"IDTrack’s own dating and the range by overlap\neach hold {D.count(any_width['overlap']['k'])}† of "
+                 f"{D.count(any_width['overlap']['n'])} stated releases,\ngenevintage "
+                 f"{D.count(any_width['genevintage']['k'])}")
+    else:
+        title = (f"the range by overlap holds {D.count(any_width['overlap']['k'])}† of "
+                 f"{D.count(any_width['overlap']['n'])}\nstated releases, genevintage "
+                 f"{D.count(any_width['genevintage']['k'])}")
+    y = D.heading(fig, "f", title, left, top)
     y = D.note(fig, "human and mouse lists that every route answered; held: an answer\nthat contains the stated "
                     f"release; dark: at most {_word(WITHIN)} releases wide†", left + INDENT, y - 0.012)
     label_w, side_w, gap, cols = 0.9, 0.42, 0.1, 0.58
@@ -518,7 +540,7 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
     height = y - 0.2 - foot
     ax = place(fig, ax_left, foot, bar_w, height)
     side = place(fig, right - side_w, foot, side_w - 0.03, height)
-    n = len(GUESSERS)
+    n = len(rows)
     _axis(ax, "lists held")
     _axis(side, "releases")
     side.set_xlabel("")
@@ -543,10 +565,13 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
     side.annotate("width,\nreleases", (1.0, 1.0), xycoords="axes fraction", xytext=(0, 2.0),
                   textcoords="offset points", ha="right", va="bottom", fontsize=style.SIZE["small"],
                   color=style.SECONDARY, linespacing=1.05, annotation_clip=False)
-    for k, (words, kind, route) in enumerate(GUESSERS):
-        r = common[route]
+    for k, (words, kind, route, second) in enumerate(rows):
         here = n - k - 0.5
-        share, wide, spread = narrow[route], any_width[route], r["answer_set_median"]
+        if route is None:  # IDTrack's own dating, from its two rows; no width is stored for it
+            share, wide = ({"share": o.value, "k": int(o.k), "lo": o.low, "hi": o.high} for o in own)
+            spread = None
+        else:
+            share, wide, spread = narrow[route], any_width[route], common[route]["answer_set_median"]
         grey = style.ROUTE_GREY[kind]
         ax.add_patch(Rectangle((0, here - 0.2), 1.0, 0.4, facecolor=style.LANE, edgecolor="none", zorder=1))
         ax.add_patch(Rectangle((0, here - 0.2), wide["share"], 0.4, facecolor=style.SPINES[1], edgecolor="none",
@@ -561,12 +586,15 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
         for held, dx in zip((share, wide), column):
             ax.annotate(D.count(held["k"]), (1.0, here), xytext=(dx, 0), textcoords="offset points", ha="right",
                         va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False,
-                        fontweight="bold" if route == "overlap" else "normal")
-        _label_left(ax, 0, here, words, 11)
+                        fontweight="bold" if route in ("overlap", None) else "normal")
+        _label_left(ax, 0, here, words, 17 if second else 11, linespacing=1.05)
         D.mark(ax, 0, here, kind, True, 3.2, transform=ax.transData + _shift(fig, -5.0))
-        side.plot([spread["p10"], spread["p90"]], [here] * 2, color=grey, linewidth=0.9, zorder=3,
-                  solid_capstyle="butt")
-        D.mark(side, spread["median"], here, kind, True, 3.2)
+        if second:
+            D.mark(ax, 0, here, second, True, 3.2, transform=ax.transData + _shift(fig, -11.0))
+        if spread is not None:
+            side.plot([spread["p10"], spread["p90"]], [here] * 2, color=grey, linewidth=0.9, zorder=3,
+                      solid_capstyle="butt")
+            D.mark(side, spread["median"], here, kind, True, 3.2)
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------
