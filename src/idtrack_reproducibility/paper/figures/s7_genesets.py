@@ -7,8 +7,10 @@ The figure takes apart what Figure 3e summarizes, on the published lists of the 
 - b, marker entries by the year of the paper each cites (`markers`);
 - c, entries that each symbol updater, the committee's file and the careful route turn into another gene's, list by
   list, the approved symbols counted on those every route decides, with IDTrack's count beside them; the title
-  counts on those symbols too, and the note gives the stated count over every approved symbol (`rewritten`; Fig. 3
-  reads three of the approved symbols' rows through `approved_rows` and `approved_count`);
+  counts on those symbols too, and the note gives the stated count over every approved symbol; of a bar of the
+  approved symbols, the answers that carry the symbol asked on a second gene record are its pale part, named in the
+  note (`rewritten`; Fig. 3 reads three of the approved symbols' rows through `approved_rows`, `approved_count`,
+  `approved_second_record` and `second_record`);
 - d, gene sets whose genes did not change since 2017, read back whole (`genesets`; its rows are drawn by
   `sets_read_back`, which Fig. 3 calls for four of the routes);
 - e, a subtype signature's calls on two cohorts when the join of its symbols changes (`signature`).
@@ -22,6 +24,8 @@ made after the opening on both halves (marked †).
 
 Every bar carries its value, read from the experiment's published tables: a share of entries, sets or tumors as a
 whole percentage ("<1%" for a share under half a percent), a count of entries in panel c, a count of sets in panel d.
+Where a row of the table of analyses made after the opening holds a number (`CENSUS_AFTER`, `SECOND_RECORD`,
+`SETS_AFTER`), the panel prints the row's, marked †, and checks that the row counts what the bar draws.
 """
 from __future__ import annotations
 
@@ -36,9 +40,10 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["CALL", "CENSUS_AFTER", "COLUMN", "EXACT", "HEADLINE", "HEIGHT", "LISTS", "PANELS", "THIRD", "UPDATER",
-           "approved_count", "approved_rows", "draw", "genesets", "lists", "markers", "rewritten", "sets_read_back",
-           "sets_rows", "signature"]
+__all__ = ["CALL", "CENSUS_AFTER", "COLUMN", "EXACT", "HEADLINE", "HEIGHT", "LISTS", "PANELS", "SAME_SYMBOL",
+           "SECOND_RECORD", "SETS_AFTER", "THIRD", "UPDATER", "approved_count", "approved_rows",
+           "approved_second_record", "draw", "genesets", "lists", "markers", "rewritten", "second_record",
+           "sets_read_back", "sets_rows", "signature"]
 
 HEIGHT = 6.15
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -325,8 +330,21 @@ CENSUS = "census_hgnc"
 """The approved symbols: their column counts every route on the symbols that every route decides (the stratum
 `common` of the experiment's rates), so that the walk, which decides fewer, and IDTrack stand on the same symbols."""
 CENSUS_AFTER = {"seurat_today": "after.knowledge.approved_another_gene.updater",
+                "hgnchelper": "after.knowledge.approved_another_gene.hgnchelper",
                 "idtrack_none": "after.knowledge.approved_another_gene.idtrack"}
 """The rows of the table of analyses made after the opening that count the same symbols, printed at their bars."""
+SECOND_RECORD = {"idtrack_none": "after.knowledge.approved_another_gene.idtrack.same_name"}
+"""The rows of the table of analyses made after the opening that count, of a route's approved symbols answered with
+another gene, those whose answer carries the symbol asked on a second gene record (the committee's gene and the
+answer are two gene records of the release asked for, and both carry the symbol as their name). The rule is one for
+every route: such an answer is drawn pale (`second_record`). The experiment's lines hold such answers for IDTrack
+alone: every other route's answers with another gene carry another symbol, so its bar is solid whole."""
+SAME_SYMBOL = "the symbol asked, on a second gene record"
+"""The words of the pale part of a bar of answers with another gene."""
+SETS_AFTER = {"hgnchelper": ("after.knowledge.genesets.hgnchelper.not_whole",
+                             "after.knowledge.genesets.hgnchelper.another_gene")}
+"""The rows of the table of analyses made after the opening that hold a route's gene sets: the share not read back
+whole and the sets that gain another gene, printed at its bars in place of the experiment's own numbers."""
 
 
 def approved_rows(src: Sources, routes) -> list[dict[str, str]]:
@@ -346,6 +364,24 @@ def approved_count(src: Sources, route: str, row: Mapping[str, str], mark: bool 
     return src.words(f"{{aftk:{CENSUS_AFTER[route]}}}" + ("†" if mark else ""))
 
 
+def approved_second_record(src: Sources, route: str, row: Mapping[str, str]) -> int:
+    """Of the approved symbols `route` answers with another gene (`row` of the experiment's rates), those whose
+    answer carries the symbol asked on a second gene record (`SECOND_RECORD`; none where no row counts any)."""
+    if route not in SECOND_RECORD:
+        return 0
+    after = src.after(SECOND_RECORD[route])
+    if int(after.n) != int(row["harm"]):
+        raise ValueError(f"{route}: {SECOND_RECORD[route]} counts among {after.n} answers, the bar draws "
+                         f"{row['harm']}")
+    return int(after.k)
+
+
+def second_record(ax, x0: float, x1: float, bottom: float, height: float):
+    """The pale part of a bar of answers with another gene, from `x0` to `x1` in the axis's data: the answers that
+    carry the symbol asked on a second gene record, in the tint of another gene within its hue's outline."""
+    return D.tinted(ax, x0, bottom, x1 - x0, height, "another", SAME_SYMBOL, z=2, edge=style.HARM)
+
+
 def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL, CALL)
     try:
@@ -359,10 +395,13 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
              "every route decides into\nother genes’ symbols, and rewrites entries of every list here")
     if not every:
         title = title.split(", and")[0]
+    pale = SECOND_RECORD[CALL[0]]
     y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
-                  left, top, src.words("numbers: entries answered with another gene; of all "
-                                       "{knowledge.approved_symbols} approved symbols, {knowledge.updater_swapped}",
-                                       bare="numbers: entries answered with another gene"))
+                  left, top, D.wrap(fig, src.words(
+                      "numbers: entries answered with another gene; of all {knowledge.approved_symbols} symbols, "
+                      "{knowledge.updater_swapped}; pale, {aftk:" + pale + "}†: " + SAME_SYMBOL,
+                      bare="numbers: entries answered with another gene; pale: " + SAME_SYMBOL),
+                      right - left - 0.17, "note", vector=True))
     label_w, gap = 1.62, 0.2
     width = (right - left - label_w - (len(REWRITTEN) - 1) * gap) / len(REWRITTEN)
     plot_top, plot_bottom = y - 0.2, bottom + 0.3
@@ -385,7 +424,11 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
             row = rows[(collection, route[0])]
             harm = float(row["harm_share"])
             ax.add_patch(Rectangle((0, k - 0.2), limit, 0.4, facecolor=style.LANE, edgecolor="none", zorder=1))
-            ax.add_patch(Rectangle((0, k - 0.2), harm, 0.4, facecolor=style.HARM, edgecolor="none", zorder=2))
+            pale_share = (approved_second_record(src, route[0], row) / int(row["n"])) if collection == CENSUS else 0.0
+            ax.add_patch(Rectangle((0, k - 0.2), harm - pale_share, 0.4, facecolor=style.HARM, edgecolor="none",
+                                   zorder=2))
+            if pale_share:
+                second_record(ax, harm - pale_share, harm, k - 0.2, 0.4)
             hi = 0.0
             if row["harm_boot_lo"] and harm:
                 lo, hi = float(row["harm_boot_lo"]), float(row["harm_boot_hi"])
@@ -425,9 +468,17 @@ def sets_read_back(fig, src: Sources, routes, left: float, right: float, top: fl
     for k, (row, route) in enumerate(zip(rows, routes)):
         sets = float(row["sets"])
         miss = 1.0 - float(row["kept_share"])
-        _bar(ax, k, miss, route[2], harm=float(row["with_wrong_gene"]) / sets, track=1.0, text=_share(miss),
-             )
-        _column(ax, k, D.count(int(row["with_wrong_gene"])), color=style.HARM if keyed else None)
+        share, gain = _share(miss), D.count(int(row["with_wrong_gene"]))
+        if route[0] in SETS_AFTER:  # through the rows of the table of analyses, which must hold what is drawn
+            not_whole, another = (src.after(name) for name in SETS_AFTER[route[0]])
+            if (int(not_whole.k), int(not_whole.n), int(another.k), int(another.n)) != (
+                    int(row["sets"]) - int(row["kept"]), int(row["sets"]), int(row["with_wrong_gene"]),
+                    int(row["sets"])):
+                raise ValueError(f"{route[0]}: the gene sets drawn are not those the table of analyses states")
+            share = _share(float(not_whole.value)) + "†"
+            gain = src.words("{aftk:" + SETS_AFTER[route[0]][1] + "}†")
+        _bar(ax, k, miss, route[2], harm=float(row["with_wrong_gene"]) / sets, track=1.0, text=share)
+        _column(ax, k, gain, color=style.HARM if keyed else None)
     _column(ax, -0.62, "sets with\nanother gene", head=True, color=style.HARM if keyed else None)
     _labels(fig, ax, list(range(len(routes))), routes, room=label_w)
 
