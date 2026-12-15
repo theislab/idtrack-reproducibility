@@ -62,7 +62,9 @@ def checkout(tmp_path, name="checkout"):
 @pytest.fixture
 def installed(tmp_path, monkeypatch):
     """Make an installation of IDTrack 9.9.9 first on the path, recording `direct` as pip's `direct_url.json` (None:
-    no record); the package imported before is forgotten, and the path is restored after the test."""
+    no record); the package imported before is forgotten, and the path is restored after the test. The made package
+    the test imports is forgotten after it too, so that a later test in the same process (one that skips where no
+    IDTrack is importable) never finds it."""
     site = tmp_path / "site"
 
     def make(direct, package=True):
@@ -80,7 +82,9 @@ def installed(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "path", [str(site)] + sys.path)
     for name in [m for m in sys.modules if m == "idtrack" or m.startswith("idtrack.")]:
         monkeypatch.delitem(sys.modules, name)
-    return make
+    yield make
+    for name in [m for m in sys.modules if m == "idtrack" or m.startswith("idtrack.")]:
+        del sys.modules[name]  # the made package; the one imported before comes back with the monkeypatch's undoing
 
 
 def from_git(commit):
