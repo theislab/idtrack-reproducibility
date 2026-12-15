@@ -8,8 +8,9 @@ the one that only a dated reading finds again; the signatures of both halves.
   paper prints beside it (`primers`);
 - b, reported names of association papers that are no approved symbol today, by the year of the paper, one small
   multiple for each route, with the names of each year under them (`years`);
-- c, the same names read by each of the recipe's five sources alone, by the five tried in turn and by IDTrack
-  (`recipe`);
+- c, the same names by what each of the recipe's five sources alone, the five tried in turn and IDTrack answers:
+  a gene near the variant, a tie, a gene far from it, no gene, each counted (`recipe`; main Figure 4d draws the
+  share near and counts the names far);
 - d, each held-out published signature by every route: computed whole, and its published association found again,
   the signatures aligned in columns; the signature that only a reading at the paper's release finds again named
   (`signatures`);
@@ -24,11 +25,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
+from matplotlib.transforms import ScaledTranslation
 
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures.fig4_names import recipe_rows, route_label, share_bar, share_ticks
+from idtrack_reproducibility.paper.figures.fig4_names import (RECIPE_ROUTES, route_label, share_axis, share_bar,
+                                                              share_ticks)
 from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw", "halves", "primers", "recipe", "signatures", "years"]
@@ -106,7 +109,7 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     y -= 0.11
     label_w, gap = 1.62, 0.12
     width = (right - left - label_w - gap * (len(PRIMER_MULTIPLES) - 1)) / len(PRIMER_MULTIPLES)
-    plot_top, base = y - 0.27, bottom + 0.1
+    plot_top, base = y - 0.355, bottom + 0.1
     track = 0.76  # the share's track takes this much of a multiple's width, its printed value the rest
     n = len(PRIMER_ROUTES)
     for j, (head, truth, stratum) in enumerate(PRIMER_MULTIPLES):
@@ -119,11 +122,13 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
             judged = {_number(row["n"]) for row in src.table(PRIMERS, fold="sealed", truth=truth, stratum=stratum)}
         except sources.Awaited:
             judged = set()
-        if len(judged) == 1:
-            head += f", n = {D.count(judged.pop())}"
-        ax.annotate(head, (0, n), xytext=(0, 2.0), textcoords="offset points", ha="left", va="bottom",
-                    fontsize=style.SIZE["small"], fontweight="bold", color=style.INK, annotation_clip=False,
-                    linespacing=1.05)
+        ax.annotate(head, (0, n), xytext=(0, 8.6 if len(judged) == 1 else 2.0), textcoords="offset points",
+                    ha="left", va="bottom", fontsize=style.SIZE["small"], fontweight="bold", color=style.INK,
+                    annotation_clip=False, linespacing=1.05)
+        if len(judged) == 1:  # on a line of its own, so that no head runs to the sheet's edge
+            ax.annotate(f"n = {D.count(judged.pop())}", (0, n), xytext=(0, 2.0), textcoords="offset points",
+                        ha="left", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                        annotation_clip=False)
         try:
             for i, (words, kind, dated, route, rests) in enumerate(PRIMER_ROUTES):
                 yc = n - i - 0.5
@@ -239,16 +244,64 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 
 # ---- c: the recipe's sources, each alone and tried in turn -----------------------------------------------------------
 
+OUTCOMES = (("right_1mb", "near", style.SECONDARY), ("tie", "a tie", style.SECONDARY), ("far", "far", style.HARM),
+            ("none", "no gene", style.SECONDARY))
+"""The outcomes panel c counts, in the order of its columns: the column of the experiment's table, its head and the
+head's colour (the orange of the thin bar that draws the names read to a gene far from the variant)."""
+
+
 def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The held-out association names read by each of the recipe's five sources alone, numbered in the order the
-    recipe tries them, by the five tried in turn and by IDTrack: the rows main Figure 4d draws in short
-    (`fig4_names.recipe_rows`), here with the sources' words in full."""
+    """The held-out association names by what each route answers, a route a row of two lines (the recipe's five
+    sources alone, numbered in the order the recipe tries them and in their words in full, the five tried in turn,
+    IDTrack): the names read to a gene within a megabase of their lead variant as a bar from zero with its interval,
+    filled by what the answers rest on, and the names read to a gene far from the variant in orange under it;
+    beside the bar each outcome counted (the experiment's table: near; a tie, an answer of several genes; far; no
+    gene; a route's few answers off the primary assembly are no column), the head of the names far in the orange
+    of their bar. Main Figure 4d draws the bars and counts the names far."""
     y = D.heading(fig, "c", "IDTrack alone matches nearly as many\nas the five sources tried in turn;\neach source "
                   "alone falls short", left, top,
-                  "the names of b; orange: far from the variant")
-    label_w, value_w = 1.3, 0.27
-    recipe_rows(fig, src, (left + label_w, bottom + 0.1, right - left - label_w - value_w, y - 0.04 - bottom - 0.1),
-                label_w, value_w)
+                  src.words("the {uc_gwas.names} names of b, by what each route answers", bare="the names of b"))
+    columns = (0.25, 0.19, 0.19, 0.33)  # the widths of the outcomes' columns, each number flush right in its own
+    x0 = left + 0.2
+    bar_w = right - x0 - sum(columns) - 0.02
+    n = len(RECIPE_ROUTES)
+    ax = place(fig, x0, bottom + 0.2, bar_w, y - 0.14 - bottom - 0.2)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, n)
+    ax.set_axis_off()
+    ends, at = [], 0.02
+    for width in columns:
+        at += width
+        ends.append(at * 72)
+    try:
+        for i, (step, words, _, kind, dated, route, rests, _) in enumerate(RECIPE_ROUTES):
+            yc = n - i - 0.5
+            row = _one(src.table(RATES, route=route, scope="sealed", subset="changed"), f"{RATES} {route}")
+            share_bar(ax, yc - 0.2, _number(row["right_1mb_share"]), _number(row["right_1mb_lo"]),
+                      _number(row["right_1mb_hi"]), _number(row["far_share"]), kind, rests, h=0.25)
+            bold = kind == "idtrack"
+            D.mark(ax, 0, yc + 0.26, kind, dated, 3.0,
+                   transform=ax.transData + ScaledTranslation(2.5 / 72, 0, fig.dpi_scale_trans))
+            ax.annotate(words, (0, yc + 0.26), xytext=(7.0, 0), textcoords="offset points", ha="left",
+                        va="center", fontsize=style.SIZE["small"], color=style.INK,
+                        fontweight="bold" if bold else "normal", annotation_clip=False)
+            if step:  # the order the recipe tries the source in, a plain number in grey
+                ax.annotate(str(step), (0, yc + 0.26), xytext=(-3.0, 0), textcoords="offset points", ha="right",
+                            va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+            for (column, _, _), end in zip(OUTCOMES, ends):
+                ax.annotate(D.count(int(row[column])), (1, yc - 0.2), xytext=(end, 0), textcoords="offset points",
+                            ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
+                            fontweight="bold" if bold else "normal", annotation_clip=False)
+            if step is None and i and RECIPE_ROUTES[i - 1][0]:  # a hairline between the sources and what tries them
+                ax.plot([-0.16 / bar_w, 1 + (sum(columns) + 0.02) / bar_w], [yc + 0.5] * 2, color=style.HAIRLINE,
+                        linewidth=style.LINE, clip_on=False, zorder=0)
+    except sources.Awaited as e:
+        D.awaiting(ax, e.what)
+        return
+    for (_, head, colour), end in zip(OUTCOMES, ends):
+        ax.annotate(head, (1, n), xytext=(end, 1.5), textcoords="offset points", ha="right", va="bottom",
+                    fontsize=style.SIZE["small"], color=colour, annotation_clip=False)
+    share_axis(ax)
 
 
 # ---- d, e: published signatures, one column a signature --------------------------------------------------------------
@@ -312,7 +365,7 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
     ("by hand in the archives†", "other", True, "by_hand", style.HISTORY),
     ("the release stated, else by hand", "other", True, "release_aware", style.HISTORY),
     ("IDTrack, no release given", "idtrack", False, "idtrack_undated", style.HISTORY),
-    ("IDTrack, recorded links only", "idtrack", False, "idtrack_recorded", style.HISTORY),
+    ("IDTrack, without inferred links", "idtrack", False, "idtrack_recorded", style.HISTORY),
     ("IDTrack, dated from the paper’s names", "idtrack", True, "idtrack_self_dated", style.HISTORY),
     ("IDTrack at the release stated", "idtrack", True, "idtrack_given", style.HISTORY))
 

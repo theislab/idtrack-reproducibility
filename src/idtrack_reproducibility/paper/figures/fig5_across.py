@@ -374,21 +374,22 @@ def open_mark(ax, x: float, y: float, kind: str, filled: bool, size: float, colo
 
 
 RISE = 0.35
-"""How far a mark of panel b stands off its row's line where marks are set apart in height, in rows."""
+"""How far a mark of panel b's right frame stands off its row's line, where the marks are set apart in height, in
+rows."""
 
 
 def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
     """Nine kinds of table, each a row, the three routes on two axes side by side: at the left the share of the
     table's rows each route leaves without their gene, on a logarithmic axis whose zero stands apart (the usual
     route an open diamond, the sources tried in turn a filled square, IDTrack an open circle where given no release
-    and filled where it dates the table itself; the first and the last joined, the square above their line, so that
-    IDTrack's circle at the same share does not hide it); at the right, in orange, the share each puts on another
-    gene, from zero, the three marks of a row apart in height, the square uppermost as at the left (for the chromatin
-    scores' sources in turn, the span over the three orders in which they are tried, named in place). The title's
-    words "most of the
-    rows the usual join loses" stand only where, in every table, IDTrack leaves fewer than half as many rows without
-    their gene as the usual route (then it gives a gene to more than half of the rows that route loses, whichever
-    rows IDTrack itself loses)."""
+    and filled where it dates the table itself; the first and the last joined; the three marks on the row's line,
+    the square the wider and under IDTrack's circle, so that a square at the same share shows its corners about the
+    circle); at the right, in orange, the share each puts on another gene, from zero, the three marks of a row
+    apart in height, since there three often stand at one share (for the chromatin scores' sources in turn, the span
+    over the three orders in which they are tried, named in place). The title's words "most of the rows the usual
+    join loses" stand only where, in every table, IDTrack leaves fewer than half as many rows without their gene as
+    the usual route (then it gives a gene to more than half of the rows that route loses, whichever rows IDTrack
+    itself loses)."""
     try:
         rows = outcomes(src)
     except sources.Awaited as e:
@@ -452,12 +453,11 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
         if len(ends) == 2:
             ax.plot([where(ends[0]), where(ends[1])], [yc, yc], color=style.SECONDARY,
                     linewidth=style.THREAD["focus"], zorder=2, solid_capstyle="butt")
-        # the square of the sources tried in turn stands above the row's line in both frames; at the right the
-        # usual join's diamond stands on the line and IDTrack's circle under it, so that three at one share all show
-        for kind, size, z, up, dy in (("usual", 4.4, 4, 0.0, 0.0), ("careful", 3.5, 5, RISE, RISE),
-                                      ("idtrack", 3.8, 7, 0.0, -RISE)):
+        # at the left the three marks stand on the row's line; at the right the usual join's diamond stands on the
+        # line, the square over it and IDTrack's circle under it, so that three at one share all show
+        for kind, size, z, dy in (("usual", 4.4, 4, 0.0), ("careful", 4.5, 5, RISE), ("idtrack", 3.5, 7, -RISE)):
             if cell[kind][0] is not None:
-                D.mark(ax, where(cell[kind][0]), yc + up, kind, filled[kind], size, z=z)
+                D.mark(ax, where(cell[kind][0]), yc, kind, filled[kind], size, z=z)
             value = cell[kind][1]
             if value is None:
                 continue
@@ -470,7 +470,8 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
                             ha="left", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
                             annotation_clip=False)
             else:
-                open_mark(hx, value, yc + dy, kind, filled[kind], size - 1.0, color=style.HARM, z=z)
+                open_mark(hx, value, yc + dy, kind, filled[kind], {"usual": 3.4, "careful": 2.5, "idtrack": 2.8}[kind],
+                          color=style.HARM, z=z)
 
 
 # ---- c: IDTrack less the sources in turn, table by table --------------------------------------------------------

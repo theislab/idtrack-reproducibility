@@ -389,25 +389,30 @@ def _row_none(src: Sources, organism: str, cls: str, route: str) -> tuple[int, i
 # ---- d: changed symbols of every kind, by route ---------------------------------------------------------------------
 
 
-CHANGED = (("exact", "usual", False, "exact matching of the symbol today"),
-           ("release_walk", "other", True, "the release’s table, then Ensembl’s record"),
-           ("ncbi_table", "other", True, "NCBI’s gene table as a checker"),
-           ("committee", "careful", True, "the authority’s own table"),
-           ("idtrack", "idtrack", True, "IDTrack"),
-           ("files", "other", True, "the files in turn: the authority’s table, NCBI’s files and table"),
-           ("files_then_idtrack", "other", True, "the files in turn, then IDTrack where they give none"))
+CHANGED = (("exact", "usual", False, "exact matching of the symbol today", None),
+           ("release_walk", "other", True, "the release’s table, then Ensembl’s record", "record"),
+           ("ncbi_table", "other", True, "NCBI’s gene table as a checker", None),
+           ("committee", "careful", True, "the authority’s own table", None),
+           ("idtrack", "idtrack", True, "IDTrack", "record"),
+           ("files", "other", True, "the files in turn: the authority’s table, NCBI’s files and table", None),
+           ("files_then_idtrack", "other", True, "the files in turn, then IDTrack where they give none", "files"))
 """The routes of panel d: the name of their row of the table of analyses made after the opening
 (`after.authority_record.changed.<name>_right`), the kind of mark, whether filled (an open triangle is only a join
-by gene id, so every triangle here is filled), and the words. A bar takes its route's grey (`_grey`); IDTrack's is
-in ink, as no bar of the panel splits what its answers rest on."""
+by gene id, so every triangle here is filled), the words, and what the route's answers rest on, which fills its bar
+as every sheet fills one: "record", Ensembl's record (blue); None, no history of Ensembl's (the route's grey,
+`_grey`: the careful route's for a table of an authority and for several files tried in turn); "files", the files
+in turn up to their own share (their grey) and Ensembl's record for what IDTrack adds where they give no gene."""
 
 
 def changed(fig, src: Sources, top: float, bottom: float) -> None:
     """Panel d: the held-out lines of changed symbols of every kind (the committee’s, NCBI’s, others’), each route’s
-    share right as a bar with its number (rows 4.6), and the files in turn then one call less the files in turn,
-    paired, in points. The title says the files then one call read the most only where its share is the largest and
+    share right as a bar with its number (rows 4.6), filled by what its answers rest on, and the files in turn then
+    one call less the files in turn, paired, in points: the part of the last bar in the hue of Ensembl's record. The
+    title says the files then one call read the most only where its share is the largest and
     its paired interval over the files lies above zero."""
     shares = {name: src.after(f"after.authority_record.changed.{name}_right").value for name, *_ in CHANGED}
+    if shares["files_then_idtrack"] < shares["files"]:
+        raise ValueError("the files in turn, then IDTrack, read fewer right than the files in turn")
     over = src.after("after.authority_record.changed.files_then_idtrack_minus_files")
     most = max(shares, key=shares.get) == "files_then_idtrack" and over.low is not None and over.low > 0
     title = ("changed symbols of every kind: the files in turn, then IDTrack where they give none, read the most"
@@ -421,28 +426,29 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
     label_x = LEFT + 0.16
     at = Scale(2.75, 1.8)
     yy = h - 0.09
-    for name, kind, dated, words in CHANGED:
+    for name, kind, dated, words, rests in CHANGED:
         bold = kind == "idtrack"
         D.mark(ax, label_x + 0.025, yy, kind, dated, 3.9 if kind == "usual" else 3.4, color=_grey(name, kind))
         ax.text(label_x + 0.085, yy, words, fontsize=style.SIZE["tick"], ha="left", va="center_baseline",
                 color=style.INK, fontweight="bold" if bold else "normal")
         ax.add_patch(Rectangle((at.x0, yy - 0.032), at.width, 0.064, facecolor=style.LANE, edgecolor="none",
                                zorder=1))
-        ax.add_patch(Rectangle((at.x0, yy - 0.032), at(shares[name]) - at.x0, 0.064,
-                               facecolor=_grey(name, kind),
-                               edgecolor="none", zorder=2))
+        own = shares["files"] if rests == "files" else shares[name]  # what rests on the route's own sources
+        ax.add_patch(Rectangle((at.x0, yy - 0.032), at(own) - at.x0, 0.064, edgecolor="none", zorder=2,
+                               facecolor=style.HISTORY if rests == "record" else _grey(name, kind)))
+        if rests == "files":  # what IDTrack adds where the files give no gene rests on Ensembl's record
+            ax.add_patch(Rectangle((at(own), yy - 0.032), at(shares[name]) - at(own), 0.064,
+                                   facecolor=style.HISTORY, edgecolor="none", zorder=2))
         ax.text(at.x1 + 0.05, yy, src.words(f"{{aft:after.authority_record.changed.{name}_right}}†"),
                 fontsize=style.SIZE["tick"], ha="left", va="center_baseline", color=style.INK,
                 fontweight="bold" if bold else "normal")
-        if name == "files_then_idtrack":
-            xf = at(shares["files"])
-            ax.plot([xf, xf], [yy - 0.05, yy + 0.05], color=style.INK, linewidth=style.LINE, zorder=3)
+        if rests == "files":
             yy -= 0.11
             ax.text(label_x + 0.085, yy, src.words(
                 "+{aft:after.authority_record.changed.files_then_idtrack_minus_files}† "
                 "({aftlow:after.authority_record.changed.files_then_idtrack_minus_files} to "
                 "{afthigh:after.authority_record.changed.files_then_idtrack_minus_files}) points over the files "
-                "in turn (the tick)"), fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+                "in turn (in blue)"), fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                 color=style.SECONDARY)
         yy -= 0.122
     _axis(ax, at, yy + 0.07, (0.0, 0.25, 0.5, 0.75, 1.0), "share read right")
