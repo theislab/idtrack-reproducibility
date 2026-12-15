@@ -1,8 +1,9 @@
 """Figure 6: what each answer rests on. Every answer shows what it rests on, and both kinds of evidence, Ensembl's
 record and an inferred link, are judged by the sequence of the old gene.
 
-- a, the opener: one old gene id and the gene of the release asked, tied by the four statements an answer can rest
-  on, and a retired id that only the successor by transcripts carries on (`opening`);
+- a, the opener: one old gene id and the gene of the release asked, with what is true of the pair for each of the
+  four kinds of statement an answer can rest on, and a retired id that only the successor by transcripts carries on
+  (`opening`);
 - b, what became of the human gene ids of the graph's first release, as one bar (`fates`);
 - c, where only Ensembl's transcript events carry a retired id on: the events walked plainly beside IDTrack, judged
   by sequence, and the ids whose old sequence lies in no gene (`plain_walk`, which Extended Data Figure 9c draws
@@ -214,6 +215,36 @@ INFERRED = ("place", "keys")
 """The two statements that are inferred links: the identical place and a shared identifier."""
 
 
+def _place(old: dict, new: dict, covered: int) -> tuple[str, str]:
+    """What the place of an old gene is to the place of the gene of the release asked, and its words. `identical`:
+    the same region, strand, first and last base, the one relation that is the statement of the identical place
+    (`draw.STATEMENTS`) and an inferred link. Any other relation is a fact of position and no link: `inside` (every
+    base of the old gene lies in the new one, whose ends are others) or `shared` (the two share bases)."""
+    if (old["region"], old["strand"]) != (new["region"], new["strand"]) or not covered:
+        raise ValueError("the two genes of the worked example share no base")
+    if (old["start"], old["end"]) == (new["start"], new["end"]):
+        return "identical", D.STATEMENTS["place"][0]
+    if new["start"] <= old["start"] and old["end"] <= new["end"]:
+        return "inside", "inside the new gene"
+    return "shared", "overlaps the new gene"
+
+
+def _to_scale(ax, x0: float, x1: float, y: float, old: dict, new: dict, height: float = 0.044) -> None:
+    """Two genes' places to scale from x0 to x1 at height y, in the marks of the statement of place
+    (`draw.statement`): the old gene in the muted grey over the gene of the release asked in ink, the old gene's
+    first and last base carried down by dotted lines. A fact of position, and no link: it touches neither card."""
+    first, last = min(old["start"], new["start"]), max(old["end"], new["end"])
+    x = _scale(x0, x1, first, last + 1)
+    bar = 0.36 * height
+    for gene, yy, color in ((old, y + height / 2 - bar, style.MUTED), (new, y - height / 2, style.INK)):
+        ax.add_patch(Rectangle((x(gene["start"]), yy), x(gene["end"] + 1) - x(gene["start"]), bar, facecolor=color,
+                               edgecolor="none", zorder=4))
+    for base in (old["start"], old["end"] + 1):
+        line, = ax.plot([x(base)] * 2, [y - height / 2 - 0.008, y + height / 2 + 0.008], color=style.INK,
+                        linewidth=0.5, zorder=5)
+        line.set_dashes((1.0, 0.9))
+
+
 def _inferred(ax, x0: float, x1: float, y: float, height: float = 0.034, says: str = "an inferred link"):
     """An inferred link from x0 to x1 at height y: a band hatched in green on its tint, as every sheet draws one."""
     band = Rectangle((x0, y - height / 2), x1 - x0, height, facecolor=style.ground("inferred"),
@@ -254,13 +285,16 @@ and, under it, panel b's title."""
 
 def opening(fig, src: Sources, top: float, bottom: float) -> float:
     """Every answer names what it rests on. Left: a gene id of an earlier release and the gene of the release asked,
-    as two cards tied by the four statements an answer can rest on (Ensembl's gene history with its replacement and
-    score, the successor by transcripts, the identical place, a shared identifier; `cases_fig4.json`), each tie
-    named where it stands. Right, apart by a gutter: a retired id whose gene history names no successor and whose
-    transcript the successor by transcripts carries on to a gene of today (the first case of its class in the
-    sequence experiment's table of named cases). The third and fourth statements are the two inferred links,
-    bracketed and named so at the left. Returns the height (inches from the sheet's bottom) under the right
-    example, where panel b begins."""
+    as two cards and four rows of what is true of the pair, one for each kind of statement an answer can rest on
+    (Ensembl's gene history with its replacement and score, the successor by transcripts, the place, a shared
+    identifier; `cases_fig4.json`), each named where it stands. The third row says what the old gene's place is to
+    the new one's (`_place`): where the two are identical it is the statement of the identical place, an inferred
+    link, bracketed with the fourth row and named so at the left; where they are not, it is a fact of position,
+    drawn to scale between the cards (`_to_scale`), and the fourth row alone is named an inferred link. Right, apart
+    by a gutter: a retired id whose gene history names no successor and whose transcript the successor by
+    transcripts carries on to a gene of today (the first case of its class in the sequence experiment's table of
+    named cases). Returns the height (inches from the sheet's bottom) under the right example, where panel b
+    begins."""
     y = _head(fig, "a", "four statements about one retired gene id agree on its successor", EDGE, W - EDGE, top)
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
@@ -305,33 +339,43 @@ def opening(fig, src: Sources, top: float, bottom: float) -> float:
                                    (xb, "new", new, f"holds {held} of them")):
         for yy, lines in zip(ys, ((gene,), (content,), place(side), keys(side))):
             _cell(ax, x + INSET, yy, lines, "note")
+    bases = st["place"]["bases_of_old"]
+    relation, placed = _place(st["place"]["old"], st["place"]["new"], covered)
+    inferred = tuple(kind for kind in INFERRED if kind != "place" or relation == "identical")
+    heads = dict(STATEMENTS, place=placed)
     facts = {"record": f"replaced at {replaced[0]['new_release']}, score {replaced[0]['score']:g}" if replaced
              else "the same id",
              "content": None,
-             "place": f"{D.count(covered)} of {D.count(st['place']['bases_of_old'])} bases",
-             "keys": "both its own, today too"}
+             "place": f"all {D.count(bases)} bases" if covered == bases else
+             f"{D.count(covered)} of {D.count(bases)} bases",
+             "keys": "both its own, today too" if len(inferred) > 1 else "an inferred link"}
     m0, m1 = xa + wa, xb
-    for (kind, head), yy in zip(STATEMENTS, ys):
-        meaning = D.STATEMENTS[kind][1]
+    for kind, yy in zip(heads, ys):
+        head, meaning = heads[kind], D.STATEMENTS[kind][1]
         D.tinted(ax, xa + 0.02, yy - pitch / 2 + 0.006, xb + wb - xa - 0.04, pitch - 0.012,
                  "grey" if meaning == "ink" else meaning, head, rounding=0.02, z=3.5)
         fact = facts[kind]
         low = yy - pitch / 2 + 0.034
-        _tier(ax, kind, m0, m1, low)
         upper = yy + pitch / 2 - 0.05
-        D.statement(ax, kind, m0 + 0.085, upper - (0.022 if fact else 0.0), size=0.5)
+        if kind == "place" and relation != "identical":  # a fact of position: the two genes to scale, and no tie
+            _to_scale(ax, m0 + 0.185, m1 - 0.06, low, st["place"]["old"], st["place"]["new"])
+        else:
+            _tier(ax, kind, m0, m1, low)
+            D.statement(ax, kind, m0 + 0.085, upper - (0.022 if fact else 0.0), size=0.5)
         head = D.wrap(fig, head, m1 - m0 - 0.215, NOTE, bold=True, vector=True)
         _t(ax, m0 + 0.185, upper - (style.LEAD["note"] / 2 if "\n" in head else 0.0), head, "note", bold=True)
         if fact:
-            _t(ax, m0 + 0.185, upper - style.LEAD["note"], fact, "note", color=style.SECONDARY)
-    # the two inferred links, bracketed and named at the left of the old gene's card
-    inferred = [yy for (kind, _), yy in zip(STATEMENTS, ys) if kind in INFERRED]
-    b_top, b_bottom = max(inferred) + pitch / 2 - 0.012, min(inferred) - pitch / 2 + 0.012
-    bx = xa - 0.035
-    ax.plot([bx + 0.022, bx, bx, bx + 0.022], [b_top, b_top, b_bottom, b_bottom], color=style.EXTERNAL,
-            linewidth=0.7, zorder=5, solid_joinstyle="miter")
-    ax.text(bx - 0.035, (b_top + b_bottom) / 2, "inferred links", rotation=90, fontsize=style.SIZE["note"],
-            color=style.EXTERNAL, ha="center", va="center", zorder=6)
+            named = kind == "keys" and len(inferred) == 1  # the one inferred link, named in its own row
+            _t(ax, m0 + 0.185, upper - style.LEAD["note"], fact, "note",
+               color=style.EXTERNAL if named else style.SECONDARY)
+    if len(inferred) > 1:  # the two inferred links, bracketed and named at the left of the old gene's card
+        between = [yy for kind, yy in zip(heads, ys) if kind in inferred]
+        b_top, b_bottom = max(between) + pitch / 2 - 0.012, min(between) - pitch / 2 + 0.012
+        bx = xa - 0.035
+        ax.plot([bx + 0.022, bx, bx, bx + 0.022], [b_top, b_top, b_bottom, b_bottom], color=style.EXTERNAL,
+                linewidth=0.7, zorder=5, solid_joinstyle="miter")
+        ax.text(bx - 0.035, (b_top + b_bottom) / 2, "inferred links", rotation=90, fontsize=style.SIZE["note"],
+                color=style.EXTERNAL, ha="center", va="center", zorder=6)
     # right, apart by a gutter: where the gene history is silent, the successor by transcripts carries the id on
     cw2, cw3 = 0.76, 0.78  # the widths of the old gene's card and of today's
     xc, xd = RIGHT_COLUMN, W - EDGE - cw3
