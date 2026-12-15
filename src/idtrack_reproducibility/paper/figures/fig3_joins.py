@@ -13,7 +13,8 @@
   tables of the same samples counted at two releases (`twice`; the rows are drawn by
   `s6_expression.measured_twice`, which draws them for Supplementary Fig. 6 too);
 - e, a symbol updater: one approved symbol the updater a widely used toolkit ships turns into another gene's; on the
-  approved symbols every route decides, those that updater, a second updater and IDTrack answer with another gene;
+  approved symbols every route decides, those that updater, a second updater and IDTrack answer with another gene,
+  a bar's pale part the answers that carry the symbol asked on a second gene record;
   and the gene sets of a collection of 2017 that are not read back whole (`repair`; the sets are drawn by
   `s7_genesets.sets_read_back`, which draws every route of them for Supplementary Fig. 7);
 - f, a list of names alone gets its gene ids back, dated by its own names and given no release: on the held-out
@@ -379,14 +380,19 @@ def whiskers(ax, items, ys) -> None:
                     solid_capstyle="butt")
 
 
+WALK = "a walk by hand of Ensembl’s gene history and the derived successor"
+"""What the sheet's "both tiers" (`draw.TIERS`) is, said once, in panel c's note, in the paper's names of the two
+tiers: the gene history Ensembl records, and the successor by transcripts, which is derived from its record."""
+
+
 def counted(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "c", src.words(
         "joined by name, {valc:recount.within_symbol}% of\nmolecules reach the right gene;\nread by IDTrack, "
         "{valc:recount.within_idtrack}%",
         bare="joined by name, fewer molecules\nreach the right gene than read\nby IDTrack"), left, top)
-    # why the bars draw what is missed while the numbers print what is right, and the words of both tiers
-    y = D.note(fig, D.wrap(fig, f"bars, the few molecules missed; {D.TIERS[1]}, {D.TIERS[0]}", right - left - 0.16, "small", vector=True),
-               left + 0.16, y - 0.012, "small")
+    # why the bars draw what is missed while the numbers print what is right, and what the walk of both tiers is
+    y = D.note(fig, D.wrap(fig, f"bars, the few missed; {D.TIERS[1]}, {WALK}", right - left - 0.16, "small",
+                           vector=True), left + 0.16, y - 0.012, "small")
     label_w, columns_w = 0.78, 0.7
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.5)
     tiers = D.TIERS[1]
@@ -499,9 +505,6 @@ DECIDED = (UPDATER, s7_genesets.THIRD, s7_genesets.CALL)
 (`s7_genesets.approved_rows`)."""
 COLLECTION = "msigdb_6.0"
 """The collection of the gene sets, as the supplementary figure lists it with the year it was written."""
-SAME_NAME = "after.knowledge.approved_another_gene.idtrack.same_name"
-"""The row of the table of analyses made after the opening that says what most of IDTrack's such answers are: the
-committee's gene and IDTrack's are two gene records of the release asked for that carry the one symbol."""
 PITCH = 0.11
 """The height (inches) of a row of panel e."""
 
@@ -509,8 +512,10 @@ PITCH = 0.11
 def repair(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """A symbol updater's own fault: one approved symbol the updater rewrites as another gene's, as two cards, one of
     those the title counts; on the approved symbols every route decides, those the updater, a second updater and
-    IDTrack answer with another gene, and under IDTrack's count what most of its such answers are (the block's
-    numbers are analyses after the opening or rows of the table they count, marked † once at the block's head); and,
+    IDTrack answer with another gene, each bar solid for the answers that carry another symbol and pale for those
+    that carry the symbol asked on a second gene record (`s7_genesets.second_record`; the pale part is counted and
+    named under the block), every number a row of the table of analyses made after the opening, marked † once at the
+    block's head; and,
     of a collection of gene sets of 2017, the sets each route does not read back whole, with the sets that gain
     another gene (`s7_genesets.sets_read_back`, the panel of Supplementary Fig. 7 that draws every route)."""
     y = D.heading(fig, "e", D.wrap(fig, src.words(
@@ -548,22 +553,29 @@ def repair(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         raise ValueError(f"the routes decide {sorted(symbols)} approved symbols, not the same ones")
     head = src.words("of the {aftn:" + s7_genesets.CENSUS_AFTER[s7_genesets.CALL[0]] + "} that every route "
                      "decides†")
-    D.rows(rows_ax, [D.Row(words, kind, None, int(row["harm"]), dated=dated, bold=bold,
-                           harm_text=s7_genesets.approved_count(src, route, row, mark=False),
-                           head=head if k == 0 else None)
-                     for k, ((route, words, kind, dated, bold), row) in enumerate(zip(DECIDED, decided))],
-           limits=(0, 300), as_percent=False, axis=False, label_width=label_w * 72 - 2,
-           columns={"harm": (s7_genesets.COLUMN * 72 - 4, "")})
+    pale = [s7_genesets.approved_second_record(src, route[0], row) for route, row in zip(DECIDED, decided)]
+    ys = D.rows(rows_ax, [D.Row(words, kind, None, int(row["harm"]) - second, dated=dated, bold=bold,
+                                harm_text=s7_genesets.approved_count(src, route, row, mark=False),
+                                head=head if k == 0 else None)
+                          for k, ((route, words, kind, dated, bold), row, second)
+                          in enumerate(zip(DECIDED, decided, pale))],
+                limits=(0, 300), as_percent=False, axis=False, label_width=label_w * 72 - 2,
+                columns={"harm": (s7_genesets.COLUMN * 72 - 4, "")})
+    for yc, row, second in zip(ys, decided, pale):  # the answers that carry the symbol asked: the bar's pale part
+        if second:
+            s7_genesets.second_record(rows_ax, int(row["harm"]) - second, int(row["harm"]), yc - 0.16, 0.32)
     # the column's head on one line, over the block's own head
     rows_ax.annotate("another gene", (1, len(DECIDED) + 0.72), xycoords=("axes fraction", "data"),
                      xytext=(s7_genesets.COLUMN * 72 - 4, 2.5), textcoords="offset points", ha="right", va="bottom",
                      fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    same = src.after(SAME_NAME)
-    if int(same.n) != int(decided[-1]["harm"]):
-        raise ValueError(f"{SAME_NAME} counts among {same.n} answers, IDTrack's row draws {decided[-1]['harm']}")
-    ax.text(w - 0.06 - 4 / 72, rows_top - rows_h - 0.01,
-            src.words("{aftk:" + SAME_NAME + "} of them: one symbol on two gene records"),
-            fontsize=style.SIZE["small"], ha="right", va="top", color=style.SECONDARY)
+    # the pale part named under the block, with its count where one route alone has one
+    with_pale = [route[0] for route, second in zip(DECIDED, pale) if second]
+    if with_pale:
+        count = "{aftk:" + s7_genesets.SECOND_RECORD[with_pale[0]] + "}" if len(with_pale) == 1 else ""
+        ax.text(w - 0.06 - 4 / 72, rows_top - rows_h - 0.01,
+                src.words(f"pale, {count}: {s7_genesets.SAME_SYMBOL}" if count else
+                          f"pale: {s7_genesets.SAME_SYMBOL}"),
+                fontsize=style.SIZE["small"], ha="right", va="top", color=style.SECONDARY)
     # the gene sets of a collection of 2017: those a route does not read back whole, and those that gain another gene
     year = next(written for name, _, written in s7_genesets.LISTS if name == COLLECTION)
     try:
@@ -596,6 +608,11 @@ LISTS = "results/experiments/sealed/uc_lists/derived/scores/{label}/table_sealed
 from it."""
 
 
+DISTINCT = "after.uc_lists.distinct_lists.lists"
+"""The row of the table of analyses made after the opening that counts the distinct gene lists of the deposits (lists
+equal gene id for gene id in order, counted once): the panel's count must be its count."""
+
+
 def _deposits(src: Sources) -> tuple[int, int]:
     """The held-out human deposits read by order, and their distinct gene lists: two deposits whose rows every route
     scores alike (the same rows, right, on another gene and missed by exact matching, route by route) carry one
@@ -604,7 +621,12 @@ def _deposits(src: Sources) -> tuple[int, int]:
     for r in src.table(LISTS, input="deposit_order", organism="homo_sapiens", fold="sealed"):
         scored.setdefault(r["content"], set()).add((r["route"], r["n"], r["right"], r["wrong"], r["at_issue_n"],
                                                     r["at_issue_right"]))
-    return len(scored), len({frozenset(v) for v in scored.values()})
+    deposits, lists = len(scored), len({frozenset(v) for v in scored.values()})
+    stated = src.after(DISTINCT)
+    if (lists, deposits) != (int(stated.k), int(stated.n)):
+        raise ValueError(f"{lists} distinct lists of {deposits} deposits counted, {DISTINCT} states {stated.k} of "
+                         f"{stated.n}")
+    return deposits, lists
 REFERENCES = (("exact_target", "exact matching", "usual", False, None),
               ("table_right_tiers", "the release’s file", "careful", True, "record"),
               ("idtrack_selfdated", "IDTrack", "idtrack", True, "record"),
