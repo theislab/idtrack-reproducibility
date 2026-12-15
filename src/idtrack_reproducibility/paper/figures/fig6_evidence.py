@@ -68,10 +68,8 @@ WALK_BLOCKS = (("every id, answered or not", "lines"), ("where IDTrack answers",
                ("where the successor by transcripts decides", "holder"), ("where its answer is the walk’s", "equal"))
 """The blocks of the plain walk beside IDTrack (`plain_walk`): the words of each and the word of its rows. Figure 6c
 draws the first two, Extended Data Figure 9c all four."""
-OPEN = {"nogene": {"facecolor": style.PAPER, "edgecolor": style.HARM, "linewidth": 0.7},
-        "silent": {"facecolor": style.PAPER, "edgecolor": style.INK, "linewidth": 0.6, "linestyle": (0, (1.6, 1.1))}}
-"""Two open boxes of a count of ids: a gene named where the old sequence lies in none (an orange edge), and no answer
-(a dashed edge in ink)."""
+OPEN = {"silent": {"facecolor": style.PAPER, "edgecolor": style.INK, "linewidth": 0.6, "linestyle": (0, (1.6, 1.1))}}
+"""The open box of a count of ids left without an answer (a dashed edge in ink)."""
 
 DEVELOPED = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_scrofa"),
              ("rhesus", "macaca_mulatta"), ("cynomolgus", "macaca_fascicularis"))
@@ -86,6 +84,13 @@ SAMPLE = {"organism": "homo_sapiens", "subset": "a1+astar", "block": "history", 
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
 PITCH = 0.1
 """The pitch of a row whose label is in the size of ticks: 1.2 times the type, and a little more."""
+BREAK = 0.045
+"""How far the rule of an axis that does not start at zero runs on to the left of its first tick, for its break."""
+PAST = 0.025
+"""How far a track runs on past the end of an axis whose points stand near that end, so that a point at the end
+stands on the track."""
+INSET = 0.035
+"""How far right of a card's left edge the words of panel a's cards begin."""
 
 
 # ---- private helpers: text measured and broken, a panel's canvas in inches, bars and units ----------------------
@@ -120,8 +125,8 @@ def _t(ax, x: float, y: float, text: str, size: str = NOTE, color: str = style.I
 def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: float = 3) -> None:
     """A bar from (x, y - height / 2) to the right: "record" (solid blue: Ensembl's record), "inferred" (hatched
     green on its tint: an inferred link), "harm" (orange: another gene), "track" (an axis's pale track), "grey" (a
-    route that reads no history, or the part not read right), "ink", or one of the open boxes of a count of ids
-    (`OPEN`)."""
+    route that reads no history, or the part not read right), "ink", or the open box of a count of ids left
+    without an answer (`OPEN`)."""
     if length <= 0:
         return
     kw = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
@@ -141,16 +146,18 @@ def _scale(x0: float, x1: float, lo: float = 0.0, hi: float = 1.0):
 def _axis(ax, x0: float, x1: float, y: float, ticks, labels, lo: float = 0.0, hi: float = 1.0,
           broken: bool = False, size: str = NOTE) -> None:
     """A horizontal axis on a canvas: its rule from x0 to x1 at height y, ticks at `ticks` with their labels under
-    them; `broken` marks an axis that does not start at zero."""
-    ax.plot([x0, x1], [y, y], color=style.SECONDARY, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
+    them; `broken` marks an axis that does not start at zero: its rule runs on a little to the left of its first tick,
+    and the break stands there."""
+    ax.plot([x0 - (BREAK if broken else 0.0), x1], [y, y], color=style.SECONDARY, linewidth=style.LINE, zorder=4,
+            solid_capstyle="butt", clip_on=False)
     for v, text in zip(ticks, labels):
         x = x0 + (v - lo) / (hi - lo) * (x1 - x0)
         ax.plot([x, x], [y, y - 0.025], color=style.SECONDARY, linewidth=style.LINE, zorder=4)
         _t(ax, x, y - 0.035, text, size, style.SECONDARY, ha="center", va="top")
     if broken:
         for dx in (-0.009, 0.009):
-            ax.plot([x0 + 0.025 + dx - 0.008, x0 + 0.025 + dx + 0.008], [y - 0.017, y + 0.017], color=style.SECONDARY,
-                    linewidth=style.LINE, zorder=5)
+            ax.plot([x0 - 0.024 + dx - 0.008, x0 - 0.024 + dx + 0.008], [y - 0.017, y + 0.017], color=style.SECONDARY,
+                    linewidth=style.LINE, zorder=5, clip_on=False)
 
 
 def _interval(ax, xs, y: float, color: str = style.INK) -> None:
@@ -240,7 +247,7 @@ def _tier(ax, kind: str, x0: float, x1: float, y: float) -> None:
         _inferred(ax, x0, x1, y, says=D.STATEMENTS["place"][0])
 
 
-RIGHT_COLUMN = 3.245
+RIGHT_COLUMN = 3.28
 """Where the right column of the first band begins (inches from the sheet's left edge): the second example of panel a
 and, under it, panel b's title."""
 
@@ -270,14 +277,15 @@ def opening(fig, src: Sources, top: float, bottom: float) -> float:
     years, _, _ = D.release_context("homo_sapiens", sorted({st["a"], st["b"], last, TARGET}))
     line1 = height - 0.05
     # left: four statements, one answer
-    cw, xa, xb = 0.85, 0.2, 2.18
-    for x, release in ((xa, st["a"]), (xb, st["b"])):
+    # the two cards, each as wide as its gene id asks, and between them the room of the longest fact
+    xa, wa, xb, wb = 0.17, 0.88, 2.23, 0.85
+    for x, cw, release in ((xa, wa, st["a"]), (xb, wb, st["b"])):
         _t(ax, x + cw / 2, line1, f"release {release}, {years[release]}", "note", color=style.SECONDARY,
            ha="center")
     card_top, card_bottom = line1 - 0.065, 0.02
     new = st["answer"]
-    rule = _card(ax, xa, card_bottom, cw, card_top, st["place"]["old"]["name"], answer=False)
-    _card(ax, xb, card_bottom, cw, card_top, st["place"]["new"]["name"], answer=True)
+    rule = _card(ax, xa, card_bottom, wa, card_top, st["place"]["old"]["name"], answer=False)
+    _card(ax, xb, card_bottom, wb, card_top, st["place"]["new"]["name"], answer=True)
     pitch = (rule - card_bottom - 0.012) / 4
     ys = [rule - 0.006 - (k + 0.5) * pitch for k in range(4)]
     replaced = [s for s in st["record"]["steps"] if s["reason"] == "replaced"]
@@ -296,26 +304,26 @@ def opening(fig, src: Sources, top: float, bottom: float) -> float:
     for x, side, gene, content in ((xa, "old", st["old"], f"its {n_tx} transcripts"),
                                    (xb, "new", new, f"holds {held} of them")):
         for yy, lines in zip(ys, ((gene,), (content,), place(side), keys(side))):
-            _cell(ax, x + 0.055, yy, lines, "note")
+            _cell(ax, x + INSET, yy, lines, "note")
     facts = {"record": f"replaced at {replaced[0]['new_release']}, score {replaced[0]['score']:g}" if replaced
              else "the same id",
              "content": None,
              "place": f"{D.count(covered)} of {D.count(st['place']['bases_of_old'])} bases",
              "keys": "both its own, today too"}
-    m0, m1 = xa + cw, xb
+    m0, m1 = xa + wa, xb
     for (kind, head), yy in zip(STATEMENTS, ys):
         meaning = D.STATEMENTS[kind][1]
-        D.tinted(ax, xa + 0.02, yy - pitch / 2 + 0.006, xb + cw - xa - 0.04, pitch - 0.012,
+        D.tinted(ax, xa + 0.02, yy - pitch / 2 + 0.006, xb + wb - xa - 0.04, pitch - 0.012,
                  "grey" if meaning == "ink" else meaning, head, rounding=0.02, z=3.5)
         fact = facts[kind]
         low = yy - pitch / 2 + 0.034
         _tier(ax, kind, m0, m1, low)
         upper = yy + pitch / 2 - 0.05
-        D.statement(ax, kind, m0 + 0.1, upper - (0.022 if fact else 0.0), size=0.5)
-        head = D.wrap(fig, head, m1 - m0 - 0.23, NOTE, bold=True, vector=True)
-        _t(ax, m0 + 0.2, upper - (style.LEAD["note"] / 2 if "\n" in head else 0.0), head, "note", bold=True)
+        D.statement(ax, kind, m0 + 0.085, upper - (0.022 if fact else 0.0), size=0.5)
+        head = D.wrap(fig, head, m1 - m0 - 0.215, NOTE, bold=True, vector=True)
+        _t(ax, m0 + 0.185, upper - (style.LEAD["note"] / 2 if "\n" in head else 0.0), head, "note", bold=True)
         if fact:
-            _t(ax, m0 + 0.2, upper - style.LEAD["note"], fact, "note", color=style.SECONDARY)
+            _t(ax, m0 + 0.185, upper - style.LEAD["note"], fact, "note", color=style.SECONDARY)
     # the two inferred links, bracketed and named at the left of the old gene's card
     inferred = [yy for (kind, _), yy in zip(STATEMENTS, ys) if kind in INFERRED]
     b_top, b_bottom = max(inferred) + pitch / 2 - 0.012, min(inferred) - pitch / 2 + 0.012
@@ -325,34 +333,35 @@ def opening(fig, src: Sources, top: float, bottom: float) -> float:
     ax.text(bx - 0.035, (b_top + b_bottom) / 2, "inferred links", rotation=90, fontsize=style.SIZE["note"],
             color=style.EXTERNAL, ha="center", va="center", zorder=6)
     # right, apart by a gutter: where the gene history is silent, the successor by transcripts carries the id on
-    cw2 = 0.79
-    xc, xd = RIGHT_COLUMN, W - EDGE - cw2
-    _t(ax, (xc + xd + cw2) / 2, line1, "where the gene history names no successor", "note", bold=True, ha="center")
+    cw2, cw3 = 0.76, 0.78  # the widths of the old gene's card and of today's
+    xc, xd = RIGHT_COLUMN, W - EDGE - cw3
+    _t(ax, (xc + xd + cw3) / 2, line1, "where the gene history names no successor", "note", bold=True, ha="center")
     line2 = line1 - style.LEAD["note"] - 0.005
-    for x, release in ((xc, last), (xd, TARGET)):
-        _t(ax, x + cw2 / 2, line2, f"release {release}, {years[release]}", "note", color=style.SECONDARY,
+    for x, cw, release in ((xc, cw2, last), (xd, cw3, TARGET)):
+        _t(ax, x + cw / 2, line2, f"release {release}, {years[release]}", "note", color=style.SECONDARY,
            ha="center")
     top2 = line2 - 0.065
-    pitch2 = 0.175
+    pitch2 = 0.195
     bottom2 = top2 - 0.115 - 2 * pitch2 - 0.012
     rule2 = _card(ax, xc, bottom2, cw2, top2, case["old_name"] or case["gene_id"], answer=False)
-    _card(ax, xd, bottom2, cw2, top2, case["name_at_target"], answer=True)
+    _card(ax, xd, bottom2, cw3, top2, case["name_at_target"], answer=True)
     ys2 = [rule2 - 0.006 - (k + 0.5) * pitch2 for k in range(2)]
     n2 = int(case["transcripts"])
     for x, lines in ((xc, ((case["gene_id"],), (f"its {n2} transcript" + ("" if n2 == 1 else "s"),))),
                      (xd, ((case["gene_at_target"],), ("holds it" if n2 == 1 else "holds them",)))):
         for yy, text in zip(ys2, lines):
-            _cell(ax, x + 0.045, yy, text, "note")
+            _cell(ax, x + INSET, yy, text, "note")
     m2, m3 = xc + cw2, xd
     for kind, yy in zip(("record", "content"), ys2):
-        D.tinted(ax, xc + 0.02, yy - pitch2 / 2 + 0.006, xd + cw2 - xc - 0.04, pitch2 - 0.012, "history",
+        D.tinted(ax, xc + 0.02, yy - pitch2 / 2 + 0.006, xd + cw3 - xc - 0.04, pitch2 - 0.012, "history",
                  dict(STATEMENTS)[kind], rounding=0.02, z=3.5)
-        D.statement(ax, kind, (m2 + m3) / 2, yy + 0.04, size=0.42)
-    yy = ys2[0] - 0.035
-    ax.plot([m2, m2 + 0.08], [yy, yy], color=style.INK, linewidth=style.THREAD["focus"], zorder=4,
+        D.statement(ax, kind, (m2 + m3) / 2, yy + 0.048, size=0.42)
+    # the gene history's line leaves the old gene and ends in nothing found, short of the gene of today
+    yy = ys2[0] - 0.05
+    ax.plot([m2, m2 + 0.11], [yy, yy], color=style.INK, linewidth=style.THREAD["focus"], zorder=4,
             solid_capstyle="butt")
-    D.knot(ax, "none", m2 + 0.115, yy, size=4.2, z=6)
-    _tier(ax, "content", m2, m3, ys2[1] - 0.035)
+    D.knot(ax, "none", m2 + 0.155, yy, size=5.0, z=6)
+    _tier(ax, "content", m2, m3, ys2[1] - 0.05)
     return bottom + bottom2
 
 
@@ -362,8 +371,9 @@ def opening(fig, src: Sources, top: float, bottom: float) -> float:
 def fates(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """What became of every human gene id of the graph's first release, today, as one bar: unchanged (the pale grey
     of a track); carried on by Ensembl's record to another id, by the gene history (blue) or only by the successor
-    by transcripts (its one fill), named with their points over the bar; ended with no recorded successor (open),
-    named under the bar, those of them with a gene at their place today on a hatched green strip."""
+    by transcripts (its one fill), named with their points over a bracket of their width; ended with no recorded
+    successor (one open box, named under a bracket of its width), the part of them with a gene at their place today
+    hatched green inside that box."""
     try:
         rows = src.table(COHORTS, cohort="first", unit="gene_id", stratum="all")
     except sources.Awaited as e:
@@ -391,24 +401,29 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     carried.set_gid("ground:record:gene history")
     ax.add_patch(carried)
     D.successor(ax, x(same + gene), yb, x(second), tall, z=3).set_gid("ground:record:transcripts")
-    ax.add_patch(Rectangle((x(same + gene + second), yb), width - x(same + gene + second), tall,
-                           facecolor=style.PAPER, edgecolor=style.SECONDARY, linewidth=0.5, zorder=3))
+    c0, c1 = x(same), x(same + gene + second)  # where the carried part begins, and where the ended part does
+    ax.add_patch(Rectangle((c1, yb), width - c1, tall, facecolor=style.PAPER, edgecolor="none", zorder=3))
+    # of the ended, those with a gene at their place today: the left of their box
+    there_part = Rectangle((c1, yb), x(there), tall, facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL,
+                           hatch="//////", linewidth=0.5, zorder=3.2)
+    there_part.set_gid("ground:inferred:with a gene at their place")
+    ax.add_patch(there_part)
+    ax.add_patch(Rectangle((c1, yb), width - c1, tall, facecolor="none", edgecolor=style.SECONDARY, linewidth=0.5,
+                           zorder=3.4))
     _t(ax, 0.04, mid, src.words("unchanged {record.fates_unchanged_share}", bare="unchanged"), "small",
        va="center_baseline")
-    # the record's part, named over the bar with its two tiers
-    xs = x(same + (gene + second) / 2)
-    ax.plot([xs, xs], [yb + tall + 0.006, line - 0.052], color=style.HISTORY, linewidth=0.5, zorder=4)
-    _t(ax, min(width, xs + 0.3), line, src.words(
+    # the record's part, named with its two tiers over a bracket of its width
+    over, below = yb + tall + 0.024, yb - 0.024
+    ax.plot([c0, c0, c1, c1], [over - 0.014, over, over, over - 0.014], color=style.SECONDARY, linewidth=0.5,
+            zorder=4, solid_joinstyle="miter")
+    _t(ax, min(width, c1 + 0.3), line, src.words(
         "carried on {record.fates_carried_share}: gene history {record.fates_gene_tier_points}, by transcripts "
         "{record.fates_second_tier_points}", bare="carried on: by the gene history, by transcripts"), "small",
        ha="right", va="center_baseline")
-    # of the ended, those with a gene at their place today
-    edge = Rectangle((x(same + gene + second), yb - 0.012 - 0.028), x(there), 0.028,
-                     facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL, hatch="//////", linewidth=0.5,
-                     zorder=4)
-    edge.set_gid("ground:inferred:with a gene at their place")
-    ax.add_patch(edge)
-    _t(ax, width, yb - 0.04 - 0.065, src.words(
+    # the ended part, named under a bracket of its width
+    ax.plot([c1, c1, width, width], [below + 0.014, below, below, below + 0.014], color=style.SECONDARY,
+            linewidth=0.5, zorder=4, solid_joinstyle="miter", clip_on=False)
+    _t(ax, width, below - 0.05, src.words(
         "ended {record.fates_ended_share}: {record.fates_ended_gene_at_place_points} with a gene at their place",
         bare="ended: most with a gene at their place"), "small", ha="right", va="center_baseline")
 
@@ -418,7 +433,7 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 
 def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom: float, *, letter: str = "c",
                blocks=WALK_BLOCKS[:2], silent: bool = True,
-               note: str = "retired human ids that only Ensembl’s transcript events carry on",
+               note: str = "retired human ids; plain walk: Ensembl’s transcript events alone",
                size: str = NOTE, inset: float = 0.16) -> None:
     """The retired human ids, across a change of assembly, that the gene history leaves without a successor and
     Ensembl's transcript events carry on, judged where the sequence names one gene (a tie of k genes that holds it
@@ -426,10 +441,10 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     interval on an axis from 50 %, in one lane for each of `blocks` (`WALK_BLOCKS`: every id; the ids IDTrack
     answers; its answers decided by the successor by transcripts; its answers equal to the walk's). With `silent`,
     under the axis, the ids whose old sequence lies in no gene of today as two bars of their count: the walk names
-    a gene for every one of them (open boxes with an orange edge), IDTrack for a few, and is silent on the rest (a
-    dashed open box). Every number is a row of the table of analyses made after the opening. `letter` is the panel's
-    letter, `note` the grey line under its title, which names the ids, `size` the size of its words, `inset` how far
-    right of the letter its drawing begins."""
+    a gene for every one of them (orange, a gene where none lies), IDTrack for a few (orange), and is silent on the
+    rest (a dashed open box). Every number is a row of the table of analyses made after the opening. `letter` is the
+    panel's letter, `note` the grey line under its title, which names the ids and says what the plain walk is, `size`
+    the size of its words, `inset` how far right of the letter its drawing begins."""
     y = _head(fig, letter, src.words(
         f"where IDTrack answers, it is right for {{aft:{WALK}answered_idtrack_right{HUMAN}}}†; the plain walk, "
         f"{{aft:{WALK}answered_walk_right{HUMAN}}}†"), left, right, top, note, "small")
@@ -489,10 +504,10 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     y_walk = yy - lead - 0.014 - 0.05
     y_call = y_walk - 0.11
     D.mark(ax, a0 + 0.03, y_walk, "careful", True, 3.0)
-    _bar(ax, b0, y_walk, n * unit, 0.06, "nogene")
+    _bar(ax, b0, y_walk, n * unit, 0.06, "harm")
     _t(ax, b0 + n * unit + 0.06, y_walk, "names a gene for all", size, style.SECONDARY, va="center_baseline")
     D.mark(ax, a0 + 0.03, y_call, "idtrack", True, 3.0)
-    _bar(ax, b0, y_call, n_named * unit, 0.06, "nogene")
+    _bar(ax, b0, y_call, n_named * unit, 0.06, "harm")
     _bar(ax, b0 + n_named * unit + 0.012, y_call, n_quiet * unit - 0.012, 0.06, "silent")
     _t(ax, b0 + n * unit + 0.06, y_call, src.words(f"silent on {{aftk:{T2}idtrack_silent_walk_no_gene{HUMAN}}}"),
        size, va="center_baseline", bold=True)
@@ -512,7 +527,8 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     """Where neither Ensembl's gene history nor the successor by transcripts names a successor, on held-out
     lineages: per organism, of the ids whose old sequence lies in exactly one gene of today, the share IDTrack
     answers with that gene (the right gene: one definition with Extended Data Figure 7e and the text), its bar split
-    by what the answer rests on (a recorded link, blue; an inferred link, hatched green); of its inferred answers,
+    by what the answer rests on (a recorded link, blue; an inferred link, hatched green: both named in the key under
+    the column's head); of its inferred answers,
     the share that agrees with that gene (a circle with its interval on an axis from 50 %, and its value); the share
     of the ids it answers with another gene; and, of the ids whose sequence lies in no gene, the share it leaves
     unanswered. Under the human row, the two inferred links that the sequence judges apart (analyses after the
@@ -532,8 +548,8 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
         return
     label, a0, a1 = 0.58, 0.63, 1.06
     c1 = a1 + 0.26
-    b0, b1 = c1 + 0.08, c1 + 0.42
-    c2 = b1 + 0.26
+    b0, b1 = c1 + 0.065, c1 + 0.405
+    c2 = c1 + 0.68
     c4 = width - 0.02
     c3 = c4 - 0.35
     xa, xb = _scale(a0, a1), _scale(b0, b1, 0.5, 1.0)
@@ -541,8 +557,12 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     h1 = height - 0.05
     h2 = h1 - lead
     _t(ax, c1, h1, "right gene", color=style.SECONDARY, ha="right", va="center_baseline")
-    _bar(ax, c1 - 0.2, h2, 0.05, 0.03, "record")
-    _bar(ax, c1 - 0.15, h2, 0.15, 0.03, "inferred")
+    kx = c1  # the key of a bar's two parts, set from the column's right end
+    for fill, words, wide in (("inferred", "inferred link", 0.1), ("record", "recorded link", 0.05)):
+        t = _t(ax, kx, h2, words, color=style.SECONDARY, ha="right", va="center_baseline")
+        kx -= D.text_width(t) + 0.03 + wide
+        _bar(ax, kx, h2, wide, 0.04, fill)
+        kx -= 0.055
     _t(ax, c2, h1, "inferred answers", color=style.SECONDARY, ha="right", va="center_baseline")
     _t(ax, c2, h2, "that agree", color=style.SECONDARY, ha="right", va="center_baseline")
     _t(ax, c3, h1, "another", color=style.SECONDARY, ha="right", va="center_baseline")
@@ -555,7 +575,7 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
         yy -= pitch / 2
         _t(ax, label, yy, word, "tick", ha="right", va="center_baseline")
         _bar(ax, a0, yy, a1 - a0, 0.056, "track", z=1)
-        _bar(ax, b0, yy, b1 - b0, 0.056, "track", z=1)
+        _bar(ax, b0, yy, b1 - b0 + PAST, 0.056, "track", z=1)
         e, p = reach.get(org), prec.get(org)
         if e:
             # the right answers split by what they rest on: an inferred link (the precision table's exact inferred
@@ -579,10 +599,10 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
             r = src.after(name)
             yy -= sub / 2
             _t(ax, b0 - 0.05, yy, words, "small", style.SECONDARY, ha="right", va="center_baseline")
-            _bar(ax, b0, yy, b1 - b0, 0.04, "track", z=1)
+            _bar(ax, b0, yy, b1 - b0 + PAST, 0.04, "track", z=1)
             _interval(ax, [xb(max(r.low, 0.5)), xb(r.high)], yy, style.SECONDARY)
             D.mark(ax, xb(r.value), yy, "idtrack", True, 2.3, color=style.SECONDARY)
-            _t(ax, b1 + 0.07, yy, src.words(form.format(name)), "small", style.SECONDARY, va="center_baseline")
+            _t(ax, b1 + 0.085, yy, src.words(form.format(name)), "small", style.SECONDARY, va="center_baseline")
             yy -= sub / 2
         yy -= 0.012
     foot = yy - 0.008
@@ -594,8 +614,9 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
 
 
 def organisms(fig, src: Sources, top: float, bottom: float) -> None:
-    """The six organisms on which nothing was developed, and zebrafish apart under a rule: a tick where the
-    instrument's controls passed; the share of inferred answers that are exactly the sequence's gene with its
+    """The six organisms on which nothing was developed, and zebrafish apart under a rule: the smallest sensitivity
+    of the instrument's controls over the organism's steps, with a tick where the controls passed (in grey, without
+    one, where they did not); the share of inferred answers that are exactly the sequence's gene with its
     interval (grey where the controls did not pass), on an axis from 50 % with the bar fixed beforehand; the verdict
     by the rules fixed beforehand, computed here from the same table; the share of answers that are ties, half
     filled, and how many of them hold the sequence's gene (an analysis after the held-out half was opened); the
@@ -628,7 +649,7 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
     y = _head(fig, "e", title, left, right, top)
     height = y - bottom - 0.01
     ax = _canvas(fig, 0.0, bottom, W, height)
-    c_label, c_ctrl, a0, a1, c_val = 0.85, 0.97, 1.36, 2.58, 2.86
+    c_label, c_ctrl, a0, a1, c_val = 0.85, 1.12, 1.36, 2.58, 2.86
     c_verdict, t0, t1, c_ties, h0, c_harm = 2.96, 3.6, 3.9, 3.96, 4.5, W - EDGE - 0.01
     x = _scale(a0, a1, 0.5, 1.0)
     xt = _scale(t0, t1, 0.0, 0.4)
@@ -637,7 +658,7 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
     def word(x_, y_, text, **kw):
         return _t(ax, x_, y_, text, va="center_baseline", **kw)
 
-    word(c_ctrl + 0.03, head, "controls", color=style.SECONDARY, ha="center")
+    word(c_ctrl + 0.095, head, "controls", color=style.SECONDARY, ha="right")
     word(a0, head, "inferred answers exactly right", color=style.SECONDARY)
     word(c_verdict, head, "verdict", color=style.SECONDARY)
     word(t0, head, "ties†, holding its gene", color=style.SECONDARY)
@@ -645,9 +666,9 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
     pitch = PITCH
     start = head - 0.05
     ys = [start - (k + 0.5) * pitch for k in range(len(FURTHER))]
-    ys.append(ys[-1] - pitch - 0.02)
-    rule_y = ys[-2] - pitch / 2 - 0.01
-    ax.plot([0.16, W - EDGE], [rule_y, rule_y], color=style.HAIRLINE, linewidth=style.LINE, zorder=2)
+    ys.append(ys[-1] - pitch - 0.03)
+    rule_y = ys[-2] - pitch / 2 - 0.015
+    ax.plot([0.16, W - EDGE], [rule_y, rule_y], color=style.SECONDARY, linewidth=style.LINE, zorder=2)
     bar_x = x(ORGANISM_BAR)
     ax.plot([bar_x, bar_x], [ys[-1] - pitch / 2, start + 0.005], color=style.SECONDARY, linewidth=style.LINE,
             dashes=(2.0, 1.6), zorder=2)
@@ -656,8 +677,10 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
         decided = verdict[org] in ("holds", "fails")
         word(c_label, yy, name, size="tick", ha="right", bold=decided)
         passed = p["gate"] == "passed"
+        word(c_ctrl, yy, src.words("{organisms." + org + ".gate1_sensitivity}", bare=""), ha="right",
+             color=style.INK if passed else style.SECONDARY)
         if passed:
-            _check(ax, c_ctrl, yy)
+            _check(ax, c_ctrl + 0.035, yy)
         _bar(ax, a0, yy, a1 - a0, 0.044, "track", z=1)
         _interval(ax, [x(float(p["idtrack_exact_lower"])), x(float(p["idtrack_exact_upper"]))], yy,
                   color=style.INK if passed else style.MUTED)
@@ -685,13 +708,14 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def service(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Retired human gene ids, the held-out questions of the comparison with other tools. Left, the share each route
-    does not read right (a complement from zero) and its share right: Ensembl's service followed to its end, IDTrack
-    on recorded links, the service asked once; the paired difference between the first two beside their rows. Right,
-    the same questions split by whether the gene history names a successor (an analysis after the opening, †): where
-    it names one, the questions each route reads right; where it names none, the questions each answers with
-    nothing. The title is the agreement where the gene history names a successor and what IDTrack adds where it
-    names none."""
+    """Retired human gene ids, the held-out questions of the comparison with other tools, judged by Ensembl's gene
+    history. Left, over lineages (a question that is not determined counting as not right), the share each route does
+    not read right (a complement from zero) and its share right: Ensembl's service followed to its end, IDTrack on
+    recorded links, the service asked once; the paired difference between the first two beside their rows. Right, the
+    lines of the same questions split by whether the gene history names a successor (an analysis after the opening,
+    †): where it names one, the lines each route reads right; where it names none, the lines each answers with
+    nothing. The heads name the judge and the two units, lineages and lines, which do not add up to one another. The
+    title is the agreement where the gene history names a successor and what IDTrack adds where it names none."""
     y = _head(fig, "f", src.words(
         "where the gene history names a successor, IDTrack and Ensembl’s service agree; where none, IDTrack names "
         "a gene for {aftk:after.tools.no_successor.idtrack_names_gene}†",
@@ -712,6 +736,8 @@ def service(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     lead = style.LEAD[NOTE]
     h1 = height - 0.06
     h2 = h1 - lead
+    _t(ax, c_all, h1, "lineages, by Ensembl’s gene history", color=style.SECONDARY, ha="right",
+       va="center_baseline")
     _t(ax, c_none, h1, "the gene history names†", color=style.SECONDARY, ha="right", va="center_baseline")
     _t(ax, (b0 + b1) / 2, h2, "not right", color=style.SECONDARY, ha="center", va="center_baseline")
     _t(ax, c_all, h2, "right", color=style.SECONDARY, ha="right", va="center_baseline")
@@ -748,9 +774,9 @@ def service(fig, src: Sources, left: float, right: float, top: float, bottom: fl
        color=style.SECONDARY, ha="right", va="center_baseline")
     foot = y_once - pitch / 2 - 0.01
     _axis(ax, b0, b1, foot, (0, 0.05, 0.1), ("0", "5", "10%"), lo=0.0, hi=0.1)
-    _t(ax, c_one, foot - 0.035, src.words("of {aftn:after.tools.successor.idtrack_right}"),
+    _t(ax, c_one, foot - 0.035, src.words("of {aftn:after.tools.successor.idtrack_right} lines"),
        color=style.SECONDARY, ha="right", va="top")
-    _t(ax, c_none, foot - 0.035, src.words("of {aftn:after.tools.no_successor.walk_nothing}"),
+    _t(ax, c_none, foot - 0.035, src.words("of {aftn:after.tools.no_successor.walk_nothing} lines"),
        color=style.SECONDARY, ha="right", va="top")
 
 
@@ -767,11 +793,11 @@ words."""
 def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """IDTrack's held-out human answers grouped by what decides them, each with its truth named at the row's right: a
     point with its interval on an axis from 50 % with the bar of the contests; where fewer than thirty units judge a
-    row, its count. Each kind of evidence heads its rows, with its statement; a truth of the nomenclature
-    authorities' records is named "authorities". The answers decided by the successor by transcripts and judged by
-    the authorities are drawn over every class of place together, the bands of Extended Data Figure 9a (rows of the
-    table of analyses made after the opening, †), and the title states the band that holds at the bar: one whose
-    interval's lower end is at the bar or above."""
+    row, no point: "too few" in its place and its count in the column of values. Each kind of evidence heads its
+    rows, with its statement; a truth of the nomenclature authorities' records is named "authorities". The answers
+    decided by the successor by transcripts and judged by the authorities are drawn over every class of place
+    together, the bands of Extended Data Figure 9a (rows of the table of analyses made after the opening, †), and the
+    title states the band that holds at the bar: one whose interval's lower end is at the bar or above."""
     bar = src.raw("contests.bar")
     bands = {scope: src.after(HOLDER + scope) for scope, _ in SCOPES}
     held = [(scope, words) for scope, words in SCOPES if bar is None or bands[scope].low >= float(bar)] or \
@@ -806,7 +832,7 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     except (sources.Awaited, IndexError, KeyError) as e:
         D.awaiting(ax, getattr(e, "what", str(e)), frame=False)
         return
-    g0, label, a0, a1, c_val, c_judge = 0.22, 0.82, 0.88, 1.4, 1.46, width - 0.02
+    g0, label, a0, a1, c_val, c_judge = 0.22, 0.81, 0.88, 1.4, 1.46, width - 0.02
     x = _scale(a0, a1, 0.5, 1.0)
     pitch = PITCH * 1.15
     head = height - 0.05
@@ -821,7 +847,6 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         for row_words, row, key, truth in rows:
             yy -= pitch
             _t(ax, label, yy, row_words, ha="right", va="center_baseline")
-            _bar(ax, a0, yy + 0.012, a1 - a0, 0.044, "track", z=1)
             if key.startswith("after."):  # a band: a row of the table of analyses made after the opening
                 units, share, low, high = int(row.n), row.value, row.low, row.high
                 value = src.words("{aft:" + key + "}†")
@@ -832,14 +857,14 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
                     share, low, high = float(row["share"]), float(row[lo_col]), float(row[hi_col])
                     value = _pct(src, key)
             if units >= ORGANISM_JUDGED:
+                _bar(ax, a0, yy + 0.012, a1 - a0 + PAST, 0.044, "track", z=1)
                 _interval(ax, [x(max(low, 0.5)), x(high)], yy + 0.012)
                 D.mark(ax, x(share), yy + 0.012, "idtrack", True, 3.0)
                 _t(ax, c_val, yy, value, va="center_baseline")
-            else:
-                few = _t(ax, a0 + 0.03, yy, src.words("{valk:" + key + "} of {valn:" + key + "}, too few",
-                                                      bare="too few"), color=style.SECONDARY, z=4.5,
-                         va="center_baseline")
-                few.set_bbox({"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.2})
+            else:  # no track and no point: the words stand left of the bar's line, the count where a share would
+                _t(ax, a0, yy, "too few", color=style.SECONDARY, va="center_baseline")
+                _t(ax, c_val, yy, src.words("{valk:" + key + "} of {valn:" + key + "}", bare=""),
+                   color=style.SECONDARY, va="center_baseline")
             _t(ax, c_judge, yy, TRUTH_WORDS.get(truth, truth), color=style.SECONDARY, ha="right",
                va="center_baseline")
     foot = yy - pitch / 2 + 0.012
