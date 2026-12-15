@@ -269,9 +269,9 @@ def route_cell(way: Way) -> str:
 
 
 def made_cell(made: str, recorded: bool = False) -> str:
-    """How IDTrack was called, in the table's short words (`design.CALLS`; "(recorded)" added where inferred links
-    were off: recorded links only)."""
-    words = design.CALLS[made][0] + (" (recorded)" if recorded else "")
+    """How IDTrack was called, in the table's short words (`design.CALLS`; ", without inferred links" added where
+    inferred links were off)."""
+    words = design.CALLS[made][0] + (", without inferred links" if recorded else "")
     return latex_text(words.replace("’", "'"))
 
 

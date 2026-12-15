@@ -48,7 +48,7 @@ INSTRUMENT = "results/experiments/expression_twice/score/instrument.tsv"
 ROUTES = (("sym", "usual", False, "by name", None),
           ("id", "other", False, "by gene id", None),
           ("recipe", "careful", True, "sources tried in turn", "gene id, else the updated name"),
-          ("walk_tiers", "careful", True, "Ensembl’s gene history walked", "with the successor by transcripts"),
+          ("walk_tiers", "careful", True, D.TIERS[0], None),
           ("idtrack", "idtrack", True, "IDTrack", None))
 """The routes (the experiment's names): the join by symbol (the usual route), by gene id without its version, the
 two sources tried in turn (the gene id, else the symbol after the committee's updater), Ensembl's gene history and

@@ -38,7 +38,7 @@ HEADLINE = ("Joins of two releases in five organisms: a join by gene id keeps ge
             "them across a change of it; a join by name loses more and puts genes in wrong rows.")
 
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa", "pig"),
-             ("macaca_mulatta", "rhesus macaque"), ("macaca_fascicularis", "cynomolgus macaque"))
+             ("macaca_mulatta", "rhesus"), ("macaca_fascicularis", "cynomolgus"))
 MARGIN = "results/experiments/sealed/record/{organism}/facts_{{label}}_joins_margin_sealed.tsv"
 EVENTS = "results/experiments/record/{organism}/events_per_release.tsv"
 TABLE = "results/experiments/record/{organism}/facts_{{label}}_joins_table.tsv"
@@ -302,7 +302,7 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                 else:
                     D.mark(ax, v, k, kind, dated, 3.3 if kind == "usual" else 3.0)
             if b == 0:
-                ax.annotate(name.replace(" macaque", "\nmacaque"), (0, k), xycoords=t, xytext=(-4, 0),
+                ax.annotate(name, (0, k), xycoords=t, xytext=(-4, 0),
                             textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["note"],
                             color=style.INK, annotation_clip=False, linespacing=0.95)
 
@@ -357,7 +357,7 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             if value > 0:
                 _part(ax, at, k - 0.22, value, 0.44, rests)
             at += value
-        ax.annotate(name.replace(" macaque", "\nmacaque"), (0, k), xycoords=t, xytext=(-4, 0),
+        ax.annotate(name, (0, k), xycoords=t, xytext=(-4, 0),
                     textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["note"],
                     color=style.INK, annotation_clip=False, linespacing=0.95)
 

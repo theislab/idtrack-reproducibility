@@ -322,13 +322,13 @@ def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     try:
         rows = {r["organism"]: r for r in src.table(TIERS, scope="across")}
     except sources.Awaited as e:
-        D.heading(fig, "b", D.TIERS[0], left, top, f"awaiting: {e.what}")
+        D.heading(fig, "b", D.TWO_TIERS, left, top, f"awaiting: {e.what}")
         return
     _head(fig, "b", src.words(
         "across assemblies, in the five organisms of development, the successor by transcripts adds one for "
         "{sequence.tier2_names_range_share} of ids, the gene of the old sequence for "
         "{sequence.tier2_right_range_share}",
-        bare=f"{D.TIERS[0]}, judged by sequence"), left, right, top)
+        bare=f"{D.TWO_TIERS}, judged by sequence"), left, right, top)
     # the rows level with panel a's: the title takes a line more than a's, the columns' heads one line each
     width, height = right - left, under - bottom
     ax = _canvas(fig, left, bottom, width, height)

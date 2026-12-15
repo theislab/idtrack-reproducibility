@@ -9,8 +9,8 @@ Four panels on one sheet:
 - b, loading a graph and asking it (`use`): for each organism, the time to load the graph file, the memory resident
   after the load, and the time of one conversion (the median, and the 99th percentile as a whisker);
 - c, one call on a whole gene list (`call`): the seconds of one call on the whole gene list of a release, against
-  the strings in the list, for every pair of releases of the recounted libraries, read by gene id with recorded
-  links only, by gene id in the default call and by name; and one call on a whole list given no release;
+  the strings in the list, for every pair of releases of the recounted libraries, read by gene id without inferred
+  links, by gene id in the default call and by name; and one call on a whole list given no release;
 - d, a list read at a range of releases (`range_`): the seconds and the peak memory of one call on one batch read at
   ranges of releases of growing width.
 
@@ -52,8 +52,8 @@ UNDATED = numbers.published("recount", "undated_call/{label}.tsv")
 """One call of IDTrack without a release on a whole gene list, timed on one core."""
 PERFORMANCE = "docs/performance"
 """Where IDTrack's checkout holds the tables of its page of time and memory."""
-WAYS = (("idtrack_strict", "gene ids, recorded links only"), ("idtrack", "gene ids, the default call"),
-        ("idtrack_symbol", "names, the default call"))
+WAYS = (("idtrack_strict", "gene ids, without inferred links"), ("idtrack", "gene ids, by default"),
+        ("idtrack_symbol", "names, by default"))
 """The three conversions of each pair of the recount experiment (its routes `idtrack_strict_<label>`, `idtrack_<label>`
 and `idtrack_symbol_<label>`, docs/experiments/recount.md), in the order drawn, with their words."""
 LEFT = 0.045
