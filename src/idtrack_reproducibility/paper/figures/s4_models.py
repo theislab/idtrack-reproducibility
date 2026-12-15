@@ -6,9 +6,11 @@ against the gene lists of a portal and of the model itself.
   release (`reach`);
 - c, per deposit, the share of cells the classifier labels as their authors did, each route less the route under the
   release the deposit states; the call of IDTrack drawn is the one given that release, and the note states beside
-  its difference that of the call given no release, which Figure 7d draws (`labels`);
+  its difference that of the call given no release, which Figure 7d draws, each difference with the deposits it
+  rests on (`labels`);
 - d, the tutorial's three seeds and each condition whose target exact matching pads: the model's output with the
-  targets padded and with the targets read, and the differences pooled (`tutorial`).
+  targets padded and with the targets read, and the differences pooled, with the interval over targets and the
+  Student's t interval over the seeds (`tutorial`).
 
 Sources: the experiment `uc_models` (docs/experiments/uc_models.md), its tables of models, routes and the tutorial's
 fine-tuning. Panel a reads no answer of IDTrack (both halves); panel b reads the held-out models; panels c and d read
@@ -279,10 +281,11 @@ def _labels_words(src: Sources) -> tuple[str, str]:
     return src.words(
         "IDTrack labels cells as well as reading under the release a deposit states, which labels "
         "{valc:uc_models.accuracy_careful_minus_exact} points more as their authors did than exact matching"), src.words(
-        f"IDTrack given the release, minus the line {{aft:{GIVEN}}}† ({{aftlow:{GIVEN}}} to {{afthigh:{GIVEN}}}); "
-        f"given no release {{aft:{UNDATED}}}† ({{aftlow:{UNDATED}}} to {{afthigh:{UNDATED}}}); the line minus exact "
-        "matching {valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
-        "{valhigh:uc_models.accuracy_careful_minus_exact})")
+        f"IDTrack given the release, minus the line {{aft:{GIVEN}}}† ({{aftlow:{GIVEN}}} to {{afthigh:{GIVEN}}}), "
+        f"{{aftn:{GIVEN}}} deposits; given no release {{aft:{UNDATED}}}† ({{aftlow:{UNDATED}}} to "
+        f"{{afthigh:{UNDATED}}}), {{aftn:{UNDATED}}} deposits; the line minus exact matching "
+        "{valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
+        "{valhigh:uc_models.accuracy_careful_minus_exact}), {uc_models.accuracy_careful_deposits} deposits")
 
 
 def labels(fig, src: Sources, top: float, left: float, right: float, start: float) -> float:
@@ -437,24 +440,36 @@ def tutorial(fig, src: Sources, top: float) -> float:
     forest.axvline(0, color=style.INK, linewidth=style.LINE, zorder=1)
     _text(forest, -0.15, 2.15, "IDTrack minus padded", "small", style.SECONDARY, va="bottom")
     pooled = src.after("after.uc_models.tutorial_difference_pooled_conditions")
+    seeds_t = _ends(src, "after.uc_models.tutorial_difference_mean_of_seeds")
     control = src.after("after.uc_models.tutorial_fed_both_difference")
-    c_low = src.after("after.uc_models.tutorial_fed_both_difference_t_low")
-    c_high = src.after("after.uc_models.tutorial_fed_both_difference_t_high")
+    c_low, c_high = (src.after(f"after.uc_models.tutorial_fed_both_difference_t_{end}") for end in ("low", "high"))
+    c_ends = _ends(src, "after.uc_models.tutorial_fed_both_difference")
     for yc, value, low, high, words in (
             (1.45, pooled.value, pooled.low, pooled.high, src.words(
                 "the conditions drawn\n{aft:after.uc_models.tutorial_difference_pooled_conditions}† "
                 "({aftlow:after.uc_models.tutorial_difference_pooled_conditions} to "
-                "{afthigh:after.uc_models.tutorial_difference_pooled_conditions})")),
+                "{afthigh:after.uc_models.tutorial_difference_pooled_conditions}) over targets;\n"
+                f"{seeds_t[0]} to {seeds_t[1]}† over seeds, "
+                "Student’s t")),
             (0.45, control.value, c_low.value, c_high.value, src.words(
                 "targets both arms feed\n" + _decimals(control.value, 3) + "† "
-                "({aft:after.uc_models.tutorial_fed_both_difference_t_low} to "
-                "{aft:after.uc_models.tutorial_fed_both_difference_t_high})"))):
+                f"({c_ends[0]} to {c_ends[1]})"))):
         forest.plot([low, high], [yc, yc], color=style.INK, linewidth=style.THREAD["focus"], zorder=3,
                     solid_capstyle="butt")
         D.mark(forest, value, yc, "idtrack", True, 3.0)
         forest.annotate(words, (-0.15, yc), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
                         fontsize=style.SIZE["small"], color=style.INK, linespacing=1.1, annotation_clip=False)
     return bottom - 0.2
+
+
+def _ends(src: Sources, stem: str) -> tuple[str, str]:
+    """The two rows `<stem>_t_low` and `<stem>_t_high` of the table of analyses made after the opening, the ends of
+    one interval, as the text prints them (`after.printed.end_rows`: one precision, rounded outwards), in plain type."""
+    from idtrack_reproducibility.paper.after import printed
+
+    rows = [src.after_rows[stem + e] for e in printed.ENDS]
+    ends = printed.end_rows(rows)
+    return tuple(printed.printed(r, plain=True, end=ends[r.name])["text"] for r in rows)
 
 
 def _decimals(value: float, places: int) -> str:

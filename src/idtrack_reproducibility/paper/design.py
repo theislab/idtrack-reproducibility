@@ -80,7 +80,7 @@ SCORECARD_PRINTED = (
      "population": "molecules of gene ids with at least twenty molecules in nine human libraries, recounted at "
                    "both releases",
      "judge": "data", "concordance": ("within", "genes"),
-     "call": "release", "careful": "Ensembl's gene history and the successor by transcripts, given the release"},
+     "call": "release", "careful": "a walk of both tiers by hand, given the release"},
     {"idtrack": "recount.pooled.across_idtrack", "kind": "Ensembl gene ids across a change of assembly",
      "population": "the same libraries, older assembly to newer",
      "judge": "data", "concordance": ("across", "genes"), "call": "release", "careful": "the same, across the change"},
@@ -89,7 +89,10 @@ SCORECARD_PRINTED = (
                    "lineages: a sample by era, distance and genes expected, with the hardest lineages",
      "judge": "record", "concordance": ("retired", "lines"),
      "call": "release", "recorded": True, "careful": "Ensembl's history service, followed to its end",
-     "set_after_rates": True},
+     "set_after_rates": True,
+     "thin": (("the default call, with inferred links", "release", "after.tools.default.right", "", ""),
+              ("weighted to every retired id", "release recorded", "after.tools.weighted.idtrack_right",
+               "after.tools.weighted.followed_right", "after.tools.weighted.idtrack_minus_followed"))},
     {"idtrack": "table1.protein.idtrack_inferred_share", "kind": "unreviewed UniProt accessions",
      "population": "accessions an earlier Ensembl release attached to a human gene and the last attaches to none; "
                    "truth: UniProt's record, else the sequence; scored where it names a gene: "
@@ -98,11 +101,15 @@ SCORECARD_PRINTED = (
      "careful": "the table of the accession's release, then Ensembl's gene history",
      "files": ("after.connected.uniprot_unreviewed", "UniProt's history file")},
     {"idtrack": "authority_record.idtrack_share", "kind": "symbols the nomenclature authority knows",
-     "population": "human symbols of dated files: every changed symbol, unchanged ones sampled per date, weighted; "
-                   "truth: HGNC's archived files from July 2020, NCBI's gene table as Bioconductor packaged it "
-                   "before",
+     "population": "changed human symbols of dated files that HGNC's current file reads, "
+                   "{valn:authority_record.idtrack_share} records "
+                   "({aftn:after.scorecard.concordance.committee.identical} lines); truth: HGNC's archived files from "
+                   "July 2020, NCBI's gene table as Bioconductor packaged it before",
      "judge": "record", "concordance": ("committee", "lines"), "call": "date",
-     "careful": "HGNC's table: approved, previous, alias"},
+     "careful": "HGNC's table: approved, previous, alias",
+     "thin": (("changed symbols: its files in turn, then IDTrack", "date",
+               "after.authority_record.changed.files_then_idtrack_right", "after.authority_record.changed.files_right",
+               "after.authority_record.changed.files_then_idtrack_minus_files"),)},
     {"idtrack": "uc_gwas.idtrack_share", "kind": "names in association papers",
      "population": "reported names that are no approved symbol today, by paper; right: a gene within a megabase of "
                    "its lead variant",
@@ -136,10 +143,13 @@ in the table's words, the row's population and how it was drawn (words with keys
 them), how IDTrack was called (`CALLS`; `recorded` where inferred links were off), and the careful route as printed.
 Where the database's own history file was read after the opening (`files`: the prefix of the rows of the table of
 analyses made after the opening, and the file's name), two rows stand under the kind's own: the file read first, and
-the file followed by IDTrack where it is silent. Where a stronger careful route was scored after the opening
-(`careful_after`: the row of that table that gives its share, and the words of the route `SCORECARD` names), the
-careful column prints the stronger route's share, `careful` gives its words, and the row across the table gives the
-route `SCORECARD` names beside them, with its share. `set_after_rates` marks a row whose scored set was fixed after
+the file followed by IDTrack where it is silent. `thin` gives further rows of that table under the kind's own,
+each (its words, how IDTrack was called: a key of `CALLS`, with "recorded" where inferred links were off, IDTrack's
+share, the share of the route it is set against, their paired difference): a row's name, or the empty word where the
+cell is the kind's own ("as above") or no such row exists ("--"). Where a stronger careful route was scored after the
+opening (`careful_after`: the row of that table that gives its share, and the words of the route `SCORECARD` names),
+the careful column prints the stronger route's share, `careful` gives its words, and the row across the table gives
+the route `SCORECARD` names beside them, with its share. `set_after_rates` marks a row whose scored set was fixed after
 its rates had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated numbers.
 `judge` says what judges the row's answers: `data` (recounted reads, the place of a variant, the gene that printed
 primers amplify, the gene id a deposit's reference gives a row) or `record` (a database's own record of its
@@ -276,8 +286,7 @@ TASK_ROUTES = (
     {"task": "move a portal's pinned release",
      "unit": "removed ids of held-out lineages, restored", "n": "{portal.judged}",
      "usual": {"words": "the portal’s rule", "key": "portal.rule_restored"},
-     "careful": {"words": "Ensembl’s gene history and the successor by transcripts, walked",
-                 "key": "portal.walk_restored"},
+     "careful": {"words": "a walk of both tiers by hand", "key": "portal.walk_restored"},
      "call": {"words": "", "key": "portal.idtrack_restored"}, "made": "release",
      "label": "move a portal’s pinned release", "noun": "removed ids"},
     {"task": "apply a classifier under a portal's names",

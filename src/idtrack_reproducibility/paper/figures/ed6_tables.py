@@ -16,6 +16,7 @@ every number printed is a stated key or a row of the table of analyses made afte
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from matplotlib.lines import Line2D
@@ -131,6 +132,13 @@ def _decimal(value: float) -> str:
     return f"{value:.1f}".replace("-", "\u2212")
 
 
+def _lower(name: str) -> str:
+    """A study's name in lower case, as the panel writes it, but a single capital letter, which abbreviates a name of
+    its own (the B of B-cell), keeps its case."""
+    return re.sub(r"[A-Za-z]+", lambda m: m.group() if len(m.group()) == 1 and m.group().isupper()
+                  else m.group().lower(), name)
+
+
 def _plain(ax) -> None:
     """An axis with its bottom spine only, no y ticks."""
     ax.spines["left"].set_visible(False)
@@ -170,7 +178,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
     `head_left` inches) and one row per table, the tables in the order of their difference, on the grey ground of
     the margin fixed beforehand (`margin` points either side), with dotted lines at one point; a table where IDTrack
     is behind (`behind`: the names of the rows of the table of analyses made after the opening) in ink with its
-    value, the others in grey."""
+    value, the others in grey; a table with no verdict (under thirty judged units) says so."""
     left, bottom, width, height = box
     ax = place(fig, left, bottom, width, height)
     lo, hi = _fold(OUTER[0]), _fold(OUTER[1])
@@ -212,6 +220,9 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
                 color=style.INK if ink else style.SECONDARY)
             if ink:
                 _at(ax, hi, yc, _decimal(float(src.after(name).value)) + DAGGER, 3, "small")
+            elif table_verdict(r) == "few":  # under thirty judged units: drawn, with no verdict, said in its lane
+                _at(ax, margin, yc, "no verdict", 3, "small", color=style.SECONDARY,
+                    bbox=dict(facecolor=style.PAPER, edgecolor="none", pad=0.6))
 
 
 HEAD = 1.3
@@ -338,7 +349,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         yc = y + 0.5
         st = studies[s_]
         _at(ax, lo, yc, st["year"], to_label, "small", color=style.SECONDARY)
-        _at(ax, lo, yc, st["name"].split("(")[0].strip().lower(), to_label + 17, "small")
+        _at(ax, lo, yc, _lower(st["name"].split("(")[0].strip()), to_label + 17, "small")
         got = by_study[s_]
         shares = {kind: float(got[route]["right_share"]) for kind, route, _, _ in MUTATION_ROUTES if route in got}
         track(yc)
@@ -389,8 +400,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     over = "after.crossmodal.mutations_paired_over_studies"
     key = "crossmodal.paired.mutations.coalesced.right"
     D.note(fig, src.words(f"IDTrack minus the sources in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
-                          f"{{valhigh:{key}}}) over rows,\n{{aftlow:{over}}} to {{afthigh:{over}}}{DAGGER} over the "
-                          f"{{aftn:{over}}} studies"), label_x, bottom + 0.2, "small", color=style.INK)
+                          f"{{valhigh:{key}}}) over rows,\n95% CI {{aftlow:{over}}} to {{afthigh:{over}}}{DAGGER} "
+                          f"over the {{aftn:{over}}} studies"), label_x, bottom + 0.2, "small", color=style.INK)
 
 
 # ---- c: the proteomes ---------------------------------------------------------------------------------------------

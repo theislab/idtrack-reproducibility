@@ -439,6 +439,9 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     ng = k["idtrack_silent_walk_no_gene"] * unit_s
     _t(ax, xm - 0.03, s0 + ng / 2, src.words(f"no gene {{aftk:{_T2}idtrack_silent_walk_no_gene{_H}}}"),
        color=style.SECONDARY, ha="right")
+    # and between them the rest, which the walk reads to another gene, to part of the gene or touching it: one word
+    # (the legend gives the three counts), short enough to clear the words of the walk's own column
+    _t(ax, xm - 0.03, (s1 - r + s0 + ng) / 2, "other", color=style.SECONDARY, ha="right")
     labels = (("exact", f"exactly the gene  {{aftk:{_T2}idtrack_answered_exact{_H}}}"),
               ("tie", f"a tie holding it  {{aftk:{_T2}idtrack_answered_tie{_H}}}"),
               ("copy", f"one of equal copies  {{aftk:{_T2}idtrack_answered_copy{_H}}}"),

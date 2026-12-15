@@ -1840,9 +1840,9 @@ def test_a_row_of_the_after_table_is_printed_by_its_unit_and_its_places():
 
 
 def test_the_after_table_is_written_for_the_text_and_checked(tmp_path, monkeypatch):
-    """`paper after --stored --to` writes, from the stored table alone, the JSON and one `\\setaft` line per row;
-    `after.printed.check` and the paper's check of a manuscript name a file that is missing or not what the stored
-    table gives."""
+    """`paper after --stored --to` writes, from the stored table alone, the JSON, one `\\setaft` line per row and
+    `\\aftcount`, the number of rows; `after.printed.check` and the paper's check of a manuscript name a file that
+    is missing or not what the stored table gives."""
     from idtrack_reproducibility.paper import after as A
     from idtrack_reproducibility.paper import cli as P
     from idtrack_reproducibility.paper.after import printed as PR
@@ -1861,7 +1861,8 @@ def test_the_after_table_is_written_for_the_text_and_checked(tmp_path, monkeypat
     lines = (generated / PR.MACROS).read_text().splitlines()
     assert [line for line in lines if not line.startswith("%")] == [
         "\\setaft{after.s.one}{7}{7}{9}{}{}", "\\setaft{after.s.two}{30\\%}{3}{10}{10\\%}{60\\%}",
-        "\\setaft{after.s.two.part}{3}{3}{10}{}{}", "\\setaft{after.t.ten}{$-$1.3}{}{40}{$-$2.5}{0.2}"]
+        "\\setaft{after.s.two.part}{3}{3}{10}{}{}", "\\setaft{after.t.ten}{$-$1.3}{}{40}{$-$2.5}{0.2}",
+        "\\renewcommand{\\aftcount}{4}"]
     (generated / PR.MACROS).write_text("\n".join(lines[:-1]) + "\n")
     assert PR.check(ms, rows) == [f"{generated / PR.MACROS}: not what `idtrack-repro paper after --to` writes from "
                                   "the stored table"]

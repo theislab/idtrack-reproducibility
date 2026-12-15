@@ -384,8 +384,8 @@ def _tool(subject: str) -> str:
 
 def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4: str) -> dict[int, str]:
     """{table: its printed summary's rows}: Tables 1 and 2 by experiment (the paper's own files last), Table 3 by
-    part, Table 4 by task (the tools that pose a line of it in some organism; in all, the tools, an endpoint of a
-    tool counted with it)."""
+    part, Table 4 by task (the tools that pose a line of it in some organism; in each task and in all, an endpoint of
+    a tool counted with the tool, `ENDPOINTS`)."""
     by = Counter(r[3] for r in t1)
     halves_ = {h: Counter(r[3] for r in t1 if r[2] == h) for h in ("held-out", "open", "both", "")}
     rows1 = [[latex_text(e) if e else "the paper's own files", _count(by[e]),
@@ -403,7 +403,8 @@ def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4:
              for p in sorted(by3, key=lambda p: tuple(int(x) for x in p.split(".")))]
     rows3.append(["", "all", _count(len(t3)), _count(sum(held3.values()))])
     rows4_ = list(csv.DictReader(io.StringIO(t4), delimiter="\t"))
-    posing = {t: sorted({r["subject"] for r in rows4_ if r["task"] == t and int(r["posed"])}, key=_tool)
+    posing = {t: sorted({ENDPOINTS.get(r["subject"], r["subject"]) for r in rows4_ if r["task"] == t
+                         and int(r["posed"])}, key=_tool)
               for t in sorted({r["task"] for r in rows4_})}
     rows4 = [[t, latex_text(TASK_WORDS.get(t, "")), _count(len(s)), ", ".join(_tool(x) for x in s) or "--"]
              for t, s in posing.items()]

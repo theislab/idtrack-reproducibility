@@ -385,14 +385,15 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
     """Left, the locus of one kept-id gene of one library at two releases (`cases_fig2.json`): its models, its
     molecules and each route's verdict on them. Middle, the held-out detected genes of that library that exact
     matching by gene id puts on another gene, as units, by what Ensembl's record walked and IDTrack return for them.
-    Right, over the nine human libraries, IDTrack's answers for every such gene, as units, and how many of its ties
-    hold the molecules' gene (analyses after the held-out half was opened)."""
+    Right, over the nine human libraries, IDTrack's answers for every detected gene of the class (a kept id whose
+    molecules moved), as units, and under them, over every gene of the class, detected or not, IDTrack's ties and how
+    many hold the molecules' gene (analyses after the held-out half was opened)."""
     left = style.MARGIN + 0.02
     nine = "after.recount.libraries_kept_id"
     y = D.heading(fig, "e", src.words(
-        "over nine human libraries, IDTrack marks {aftk:" + nine + ".idtrack.tie_with_gene}† of {aftn:" + nine +
-        ".idtrack.tie_with_gene} genes whose molecules a join by gene id misplaces",
-        bare="IDTrack marks with a tie the genes whose molecules a join by gene id misplaces"), left, top)
+        "in nine human libraries, IDTrack marks {aftk:" + nine + ".idtrack.tie_with_gene}† of {aftn:" + nine +
+        ".idtrack.tie_with_gene} detected genes of a kept id whose molecules moved",
+        bare="IDTrack marks with a tie the genes of a kept id whose molecules moved"), left, top)
     height = y - GAP - bottom
     ax = _canvas(fig, 0.0, bottom, style.WIDTH, height)
     cases = C.load("fig2")
@@ -484,10 +485,12 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
         row, col = divmod(k, per_row)
         _unit(ax, bx + 0.02 + col * st9, height - 0.25 - row * st9, s9, how)
     rows9 = (len(units) - 1) // per_row + 1
+    # under them, every such gene, detected or not: IDTrack's ties and those that hold the molecules' gene
     _text(ax, bx, height - 0.25 - (rows9 - 1) * st9 - s9 / 2 - 0.035, src.words(
-        "{aftk:after.recount.libraries_kept_id_every_gene.idtrack_ties_with_gene}† of its "
-        "{aftn:after.recount.libraries_kept_id_every_gene.idtrack_ties_with_gene} ties hold\n"
-        "the molecules’ gene"), color=style.INK, va="top")
+        "of all {aftn:after.recount.libraries_kept_id_every_gene.idtrack_ties}, detected or not,\n"
+        "IDTrack ties {aftk:after.recount.libraries_kept_id_every_gene.idtrack_ties}†; "
+        "{aftk:after.recount.libraries_kept_id_every_gene.idtrack_ties_with_gene}† hold\nthe molecules’ gene"),
+        color=style.INK, va="top")
 
 
 # ---- f: the second rule of assignment ---------------------------------------------------------------------------
@@ -506,7 +509,7 @@ PALE = style.HAIRLINE
 
 def second_rule(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     y = D.heading(fig, "f", "with half the read in the gene’s span, more\nmolecules leave their gene, in the same "
-                  "order", left, top, "dark: half the read in its exons; pale: in its span")
+                  "order", left, top, "human libraries pooled; dark: half the read in its exons; pale: in its span")
     w, h = right - left, y - GAP - bottom
     ax = _canvas(fig, left, bottom, w, h)
     try:
