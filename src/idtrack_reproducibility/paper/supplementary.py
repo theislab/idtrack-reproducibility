@@ -36,8 +36,8 @@ from idtrack_reproducibility.paper import halves
 from idtrack_reproducibility.paper.stated import LIST
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["CORRECTED", "FILES", "FOLDER", "PART_ASKS", "README", "SUMMARIES", "TASK_WORDS", "TOOLS", "WORDS", "check",
-           "reader", "write", "written"]
+__all__ = ["CORRECTED", "FILES", "FOLDER", "LABELLED", "PART_ASKS", "README", "SUMMARIES", "TASK_WORDS", "TOOLS",
+           "WORDS", "check", "labelled", "reader", "write", "written"]
 
 FOLDER = "supplementary"
 """The manuscript's folder of supplementary files."""
@@ -100,6 +100,10 @@ PART_ASKS = {
             "right, on another gene, tied and with no gene",
     "5.15": "the opening example through the toolkits as shipped: the top genes of Scanpy's and Seurat's own tests "
             "that are one gene under two names",
+    "5.16": "the comparisons on further populations: each distinct gene list once, the rows by kind of name and the "
+            "release found by hand; dating checked against known releases; the halves without repeated rows; retired "
+            "ids on one denominator; the recount's measured cost; HGNChelper's rows; every reported name; IDTrack's "
+            "dating beside the published guessers; the network's held-out links and the Human Cell Atlas's rule",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
@@ -128,6 +132,19 @@ CORRECTED = (
 )
 """Notes of Table 1 that the list of stated numbers fixed before the held-out half was opened and that say more than
 the number counts, each with what the number counts (the supplementary files' README)."""
+LABELLED = (
+    ("tools.converter_", "the ID History Converter's table read by a rule of ours (the Converter was not run)"),
+    ("tools.merged_", "Geneslator's documented rule composed from its published data (Geneslator was not run)"),
+)
+"""The numbers of Table 1 that read another tool's published data by a rule written for this comparison, the tool not
+run, each by the start of its keys and the words that label it: they open the number's printed note (the keys and
+the notes fixed with the list do not change)."""
+
+
+def labelled(key: str, note: str) -> str:
+    """A number's printed note, opened by its label where `LABELLED` names its key."""
+    label = next((words for start, words in LABELLED if key.startswith(start)), "")
+    return f"{label}; {note}" if label and note else note or label
 
 _SEALED_VERB = re.compile(r"\b(is|are|was|were|be) sealed(?!\w|[./-]\w)")
 _SEALED = re.compile(r"(?<![\w./-])sealed(?!\w|[./-]\w)")
@@ -283,7 +300,7 @@ def table1(repository: Path, values: dict[str, dict]) -> list[list[str]]:
         v = values.get(r["key"])
         rows.append([r["key"], v["plain"] if v else "", HALF_WORDS[r["half"]], _experiment(r["file"]),
                      KIND_WORDS[r["kind"]], reader(r["unit"]),
-                     reader(v["note"]) if v else _not_stated(json.loads(r["format"])),
+                     labelled(r["key"], reader(v["note"])) if v else _not_stated(json.loads(r["format"])),
                      r["file"], v["root"] if v else "", r["filter"], r["column"], r["reduce"]])
     return rows
 

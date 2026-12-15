@@ -35,7 +35,8 @@ PARTS = {"5.1": "part1_survey", "5.2": "part2_recount_knowledge", "5.3": "part3_
          "5.4": "part4_authority_connected", "5.5": "part5_record_sequence", "5.6": "part6_names",
          "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models", "5.9": "part9_fold_contests",
          "5.10": "part10_shared_references", "5.11": "part11_opening_tests", "5.12": "part12_statements",
-         "5.13": "part13_unstated", "5.14": "part14_shared_references_cut", "5.15": "part15_opening_toolkits"}
+         "5.13": "part13_unstated", "5.14": "part14_shared_references_cut", "5.15": "part15_opening_toolkits",
+         "5.16": "part16_populations"}
 """Each part of the table by the module that computes it."""
 STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv",
           "results/paper/after/shared_references_frame.tsv", "results/paper/after/shared_references.tsv",
@@ -45,7 +46,8 @@ STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reli
           "results/paper/after/unstated_population.tsv", "results/paper/after/dense_heads.tsv",
           "results/paper/after/shared_references_cut.tsv", "results/paper/after/shared_references_cut_pooled.tsv",
           "results/paper/after/shared_references_cut_dating.tsv", "results/paper/after/opening_toolkits.tsv",
-          "results/paper/after/opening_toolkits_runs.tsv")
+          "results/paper/after/opening_toolkits_runs.tsv", "results/paper/after/census_dating_known.tsv",
+          "results/paper/after/network_held_out.tsv")
 """The tables the parts store under `results/paper/after/` and read (each part's `tables()`), in this repository."""
 HALVES = ("sealed", "open", "both")
 UNITS = ("count", "percent", "points", "releases", "months", "share", "text")
@@ -76,6 +78,7 @@ _UNSTATED_CLASSES = ("assembly_only", "neither")
 _JUDGEMENTS = ("states_release", "names_reference", "no", "undecided")
 _CUT_RELATIONS = ("same", "inside", "around", "overlapping", "apart", "cut_not_dated", "whole_not_dated",
                   "neither_dated")
+_LIST_ROUTES = ("idtrack_selfdated", "updater_target", "table_right_tiers")
 _TOOLKIT_LISTS = ("scanpy_10000_older", "scanpy_10000_newer", "scanpy_median_older", "scanpy_median_newer",
                   "seurat_findmarkers")
 
@@ -418,6 +421,33 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
         + tuple(f"after.uc_lists.shared_references_cut.dating.{w}" for w in _CUT_RELATIONS + ("holds_r_star",)),
     },
     "5.15": {"15.1": _opening_toolkits("gse139249"), "15.2": _opening_toolkits("gse243981")},
+    "5.16": {
+        "16.1": tuple(f"after.uc_lists.distinct_lists.{r}.{w}" for r in _LIST_ROUTES
+                      for w in ("right", "another_gene", "at_issue_right")) + ("after.uc_lists.distinct_lists.lists",),
+        "16.2": ("after.uc_lists.at_issue_kind.clone_or_accession",)
+        + tuple(f"after.uc_lists.at_issue_kind.{g}.{r}.right" for g in ("other_names", "protein_coding")
+                for r in _LIST_ROUTES)
+        + ("after.uc_lists.at_issue.table_hand.right", "after.uc_lists.hand_release.reference"),
+        "16.3": tuple(f"after.uc_lists.dating.{h}.{w}" for h in ("sealed", "open")
+                      for w in ("meets_reference", "single_release"))
+        + ("after.uc_lists.dating.sealed.one_release_before", "after.uc_lists.dating.sealed.series_missed")
+        + tuple(f"after.uc_lists.shared_references.dating.{w}" for w in ("dated", "meets_ids", "apart",
+                                                                         "single_release")),
+        "16.4": tuple(f"after.survey.dating_known.{o}.{c}.{w}" for o in ("human", "mouse") for c in ("whole", "cut")
+                      for w in ("holds", "width_median", "width_largest", "single_release")),
+        "16.5": ("after.halves.distinct", "after.halves.distinct_differ", "after.halves.distinct_one_in_twenty"),
+        "16.6": ("after.tools.decided_both.idtrack_right", "after.tools.decided_both.followed_right",
+                 "after.tools.decided_both.idtrack_minus_followed"),
+        "16.7": ("after.sequence.tier2_rule.both.lines_idtrack_exact.homo_sapiens",
+                 "after.sequence.tier2_rule.both.lines_idtrack_right.homo_sapiens"),
+        "16.8": ("after.recount.recount_cost.cpu_hours", "after.recount.recount_cost.wall_minutes"),
+        "16.9": ("after.knowledge.approved_another_gene.hgnchelper", "after.knowledge.approved_no_gene.hgnchelper",
+                 "after.knowledge.genesets.hgnchelper.not_whole", "after.knowledge.genesets.hgnchelper.another_gene"),
+        "16.10": tuple(f"after.uc_gwas.every_name.{r}.right_1mb" for r in ("exact", "committee", "composite",
+                                                                            "idtrack_date")),
+        "16.11": ("after.survey.guessers_lists.idtrack_holds", "after.survey.guessers_lists.idtrack_holds_within"),
+        "16.12": ("after.crossmodal.network_both_held_out.v11_0_homo_sapiens", "after.tools.hca_rule.right"),
+    },
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""
 
