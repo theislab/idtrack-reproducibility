@@ -1,6 +1,6 @@
-"""Extended Data Figure 9: the evidence group by group. What Figure 6g summarizes, drawn whole: every group of the
+"""Extended Data Figure 9: the evidence group by group. What Figure 6f summarizes, drawn whole: every group of the
 held-out answers that the call gives in the two situations it answers where Ensembl's gene history names no
-successor, each with the truth that judges it and its verdict at the bar fixed beforehand, the bands that Figure 6g
+successor, each with the truth that judges it and its verdict at the bar fixed beforehand, the bands that Figure 6f
 draws among them; Ensembl's transcript events walked plainly beside the call on the same retired ids, of which
 Figure 6c draws the first two blocks; and the record rebuilt from the gene models of two releases.
 
@@ -530,7 +530,8 @@ def _successor(ax, x: float, y: float, length: float) -> None:
 def _second_tier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The successor by transcripts scored as a rule of the rebuild, within one assembly, by organism: the share of
     retired ids without a successor in the gene history that it gives one, and the share of ids with one for which
-    it names a successor of the gene history (both in the second tier's tint with a blue edge)."""
+    it names a successor of the gene history (both in the second tier's tint with a blue edge), each value past the
+    end of its track."""
     y = _head(fig, "e", src.words(
         "where the gene history names none, the successor by transcripts names one for "
         "{rebuild.tier2_human_share} of human ids",
@@ -567,10 +568,10 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
         ax.add_patch(Rectangle((p0, yy - 0.03), p1 - p0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
         _successor(ax, p0, yy, xp(agree) - p0)
         if organism == "homo_sapiens":
-            _t(ax, xb(proposes) + 0.03, yy, src.words("{rebuild.tier2_human_share}", bare=""))
+            _t(ax, b1 + 0.03, yy, src.words("{rebuild.tier2_human_share}", bare=""))
             _t(ax, p1 + 0.03, yy, src.words("{rebuild.tier2_agree_share}", bare=""))
         else:  # the other organisms' shares as the rebuild's table gives them (no stated key holds them)
-            _t(ax, xb(proposes) + 0.03, yy, D.percent(proposes, 0))
+            _t(ax, b1 + 0.03, yy, D.percent(proposes, 0))
             _t(ax, p1 + 0.03, yy, D.percent(agree, 1))
     foot = yy - 0.06
     _axis(ax, b0, b1, foot, (0.0, 0.1, 0.2, 0.3), ("0", "10", "20", "30%"), lo=0.0, hi=0.3)

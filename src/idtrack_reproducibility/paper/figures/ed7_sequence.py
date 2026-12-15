@@ -1,6 +1,7 @@
 """Extended Data Figure 7 of the paper: Ensembl's record judged by sequence in twelve organisms, and the controls of
-the instrument that judges it. It carries what Figure 6d and e summarize, and what the sequence says of the
-replacements that Ensembl's gene history names.
+the instrument that judges it. It carries what Figure 6d summarizes, what the sequence says of the replacements that
+Ensembl's gene history names, and the organisms on which nothing was developed, beside the controls that decide
+whether each is judged.
 
 - a, recorded successors that include the gene of the old sequence, by Ensembl's score of the link, through a change
   of assembly and within one, in every organism (`score`);
@@ -11,11 +12,14 @@ replacements that Ensembl's gene history names.
 - e, where the record ends through a change of assembly that Ensembl's chain files join: the gene at the old gene's
   place beside IDTrack, on held-out lineages (`chain`);
 - f, where Ensembl's gene history names possible replacements, in the five organisms development read: how often
-  they include the gene of the old sequence, and how often every one of them is that gene (`named`).
+  they include the gene of the old sequence, and how often every one of them is that gene (`named`);
+- g, the organisms on which nothing was developed: IDTrack's inferred answers judged by sequence under rules fixed
+  beforehand, with the verdict of each (`further`).
 
 Sources: the experiment `sequence` (docs/experiments/sequence.md: `item4_a_calibration.tsv`, `item4_b_tiers.tsv`,
-`item4_controls.tsv`, `item4_gate0.tsv`, and the held-out `item4_c_chain_sealed.tsv`), and the table of analyses made
-after the held-out half was opened (`results/paper/after_opening.tsv`, part 5.5).
+`item4_controls.tsv`, `item4_gate0.tsv`, and the held-out `item4_c_chain_sealed.tsv` and
+`item4_c_precision_sealed.tsv`), and the table of analyses made after the held-out half was opened
+(`results/paper/after_opening.tsv`, part 5.5).
 """
 from __future__ import annotations
 
@@ -31,23 +35,27 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import blank, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
+from idtrack_reproducibility.paper.keys.record import ORGANISM_BAR, ORGANISM_JUDGED
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "chain", "controls", "draw", "missed", "named", "score", "tiers"]
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "chain", "controls", "draw", "further", "missed", "named", "score",
+           "tiers"]
 
 HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 UNDER = HEIGHT - 0.44
 """Where the rows of panels a and b begin, under the taller of their headings."""
 ROW1 = UNDER - 1.68
-ROW2 = ROW1 - 0.10 - 1.86
-ROW3 = ROW2 - 0.10 - 1.40
+ROW2 = ROW1 - 0.01 - 1.80
+ROW3 = ROW2 - 0.08 - 1.30
 """The heights (inches from the sheet's bottom) at which the first band of panels (a, b), the second (c) and the
-third (d, e) end."""
-PANELS = 6
-"""The number of lettered panels (a to f)."""
+third (d, e) end; the fourth (f, g) runs to the sheet's foot."""
+SPLIT = 2.38
+"""Where panel f ends; panel g begins a gutter to its right."""
+PANELS = 7
+"""The number of lettered panels (a to g)."""
 HEADLINE = ("Ensembl's record judged by sequence in twelve organisms: by the score of the recorded link, the two tiers "
             "of the record, the instrument's controls, the chain through assemblies, the replacements the gene "
-            "history names.")
+            "history names, the organisms on which nothing was developed.")
 W = style.WIDTH
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
@@ -74,7 +82,7 @@ DEVELOPED = (("human", "homo_sapiens"), ("mouse", "mus_musculus"), ("pig", "sus_
 """The five organisms development read, in the paper's order, by the words their keys use."""
 FURTHER = (("chimpanzee", "pan_troglodytes"), ("mouse lemur", "microcebus_murinus"), ("gorilla", "gorilla_gorilla"),
            ("rat", "rattus_norvegicus"), ("marmoset", "callithrix_jacchus"), ("rabbit", "oryctolagus_cuniculus"))
-"""The six organisms on which nothing was developed, in Figure 6e's order."""
+"""The six organisms on which nothing was developed, in the plan's order (panel g's)."""
 APART = ("zebrafish", "danio_rerio")
 """Zebrafish, judged apart: a row of its own under a rule."""
 GROUPS = (DEVELOPED, FURTHER, (APART,))
@@ -482,7 +490,7 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     _t(ax, x_sens, head, "sensitivity" + DAGGER, color=style.SECONDARY, ha="right")
     _t(ax, b0, head, "missed most" + DAGGER, color=style.SECONDARY)
     ax.plot([x_org, width - 0.02], [head - 0.06] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
-    yy = head - 0.06 - 0.1
+    yy = head - 0.06 - 0.085
     for word, org in failing:
         pair = str(src.after(f"after.sequence.control_lowest_pair.{org}").value)
         group = src.after(f"after.sequence.control_missed_group.{org}")
@@ -505,7 +513,7 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
                          width - x_org - 0.04, "small")
             _t(ax, x_org, yy - lead - 0.01, note, color=style.SECONDARY, va="top")
             yy -= (note.count("\n") + 1) * lead + 0.01
-        yy -= 0.13
+        yy -= 0.095
 
 
 # ---- e: the chain through assemblies -----------------------------------------------------------------------------------
@@ -563,7 +571,7 @@ def chain(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         yy -= 0.03
     foot = yy - 0.05
     _axis(ax, a0, a1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=x)
-    ky = foot - 0.17
+    ky = foot - 0.155
     _bar(ax, 0.06, ky, 0.13, 0.03, "record")
     t = _t(ax, 0.23, ky, "a recorded link", color=style.SECONDARY)
     kx = 0.23 + D.text_width(t) + 0.15
@@ -578,13 +586,12 @@ WITHIN = {"human": "first", "mouse": "second", "pig": "third"}
 """The words of the keys of the share within one assembly, by organism (the organisms whose record has such ids)."""
 
 
-def named(fig, src: Sources, top: float, bottom: float) -> None:
+def named(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Where Ensembl's gene history names possible replacements, judged by the sequence of the old gene, in the five
     organisms development read: through a change of assembly, the share of retired ids whose possible replacements
-    include the gene of the old sequence and the share whose every possible replacement is that gene; within one
-    assembly, the first share, for the organisms whose record has such ids. Each share is a solid blue bar with its
-    interval and its value."""
-    left, right = EDGE, W - EDGE
+    include the gene of the old sequence and the share whose every possible replacement is that gene, each a solid
+    blue bar with its interval and its value; within one assembly, the first share as a column of values, for the
+    organisms whose record has such ids."""
     y = _head(fig, "f", src.words(
         "Ensembl’s possible replacements include the right gene for {sequence.contains_across_human_share} of "
         "human ids across assemblies", bare="Ensembl’s possible replacements include the right gene"),
@@ -596,25 +603,27 @@ def named(fig, src: Sources, top: float, bottom: float) -> None:
     except sources.Awaited as e:
         D.awaiting(ax, e.what, frame=False)
         return
-    label, long, value = 0.86, 0.95, 0.3
-    columns = ((0.96, "across", "include", "include the right gene", "sequence.contains_across_{}_share", None),
-               (2.34, "across", "every", "all are the right gene", "sequence.only_across_{}_share", None),
-               (3.72, "within", "include", "include the right gene", "sequence.contains_within_{}_share", WITHIN))
+    label, long, value = 0.62, 0.33, 0.26
+    columns = ((0.68, "across", "include", "include the\nright gene", "sequence.contains_across_{}_share", None),
+               (1.33, "across", "every", "all are the\nright gene", "sequence.only_across_{}_share", None))
+    within = width - 0.02  # the right edge of the column of values within one assembly
     h1 = height - 0.03
-    h2 = h1 - style.LEAD[NOTE] - 0.02
-    for words, x0, x1 in (("through a change of assembly", columns[0][0], columns[1][0] + long + value),
-                          ("within one assembly", columns[2][0], columns[2][0] + long + value)):
-        _t(ax, (x0 + x1) / 2, h1, words, color=style.SECONDARY, ha="center", va="center_baseline")
-        ax.plot([x0, x1], [h1 - 0.05, h1 - 0.05], color=style.HAIRLINE, linewidth=style.LINE, zorder=2)
+    h2 = h1 - 1.5 * style.LEAD[NOTE] - 0.03  # the centre of the two lines of a column's head
+    x0, x1 = columns[0][0], columns[1][0] + long + value
+    _t(ax, (x0 + x1) / 2, h1, "through a change of assembly", color=style.SECONDARY, ha="center",
+       va="center_baseline")
+    ax.plot([x0, x1], [h1 - 0.05, h1 - 0.05], color=style.HAIRLINE, linewidth=style.LINE, zorder=2)
     for x0, _, _, words, _, _ in columns:
-        _t(ax, x0, h2, words, color=style.SECONDARY, va="center_baseline")
-    yy = h2 - 0.03
+        _t(ax, x0, h2, words, color=style.SECONDARY)
+    _t(ax, within, h1, "within one", color=style.SECONDARY, ha="right", va="center_baseline")
+    _t(ax, within, h2, columns[0][3], color=style.SECONDARY, ha="right")
+    yy = h2 - style.LEAD[NOTE] / 2 - 0.035
     for word, org in DEVELOPED:
         yy -= PITCH
         _t(ax, label, yy, word, ORGANISM, ha="right", va="center_baseline")
-        for x0, scope, column, _, key, words in columns:
+        for x0, scope, column, _, key, _ in columns:
             row = rows.get((org, scope))
-            if not row or (words is not None and word not in words):
+            if not row:
                 _t(ax, x0 + long / 2, yy, "no such ids", color=style.SECONDARY, ha="center", va="center_baseline")
                 continue
             x = _scale(x0, x0 + long)
@@ -622,11 +631,97 @@ def named(fig, src: Sources, top: float, bottom: float) -> None:
             _bar(ax, x0, yy + 0.012, x(float(row[f"{column}_exact" if column == "include" else "every_right"])) - x0,
                  0.03, "record")
             _whisker(ax, x(float(row[f"{column}_lower"])), x(float(row[f"{column}_upper"])), yy + 0.012)
-            _t(ax, x0 + long + value, yy, _pct(src, key.format(words[word] if words else word)), ha="right",
+            _t(ax, x0 + long + value, yy, _pct(src, key.format(word)), ha="right", va="center_baseline")
+        if rows.get((org, "within")) and word in WITHIN:
+            _t(ax, within, yy, _pct(src, f"sequence.contains_within_{WITHIN[word]}_share"), ha="right",
                va="center_baseline")
+        else:
+            _t(ax, within, yy, "no such ids", color=style.SECONDARY, ha="right", va="center_baseline")
     foot = yy - PITCH / 2 - 0.012
     for x0, *_ in columns:
-        _axis(ax, x0, x0 + long, foot, (0, 0.5, 1), ("0", "50", "100%"), at=_scale(x0, x0 + long))
+        _axis(ax, x0, x0 + long, foot, (0, 1), ("0", "100%"), at=_scale(x0, x0 + long))
+
+
+# ---- g: the organisms on which nothing was developed ----------------------------------------------------------------
+
+
+def further(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
+    """The six organisms on which nothing was developed, and zebrafish apart under a rule, beside the controls of
+    panel c that decide whether each is judged: the share of IDTrack's inferred answers that are exactly the
+    sequence's gene, a point with its interval on an axis from 50 % with the bar fixed beforehand (in grey, with the
+    organism's name, where the controls did not pass); the verdict by the rules fixed beforehand, computed here
+    from the same table; of the answers that are ties, how many hold the sequence's gene (an analysis after the
+    held-out half was opened); the share of answers on another gene. The title names the organisms that hold at
+    the bar and those that fail."""
+    try:
+        prec = {r["organism"]: r for r in src.table(PRECISION, scope="all", fold="both")}
+    except sources.Awaited as e:
+        D.heading(fig, "g", "organisms on which nothing was developed", left, top, f"awaiting: {e.what}")
+        return
+    verdict = {}
+    for _, org in FURTHER:
+        p = prec[org]
+        if p["gate"] != "passed" or int(p["idtrack_answers_inferred_units"]) < ORGANISM_JUDGED:
+            verdict[org] = D.NOT_JUDGED
+        elif float(p["idtrack_exact_lower"]) >= ORGANISM_BAR:
+            verdict[org] = "holds"
+        elif float(p["idtrack_exact_upper"]) < ORGANISM_BAR:
+            verdict[org] = "fails"
+        else:
+            verdict[org] = "between"
+    verdict[APART[1]] = "judged apart"
+    hold = [w for w, o in FURTHER if verdict[o] == "holds"]
+    fail = [w for w, o in FURTHER if verdict[o] == "fails"]
+    outcomes = [f"{_listed(hold)} {'holds' if len(hold) == 1 else 'hold'} at the bar"] if hold else []
+    if fail:
+        outcomes.append(f"{_listed(fail)} {'fails' if len(fail) == 1 else 'fail'}")
+    counted = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}[len(FURTHER)]
+    y = _head(fig, "g", f"on {counted} further organisms, " + (_listed(outcomes) if outcomes else "none is judged"),
+              left, right, top)
+    width, height = right - left, y - bottom
+    ax = _canvas(fig, left, bottom, width, height)
+    label, a0, a1, c_val, c_verdict = 0.66, 0.72, 1.16, 1.41, 1.455
+    c_ties, c_harm = width - 0.33, width - 0.02
+    x = _scale(a0, a1, 0.5, 1.0)
+    lead = style.LEAD[NOTE]
+    h1 = height - 0.03
+    h2 = h1 - lead
+
+    def word(x_, y_, text, size=NOTE, **kw):
+        return _t(ax, x_, y_, text, size, va="center_baseline", **kw)
+
+    word(a0, h1, "inferred answers", color=style.SECONDARY)
+    word(a0, h2, "exactly right", color=style.SECONDARY)
+    word(c_verdict, h2, "verdict", color=style.SECONDARY)
+    word(c_ties, h1, "ties" + DAGGER + " holding", color=style.SECONDARY, ha="right")
+    word(c_ties, h2, "its gene", color=style.SECONDARY, ha="right")
+    word(c_harm, h1, "another", color=style.SECONDARY, ha="right")
+    word(c_harm, h2, "gene", color=style.SECONDARY, ha="right")
+    start = h2 - 0.045
+    ys = [start - (k + 0.5) * PITCH for k in range(len(FURTHER))]
+    ys.append(ys[-1] - PITCH - 0.03)
+    rule_y = ys[-2] - PITCH / 2 - 0.015
+    ax.plot([0.16, width], [rule_y, rule_y], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+    foot = ys[-1] - PITCH / 2 - 0.004
+    _bar_line(ax, x(ORGANISM_BAR), foot, start + 0.005)
+    for (name, org), yy in zip(list(FURTHER) + [APART], ys):
+        p = prec[org]
+        decided = verdict[org] in ("holds", "fails")
+        passed = p["gate"] == "passed"
+        ink = style.INK if passed else style.MUTED
+        word(label, yy, name, ORGANISM, ha="right", bold=decided, color=style.INK if passed else style.SECONDARY)
+        _bar(ax, a0, yy + 0.012, a1 - a0, 0.044, "track", z=1)
+        _whisker(ax, x(float(p["idtrack_exact_lower"])), x(float(p["idtrack_exact_upper"])), yy + 0.012, color=ink)
+        D.mark(ax, x(float(p["idtrack_exact_share"])), yy + 0.012, "idtrack", True, 3.0, color=ink)
+        word(c_val, yy, _pct(src, f"organisms.{org}.primary_share"), ha="right")
+        word(c_verdict, yy, verdict[org], bold=decided, color=style.INK if decided else style.SECONDARY)
+        word(c_ties, yy, src.words("{aftk:after.sequence.ties_hold_gene." + org + "} of "
+                                   "{aftn:after.sequence.ties_hold_gene." + org + "}"), ha="right")
+        word(c_harm, yy, _pct(src, f"organisms.{org}.another_gene_share"), ha="right")
+    _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "75", "100%"), at=x)
+    _break(ax, a0 - 0.024, foot)
+    _t(ax, a1 + 0.16, foot - 0.03, f"dashed: the bar fixed beforehand, {D.percent(ORGANISM_BAR, 0)}", NOTE,
+       style.SECONDARY, va="top")
 
 
 # ---- the sheet ----------------------------------------------------------------------------------------------------------
@@ -638,8 +733,9 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     score(fig, src, left=EDGE, right=2.52, top=HEIGHT - 0.055, bottom=ROW1, under=UNDER)
     tiers(fig, src, left=2.60, right=W - 0.02, top=HEIGHT - 0.055, bottom=ROW1, under=UNDER)
-    controls(fig, src, top=ROW1 - 0.10, bottom=ROW2)
-    missed(fig, src, left=EDGE, right=2.40, top=ROW2 - 0.10, bottom=ROW3)
-    chain(fig, src, left=2.48, right=W, top=ROW2 - 0.10, bottom=ROW3)
-    named(fig, src, top=ROW3 - 0.07, bottom=0.02)
+    controls(fig, src, top=ROW1 - 0.01, bottom=ROW2)
+    missed(fig, src, left=EDGE, right=2.40, top=ROW2 - 0.08, bottom=ROW3)
+    chain(fig, src, left=2.48, right=W, top=ROW2 - 0.08, bottom=ROW3)
+    named(fig, src, left=EDGE, right=SPLIT, top=ROW3 - 0.06, bottom=0.02)
+    further(fig, src, left=SPLIT + 0.07, right=W - EDGE, top=ROW3 - 0.06, bottom=0.02)
     return fig

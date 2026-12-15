@@ -50,7 +50,7 @@ FIGURES = {
     "fig3_joins": Figure("fig3_joins", "main", 6),
     "fig4_names": Figure("fig4_names", "main", 5),
     "fig5_across": Figure("fig5_across", "main", 5),
-    "fig6_evidence": Figure("fig6_evidence", "main", 7),
+    "fig6_evidence": Figure("fig6_evidence", "main", 6),
     "fig7_use": Figure("fig7_use", "main", 6),
     "fig8_every": Figure("fig8_every", "main", 2),
     "ed1_language": Figure("ed1_language", "extended"),

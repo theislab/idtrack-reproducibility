@@ -62,9 +62,11 @@ to). Its difference from the reading at that release is the row `GIVEN`; the cal
 draws, is the row `UNDATED`."""
 GIVEN = "after.uc_models.labels_idtrack_minus_reference"
 UNDATED = "after.uc_models.labels.idtrack_undated.minus_reference"
-LABEL_ROUTES = (("exact", "usual", False, "exact matching"), ("updater", "other", True, "an updater"),
-                (ONE_CALL, "idtrack", True, "IDTrack, given the release"))
-"""The routes of panel c beside its reference: (route, kind of mark, dated, words)."""
+LABEL_ROUTES = (("exact", "usual", False, "exact matching", 3.4), ("updater", "usual", False, "an updater", 2.1),
+                (ONE_CALL, "idtrack", True, "IDTrack, given the release", 3.2))
+"""The routes of panel c beside its reference: (route, kind of mark, dated, words, the mark's size). Exact matching
+and an updater are both the usual route and carry its diamond, as on every sheet (Figure 7d); on this one axis the
+updater's is the smaller."""
 METRIC = "pearson_de_delta"
 """The tutorial's endpoint fixed before the run: the correlation of the predicted change of the most changed genes."""
 
@@ -331,10 +333,9 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
             yy -= pitch
             yc = yy + pitch / 2
             ax.plot(span, [yc, yc], color=style.LANE, linewidth=style.THREAD["context"], zorder=0)
-            for route, kind, dated, _ in LABEL_ROUTES:
+            for route, kind, dated, _, size in LABEL_ROUTES:
                 if route in points[u]:
-                    D.mark(ax, points[u][route], yc, kind, dated, 3.0 if route != ONE_CALL else 3.2,
-                           z=7 if route == ONE_CALL else 6)
+                    D.mark(ax, points[u][route], yc, kind, dated, size, z=7 if route == ONE_CALL else 6)
             ax.annotate(_name(u), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                         va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
     ax.set_xlabel("cells labeled as the authors did, points from the line", labelpad=1)
@@ -342,8 +343,8 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
     key = blank(fig, left + INDENT, plot_top - height - 0.36, right - left - INDENT, 0.1,
                 xlim=(0, right - left - INDENT), ylim=(0, 0.1))
     x = 0.0
-    for route, kind, dated, words in LABEL_ROUTES:
-        D.mark(key, x + 0.04, 0.05, kind, dated, 3.0)
+    for route, kind, dated, words, size in LABEL_ROUTES:
+        D.mark(key, x + 0.04, 0.05, kind, dated, size)
         _text(key, x + 0.1, 0.05, words, "small", style.SECONDARY)
         x += 0.1 + _width(fig, words, "small") + 0.12
     return plot_top - height - 0.36
@@ -448,8 +449,8 @@ def tutorial(fig, src: Sources, top: float) -> float:
             (1.45, pooled.value, pooled.low, pooled.high, src.words(
                 "the conditions drawn\n{aft:after.uc_models.tutorial_difference_pooled_conditions}† "
                 "({aftlow:after.uc_models.tutorial_difference_pooled_conditions} to "
-                "{afthigh:after.uc_models.tutorial_difference_pooled_conditions}) over targets;\n"
-                f"{seeds_t[0]} to {seeds_t[1]}† over seeds, "
+                "{afthigh:after.uc_models.tutorial_difference_pooled_conditions})\nover targets; "
+                f"{seeds_t[0]} to {seeds_t[1]}†\nover seeds, "
                 "Student’s t")),
             (0.45, control.value, c_low.value, c_high.value, src.words(
                 "targets both arms feed\n" + _decimals(control.value, 3) + "† "
