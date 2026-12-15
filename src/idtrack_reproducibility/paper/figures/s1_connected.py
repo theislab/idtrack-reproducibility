@@ -120,17 +120,18 @@ class Scale:
         return self.x0 + self.width
 
 
-def _bar(ax, at: Scale, y: float, miss: Miss, kind: str, tall: float = 0.046, track: bool = True) -> None:
+def _bar(ax, at: Scale, y: float, miss: Miss, kind: str, tall: float = 0.046, track: bool = True,
+         fill: str | None = None) -> None:
     """One route’s bar at height `y` (its centre) on its scale: the pale track the length of the axis, the bar from
-    zero in the route’s grey (what is not read right rests on nothing), its interval as a whisker over it and the
-    share on another gene as a thin orange bar under it."""
+    zero in the route’s grey (what is not read right rests on nothing) or, for a bar of answers, in `fill`, the hue
+    of what the answers rest on; its interval as a whisker over it and the share on another gene as a thin orange
+    bar under it."""
     top, bottom = y + tall * 0.62, y - tall * 0.38
     if track:
         ax.add_patch(Rectangle((at.x0, bottom), at.width, top - bottom, facecolor=style.LANE, edgecolor="none",
                                zorder=1))
-    grey = style.ROUTE_GREY[kind]
-    ax.add_patch(Rectangle((at.x0, bottom), at(miss.value) - at.x0, top - bottom, facecolor=grey, edgecolor="none",
-                           zorder=2))
+    ax.add_patch(Rectangle((at.x0, bottom), at(miss.value) - at.x0, top - bottom,
+                           facecolor=fill or style.ROUTE_GREY[kind], edgecolor="none", zorder=2))
     if miss.low is not None and miss.high is not None:
         yy = top + 0.012
         ax.plot([at(miss.low), at(miss.high)], [yy, yy], color=style.INK, linewidth=style.LINE, zorder=4,
@@ -449,8 +450,10 @@ def records(fig, src: Sources, top: float, bottom: float) -> None:
 
 def declared(fig, src: Sources, top: float, bottom: float, right: float) -> None:
     """Panel d: the held-out identifiers that their database withdrew (NCBI) or deleted (UniProt), whose truth is no
-    gene: the share each route answers with a gene, in the route's grey (an answer where the database says none),
-    human and mouse; the call’s counts in human are rows of the table of analyses made after the opening (4.3)."""
+    gene: the share each route answers with a gene, the bar in the hue of Ensembl's record, which both routes'
+    answers rest on (the gene the identifier's last release attached, followed along the record), the route told by
+    its mark; human and mouse; the call’s counts in human are rows of the table of analyses made after the opening
+    (4.3)."""
     y = D.heading(fig, "d", "where the database says none, IDTrack\nanswers with the gene last attached", LEFT, top,
                   "identifiers their database withdrew or deleted")
     h = y - bottom
@@ -472,7 +475,7 @@ def declared(fig, src: Sources, top: float, bottom: float, right: float) -> None
                 row = _one(src, _path(RECORD, organism), family=family, route=route, fold="sealed",
                            record_status=status, truth_source="record_declared_none")
                 share = _float(row["answered_truth_none_share"])
-                _bar(ax, at, yy + dy, Miss(share), kind, tall=0.028)
+                _bar(ax, at, yy + dy, Miss(share), kind, tall=0.028, fill=style.HISTORY)
                 D.mark(ax, at.x0 - 0.04, yy + dy + 0.004, kind, kind != "idtrack", 2.6, z=6)
                 # each bar its share: IDTrack's in human as the table of analyses after the opening states it
                 text = (src.words(f"{{aft:after.{row_name}}}†") if organism == "homo_sapiens" and kind == "idtrack"
@@ -532,7 +535,8 @@ def probe_sets(fig, src: Sources, top: float, bottom: float, right: float) -> No
 
 def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     """Panel e: every identifier of the five databases that the last release’s table pairs with a gene, read by one
-    call at that release: the share whose genes are the table’s own (ink; the count a stated key), the share where
+    call at that release: the share whose genes are the table’s own (in the hue of Ensembl's record, which the
+    answers rest on; the count a stated key), the share where
     the table’s other genes lie on patches or haplotypes, which the call sets aside by its documented rule (grey),
     and any other difference in orange (none is drawn where there is none, and its key then says so, with each
     organism's count where there is one). A round trip through the table the
@@ -561,7 +565,8 @@ def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
         ax.text(x0, yy + 0.075, src.words(f"{{connected.table_identical_{key}_ids}}") + " identifiers whose genes "
                 "are the table’s own", fontsize=style.SIZE["small"], ha="left", va="baseline", color=style.INK)
         lo, tall, span = yy - 0.032, 0.07, x1 - x0
-        ax.add_patch(Rectangle((x0, lo), span * same / total, tall, facecolor=style.INK, edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((x0, lo), span * same / total, tall, facecolor=style.HISTORY, edgecolor="none",
+                               zorder=2))
         if aside:
             ax.add_patch(Rectangle((x0 + span * same / total, lo), span * aside / total, tall,
                                    facecolor=style.MUTED, edgecolor="none", zorder=2))
