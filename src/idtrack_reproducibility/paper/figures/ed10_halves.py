@@ -8,8 +8,9 @@ Panels: a, every compared accuracy as one point, open half against held-out half
 same points near one and near zero, enlarged; d, the held-out half less the open half of each, with its 95 % interval
 (`halves.difference_*`), ordered, those whose interval excludes zero in ink (`differs`), an interval cut at the frame
 ending in an arrowhead, with the count of them among the distinct rows beside one in twenty of the distinct
-rows (`DISTINCT`, rows of the table of analyses made after the opening); e, the compared accuracies of each experiment, one square each, those that
-differ in ink, and beside them each accuracy's difference as a point on one axis of points.
+rows (`DISTINCT`, rows of the table of analyses made after the opening); e, the compared accuracies of each
+experiment, one square each, those that differ in ink, and beside them each accuracy's difference as a point on one
+axis of points.
 
 Before the table exists the panels are their frames.
 """
