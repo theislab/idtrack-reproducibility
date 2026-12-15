@@ -12,12 +12,14 @@ vocabulary are gene lists with a date; IDTrack reads data of another date into t
 - d, a cell-type classifier under a portal's names: its absent weight and the absent features each route finds a
   name of the portal for, and under them the cells labeled as their authors did, as two differences: the reading at
   the deposit's release over exact matching, and IDTrack given no release over that reading (`classifier`);
-- e, a model's own perturbation tutorial: its padded targets, the targets each route reads into the vocabulary, and
-  on one line the model's output with the targets read and with the padding (`tutorial`);
+- e, a model's own perturbation tutorial: its padded targets, the targets each route reads into the vocabulary
+  (IDTrack's bar split as in panels b and d: its recorded links alone read as many, so it is the blue of Ensembl's
+  record), and the model's output, named as the correlation of the predicted change, with the targets read and with
+  the padding (`tutorial`);
 - f, symbol-keyed model vocabularies: the counts of three datasets they do not receive, and the part Ensembl's
   record puts back (`counts`).
 
-The key at the sheet's foot names the routes' marks and the fills of a bar.
+The key at the sheet's foot names, on one line, the routes' marks and the hatched green of an inferred link.
 
 Sources: the experiments `portal`, `integration`, `uc_models` and `vocabularies` (docs/experiments); the numbers
 of panel c, the values of panel b's second bar, IDTrack's row of the labels of panel d and the named case of panel a
@@ -34,6 +36,7 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Columns, Sources, framed
+from idtrack_reproducibility.target import TARGET
 
 __all__ = ["HEADLINE", "HEIGHT", "classifier", "counts", "draw", "opening", "pooling", "portal", "tutorial"]
 
@@ -63,6 +66,8 @@ LABELS = "after.uc_models.labels.idtrack_undated.minus_reference"
 IDTrack given no release less the reading at the deposit's release, in points, over the deposits both read.
 Supplementary Figure 4c draws another call, IDTrack given the release (`s4_models.ONE_CALL`), and states both."""
 TARGETS = "results/experiments/uc_models/derived/tables/{label}/finetune_inputs_targets.tsv"
+ROUTES = "results/experiments/uc_models/derived/tables/{label}/perturb_routes.tsv"
+"""The tutorial's screen read by every route: the targets each feeds the model (`targets_fed`)."""
 VOCABULARIES = "results/experiments/vocabularies/derived/scores/table.tsv"
 TUTORIAL_VOCABULARY = "scgpt_vocab_mirror"
 """The vocabulary the tutorial's model loads (its list in the vocabularies experiment)."""
@@ -100,20 +105,22 @@ def _text(ax, x: float, y: float, text: str, size: str = "tick", color: str = st
 
 
 def _merge(ax, x: float, y: float) -> None:
-    """A merge in Ensembl's record at (x, y): the glyph of a merge (`draw.knot`), as the key to the figures draws it,
-    on a ring of the paper's white so that it stands clear of the ribbon under it."""
-    ax.plot([x], [y], marker="o", markersize=6.0, linestyle="none", markerfacecolor=style.PAPER,
-            markeredgecolor="none", zorder=8.5)
-    D.knot(ax, "merge", x, y, size=6.6, z=9)
+    """A merge that Ensembl's record states, at (x, y) on the ribbon of the record: a disc in the record's blue
+    inside a ring of the paper's white, so that it stands clear of the ribbon under it. Orange is kept for an answer
+    on another gene, which a merge that the record states is not."""
+    ax.plot([x], [y], marker="o", markersize=6.6, linestyle="none", markerfacecolor=style.HISTORY,
+            markeredgecolor=style.PAPER, markeredgewidth=1.2, zorder=9)
 
 
 # ---- a. a frozen list on the shelf -------------------------------------------------------------------------------
 
 
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
-    """Three frozen lists pinned on one shelf of releases; for each, on two lines, what the usual route makes of one
-    real case at the pin (a grey thread to a dashed open square) and what IDTrack makes of it (the ribbon of
-    Ensembl's record to the answer). Each pin's dotted line starts under the years, so that they read clear."""
+    """Three frozen lists pinned on one shelf of releases, which ends at the release every figure's answers are
+    asked to; for each, on two lines, what the usual route makes of one real case at the pin (a grey thread to a
+    dashed open square) and what IDTrack makes of it (the ribbon of Ensembl's record to the answer; the merge that
+    the record states is a disc in the record's blue, named). Each pin's dotted line starts under the years, so that
+    they read clear."""
     top = _heading(fig, "a", "each frozen list loses an identifier of another date that IDTrack reads", LEFT, RIGHT,
                    top) + 0.04
     height = top - bottom
@@ -130,8 +137,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     padded = [r for r in src.table(TARGETS, fold="open") if r["padded_exact"] == "yes" and r["padded_read"] == "no"]
     target = max(padded, key=lambda r: (int(r["cells"]), r["target"]))  # the padded target with most perturbed cells
 
-    # the shelf: from a little before the earliest pin to one release after the latest
-    first, final = min(features_at, vocabulary_at, old_pin) - 3, max(new_pin, old_pin) + 1
+    # the shelf: from a little before the earliest pin to the release the answers of every figure are asked to
+    first, final = min(features_at, vocabulary_at, old_pin) - 3, TARGET
     shown = list(range(first, final + 1))
     years, assembly, changes = D.release_context("homo_sapiens", shown)
     names = {r: assembly for r in shown}
@@ -193,6 +200,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     D.ribbon(ax, [at(old_pin), at(new_pin)], [lower] * 2, "record", "path", z=4)
     D.knot(ax, "read", at(old_pin), lower, size=6.0, z=9)
     _merge(ax, at.step(last + 1), lower)
+    _text(ax, at.step(last + 1) + 0.04, beneath - 0.004, "merge", "small", style.HISTORY)
     _text(ax, at(old_pin - 2) - half - 0.03, beneath, merged_into, "small", style.SECONDARY, ha="right")
     _text(ax, page_x - 0.08, y, symbol, "small", style.SECONDARY, ha="right")
     called(at(new_pin), lower, merged_into, case["record_successors_target"])
@@ -213,13 +221,14 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     y = board - 0.86
     label(y, "a model’s vocabulary", f"{target['target']}, perturbed in the model’s\nown tutorial")
     upper, lower = y + gap / 2, y - gap / 2
-    page_x = at(first) - half - 0.02
+    start = at(first) - half  # the shelf's left end: the screen is older, so its lane comes in across a break
+    page_x = start - 0.08
     D.sheet(ax, page_x, y, width=8.0, height=10.0, lines=3)
     usual(page_x + 0.06, at(vocabulary_at), upper, "padded")
-    D.lane(ax, at(first) - half + 0.06, at.end(vocabulary_at), lower)
-    D.ribbon(ax, [at(first) - half + 0.06, at(vocabulary_at)], [lower] * 2, "record", "path", z=4)
-    D.break_mark(ax, at(first) - half + 0.03, lower, lw=0.6, rise=0.03)
-    D.knot(ax, "read", at(first) - half + 0.06, lower, size=6.0, z=9)
+    D.lane(ax, start, at.end(vocabulary_at), lower)
+    D.ribbon(ax, [start + 0.125, at(vocabulary_at)], [lower] * 2, "record", "path", z=4)
+    D.break_mark(ax, start + 0.04, lower, lw=0.6, rise=0.03)
+    D.knot(ax, "read", start + 0.125, lower, size=6.0, z=9)
     called(at(vocabulary_at), lower, target["read"])
     pin(vocabulary_at, upper + 0.03)
 
@@ -364,12 +373,12 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     """Pooling twelve public datasets of one tissue, in two halves. The title: the genes the pool of all twelve loses
     by name, by gene id and by IDTrack's harmonizer, of all it holds. First half, all twelve pooled: the pool step
     by step for the three routes, the genes lost as each dataset joins in order of release (from two datasets, the
-    first pool), on an axis broken between the join by name and the other two, so that where the harmonizer passes
-    the join by gene id is seen; the datasets as pages under it; beside it the named protein-coding and the variable
-    genes each route loses. Second half, a pair of datasets (the mean over every pair, with its interval): read from
-    their names alone, the join by name against IDTrack, then from their gene ids, the join by gene id against
-    IDTrack's harmonizer; genes lost on a logarithmic axis, and the keys joined to two genes. Every number is an
-    analysis after the opening: one dagger, on the grey line."""
+    first pool, as the words beside the pages say), on an axis broken between the join by name and the other two, so
+    that where the harmonizer passes the join by gene id is seen; the datasets as pages under it; beside it the named
+    protein-coding and the variable genes each route loses. Second half, a pair of datasets (the mean over every
+    pair, with its interval): read from their names alone, the join by name against IDTrack, then from their gene
+    ids, the join by gene id against IDTrack's harmonizer; genes lost on a logarithmic axis, and the keys joined to
+    two genes. Every number is an analysis after the opening: one dagger, on the grey line."""
     lost = "after.integration.all_twelve.{}.lost"
     title = src.words("pooled, twelve datasets lose {aftk:" + lost.format("name") + "} of {aftn:"
                       + lost.format("name") + "} genes by name, {aftk:" + lost.format("id") + "} by gene id and "
@@ -410,7 +419,7 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         ax = high if route == "name" else low
         if route != "name" and max(ys) > LOW_TOP:
             raise ValueError(f"{route}: {max(ys)} genes lost stand above the lower part of the axis")
-        D.series(ax, xs, ys, kind, dated, size=2.6, weight="path" if kind == "idtrack" else "focus")
+        D.series(ax, xs, ys, kind, dated, size=2.6)
         row = lost.format(route)
         if route == "name":
             ax.annotate(src.words(f"{words} {{aftk:{row}}}"), (xs[-1], ys[-1]), xytext=(4.0, 0),
@@ -431,6 +440,8 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
                    linewidth=0.4)
         _text(under, (a + b) / 2, 0.16, str(release), "small", style.SECONDARY, ha="center", va="top")
     D.axis_title(under, 0.5 - 0.3, 0.16, "release", ha="right", linespacing=1.1)
+    # twelve pages and eleven points: the first dataset alone is no pool
+    _text(under, max(ks) + 0.5 + 0.06 / plot_w * max(ks), 0.25, "a pool begins at two", "small", style.SECONDARY)
     # beside the chart: the named protein-coding genes and the variable genes each route loses
     vx = right - 0.02
     block = 0.9
@@ -500,8 +511,9 @@ def _labeled(fig, src: Sources, left: float, right: float, top: float) -> None:
     """Under panel d's rows, the cells the classifier labels as their authors did, as two differences in points on
     one axis with a line at zero: the reading at the release a deposit states over exact matching (the gain: a
     stated key with its interval), then IDTrack given no release over the reading at the deposit's release (`LABELS`,
-    a row of the table of analyses made after the opening: level with it). Each difference is named by the marks of
-    its two routes; the open circle is IDTrack given no release."""
+    a row of the table of analyses made after the opening: level with it). Each difference is named by the marks
+    and the words of its two routes; the open circle is IDTrack given no release. A stroke marks zero in each row;
+    where a row's mark stands on zero the stroke ends under the mark."""
     width = right - left
     tall = 0.56
     ax = blank(fig, left, top - tall, width, tall, xlim=(0, width), ylim=(-tall, 0))
@@ -520,17 +532,17 @@ def _labeled(fig, src: Sources, left: float, right: float, top: float) -> None:
         x = 0.0
         for piece in pieces:
             if isinstance(piece, tuple):
-                D.mark(ax, x + 0.045, y + 0.004, *piece, 2.8)
-                x += 0.11
+                D.mark(ax, x + 0.04, y + 0.004, *piece, 2.8)
+                x += 0.095
             else:
-                x += D.text_width(_text(ax, x, y, piece, "small", va="center_baseline")) + 0.045
+                x += D.text_width(_text(ax, x, y, piece, "small", va="center_baseline")) + 0.05
 
     _text(ax, 0, -0.04, "cells labeled as their authors did", "small", style.SECONDARY, va="center_baseline")
     _text(ax, c_val, -0.04, "points", "small", style.SECONDARY, ha="right", va="center_baseline")
-    rows = ((-0.145, (("careful", True), "the deposit’s release over", ("usual", False), "exact matching"),
+    rows = ((-0.145, (("careful", True), "deposit’s release over", ("usual", False), "exact matching"),
              "careful", True, gain and gain[0], gain and gain[1], gain and gain[2],
              src.words("{valc:uc_models.accuracy_careful_minus_exact}", bare="")),
-            (-0.335, (("idtrack", False), "IDTrack given no release over", ("careful", True)),
+            (-0.335, (("idtrack", False), "IDTrack, no release, over", ("careful", True), "deposit’s release"),
              "idtrack", False, level.value, level.low, level.high, src.words("{aft:" + LABELS + "}†")))
     for y, pieces, kind, dated, value, low, high, text in rows:
         named(y, pieces)
@@ -542,10 +554,10 @@ def _labeled(fig, src: Sources, left: float, right: float, top: float) -> None:
         _text(ax, c_val, y - 0.09, text, "small", ha="right", va="center_baseline",
               fontweight="bold" if kind == "idtrack" else "normal")
     foot = -0.335 - 0.09 - 0.045
-    for y, *_ in rows:  # no difference: a stroke at zero in each row
-        ax.plot([at(0)] * 2, [y - 0.09 - 0.035, y - 0.09 + 0.035], color=style.INK, linewidth=style.LINE,
-                zorder=1.5)
-    ax.plot([at(0)] * 2, [foot, -0.335 - 0.09 - 0.035], color=style.INK, linewidth=style.LINE, zorder=1.5)
+    for y, _, _, _, value, *_ in rows:  # no difference: a stroke at zero in each row, clear of a mark that stands on it
+        on_zero = value is not None and abs(at(value) - at(0)) < 0.04
+        ax.plot([at(0)] * 2, [y - 0.09 - 0.045, y - 0.09 + (-0.034 if on_zero else 0.035)], color=style.INK,
+                linewidth=style.LINE, zorder=1.5)
     ax.plot([a0, a1], [foot, foot], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
     for v, words in ((0, "0"), (5, "5")):
         ax.plot([at(v)] * 2, [foot, foot - 0.025], color=style.SECONDARY, linewidth=style.LINE)
@@ -591,7 +603,8 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     rows_top, rows_bottom = y - 0.44, strip + 0.2
     ax = place(fig, x0 + labels, rows_bottom, right - x0 - labels - 0.36, rows_top - rows_bottom)
     D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=labels * 72 - 3,
-           columns={"value": (25, src.words("named, of\n{valn:uc_models.classifier_idtrack_back_share}"))})
+           columns={"value": (25, src.words("held-out models’ absent\nfeatures named, of "
+                                            "{valn:uc_models.classifier_idtrack_back_share}"))})
     _labeled(fig, src, x0, right, strip)
 
 
@@ -623,25 +636,35 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     _text(cx, 0, 0.05, src.words("perturbed cells; dashed: {uc_models.tutorial_cells_padded} of "
                                  "{uc_models.tutorial_cells}"), "small", style.SECONDARY)
     total = float(src.raw("uc_models.tutorial_targets"))
+    # IDTrack's bar by what its answers rest on, as in panels b and d: the targets its recorded links read, then
+    # what an inferred link adds
+    fed = {r["route"]: float(r["targets_fed"]) for r in src.table(ROUTES, fold="open")}
+    recorded, whole = fed["idtrack_recorded:given"], fed["idtrack_inferred:given"]
+    if not recorded <= whole == float(src.raw("uc_models.tutorial_restored_idtrack")):
+        raise ValueError("the targets IDTrack reads are not those of its recorded links and what a link adds")
     items = [
         D.Row("a two-line recipe", "careful", float(src.raw("uc_models.tutorial_restored_recipe")),
               rests=None, text=src.words("{uc_models.tutorial_restored_recipe}"), dated=True),
-        D.Row("IDTrack", "idtrack", float(src.raw("uc_models.tutorial_restored_idtrack")), rests=None,
-              bold=True, text=src.words("{uc_models.tutorial_restored_idtrack}"), dated=True),
+        D.Row("IDTrack", "idtrack", whole, bold=True, text=src.words("{uc_models.tutorial_restored_idtrack}"),
+              dated=True, parts=((recorded, "record"),) + (((whole - recorded, "inferred"),) if whole > recorded
+                                                           else ())),
     ]
     labels = 0.82
     rows_top = y - 0.66
     ax = place(fig, x0 + labels, rows_top - 0.28, right - x0 - labels - 0.3, 0.28)
     D.rows(ax, items, limits=(0, total), as_percent=False, axis=False, label_width=labels * 72 - 3,
            columns={"value": (20, "read")})
-    # the model's output on the conditions concerned, with the targets read and with the padding: one line
-    out = blank(fig, x0, bottom + 0.5, width, 0.12, xlim=(0, width), ylim=(0, 0.12))
-    x = D.text_width(_text(out, 0, 0.06, "model output:", "small", style.SECONDARY, va="center_baseline")) + 0.05
-    for key, kind, dated, words in (("uc_models.tutorial_output_read", "idtrack", True, "read"),
+    # the model's output on the conditions concerned, with the targets read and with the padding: what it is on one
+    # line, the two values under it
+    out = blank(fig, x0, bottom + 0.42, width, 0.24, xlim=(0, width), ylim=(0, 0.24))
+    _text(out, 0, 0.18, "model output, correlation of predicted change:", "small", style.SECONDARY,
+          va="center_baseline")
+    x = 0.0
+    for key, kind, dated, words in (("uc_models.tutorial_output_read", "idtrack", True, "targets read"),
                                     ("uc_models.tutorial_output_exact", "usual", False, "padded")):
         D.mark(out, x + 0.035, 0.064, kind, dated, 3.0)
         x += 0.09 + D.text_width(_text(out, x + 0.09, 0.06, src.words(f"{words} {{{key}}}"), "small",
-                                       va="center_baseline")) + 0.07
+                                       va="center_baseline")) + 0.1
 
 
 # ---- f. symbol-keyed vocabularies ---------------------------------------------------------------------------------
@@ -663,7 +686,7 @@ def counts(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         ax.spines["left"].set_visible(False)
         ax.set_yticks([])
         ax.set_xticks([0, 0.1])
-        ax.set_xticklabels(["0", "10%"])
+        ax.set_xticklabels(["0" if c == 0 else "", "10%"])  # zero once: the three axes' labels stand apart
         style.quiet(ax)
         ax.set_title(year, fontsize=style.SIZE["tick"], color=style.INK, pad=2, loc="left")
         for k, (words, vocab) in enumerate(VOCABS):
@@ -714,28 +737,24 @@ def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: 
 
 
 def _foot_key(fig, top: float) -> None:
-    """The sheet's key at its foot, as Figures 1, 3, 4 and 8 have: the routes' marks on one line, the fills of a
-    bar on the next. The triangle of the join by gene id and the orange of another gene are named where they
-    stand, in panels c and b."""
+    """The sheet's key at its foot, on one line: the routes' marks (the triangle of panel c's join by gene id and
+    the open circle of panel d's call given no release among them), then the hatched green of an inferred link, the
+    thin end of IDTrack's bars in panels b and d. The blue of Ensembl's record is named where it stands, in panels a
+    and f, and the orange of another gene in panel b."""
     w, h = fig.get_size_inches()
     ax = blank(fig, 0.0, 0.0, w, top, xlim=(0, w), ylim=(0, top))
-    x, y = LEFT + 0.05, top - 0.05
+    x, y, gap = LEFT + 0.05, top - 0.06, 0.125
     for kind, dated, words in (("usual", False, "the usual route"), ("careful", True, "the careful route"),
-                               ("idtrack", True, D.CALLED[True])):
+                               ("other", False, D.TRIANGLE[False]), ("idtrack", True, D.CALLED[True]),
+                               ("idtrack", False, D.CALLED[False].split(", ", 1)[1])):
         D.mark(ax, x, y, kind, dated, 3.2)
-        t = _text(ax, x + 0.08, y, words, "note", style.SECONDARY)
-        x += 0.08 + D.text_width(t) + 0.2
-    x, y = LEFT + 0.0, y - style.LEAD["note"] - 0.02
-    for kind, words in (("record", "rests on Ensembl’s record"), ("inferred", "an inferred link")):
-        patch = Rectangle((x, y - 0.03), 0.12, 0.06, linewidth=0.5 if kind == "inferred" else 0.0,
-                          facecolor={"record": style.HISTORY, "inferred": style.ground("inferred")}[kind],
-                          edgecolor=style.EXTERNAL if kind == "inferred" else "none",
-                          hatch="//////" if kind == "inferred" else None)
-        if kind == "inferred":
-            patch.set_gid("ground:inferred:an inferred link")
-        ax.add_patch(patch)
-        t = _text(ax, x + 0.16, y, words, "note", style.SECONDARY)
-        x += 0.16 + D.text_width(t) + 0.2
+        t = _text(ax, x + 0.075, y, words, "small", style.SECONDARY, va="center_baseline")
+        x += 0.075 + D.text_width(t) + gap
+    patch = Rectangle((x - 0.035, y - 0.03), 0.12, 0.06, linewidth=0.5, facecolor=style.ground("inferred"),
+                      edgecolor=style.EXTERNAL, hatch="//////")
+    patch.set_gid("ground:inferred:an inferred link")
+    ax.add_patch(patch)
+    _text(ax, x + 0.125, y, "an inferred link", "small", style.SECONDARY, va="center_baseline")
 
 
 def draw(repository: Path, data: Path | None = None):
@@ -743,7 +762,7 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    top, a_bottom, b_bottom, foot = HEIGHT - 0.06, 4.8, 2.5, 0.3
+    top, a_bottom, b_bottom, foot = HEIGHT - 0.06, 4.8, 2.5, 0.2
     split = 2.2
     _or_awaited(fig, "a", (LEFT, RIGHT, top, a_bottom), "the cases of the frozen lists", opening, src, top,
                 a_bottom)
@@ -757,5 +776,5 @@ def draw(repository: Path, data: Path | None = None):
                 3.495, b_bottom - 0.08, foot)
     _or_awaited(fig, "f", (3.535, RIGHT, b_bottom - 0.08, foot), "the vocabularies’ counts", counts, src, 3.535,
                 RIGHT, b_bottom - 0.08, foot)
-    _foot_key(fig, foot - 0.02)
+    _foot_key(fig, foot - 0.03)
     return fig
