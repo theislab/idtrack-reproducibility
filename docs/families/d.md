@@ -1,6 +1,6 @@
 # D: real-world inputs
 
-Family D asks IDTrack what its users ask of real lists: the release a list of identifiers comes from (D2); the symbols of published marker lists (D3); and mixed lists of every kind of identifier in one batch call (D4). It also holds the place of a gene model, Ensembl's own judgement of which gene of a later release holds an old gene's exons ([the place](#the-place)), which the [sequence experiment](../experiments/sequence.md) uses as its instrument of place. Its code is `idtrack_reproducibility.families.d`; its data are `<families>/d/` (`queries/<organism>/`; `runs/<run>/<organism>/` with one run folder per part and tree: `d4c2dda_d2`, `d4c2dda_d3`, `d4c2dda_d4`, `71690ab_d2`, `main_d2`, `main_d3`, `main_d4`; `inputs/`: D3's lists with their `SOURCES.tsv`; `truth/`: the check of the chain mapping; `checks/`); the design is in [the methods](../methods.md#d-real-world-inputs). D3 is plain conversions run by F0's runner; D2 (`infer_source`) and D4 (the batch call) are asked through family E's adapter ([E](e.md)) by `run_d`.
+Family D asks IDTrack what its users ask of real lists: the release a list of identifiers comes from (D2); the symbols of published marker lists (D3); and mixed lists of every kind of identifier in one batch call (D4). It also holds the place of a gene model, Ensembl's own judgement of which gene of a later release holds an old gene's exons ([the place](#the-place)), which the [sequence experiment](../experiments/sequence.md) uses as its instrument of place. Its code is `idtrack_reproducibility.families.d`; its data are `<families>/d/` (`queries/<organism>/`; `runs/<run>/<organism>/` with one run folder per part and tree: `d4c2dda_d2`, `d4c2dda_d3`, `d4c2dda_d4`, `71690ab_d2`, `main_d2`, `main_d3`, `main_d4`, `v0.2.0_d2`, `v0.2.0_d3`, `v0.2.0_d4`; `inputs/`: D3's lists with their `SOURCES.tsv`; `truth/`: the check of the chain mapping; `checks/`); the design is in [the methods](../methods.md#d-real-world-inputs). D3 is plain conversions run by F0's runner; D2 (`infer_source`) and D4 (the batch call) are asked through family E's adapter ([E](e.md)) by `run_d`.
 
 D's published sets hold the strata its generators make: D2's synthetic lists, D3's lists of PanglaoDB, CellMarker 2.0 and MSigDB, D4's mixed lists. A published set is never rewritten: the sets that also held lines of other strata are replaced, in their order, by sets of their lines of these strata, the same lines byte for byte (`python -m idtrack_reproducibility.families.replace`): `d2_v1` by `d2_v3` and the revisions `d2_r1` to `d2_r4` by `d2_r5` to `d2_r8` (pig and mouse: `d2_r1` and `d2_r4` by `d2_r5` and `d2_r8`); human's `d3_v1`, `d3_r1` and `d3_r2` by `d3_v2`, `d3_r3` and `d3_r4`; the modest selection `modest_v1` of pig, mouse and human by `modest_v2`. Each new manifest names its source, the source's sha256 and the strata kept (`subset_of`; `whole` where every line is kept). The replaced sets and selections are moved whole, with their manifests, to `<families>/d/sets_replaced/<organism>/` and `panels_replaced/<organism>/`, which no listing and no published area reads; `<families>/d/replaced.tsv` records every move (the set, its sha256 before and after the move, the set that replaces it). D's first part, D1, is not published: its sets are moved there too, replaced by none.
 
@@ -156,6 +156,18 @@ python -m idtrack_reproducibility.families.d.limits_d --out <tsv> <run folder> [
 ```
 
 ## Results
+
+### D2 on `v0.2.0`: the dating of a list
+
+Runs `<families>/d/runs/v0.2.0_d2/<organism>/`, the tree `v0.2.0` (IDTrack 0.2.0 at `f37b9dd`: [Trees](../../README.md#trees)) on the graphs of release 115 its own builder made, every line of D2 asked through `API.date_list` ([what it measures](#what-it-measures)); result files `results/d/v0.2.0_d2/<organism>/` (`report.tsv`, `scores.tsv`, `synthetic.tsv`, `price.tsv`). Totals (rate right / (right + wrong + error), Wilson 95 %):
+
+| organism | n | right | wrong | undetermined | rate | `main` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| pig | 5,355 | 5,125 | 165 | 65 | 0.96881 (0.96377–0.97316) | 0.99414 |
+| mouse | 6,040 | 5,605 | 430 | 5 | 0.92875 (0.92198–0.93497) | 0.98923 |
+| human | 6,043 | 5,646 | 397 | 0 | 0.93430 (0.92778–0.94028) | 0.99073 |
+
+**A dating's range fills the gaps of the band.** IDTrack 0.2.0 answers a dating with a range, from the lowest to the highest release of those that fit the list; where the releases that fit are not consecutive, the range holds releases between them that fit significantly worse, which rule [`within_band`](../rules.md#within_band) judges wrong ("outside the band"). Of the 17,438 lines of the three organisms, 840 (4.8 %; pig 134 of 5,355, mouse 365 of 6,040, human 341 of 6,043) are wrong by the releases filled in: on every one the range has the same lowest and highest release as the band source inference answered, holds that band whole and the exact tie, and adds releases outside the band, where IDTrack 0.1.3's source inference answered the band with its gaps and was right. The other wrong lines (152) are wrong on 0.1.3 too. A known limitation of IDTrack 0.2.0, stated on its page of limitations; the moves are the class "D2: the dating's range" of [the modest set's comparison](../modest.md#the-tree-v020), which holds D2's lines whole.
 
 ### On main
 
