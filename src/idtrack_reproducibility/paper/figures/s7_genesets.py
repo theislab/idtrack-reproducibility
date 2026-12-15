@@ -6,9 +6,11 @@ The figure takes apart what Figure 3e summarizes, on the published lists of the 
 - a, published lists by the year they were written: the entries each route does not read right (`lists`);
 - b, marker entries by the year of the paper each cites (`markers`);
 - c, entries that each symbol updater, the committee's file and the careful route turn into another gene's, list by
-  list, the approved symbols counted on those every route decides, with IDTrack's count beside them (`rewritten`);
+  list, the approved symbols counted on those every route decides, with IDTrack's count beside them; the title
+  counts on those symbols too, and the note gives the stated count over every approved symbol (`rewritten`; Fig. 3
+  reads three of the approved symbols' rows through `approved_rows` and `approved_count`);
 - d, gene sets whose genes did not change since 2017, read back whole (`genesets`; its rows are drawn by
-  `sets_read_back`, which Fig. 3 calls for three of the routes);
+  `sets_read_back`, which Fig. 3 calls for four of the routes);
 - e, a subtype signature's calls on two cohorts when the join of its symbols changes (`signature`).
 
 Every truth is one IDTrack did not write: the committee's identifier for an approved symbol, the identifier written
@@ -23,6 +25,7 @@ whole percentage ("<1%" for a share under half a percent), a count of entries in
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from matplotlib.patches import Rectangle
@@ -33,8 +36,9 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["CALL", "COLUMN", "EXACT", "HEADLINE", "HEIGHT", "LISTS", "PANELS", "UPDATER", "draw", "genesets", "lists",
-           "markers", "rewritten", "sets_read_back", "sets_rows", "signature"]
+__all__ = ["CALL", "CENSUS_AFTER", "COLUMN", "EXACT", "HEADLINE", "HEIGHT", "LISTS", "PANELS", "THIRD", "UPDATER",
+           "approved_count", "approved_rows", "draw", "genesets", "lists", "markers", "rewritten", "sets_read_back",
+           "sets_rows", "signature"]
 
 HEIGHT = 6.15
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -325,21 +329,40 @@ CENSUS_AFTER = {"seurat_today": "after.knowledge.approved_another_gene.updater",
 """The rows of the table of analyses made after the opening that count the same symbols, printed at their bars."""
 
 
+def approved_rows(src: Sources, routes) -> list[dict[str, str]]:
+    """Each route's row of the approved symbols that every route decides (`CENSUS`), both halves."""
+    return [_rate(src, CENSUS, r[0], BOTH, "common", "all") for r in routes]
+
+
+def approved_count(src: Sources, route: str, row: Mapping[str, str], mark: bool = True) -> str:
+    """The approved symbols `route` answers with another gene, as printed: the row of the table of analyses made
+    after the opening where one counts them (`CENSUS_AFTER`; it must count what `row` of the experiment's rates
+    does), with its dagger unless the caller marks the whole column (`mark` False); else the rates' own count."""
+    if route not in CENSUS_AFTER:
+        return D.count(int(row["harm"]))
+    after = src.after(CENSUS_AFTER[route])
+    if (int(after.k), int(after.n)) != (int(row["harm"]), int(row["n"])):
+        raise ValueError(f"{route}: {row['harm']} of {row['n']} drawn, the after-opening row {after.k} of {after.n}")
+    return src.words(f"{{aftk:{CENSUS_AFTER[route]}}}" + ("†" if mark else ""))
+
+
 def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL, CALL)
     try:
-        rows = {(c, r[0]): _rate(src, c, r[0], BOTH, *(("common", "all") if c == CENSUS else ()))
-                for c, _ in REWRITTEN for r in routes if c == CENSUS or r != CALL}
+        rows = {(c, r[0]): _rate(src, c, r[0], BOTH) for c, _ in REWRITTEN if c != CENSUS for r in routes if r != CALL}
+        rows.update({(CENSUS, r[0]): row for r, row in zip(routes, approved_rows(src, routes))})
     except sources.Awaited:
         rows = None
     every = rows is not None and all(float(rows[(c, UPDATER[0])]["harm"]) > 0 for c, _ in REWRITTEN)
-    title = ("Seurat’s UpdateSymbolList turns {knowledge.updater_swapped} of {knowledge.approved_symbols} "
-             "approved symbols into other genes’ symbols,\nand rewrites entries of every list here")
+    counted = CENSUS_AFTER[UPDATER[0]]
+    title = ("Seurat’s UpdateSymbolList turns {aftk:" + counted + "}† of the {aftn:" + counted + "} approved symbols "
+             "every route decides into\nother genes’ symbols, and rewrites entries of every list here")
     if not every:
-        title = title.split(",\nand")[0]
+        title = title.split(", and")[0]
     y = D.heading(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
-                  left, top, src.words("numbers: entries answered with another gene; approved symbols: the "
-                                       "{aftn:after.knowledge.approved_another_gene.idtrack} every route decides"))
+                  left, top, src.words("numbers: entries answered with another gene; of all "
+                                       "{knowledge.approved_symbols} approved symbols, {knowledge.updater_swapped}",
+                                       bare="numbers: entries answered with another gene"))
     label_w, gap = 1.62, 0.2
     width = (right - left - label_w - (len(REWRITTEN) - 1) * gap) / len(REWRITTEN)
     plot_top, plot_bottom = y - 0.2, bottom + 0.3
@@ -367,14 +390,7 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
             if row["harm_boot_lo"] and harm:
                 lo, hi = float(row["harm_boot_lo"]), float(row["harm_boot_hi"])
                 ax.plot([lo, hi], [k, k], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
-            if collection == CENSUS and route[0] in CENSUS_AFTER:
-                after = src.after(CENSUS_AFTER[route[0]])
-                if (int(after.k), int(after.n)) != (int(row["harm"]), int(row["n"])):
-                    raise ValueError(f"{route[0]}: {row['harm']} of {row['n']} drawn, the after-opening row "
-                                     f"{after.k} of {after.n}")
-                shown = src.words(f"{{aftk:{CENSUS_AFTER[route[0]]}}}†")
-            else:
-                shown = D.count(int(row["harm"]))
+            shown = approved_count(src, route[0], row) if collection == CENSUS else D.count(int(row["harm"]))
             _value(ax, max(harm, hi), k, shown)
         if b == 0:
             _labels(fig, ax, ys, routes, room=label_w)

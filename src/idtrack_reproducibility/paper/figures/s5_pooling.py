@@ -9,8 +9,8 @@ not moved by the join; and one deposit of names alone, joined to a portal's gene
 - c, the downstream classifier: for each dataset held out in turn, the share of its cells a classifier trained on the
   others labels as their authors did, and that share in the harmonizer's space less in the join by name's
   (`classifier`);
-- d, one deposit of names alone joined to the gene list of a portal: its cell-type markers, a row per cell type,
-  each marker reached by name and by IDTrack or by IDTrack alone (`one_table`).
+- d, one deposit of names alone joined to the gene list of a portal: its cell-type markers, a row per cell type in
+  two blocks side by side, each marker reached by name and by IDTrack or by IDTrack alone (`one_table`).
 
 Sources: the experiment `integration` (docs/experiments/integration.md): its tables `pairs.tsv`, `downstream.tsv` and
 the datasets' releases; it reads the open half only and has no held-out counterpart, so every number panels a to c
@@ -25,13 +25,14 @@ from pathlib import Path
 from matplotlib.patches import Rectangle
 
 from idtrack_reproducibility.paper import sources
+from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "classifier", "distance", "draw", "one_table", "pairs"]
 
-HEIGHT = 5.70
+HEIGHT = 5.42
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels."""
@@ -228,7 +229,7 @@ def distance(fig, src: Sources, left: float, right: float, top: float, bottom: f
     table = src.table(PAIRS)
     distances = sorted({int(p["distance"]) for p in table})
     x0 = left + INDENT + 0.34
-    plot_right = right - 0.82
+    plot_right = right - 0.90
     under = 0.3
     base = bottom + under + 0.14
     ax = place(fig, x0, base, plot_right - x0, y - 0.1 - base)
@@ -261,7 +262,7 @@ def distance(fig, src: Sources, left: float, right: float, top: float, bottom: f
             means.append(_at(sum(here) / len(here)))
         D.series(ax, xs, means, kind, dated, size=3.0, weight="path" if kind == "idtrack" else "focus")
         labels.append((xs[-1], means[-1], words))
-    D.direct_labels(ax, labels, dx=4.0, gap=6.4, size=style.SIZE["small"])
+    D.direct_labels(ax, labels, dx=7.5, gap=6.4, size=style.SIZE["small"])  # clear of the last marks
     # the pairs, one square each, under the axis at their distance
     counts = {d: sum(1 for p in table if p["route"] == "id" and int(p["distance"]) == d) for d in distances}
     sq = blank(fig, x0, bottom + 0.03, plot_right - x0, under - 0.02, xlim=ax.get_xlim(), ylim=(0, under - 0.02))
@@ -359,21 +360,29 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
 # ---- d. one deposit joined to a portal's genes --------------------------------------------------------------------
 
 
+BLOCKS = 2
+"""The blocks of cell types of panel d, side by side."""
+
+
 def one_table(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The cell-type markers of one deposit of names alone, joined to a portal's gene list: one mark per marker, a
     row per cell type in the deposit's order and its markers by rank, in ink where IDTrack alone reaches the marker's
     gene and in grey where the name reaches it too (an open mark is a loss in every panel, so a gain is never drawn
-    open). The heading and the key stand left of the marks."""
+    open). The cell types stand in `BLOCKS` blocks side by side, the first of them in the first block, so that the
+    marks fill the band; the heading and the key stand left of them."""
     markers = src.table(PORTAL, fold="open")
     words = _wrap(fig, src.words("every one of {uc_lists.portal_markers} cell-type markers of one deposit reaches "
                                  "its gene", bare="every cell-type marker of one deposit reaches its gene"),
                   1.75, "title", bold=True)
-    y = D.heading(fig, "d", words, left, top, "a row per cell type", indent=INDENT)
+    y = D.heading(fig, "d", words, left, top, f"a row per cell type, in {V.WORDS[BLOCKS]} blocks", indent=INDENT)
     kinds = list(dict.fromkeys(r["label"] for r in markers))
-    pitch, size = 0.05, 0.039
+    pitch, size = 0.068, 0.053
     w, h = right - left, top - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
-    x0, y0 = 2.05, h - 0.03
+    per_block = -(-len(kinds) // BLOCKS)  # cell types in a block
+    ranks = max(int(r["rank"]) for r in markers)
+    block_w = ranks * pitch + 0.14  # a block's marks and the room before the next
+    x0, y0 = w - BLOCKS * block_w + 0.14, h - 0.05
 
     def unit(px: float, py: float, alone: bool) -> None:
         ax.add_patch(Rectangle((px - size / 2, py - size / 2), size, size, zorder=3,
@@ -382,8 +391,8 @@ def one_table(fig, src: Sources, left: float, right: float, top: float, bottom: 
     for r in markers:
         if r["idtrack_undated"] != "right":
             raise ValueError("a marker IDTrack does not read: the panel's title no longer holds")
-        row, col = kinds.index(r["label"]), int(r["rank"]) - 1
-        unit(x0 + (col + 0.5) * pitch, y0 - (row + 0.5) * pitch, r["exact_pin"] != "right")
+        (block, row), col = divmod(kinds.index(r["label"]), per_block), int(r["rank"]) - 1
+        unit(x0 + block * block_w + (col + 0.5) * pitch, y0 - (row + 0.5) * pitch, r["exact_pin"] != "right")
     for k, (alone, said) in enumerate(((False, src.words("by name ({uc_lists.portal_name_markers}) and IDTrack",
                                                          bare="by name and IDTrack")),
                                        (True, "by IDTrack alone"))):
@@ -418,7 +427,7 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
     top = HEIGHT - 0.05
-    foot = 1.10  # the last band, of panel d; the bands over it stand on it
+    foot = 0.82  # the last band, of panel d; the bands over it stand on it
     middle = foot + 2.50
     split = 2.62
     _or_awaited(fig, "a", (LEFT, RIGHT, top, middle + 0.08), "the pairs of datasets", pairs, src, LEFT, RIGHT, top,
