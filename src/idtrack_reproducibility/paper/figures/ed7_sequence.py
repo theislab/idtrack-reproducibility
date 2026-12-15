@@ -524,7 +524,8 @@ def chain(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     and whose assembly Ensembl's chain files join to today's, with one gene by sequence: the share IDTrack names that
     gene for (the right gene: one definition with Figure 6d and the text), its bar split by what the answer rests on
     (an inferred link, hatched green: the precision table's exact inferred answers across assemblies, of the same
-    ids; a recorded link, blue), and the share the rule on gene models (the old gene's model carried by the chain onto
+    ids; a derived link, the fill of the successor by transcripts, which decides the rest by the transcripts' own ids
+    kept at later releases), and the share the rule on gene models (the old gene's model carried by the chain onto
     today's gene models) names exactly that gene (the grey of a route that reads no history), each with its
     interval."""
     try:
@@ -562,7 +563,7 @@ def chain(fig, src: Sources, left: float, right: float, top: float, bottom: floa
             share = float(r[f"{prefix}_reaches_share"])
             if prefix == "idtrack" and org in exact and int(exact[org]["one_gene"]) == int(r["one_gene"]):
                 by_link = min(float(exact[org]["idtrack_exact"]) / float(r["one_gene"]), share)
-                _bar(ax, a0, yy, x(share - by_link) - a0, 0.03, "record")
+                _bar(ax, a0, yy, x(share - by_link) - a0, 0.03, "second", says="a derived link")
                 _bar(ax, x(share - by_link), yy, x(by_link) - a0, 0.03, "inferred")
             else:
                 _bar(ax, a0, yy, x(share) - a0, 0.03, fill)
@@ -572,8 +573,8 @@ def chain(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     foot = yy - 0.05
     _axis(ax, a0, a1, foot, (0, 0.5, 1), ("0", "50", "100%"), at=x)
     ky = foot - 0.155
-    _bar(ax, 0.06, ky, 0.13, 0.03, "record")
-    t = _t(ax, 0.23, ky, "a recorded link", color=style.SECONDARY)
+    _bar(ax, 0.06, ky, 0.13, 0.03, "second", says="a derived link")
+    t = _t(ax, 0.23, ky, "a derived link", color=style.SECONDARY)
     kx = 0.23 + D.text_width(t) + 0.15
     _bar(ax, kx, ky, 0.13, 0.03, "inferred")
     _t(ax, kx + 0.17, ky, "an inferred link", color=style.SECONDARY)

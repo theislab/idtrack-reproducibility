@@ -119,11 +119,15 @@ def _t(ax, x: float, y: float, text: str, size: str = NOTE, color: str = style.I
 
 
 def _bar(ax, x: float, y: float, length: float, height: float, fill: str, z: float = 3) -> None:
-    """A bar from (x, y - height / 2) to the right: "record" (solid blue: Ensembl's record), "inferred" (hatched
+    """A bar from (x, y - height / 2) to the right: "record" (solid blue: Ensembl's gene history), "derived" (the one
+    fill of the successor by transcripts, pale blue with a blue edge: a derived link), "inferred" (hatched
     green on its tint: an inferred link), "harm" (orange: another gene), "track" (an axis's pale track), "grey" (a
     route that reads no history, or the part not read right), "ink", or the open box of a count of ids left
     without an answer (`OPEN`)."""
     if length <= 0:
+        return
+    if fill == "derived":
+        D.successor(ax, x, y - height / 2, length, height, z=z).set_gid("ground:record:derived link")
         return
     kw = {"record": {"facecolor": style.HISTORY, "edgecolor": "none"},
           "inferred": {"facecolor": style.ground("inferred"), "edgecolor": style.EXTERNAL, "hatch": "//////",
@@ -406,7 +410,7 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     first = int(rows[0]["release"])
     years, _, _ = D.release_context("homo_sapiens", [first, TARGET])
     y = _head(fig, "b", src.words(
-        f"{{record.fates_ended_share}} of human ids of {years[first]} end with no recorded successor",
+        f"{{record.fates_ended_share}} of human ids of {years[first]} end with no successor in either tier",
         bare=f"what became of the human gene ids of {years[first]}"), left, right, top)
     x0 = left + 0.16
     width, height = right - x0, y - bottom
@@ -461,8 +465,9 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     """The retired human ids, across a change of assembly, that the gene history leaves without a successor and
     Ensembl's transcript events carry on, judged where the sequence names one gene (a tie of k genes that holds it
     counting 1/k): the plain walk of those events (a dark square) and IDTrack (a circle), each a point with its
-    interval on an axis from 50 %, in one lane for each of `blocks` (`WALK_BLOCKS`: every id; the ids IDTrack
-    answers; its answers decided by the successor by transcripts; its answers equal to the walk's). With `silent`,
+    interval on an axis from 50 %, in one lane for each of `blocks` (`WALK_BLOCKS`: every id, answered or not, where
+    each route's line also says for how many ids it names exactly the sequence's gene; the ids IDTrack answers; its
+    answers decided by the successor by transcripts; its answers equal to the walk's). With `silent`,
     under the axis, the ids whose old sequence lies in no gene of today as two bars of their count: the walk names
     a gene for every one of them (orange, a gene where none lies), IDTrack for a few (orange), and is silent on the
     rest (a dashed open box). Every number is a row of the table of analyses made after the opening. `letter` is the
@@ -485,16 +490,16 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
         kx += 0.08 + D.text_width(t) + 0.14
     _t(ax, c_val, key_y, "right†", size, style.SECONDARY, ha="right", va="center_baseline")
     under = 0.13 + ((lead + 0.31) if silent else 0.0)  # the axis's labels, and the bars of the silent ids
-    marks = [1 if key == "lines" else 2 for _, key in blocks]
+    marks = [2 for _ in blocks]
     room = key_y - 0.085 - under - len(blocks) * (lead + 0.014 + 0.022)  # for the routes' marks and the gaps
-    slot = min(0.096, (room - 0.012 * len(blocks)) / sum(marks))  # the room of one route's mark in a lane
+    slot = min(0.096, (room - 0.03 * len(blocks)) / sum(marks))  # the room of one route's mark in a lane
     lanes = [slot * k + 0.022 for k in marks]
     gap = min(0.085, (room - slot * sum(marks)) / len(blocks))
     yy = key_y - 0.085 + gap
     lane_bottom = yy
     for (words, key), tall in zip(blocks, lanes):
         yy -= gap
-        routes = (("careful", "walk"),) if key == "lines" else (("careful", "walk"), ("idtrack", "idtrack"))
+        routes = (("careful", "walk"), ("idtrack", "idtrack"))
         _t(ax, a0, yy, src.words(f"{words}, {{aftn:{WALK}{key}_walk_right{HUMAN}}} judged"), size, va="top",
            bold=key == "answered")
         lane_top = yy - lead - 0.014
@@ -508,6 +513,10 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
             D.mark(ax, x(r.value), ry, kind, True, 3.2)
             _t(ax, c_val, ry, src.words("{aft:" + name + "}"), size, ha="right", va="center_baseline",
                bold=kind == "idtrack", color=style.INK if kind == "idtrack" else style.SECONDARY)
+            if key == "lines":  # over every id, also the ids for which the route names exactly the sequence's gene
+                exact = f"{WALK}{key}_{route}_exact{HUMAN}"
+                _t(ax, a1 - 0.04, ry, src.words("exactly, {aftk:" + exact + "} of {aftn:" + exact + "}†"), size,
+                   ha="right", va="center_baseline", color=style.INK if kind == "idtrack" else style.SECONDARY)
         yy = lane_bottom
     foot = lane_bottom - 0.01
     _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "75", "100%"), lo=0.5, hi=1.0, broken=True, size=size)
@@ -550,8 +559,9 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     """Where neither Ensembl's gene history nor the successor by transcripts names a successor, on held-out
     lineages: per organism, of the ids whose old sequence lies in exactly one gene of today, the share IDTrack
     answers with that gene (the right gene: one definition with Extended Data Figure 7e and the text), its bar split
-    by what the answer rests on (a recorded link, blue; an inferred link, hatched green: both named in the key under
-    the column's head); of its inferred answers,
+    by what the answer rests on (a derived link, the fill of the successor by transcripts, which decides these
+    answers by the transcripts' own ids kept at later releases; an inferred link, hatched green: both named in the
+    key under the column's head); of its inferred answers,
     the share that agrees with that gene (a circle with its interval on an axis from 50 %, and its value); the share
     of the ids it answers with another gene; and, of the ids whose sequence lies in no gene, the share it leaves
     unanswered. Under the human row, the two inferred links that the sequence judges apart (analyses after the
@@ -581,7 +591,7 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     h2 = h1 - lead
     _t(ax, c1, h1, "right gene", color=style.SECONDARY, ha="right", va="center_baseline")
     kx = c1  # the key of a bar's two parts, set from the column's right end
-    for fill, words, wide in (("inferred", "inferred link", 0.1), ("record", "recorded link", 0.05)):
+    for fill, words, wide in (("inferred", "inferred link", 0.1), ("derived", "derived link", 0.08)):
         t = _t(ax, kx, h2, words, color=style.SECONDARY, ha="right", va="center_baseline")
         kx -= D.text_width(t) + 0.03 + wide
         _bar(ax, kx, h2, wide, 0.04, fill)
@@ -602,10 +612,11 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
         e, p = reach.get(org), prec.get(org)
         if e:
             # the right answers split by what they rest on: an inferred link (the precision table's exact inferred
-            # answers, of the same ids) and, the rest of them, a recorded link
+            # answers, of the same ids) and, the rest of them, a derived link: the successor by transcripts decides
+            # them, by the old gene's transcripts' own ids kept at later releases
             right_share = float(e["idtrack_reaches"])
             by_link = min(float(p["idtrack_exact"]) / float(p["one_gene"]), right_share) if p else 0.0
-            _bar(ax, a0, yy, xa(right_share - by_link) - a0, 0.04, "record")
+            _bar(ax, a0, yy, xa(right_share - by_link) - a0, 0.04, "derived")
             _bar(ax, xa(right_share - by_link), yy, xa(by_link) - a0, 0.04, "inferred")
             _t(ax, c1, yy, _pct(src, f"sequence.inferred_answers_{word}_share"), ha="right", va="center_baseline")
             _t(ax, c3, yy, _pct(src, f"sequence.inferred_another_gene_{word}_share"), ha="right",
@@ -850,7 +861,7 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 # ---- the sheet ------------------------------------------------------------------------------------------------------
 
 
-ROW1, ROW2 = 4.20, 2.45
+ROW1, ROW2 = 4.20, 2.40
 """The heights (inches from the sheet's bottom) at which the first band (a, with b under its right example) and the
 second (c, d) end; the third (e, f) runs to the sheet's foot."""
 SPLIT = 2.3

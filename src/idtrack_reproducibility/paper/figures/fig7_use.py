@@ -351,7 +351,8 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     items = [
         D.Row("the portal’s own rule", "usual", count("portal"), dated=False, harm=another("portal"),
               text=src.words("{portal.rule_restored}"), **ends("portal")),
-        D.Row(f"a walk of {D.TIERS[1]}\nby hand", "careful", tiers, dated=True, harm=another("sum_recorded_tiers"),
+        D.Row(D.TIERS[0].replace(" by hand", "\nby hand"), "careful", tiers, dated=True,
+              harm=another("sum_recorded_tiers"),
               parts=((gene, "record"), (tiers - gene, "successor")), text=src.words("{portal.walk_restored}"),
               **ends("sum_recorded_tiers")),
         D.Row("IDTrack", "idtrack", count("idtrack_inferred"), bold=True, dated=True,
