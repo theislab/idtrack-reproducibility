@@ -11,19 +11,21 @@ vocabulary are gene lists with a date; IDTrack reads data of another date into t
   over every pair) (`pooling`);
 - d, a cell-type classifier under a portal's names: its absent weight and the absent features each route finds a
   name of the portal for, and under them the cells labeled as their authors did, as two differences: the reading at
-  the deposit's release over exact matching, and IDTrack given no release over that reading (`classifier`);
+  the deposit's release over exact matching, and IDTrack given no release over the reading at the deposit's stated
+  or dated release (`classifier`);
 - e, a model's own perturbation tutorial: its padded targets, the targets each route reads into the vocabulary
   (IDTrack's bar split as in panels b and d: its recorded links alone read as many, so it is the blue of Ensembl's
   record), and the model's output, named as the correlation of the predicted change, with the targets read and with
-  the padding (`tutorial`);
+  the padding, and the conditions in which it is lower with the targets read (`tutorial`);
 - f, symbol-keyed model vocabularies: the counts of three datasets they do not receive, and the part Ensembl's
   record puts back (`counts`).
 
 The key at the sheet's foot names, on one line, the routes' marks and the hatched green of an inferred link.
 
 Sources: the experiments `portal`, `integration`, `uc_models` and `vocabularies` (docs/experiments); the numbers
-of panel c, the values of panel b's second bar, IDTrack's row of the labels of panel d and the named case of panel a
-are rows of the table of analyses made after the opening (`results/paper/after_opening.tsv`).
+of panel c, the values of panel b's second bar, IDTrack's row of the labels of panel d, the conditions of panel e
+and the named case of panel a are rows of the table of analyses made after the opening
+(`results/paper/after_opening.tsv`).
 """
 from __future__ import annotations
 
@@ -65,8 +67,12 @@ DEFAULT_MODEL = "Immune_All_Low"
 """The classifier's default model, the one the keys `uc_models.classifier_absent` and its companions read."""
 LABELS = "after.uc_models.labels.idtrack_undated.minus_reference"
 """The row of the table of analyses made after the opening under panel d: the cells labeled as their authors did by
-IDTrack given no release less the reading at the deposit's release, in points, over the deposits both read.
+IDTrack given no release less the reading at the release the deposit states, else the release its list dates to, in
+points, over the deposits both read.
 Supplementary Figure 4c draws another call, IDTrack given the release (`s4_models.ONE_CALL`), and states both."""
+LOWER = "after.uc_models.tutorial_conditions_lower"
+"""The row of the table of analyses made after the opening under panel e's two correlations: the tutorial's test
+conditions in which the output with the targets read is lower than with them padded, of the conditions."""
 DEPOSITS = ("results/experiments/uc_models/derived/tables/{label}/classify_routes.tsv",
             "results/experiments/sealed/uc_models/derived/tables/{label}/classify_routes_sealed.tsv")
 """The classifier's labels deposit by deposit, by route: the open half's table and the held-out half's (the points
@@ -541,14 +547,14 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 def _labeled(fig, src: Sources, left: float, right: float, top: float) -> None:
     """Under panel d's rows, the cells the classifier labels as their authors did, as two differences in points on
     one axis with a line at zero: the reading at the release a deposit states over exact matching (the gain: a
-    stated key), then IDTrack given no release over the reading at the deposit's release (`LABELS`, a row of the
-    table of analyses made after the opening: level with it). Each is a mean over a few deposits, so each deposit is
-    a small grey point (`DEPOSITS`, the deposits seen before the freeze left out, as the means leave them out) and
-    the mean the route's mark, without an interval. Each difference is named by the marks and the words of its two
-    routes; the open circle is IDTrack given no release. A stroke marks zero in each row; where a row's mark stands
-    on zero the stroke ends under the mark."""
+    stated key), then IDTrack given no release over the reading at the deposit's stated or dated release (`LABELS`,
+    a row of the table of analyses made after the opening: level with it), its label on two lines. Each is a mean
+    over a few deposits, so each deposit is a small grey point (`DEPOSITS`, the deposits seen before the freeze left
+    out, as the means leave them out) and the mean the route's mark, without an interval. Each difference is named
+    by the marks and the words of its two routes; the open circle is IDTrack given no release. A stroke marks zero
+    in each row; where a row's mark stands on zero the stroke ends under the mark."""
     width = right - left
-    tall = 0.56
+    tall = 0.63
     ax = blank(fig, left, top - tall, width, tall, xlim=(0, width), ylim=(-tall, 0))
     gain = src.raw("uc_models.accuracy_careful_minus_exact")  # a share and its interval: points when times 100
     gain = gain and [100 * float(v) for v in gain]
@@ -588,22 +594,25 @@ def _labeled(fig, src: Sources, left: float, right: float, top: float) -> None:
 
     _text(ax, 0, -0.04, "cells labeled as their authors did", "small", style.SECONDARY, va="center_baseline")
     _text(ax, c_val, -0.04, "points", "small", style.SECONDARY, ha="right", va="center_baseline")
-    rows = ((-0.145, (("careful", True), "deposit’s release over", ("usual", False), "exact matching"),
+    # each row: its label's lines (the height of each and its pieces), the height of its line of points
+    rows = ((((-0.145, (("careful", True), "deposit’s release over", ("usual", False), "exact matching")),), -0.235,
              "careful", True, gain and gain[0], src.words("{valc:uc_models.accuracy_careful_minus_exact}", bare="")),
-            (-0.335, (("idtrack", False), "IDTrack, no release, over", ("careful", True), "deposit’s release"),
+            (((-0.335, (("idtrack", False), "IDTrack, no release, over")),
+              (-0.42, (("careful", True), "the deposit’s stated or dated release"))), -0.5,
              "idtrack", False, level.value, src.words("{aft:" + LABELS + "}†")))
-    for (y, pieces, kind, dated, value, text), points in zip(rows, deposits):
-        named(y, pieces)
-        ax.plot([a0, a1], [y - 0.09] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=1)
+    for (labels, y, kind, dated, value, text), points in zip(rows, deposits):
+        for y_label, pieces in labels:
+            named(y_label, pieces)
+        ax.plot([a0, a1], [y] * 2, color=style.HAIRLINE, linewidth=0.4, zorder=1)
         if value is not None:
-            _units(ax, [at(v) for v in points], y - 0.09)
-            D.mark(ax, at(value), y - 0.09, kind, dated, 3.0)
-        _text(ax, c_val, y - 0.09, text, "small", ha="right", va="center_baseline",
+            _units(ax, [at(v) for v in points], y)
+            D.mark(ax, at(value), y, kind, dated, 3.0)
+        _text(ax, c_val, y, text, "small", ha="right", va="center_baseline",
               fontweight="bold" if kind == "idtrack" else "normal")
-    foot = -0.335 - 0.09 - 0.045
-    for y, _, _, _, value, _ in rows:  # no difference: a stroke at zero in each row, clear of a mark that stands on it
+    foot = rows[-1][1] - 0.045
+    for _, y, _, _, value, _ in rows:  # no difference: a stroke at zero in each row, clear of a mark that stands on it
         on_zero = value is not None and abs(at(value) - at(0)) < 0.04
-        ax.plot([at(0)] * 2, [y - 0.09 - 0.045, y - 0.09 + (-0.034 if on_zero else 0.035)], color=style.INK,
+        ax.plot([at(0)] * 2, [y - 0.045, y + (-0.034 if on_zero else 0.035)], color=style.INK,
                 linewidth=style.LINE, zorder=1.5)
     ax.plot([a0, a1], [foot, foot], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
     for v, words in ((0, "0"), (5, "5")):
@@ -655,7 +664,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     D.rows(ax, items, limits=(0, 1), ticks=(0, 1), label_width=labels * 72 - 3,
            columns={"value": (25, src.words("held-out models’ absent\nfeatures named, of "
                                             "{valn:uc_models.classifier_idtrack_back_share}"))})
-    _labeled(fig, src, x0, right, strip)
+    _labeled(fig, src, x0, right, strip + 0.04)  # raised a little: its second row's label takes two lines
 
 
 # ---- e. a model's own tutorial ------------------------------------------------------------------------------------
@@ -717,6 +726,10 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
         D.mark(out, x + 0.035, 0.064, kind, dated, 3.0)
         x += 0.09 + D.text_width(_text(out, x + 0.09, 0.06, src.words(f"{words} {{{key}}}"), "small",
                                        va="center_baseline")) + 0.1
+    # under them, the test conditions in which the output with the targets read is the lower (a row of the table of
+    # analyses made after the opening), under the words of that arm
+    _text(out, 0.09, -0.05, src.words(f"lower in {{aftk:{LOWER}}} of {{aftn:{LOWER}}} conditions†"), "small",
+          va="center_baseline")
 
 
 # ---- f. symbol-keyed vocabularies ---------------------------------------------------------------------------------

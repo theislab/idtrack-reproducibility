@@ -581,7 +581,8 @@ def _reading(fig, top: float) -> float:
     items = (
         (("the title", "what the panel shows, in words; its numbers are drawn beside the marks they count"),
          ("the note", "one grey line under the title, where it is needed")),
-        (("the halves", "each experiment’s rules were fixed on its open half; its held-out half was scored once"),
+        (("the halves", "each experiment’s rules were fixed on its open half; its held-out half was scored on the "
+                        "frozen package"),
          ("†", "a number computed after the held-out half was opened (Supplementary Table 3)")),
     )
     yy = y - 0.01

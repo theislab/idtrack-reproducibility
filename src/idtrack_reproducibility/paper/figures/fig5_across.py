@@ -146,8 +146,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     sources in turn name another gene; `cases.tsv`, task `legacy`, rule `idtrack_right_coalesced_another`, of the
     open half), read by the three routes to the release the matrix was quantified again at: a join by name, which
     ends; the sources tried in turn (NCBI's record of the id, Ensembl's table of that release, HGNC's file),
-    which end on another gene; IDTrack, which enters the graph at the id, at the releases the matrix dates to, and
-    is carried to the release asked. Under the page, the correlation of the row's tumors with the two genes
+    which end on another gene; IDTrack, given no release as the task's call is (`DATED`), which enters the graph at
+    the id and is carried to the release asked. Under the page, the correlation of the row's tumors with the two genes
     answered; at the right, four tables dating themselves (`dating.tsv`, through their stated keys)."""
     from idtrack_reproducibility.experiments.crossmodal.legacy.routes import TARGET
 
@@ -211,16 +211,15 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
              "idtrack": "IDTrack, from the id column"}
     _t(ax, x_lane - 0.03, height - 0.045, "to the release asked for", "note", fontweight="bold",
        va="center_baseline")
-    low, high = src.raw("crossmodal.legacy_dated_release") or (None, None)
     first, last = 74, TARGET
     s0, s1 = x_lane + 0.1, x_end - 0.05
 
     def at(release: float) -> float:
         return s0 + (release - first + 0.5) * (s1 - s0) / (last - first + 1)
 
-    entry = at(low if low is not None else first)
+    entry = at(first)  # the call is given no release: the lane does not stand at the releases the matrix dates to
     for kind, y in lanes.items():
-        if kind == "idtrack":  # an identifier of another database, read into the graph at the matrix's date
+        if kind == "idtrack":  # an identifier of another database, read into the graph
             D.bend(ax, x_from, yr, entry, y, color=style.EXTERNAL, width=1.0, z=3)
         else:
             D.bend(ax, x_from, yr, x_lane + 0.05, y, color=style.SECONDARY, width=style.THREAD["context"], z=3)
@@ -244,16 +243,10 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _orange(ax, x_end + 0.02, y, 0.045)
     _t(ax, x_end + 0.075, y + 0.035, case["coalesced"], va="center_baseline")
     _t(ax, x_end + 0.075, y - 0.055, "another gene", color=style.SECONDARY, va="center_baseline")
-    # IDTrack: the id read at the releases the matrix dates to, carried by the record to the release asked
+    # IDTrack, given no release: the id read into the graph, carried by the record to the release asked
     y = lanes["idtrack"]
     rule_y = y - 0.1
     ax.plot([s0, s1], [rule_y, rule_y], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
-    if low is not None:
-        D.tinted(ax, at(low) - 0.5 * (at(1) - at(0)), rule_y, at(high) - at(low) + (at(1) - at(0)), 0.17, "grey",
-                 "the releases the matrix dates to", z=1)
-        _t(ax, (at(low) + at(high)) / 2, rule_y - 0.058, src.words("{crossmodal.legacy_dated_release}, where "
-                                                                     "its ids fit"), color=style.SECONDARY,
-           ha="center")
     ax.plot([at(last)] * 2, [rule_y, rule_y - 0.014], color=style.SECONDARY, linewidth=style.LINE)
     _t(ax, at(last), rule_y - 0.058, "asked", color=style.SECONDARY, ha="center")
     D.lane(ax, entry, at(last), y, born=True)

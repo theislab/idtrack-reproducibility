@@ -232,6 +232,9 @@ NOTHING = 0.0005
 place (a twentieth of a point): the cell then prints the share of identical answers, as Extended Data Table 1 does
 (`identical`)."""
 
+FEW = "–"
+"""What the column of shares prints for a situation judged on fewer than `values.SMALL` held-out items."""
+
 WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
 
 
@@ -350,7 +353,9 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     verdict in words, as fixed, in bold. Where the interval of a difference rounds to nothing (`NOTHING`) the
     cell prints the share of identical answers (`identical`). The row of the count tables, which has no paired
     difference, prints the rows read right by the release's own file through both tiers (`release_file`, a row of
-    the table of analyses made after the opening, marked † at its share and at its count) and by IDTrack. Under a
+    the table of analyses made after the opening, marked † at its share and at its count) and by IDTrack. A
+    situation judged on fewer than `values.SMALL` held-out items (the scorecard's table's rule, `scorecard.few`)
+    prints a dash in place of its two shares, its marks and its counts staying: no rate on so few items. Under a
     situation, the thin rows of the analysis after the opening (`later`), each with its mark where its share
     stands and the table's mark † on each of its two numbers."""
     rows = ordered(scorecard_rows(src.repository))
@@ -440,9 +445,11 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         marked = key == "uc_lists.table_idtrack_dated_share" and bool(file_right)
         if marked:
             other, other_key = file_right[0] / file_right[1], ""
-        share(yc + up, "idtrack", dated, _share(src, key, call), True, 3.3,
+        few = ed_table.few(r)  # on so few held-out items no rate is printed: a dash, the counts beside it
+        share(yc + up, "idtrack", dated, FEW if few and call is not None else _share(src, key, call), True, 3.3,
               call=RECORDED if words[key].get("recorded") else "")
-        share(yc - down, "careful", True, _share(src, other_key, other), False, 3.0, after=marked)
+        share(yc - down, "careful", True, FEW if few and other is not None else _share(src, other_key, other), False,
+              3.0, after=marked and not few)
         diff = _number(r["difference"])
         if diff is not None and r["difference_key"]:
             low, high = _number(r["difference_low"]), _number(r["difference_high"])

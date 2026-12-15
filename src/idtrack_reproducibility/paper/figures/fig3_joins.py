@@ -19,7 +19,7 @@
   `s7_genesets.sets_read_back`, which draws every route of them for Supplementary Fig. 7);
 - f, a list of names alone gets its gene ids back, dated by its own names and given no release: on the held-out
   human deposits, counted with their distinct gene lists, and on the census's shared references with their gene ids
-  hidden (`table_back`);
+  hidden, each block with its rows on another gene (`table_back`);
 - across the foot, the key of the routes' marks and of the orange of an answer on another gene (`marks_key`).
 
 Sources: the experiments `record` (joins of every pair of human releases), `recount` (truth: by recounting),
@@ -380,9 +380,11 @@ def whiskers(ax, items, ys) -> None:
                     solid_capstyle="butt")
 
 
-WALK = "a walk by hand of Ensembl’s gene history and the derived successor"
-"""What the sheet's "both tiers" (`draw.TIERS`) is, said once, in panel c's note, in the paper's names of the two
-tiers: the gene history Ensembl records, and the successor by transcripts, which is derived from its record."""
+WALK = "a walk by hand of Ensembl’s gene history and of its events of transcripts and translations"
+"""What the sheet's "both tiers" (`draw.TIERS`) is, said once, in panel c's note: the walk by hand reads the gene
+history Ensembl records and, in its second tier, Ensembl's events of transcripts and translations, taking every gene
+of the later release that such an event reaches (the successor by transcripts, IDTrack's vote of one gene, is
+another rule)."""
 
 
 def counted(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -594,6 +596,9 @@ SHARED = "after.uc_lists.shared_references"
 """The rows of the table of analyses made after the opening that hold the census's shared references read with their
 gene ids hidden: `<SHARED>.all.<route>.right_weighted`, the share of rows read right, each reference weighted by
 the series that carry it, with its interval over references."""
+SHARED_ANOTHER = SHARED + ".all.{route}.another_gene"
+"""The row of the table of analyses made after the opening that counts a route's rows of the shared references put on
+another gene, among every scored row of the references (its n)."""
 DEPOSITS = (("updater_target", "our updater", "usual", False, None, "uc_lists.unread_updater_share",
              "built on HGNC’s file"),
             ("table_right_tiers", "the release’s file", "careful", True, "record",
@@ -657,7 +662,9 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
     references with their gene ids hidden, named by the share of dated series that carry one of them: the share of
     rows read right, each reference weighted by the series that carry it, by exact matching and the same three routes
     (rows of the table of analyses made after the opening, marked † once, at the block's head); the column of the
-    rows on another gene holds a dash there, where the panel counts none. A row carries its interval where the
+    rows on another gene counts them there among every scored row of the references (`SHARED_ANOTHER`, its count
+    of rows at the block's head), a dash where a route has no such row. Each block's orange bars are on a scale of
+    their own. A row carries its interval where the
     interval is taken over at least `values.SMALL` units (`_interval`): the references' rows do, over the references;
     the deposits' rows, over the deposits, do not."""
     title = src.words("deposits of names alone get their gene ids back, and so do {aftk:" + SHARED +
@@ -692,11 +699,19 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
         D.awaiting(ax, e.what)
         return
     references = int(src.after(SHARED + ".references_tested").value)
+    upper = len(harms)  # the deposits' block; the references' block follows, its rows on another gene on their own n
+    scored: dict[float, str] = {}  # the references' scored rows: their count, and a row that counts among them
     for k, (route, label, kind, dated, rests) in enumerate(REFERENCES):
         name = f"{SHARED}.all.{route}.right_weighted"
         after = src.after(name)
         low, high = _interval(after.low, after.high, references)
-        harms.append((0, "–"))  # not counted here: a dash, where an empty cell would read as none
+        another = SHARED_ANOTHER.format(route=route)
+        if another in src.after_rows:
+            row = src.after(another)
+            scored.setdefault(row.n, another)
+            harms.append((int(row.k), src.words("{aftk:" + another + "}")))
+        else:
+            harms.append((0, "–"))  # not counted: a dash, where an empty cell would read as none
         items.append(D.Row(label, kind, after.value, None, low, high, dated=dated,
                            text=src.words("{aft:" + name + "}"), bold=kind == "idtrack" and dated, rests=rests,
                            head=src.words("the references of {aft:" + SHARED + ".series_covered} of dated series, "
@@ -709,13 +724,19 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
                 (0, len(items) + 0.72 * 2), xytext=(-(label_w * 72 - 2), -1.5), textcoords="offset points", ha="left",
                 va="bottom", fontsize=style.SIZE["note"], color=style.SECONDARY, annotation_clip=False)
     # the deposits' rows on another gene, among all their rows: a small orange bar on a scale of its own, and the
-    # count
-    most = max(w for w, _ in harms) or 1
+    # count; the references' rows the same, on a scale of their own, among their own scored rows
+    if len(scored) > 1:
+        raise ValueError(f"the references' routes count their rows on another gene among {sorted(scored)} rows")
+    most = [max(w for w, _ in harms[:upper]) or 1, max(w for w, _ in harms[upper:]) or 1]
     ax.annotate(f"another\ngene, of all\n{of_all} rows", (1, len(items) + 0.72 * 2), xytext=(33.0, 2.5),
                 textcoords="offset points", ha="left", va="bottom", fontsize=style.SIZE["small"],
                 color=style.SECONDARY, annotation_clip=False, linespacing=1.0)
-    for yc, (wrong, text) in zip(ys, harms):
-        length = 9.0 * wrong / most
+    if scored:  # the references' scored rows, on the line of their block's head, in the column
+        ax.annotate(src.words("of {aftn:" + next(iter(scored.values())) + "}\nrows"), (1, ys[upper] + 0.8),
+                    xytext=(33.0, 0), textcoords="offset points", ha="left", va="center",
+                    fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False, linespacing=1.0)
+    for k, (yc, (wrong, text)) in enumerate(zip(ys, harms)):
+        length = 9.0 * wrong / most[k >= upper]
         if wrong:
             ax.add_patch(Rectangle((33.0, -1.4), max(length, 0.8), 2.8, transform=D._points(ax, 1, yc),
                                    facecolor=style.HARM, edgecolor="none", zorder=3, clip_on=False))

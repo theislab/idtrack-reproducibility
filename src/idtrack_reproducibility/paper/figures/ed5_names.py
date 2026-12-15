@@ -11,9 +11,9 @@ the one that only a dated reading finds again; the signatures of both halves.
 - c, the same names by what each of the recipe's five sources alone, the five tried in turn and IDTrack answers:
   a gene near the variant, a tie, a gene far from it, no gene, each counted (`recipe`; main Figure 4d draws the
   share near and counts the names far);
-- d, each held-out published signature by every route: computed whole, and its published association found again,
-  the signatures aligned in columns; the signature that only a reading at the paper's release finds again named
-  (`signatures`);
+- d, each held-out published signature by every route: every gene found, and its published association found
+  again, the signatures aligned in columns; the signature that only a reading at the date of the paper's names finds
+  again named (`signatures`);
 - e, the signatures written with a clone-based name over both halves, aligned in columns (`halves`).
 
 Sources: the experiments `uc_lncrna` and `uc_gwas` (docs/experiments), their held-out tables under `sealed/`; the
@@ -308,9 +308,9 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 
 
 def _signature(ax, x: float, y: float, state: str, color: str, size: float = 3.0) -> None:
-    """One published signature as a glyph at (x, y) of a blank axis in inches, `size` points wide: "again", computed
-    whole and its published association found again (a filled square); "whole", computed whole (an outlined
-    square); "short", not computed whole (a small square of the light grey)."""
+    """One published signature as a glyph at (x, y) of a blank axis in inches, `size` points wide: "again", every
+    gene found and its published association found again (a filled square); "whole", every gene found (an outlined
+    square); "short", not every gene found (a small square of the light grey)."""
     s = size / 72
     if state == "short":
         k = 0.6 * s
@@ -371,7 +371,7 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
 
 
 def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
-    """The held-out signature that IDTrack computes whole both without a release and dated from the paper's own
+    """The held-out signature of which IDTrack finds every gene both without a release and dated from the paper's own
     names, and whose published association only the dated reading finds again; with the term the two readings read
     as different genes: (unit, words)."""
     for unit in units:
@@ -386,20 +386,22 @@ def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
             if len(moved) == 1:
                 term, x, y = moved[0]
                 return unit, (f"banded ({dated['project']}): given no release, IDTrack reads {term} as {x}; "
-                              f"read at the\npaper’s release, it is {y}, and the association is found again")
+                              f"read at the\ndate of the paper’s names, or in the archives, it is {y}, and the "
+                              f"association is found again")
         return unit, (f"banded ({dated['project']}): its association is found again only where its names are\n"
-                      f"read at the paper’s release")
+                      f"read at the date of the paper’s names")
     return None
 
 
 def signatures(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """A matrix of the held-out published signatures (columns, the two groups apart) by every route (rows): in each
-    cell the signature's glyph, computed whole (outlined) or with its published association found again (filled),
-    in the hue of what the route's answers rest on; the signature that IDTrack computes whole with no release given
-    and finds again only when the paper's own names date it is banded and named under the matrix."""
+    cell the signature's glyph, every gene found (outlined) or with its published association found again (filled),
+    in the hue of what the route's answers rest on; the signature of which IDTrack finds every gene with no release
+    given and whose association it finds again only when the paper's own names date it is banded and named under the
+    matrix."""
     y = D.heading(fig, "d", src.words(
-        "given no release, IDTrack computes {uc_lncrna.signatures_idtrack} of {uc_lncrna.signatures} signatures "
-        "with a\nclone-based name whole; their own names, {uc_lncrna.signatures_usual}",
+        "given no release, IDTrack finds every gene of {uc_lncrna.signatures_idtrack} of {uc_lncrna.signatures} "
+        "signatures\nwith a clone-based name; their own names, {uc_lncrna.signatures_usual}",
         bare="each held-out signature by every route"), left, top, "held-out published signatures, each a column")
     h = y - bottom - 0.03
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
@@ -446,10 +448,10 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
             _signature(ax, cx, yc, states[(u, route)], color, size=3.6)
     yy = top_y - len(SIGNATURE_ROUTES) * row_h - 0.06
     unscored = [u for u in xs if chosen[u].get("unscored")]
-    for u in unscored:  # a signature whose paper prints no coefficients is computed whole, not scored
+    for u in unscored:  # a signature whose paper prints no coefficients: every gene found, no score computed
         _ring(ax, xs[u], yy + 0.02)
     # the key of the glyphs, in the room over the routes' labels
-    key = [("whole", "computed whole"), ("again", "association found again"), ("short", "not computed whole")]
+    key = [("whole", "every gene found"), ("again", "association found again"), ("short", "not every gene found")]
     ky, step = top_y + 0.31, 0.09
     for k, (state, words) in enumerate(key):
         _signature(ax, 0.03, ky - k * step, state, style.SECONDARY, size=3.6)  # the form; the hue is the rows' own
@@ -482,8 +484,8 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     """The published signatures written with a clone-based name of both halves, one column each, aligned across the
     routes; the counts printed are rows of the table of analyses made after the opening."""
     y = D.heading(fig, "e", src.words(
-        "over both halves, IDTrack\ncomputes {aftk:after.uc_lncrna.signatures_both.idtrack_undated.whole} of "
-        "{aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole}† signatures\nwith a clone-based name whole",
+        "over both halves, IDTrack finds\nevery gene of {aftk:after.uc_lncrna.signatures_both.idtrack_undated.whole} "
+        "of {aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole}† signatures\nwith a clone-based name",
         bare="over both halves, signatures\nwritten with a clone-based\nname, computed again"), left, top,
         "one column a signature")
     h = y - bottom - 0.03
@@ -509,7 +511,7 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         spans.append((start, x, words))
         x += gap
     top_y = h - 0.12
-    ax.text(col_again, top_y + 0.06, "whole, found†", fontsize=style.SIZE["small"], ha="right", va="center",
+    ax.text(col_again, top_y + 0.06, "every gene, found†", fontsize=style.SIZE["small"], ha="right", va="center",
             color=style.SECONDARY)
     for i, (words, kind, dated, route, color, after) in enumerate(HALVES_ROUTES):
         yc = top_y - (i + 0.5) * row_h
