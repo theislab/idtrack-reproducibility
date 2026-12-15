@@ -150,7 +150,8 @@ def measured_twice(fig, src: Sources, left: float, right: float, top: float, bot
     share joined right printed in a column under `head` (a row of the table of analyses made after the opening).
     With `labels` (inches from `left`) a route's words stand left of its row, its second line under them, and the
     column of values takes `values` inches before `right`; without (`None`: a narrow panel) the axis runs from
-    `left` to `right` and a route's mark, its words and its value stand on a line over its row. `words` gives a
+    `left` to `right`, a route's mark, its words and its value stand on a line over its row, and the orange mark
+    stands on the row's own line, so that a row's marks are nearer to its words than to the next row's. `words` gives a
     route other words than `ROUTES` does. The panel a of this figure, and the panel of Fig. 3 that shows these
     routes."""
     rates = _rates(src)
@@ -177,12 +178,13 @@ def measured_twice(fig, src: Sources, left: float, right: float, top: float, bot
         grey = style.ROUTE_GREY[kind]
         named = (words or {}).get(route, named)
         value = src.words(f"{{aft:after.expression_twice.right.{route}}}")
-        line = yc if beside else yc - 0.1  # the row's own line: under its words where they stand over it
+        line = yc if beside else yc - 0.14  # the row's own line: under its words where they stand over it
         ax.plot([1 - float(row["right_hi"]), 1 - float(row["right_lo"])], [line] * 2, color=grey,
                 linewidth=style.THREAD["focus"], zorder=3, solid_capstyle="butt")
         ax.plot([0.0008, _missed(row)], [line] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
         D.mark(ax, _missed(row), line, kind, dated, 3.8, z=6)
-        D.mark(ax, float(row["wrong_share"]), line - (0.26 if beside else 0.23), kind, dated, 2.6,
+        # the genes joined to another gene's row: under the row's line, or on it where the panel is narrow
+        D.mark(ax, float(row["wrong_share"]), line - (0.26 if beside else 0.0), kind, dated, 2.6,
                color=style.HARM, z=6)
         if beside:
             D.mark(canvas, a_left - 0.07, yc, kind, dated, 3.3)

@@ -89,13 +89,13 @@ SEEN = 0.02
 sliver of under a hundredth of an inch on b's narrow tracks."""
 
 
-def _column(ax, y: float, text: str, head: bool = False) -> None:
+def _column(ax, y: float, text: str, head: bool = False, color: str | None = None) -> None:
     """A value in the column right of the axis at row `y` (right-aligned at the column's edge), or the column's head
-    in grey over it (bottom-aligned at `y`)."""
+    in grey over it (bottom-aligned at `y`); in `color` where given."""
     ax.annotate(text, (1.0, y), xycoords=("axes fraction", "data"), xytext=(COLUMN * 72 - 4, 0),
                 textcoords="offset points", ha="right", va="bottom" if head else "center",
-                fontsize=style.SIZE["small"], color=style.SECONDARY if head else style.INK, annotation_clip=False,
-                linespacing=1.0)
+                fontsize=style.SIZE["small"], color=color or (style.SECONDARY if head else style.INK),
+                annotation_clip=False, linespacing=1.0)
 
 
 def _value(ax, x: float, y: float, text: str, dx: float = 2.5, color: str = style.INK) -> None:
@@ -379,11 +379,12 @@ def sets_rows(src: Sources, routes=SETS) -> list[dict[str, str]]:
 
 
 def sets_read_back(fig, src: Sources, routes, left: float, right: float, top: float, bottom: float, *,
-                   label_w: float, xlabel: str = "sets not read back whole") -> None:
+                   label_w: float, xlabel: str = "sets not read back whole", keyed: bool = False) -> None:
     """The gene sets of a collection of 2017 that each of `routes` does not read back whole, as rows between `top`
     and `bottom`: a bar of the share of sets (its value after it), under it in orange the sets that gain another
-    gene, their count in a column of its own. The labels take `label_w` inches from `left`. The panel d of this
-    figure, and the strip of Fig. 3 that shows three of these routes."""
+    gene, their count in a column of its own (with `keyed`, the column's head and counts in the orange bars' hue,
+    for a panel whose heading does not say what the orange bars are). The labels take `label_w` inches from `left`.
+    The panel d of this figure, and the strip of Fig. 3 that shows three of these routes."""
     ax = place(fig, left + label_w, bottom, right - left - label_w - COLUMN - 0.06, top - bottom)
     _axis(ax, (0, 1.0), (0, 0.5, 1.0), xlabel)
     ax.set_ylim(len(routes) - 0.5, -0.6)
@@ -397,8 +398,8 @@ def sets_read_back(fig, src: Sources, routes, left: float, right: float, top: fl
         miss = 1.0 - float(row["kept_share"])
         _bar(ax, k, miss, route[2], harm=float(row["with_wrong_gene"]) / sets, track=1.0, text=_share(miss),
              )
-        _column(ax, k, D.count(int(row["with_wrong_gene"])))
-    _column(ax, -0.62, "sets with\nanother gene", head=True)
+        _column(ax, k, D.count(int(row["with_wrong_gene"])), color=style.HARM if keyed else None)
+    _column(ax, -0.62, "sets with\nanother gene", head=True, color=style.HARM if keyed else None)
     _labels(fig, ax, list(range(len(routes))), routes, room=label_w)
 
 
