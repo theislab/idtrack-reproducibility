@@ -67,9 +67,9 @@ POLICY_ROWS = (
     ("two_file", "its rule as stated, computed here", "other", None, False),
     ("two_file_any", "the same, the gene need not be new", "other", None, False),
     ("symbol_exact", "gene id, then exact name", "other", None, False),
-    ("sum_recorded", "Ensembl’s gene history walked", "careful", "record", False),
+    ("sum_recorded", "a walk of the gene history by hand", "careful", "record", False),
     ("sum_recorded_tiers", D.TIERS[0], "careful", "record", False),
-    ("idtrack_recorded", "IDTrack, recorded links only", "idtrack", "record", False),
+    ("idtrack_recorded", "IDTrack, without inferred links", "idtrack", "record", False),
     ("idtrack_inferred", "IDTrack", "idtrack", None, True),
 )
 """The policies of the experiment (`score`), in the order drawn: (policy, words, kind of route, what its answers
@@ -429,8 +429,8 @@ def _cases_title(shown: list[dict[str, str]], new: int) -> str:
     by_record = all(_cell(r, p) == "right" for r in merged for p in ("sum_recorded_tiers", "idtrack_inferred"))
     head = f"the removed ids that held the most data at the change to {new}"
     if renamed and merged and by_rule and by_record:
-        return f"{head}: the portal restores the ids its rule renames, {D.TIERS[1]} and IDTrack the merged ones"
-    return f"{head}, and what the portal, {D.TIERS[1]} walked and IDTrack made of each"
+        return f"{head}: the portal restores the ids its rule renames, {D.TIERS[0]} and IDTrack the merged ones"
+    return f"{head}, and what the portal, {D.TIERS[0]} and IDTrack made of each"
 
 
 def cases(fig, src: Sources, top: float) -> float:
