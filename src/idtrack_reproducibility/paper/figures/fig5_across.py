@@ -1,17 +1,18 @@
-"""Figure 5 of the paper: from one column, tables of other data types join to today's genes.
+"""Figure 5 of the paper: from one column, tables of other data types join to current genes.
 
 IDTrack matches a table of another data type from one of its columns, and does what an expert's sources tried in
 turn do.
 
 - a, the opener: one row of a legacy tumor matrix, the row the experiment's rule picks, by three routes (the usual
-  route, a join by name; the careful route, the sources tried in turn; IDTrack from the id column), each on a line
+  route, a join by name; the careful route, the sources tried in turn; IDTrack from the ID column), each on a line
   that ends on the gene it gives and on the correlation of the row with that gene across the same tumors
   (`opening`; `crossmodal/scores/{label}/cases.tsv`);
 - b, the sheet's largest panel: nine kinds of table, three routes, two outcomes side by side: the rows each route
   leaves without their gene on a logarithmic axis, and the rows it puts on another gene (`nine_tables`), under the
-  sheet's key of the routes' marks (`marks_key`);
+  sheet's key of the routes' marks (`marks_key`) and the direction in which both axes read better;
 - c, IDTrack less the careful route, one mark per table of the nine kinds on one axis that is compressed beyond the
-  scorecard's margin, the margin tinted (`forest`);
+  scorecard's margin, the margin tinted, each table marked by its verdict as Extended Data Figure 6a marks it
+  (`forest`, `VERDICT_INK`);
 - d, the rows only IDTrack answers, where no source of the careful route names a gene: how often right, by kind of
   table (`graph_only`).
 
@@ -45,9 +46,10 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys.use import NETWORK_TABLE, PAIRED_ROUTES
 
-__all__ = ["HEADLINE", "HEIGHT", "KINDS", "LABELS", "LEVEL", "PAIRED", "PLOT", "RATES", "RATES_OPEN", "SEALED",
-           "STUDIES", "draw", "forest", "graph_only", "marks_key", "nine_tables", "open_mark", "opening", "outcomes",
-           "paired_tables", "rates", "slug", "table_label", "table_verdict", "table_words"]
+__all__ = ["BETTER", "CAREFUL", "HEADLINE", "HEIGHT", "KINDS", "LABELS", "LEVEL", "PAIRED", "PLOT", "RATES",
+           "RATES_OPEN", "SEALED", "STUDIES", "VERDICT_INK", "draw", "forest", "graph_only", "marks_key", "nine_tables",
+           "open_mark", "opening", "outcomes", "paired_tables", "rates", "slug", "table_label", "table_verdict",
+           "table_words"]
 
 HEIGHT = 6.45
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -149,13 +151,19 @@ def _arrow(ax, x0, x1, y, color=style.MUTED):
 # ---- a: the opener ----------------------------------------------------------------------------------------------
 
 
+CAREFUL = ("NCBI", "Ensembl", "HGNC", "name")
+"""The careful route's sources for the legacy matrix as panel a names them, in the order tried (the experiment's
+`legacy` order `ncbi_record>ensembl_release>committee>symbol_exact`): NCBI's record of the ID, Ensembl's
+cross-references of the target release, HGNC's checker, and the row's name as a gene name of that release."""
+
+
 def opening(fig, src: Sources, top: float, bottom: float) -> None:
     """The opener: one row of the legacy tumor matrix, the row the experiment's rule picks (IDTrack right where the
     sources in turn name another gene; `cases.tsv`, task `legacy`, rule `idtrack_right_coalesced_another`, of the
     open half), matched by the three routes to the release the matrix was quantified again at, each route on a line
     of its own from the row: the usual route, a join by name, which ends on no gene; the careful route, the sources
-    tried in turn (NCBI's record of the id, Ensembl's table of that release, HGNC's file), which ends on another
-    gene; IDTrack, given no release as the task's call is (`DATED`), which enters the graph at the id and is carried
+    tried in turn (NCBI's record of the ID, Ensembl's table of that release, HGNC's file and the name itself, each
+    tried where the one before names no gene), which ends on another gene; IDTrack, given no release as the task's call is (`DATED`), which enters the graph at the id and is carried
     by Ensembl's record to the target release. Each route's line ends on the gene it gives, and at the right, on the
     same line, on the correlation of the row with that gene across the same tumors (from 0 to 1; IDTrack's printed).
     The page holds only what the matrix holds: its size, its head and the row."""
@@ -180,7 +188,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, px + 0.05, p_top - 0.1 - lead, src.words("{crossmodal.legacy_rows} rows, {crossmodal.legacy_tumors} "
                                                      "tumors"), color=style.SECONDARY, va="center_baseline")
     ax.plot([px + 0.04, px + pw - 0.04], [p_top - 0.29] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=5)
-    _t(ax, px + 0.05, p_top - 0.37, "symbol|NCBI gene id", color=style.SECONDARY, va="center_baseline")
+    _t(ax, px + 0.05, p_top - 0.37, "symbol|NCBI gene ID", color=style.SECONDARY, va="center_baseline")
     ax.add_patch(Rectangle((px + 0.02, yr - 0.07), pw - 0.04, 0.14, facecolor="none", edgecolor=style.INK,
                            linewidth=0.8, zorder=6))
     name = _t(ax, px + 0.055, yr, symbol, "label", fontweight="bold", va="center_baseline")
@@ -192,7 +200,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     x_from, x_lane, x_end = px + pw - 0.02, 1.6, 3.3
     x_gene = x_end + 0.13
     words = {"usual": "the usual route: a join by name", "careful": "the careful route: sources tried in turn",
-             "idtrack": "IDTrack, from the id column"}
+             "idtrack": "IDTrack, from the ID column"}
     _t(ax, x_gene, height - 0.05, f"target release {TARGET}", fontweight="bold", va="center_baseline")
     for kind, y in lanes.items():
         if kind == "idtrack":  # an identifier of another database, read into the graph
@@ -206,15 +214,16 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     y = lanes["usual"]
     ax.plot([x_lane, x_end - 0.04], [y, y], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=3)
     D.answer(ax, x_end + 0.04, y, None, dx=6.5)
-    # the careful route: three sources, each tried where the one before names no gene
+    # the careful route: four sources, each tried where the one before names no gene (`CAREFUL`)
     y = lanes["careful"]
     ax.plot([x_lane, x_end - 0.03], [y, y], color=style.SECONDARY, linewidth=style.THREAD["focus"], zorder=3)
-    for k, words_ in enumerate(("NCBI", "Ensembl", "HGNC")):
-        vx_ = x_lane + 0.36 + k * 0.56
+    pitch = 0.42
+    for k, words_ in enumerate(CAREFUL):
+        vx_ = x_lane + 0.3 + k * pitch
         D.volume(ax, vx_ - 0.035, y - 0.06, 0.07, 0.12, fill=style.SPINES[0], z=4)
         _t(ax, vx_, y - 0.085, words_, color=style.SECONDARY, va="top", ha="center")
         if k:
-            _arrow(ax, vx_ - 0.48, vx_ - 0.07, y + 0.035)
+            _arrow(ax, vx_ - pitch + 0.075, vx_ - 0.07, y + 0.035)
     _orange(ax, x_end + 0.04, y, 0.05)
     _t(ax, x_gene, y + 0.045, case["coalesced"], va="center_baseline")
     _t(ax, x_gene, y - 0.065, "another gene", color=style.SECONDARY, va="center_baseline")
@@ -343,6 +352,10 @@ SPLIT = 3.46
 """Where the left plot of panel b and the plot of panel d end."""
 
 
+BETTER = "fewer is better"
+"""The direction in which both plots of panel b read better: fewer rows left without their gene, fewer on another."""
+
+
 def marks_key(fig, y: float, dated: bool) -> None:
     """The sheet's key of the routes' marks, in one line centred at height `y` (inches from the sheet's bottom): the
     usual route an open diamond, the careful route a filled square, IDTrack's circle open where given no release
@@ -369,7 +382,8 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
     would stand nearer than `NEAR` the square a little over the line and the circle a little under it); at the right,
     in orange, the share each puts on another gene, from zero, the three marks of a row apart in height, since there
     three often stand at one share (for the chromatin scores' careful route, the range over the orders in which its
-    sources are tried, named in place). The title's words "most of the rows the usual route loses" stand only
+    sources are tried, named in place). At the right end of the key's line, the direction in which both plots read
+    better (`BETTER`). The title's words "most of the rows the usual route loses" stand only
     where, in every kind, IDTrack leaves fewer than half as many rows without their gene as the usual route (then it
     gives a gene to more than half of the rows that route loses, whichever rows IDTrack itself loses)."""
     try:
@@ -389,6 +403,9 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
     n = len(rows)
     plot_top, plot_bottom = y - 0.3, bottom + 0.16
     x0, x1, x2, x3 = PLOT, SPLIT, 3.78, RIGHT - 0.08
+    # the direction in which both plots read better, at the right end of the key's line
+    cue = blank(fig, x2, y - 0.135, x3 - x2, 0.12, xlim=(0, x3 - x2), ylim=(0, 0.12))
+    _t(cue, x3 - x2, 0.06, BETTER, color=style.SECONDARY, ha="right", va="center_baseline")
     ax = place(fig, x0, plot_bottom, x1 - x0, plot_top - plot_bottom)
     hx = place(fig, x2, plot_bottom, x3 - x2, plot_top - plot_bottom)
     zero, ticks = 2.5e-5, (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
@@ -458,6 +475,11 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
 # ---- c: IDTrack less the careful route, table by table --------------------------------------------------------
 
 
+VERDICT_INK = {"ahead": style.INK, "within": style.MUTED, "few": style.MUTED, "behind": style.INK,
+               "between": style.INK}
+"""The ink of a table's mark by the scorecard's verdict (`table_verdict`), one convention for panel c and Extended
+Data Figure 6a: ink where the table is ahead (its interval above zero) or behind or inconclusive (its interval
+passes the margin's lower edge), grey where it is within the margin or too small for a verdict."""
 LEVEL = "after.crossmodal.verdict.level_or_ahead_of_judged"
 """The row of the table of analyses after the opening that counts, of the tables with a verdict, those within the
 margin or ahead."""
@@ -586,10 +608,10 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
     """IDTrack less the careful route, in points of held-out rows right: one open circle per table (IDTrack given no
     release), the tables of a kind on one row (the kinds in panel b's order, their names in its column), a table at
     the same place as another set beside it, on one axis for all: linear within the scorecard's margin, which is
-    tinted, and compressed beyond it (`FOLD`), each change of scale a break on the axis. By the scorecard's rule a
-    table that is ahead is in ink and one within the margin grey; a table that is neither is in ink with its 95%
-    interval, which shows why, and is named under its kind with its difference (a row of the table of analyses made
-    after the opening). In each kind the table furthest ahead beyond the margin is named beside its mark, so that a
+    tinted, and compressed beyond it (`FOLD`), each change of scale a break on the axis. By the scorecard's verdict
+    (`VERDICT_INK`, as Extended Data Figure 6a marks it) a table that is ahead is in ink and one within the margin
+    grey; a table that is behind or inconclusive is in ink with its 95% interval, which shows why, and is named under
+    its kind with its difference (a row of the table of analyses made after the opening). In each kind the table furthest ahead beyond the margin is named beside its mark, so that a
     gain is read as a loss is. The title's count (`LEVEL`) stands only where it is the count of the tables drawn as
     ahead or within."""
     margin = float(src.raw("scorecard.margin_points") or 2)
@@ -628,9 +650,9 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
     D.axis_title(ax, LEFT + 0.17 - PLOT, head, "IDTrack minus the careful route, points", ha="left",
                  va="center_baseline")
     kx = width
-    for colour, whisker, text in ((style.INK, True, "neither (95% interval)"),
-                                  (style.MUTED, False, src.words("within ±{scorecard.margin_points}")),
-                                  (style.INK, False, "ahead")):
+    for colour, whisker, text in ((VERDICT_INK["behind"], True, "behind or inconclusive (95% CI)"),
+                                  (VERDICT_INK["within"], False, "within the margin"),
+                                  (VERDICT_INK["ahead"], False, "ahead")):
         t = ax.text(kx, head, text, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="right",
                     va="center_baseline")
         kx -= D.text_width(t) + (0.13 if whisker else 0.075)
@@ -666,7 +688,7 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
         yy -= tall
         siblings = [r["table"] for r, _ in mine]
         lines = [(kind_words, "label")]
-        for r in named:  # the tables that are neither within the margin nor ahead, by name, under their kind
+        for r in named:  # the tables that are behind or inconclusive, by name, under their kind
             name = f"after.crossmodal.behind.{task}.{slug(r['table'])}"
             value = src.words(f" {{aft:{name}}}") if name in src.after_rows else ""
             lines.append((table_label(words, task, r["table"], siblings) + value, "small"))
@@ -677,9 +699,8 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
         furthest = max(beyond, key=lambda r: float(r["right_diff"])) if beyond else None
         for (r, verdict), dy in zip(mine, offsets):
             x = at(100 * float(r["right_diff"]))
-            grey = verdict in ("within", "few")
-            D.mark(ax, x, yc + dy, "idtrack", DATED, size, z=4 if grey else 6,
-                   color=style.MUTED if grey else style.INK)
+            grey = VERDICT_INK[verdict] == style.MUTED
+            D.mark(ax, x, yc + dy, "idtrack", DATED, size, z=4 if grey else 6, color=VERDICT_INK[verdict])
             if r in named:  # its interval, which passes the margin's edge
                 ends = [at(100 * float(r["right_diff_low_unit"])), at(100 * float(r["right_diff_high_unit"]))]
                 ax.plot(ends, [yc + dy] * 2, color=style.INK, linewidth=0.7, zorder=5, solid_capstyle="butt")

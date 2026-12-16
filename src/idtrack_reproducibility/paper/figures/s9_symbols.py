@@ -57,10 +57,10 @@ CALL, TABLE = "idtrack_inferred", "updater"
 ROUTES = ((TABLE, "careful", True, "the authority’s own table (HGNC, MGI)"),
           (CALL, "idtrack", True, "IDTrack"),
           ("release_aware", "other", True, "the release’s table, then Ensembl’s gene history"),
-          ("exact_symbol", "usual", False, "exact matching of today’s symbols"))
+          ("exact_symbol", "usual", False, "exact matching of current symbols"))
 """The routes of panels a to c: the route of the summaries, the kind of its mark, whether it takes the symbol at its
 date (a filled mark) and its words. The authority’s own table is its current file and exact matching the target
-release’s table, both of today; the authority’s table is filled as the careful route of the kind is everywhere in
+release’s table, both current; the authority’s table is filled as the careful route of the kind is everywhere in
 the paper."""
 IN_TURN = ("release_aware", "release_walk", "files", "files_then_idtrack")
 """The routes that try several sources in turn: each is drawn in the careful route's grey, its mark the triangle of
@@ -275,14 +275,14 @@ def years(fig, src: Sources, top: float, bottom: float) -> None:
                                          route=route, half="sealed", reading="truth") if r["group"].isdigit()]
             series[organism, route] = sorted(rows, key=lambda r: int(r["group"]))
     # the title's claims, each checked on the drawn series: IDTrack's least share in any year, and the first year in
-    # which exact matching of today's symbols is right for a fifth or more in either organism
+    # which exact matching of current symbols is right for a fifth or more in either organism
     least = min(float(r["right"]) for (_, route), rows in series.items() if route == CALL for r in rows)
     fifth = min((int(r["group"]) for (_, route), rows in series.items() if route == "exact_symbol" for r in rows
                  if float(r["right"]) >= 0.2), default=None)
     title = "changed symbols by the year of the file that gave them"
     if least >= 0.5 and fifth is not None:
         title = ("in every year’s files, IDTrack is right for 50% or more of the changed symbols; exact matching "
-                 f"of today’s symbols, for under 20% in any file before {fifth}")
+                 f"of current symbols, for under 20% in any file before {fifth}")
     y = _heading(fig, "b", title, top,
                  "hairline (human): the standard changes from NCBI’s packaged table to HGNC’s archive")
     h = y - bottom
@@ -350,7 +350,7 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
     is no gene (a class of at least `LEAST` lines in the organism), each route’s share answered with a gene. The
     title gives IDTrack's share on the names the authority does not know."""
     human = {c: float(_row(src, "homo_sapiens", t, g, CALL)["right"]) for t, g, c in CLASSES}
-    title = src.words("IDTrack is right for {valc:authority_record.one_database_idtrack_share}% of changed names "
+    title = src.words("IDTrack is right for {valc:authority_record.one_database_idtrack_share}% of changed symbols "
                       "unknown to the authority", bare="by class of symbol")
     y = _heading(fig, "c", title, top,
                  "in brackets, the source of the standard; right, the symbols whose standard is no gene")
@@ -405,7 +405,7 @@ def _row_none(src: Sources, organism: str, cls: str, route: str) -> tuple[int, i
 # ---- d: changed symbols of every kind, by route ---------------------------------------------------------------------
 
 
-CHANGED = (("exact", "usual", False, "exact matching of today’s symbols", None),
+CHANGED = (("exact", "usual", False, "exact matching of current symbols", None),
            ("release_walk", "other", True, "the release’s table, then Ensembl’s gene history", "record"),
            ("ncbi_table", "other", True, "NCBI’s gene table", None),
            ("committee", "careful", True, "the authority’s own table", None),

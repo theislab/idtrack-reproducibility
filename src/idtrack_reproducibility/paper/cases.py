@@ -42,8 +42,8 @@ FIG1 = {
     "groups": (
         ("two_names", "one gene, two names", "name", ("ENSG00000204628",)),
         ("two_genes", "one name, two genes", "name", ("MEG8",)),
-        ("by_name", "new id, same name", "id", ("ENSG00000183729",)),
-        ("ends", "an id ends", "id", ("ENSG00000221961",)),
+        ("by_name", "new ID, same name", "id", ("ENSG00000183729",)),
+        ("ends", "an ID ends", "id", ("ENSG00000221961",)),
     ),
     "crossing": {"experiment": "connected", "organism": "homo_sapiens", "families": ("uniprot_unreviewed",
                                                                                       "uniprot_reviewed"),

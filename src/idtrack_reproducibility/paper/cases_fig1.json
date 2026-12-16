@@ -634,7 +634,7 @@
    ],
    "rows_of_kind": 35,
    "rows_of_kind_are": "rows of the older list read on an inferred link",
-   "words": "new id, same name"
+   "words": "new ID, same name"
   },
   {
    "kind": "ends",
@@ -659,7 +659,7 @@
    ],
    "rows_of_kind": 155,
    "rows_of_kind_are": "rows of the older list with no gene to answer with",
-   "words": "an id ends"
+   "words": "an ID ends"
   }
  ],
  "made_with": {

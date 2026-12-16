@@ -54,7 +54,7 @@ EXPERIMENTS = {
     "sequence": "answers, by sequence alignment",
     "recount": "the same reads, recounted",
     "connected": "other databases’ identifiers",
-    "tools": "retired gene ids, beside Ensembl’s service",
+    "tools": "retired gene IDs and Ensembl’s service",
     "uc_gwas": "names in association papers",
     "authority_record": "symbols, by the authorities’ records",
     "contests": "answers, by kind of evidence",
@@ -102,13 +102,13 @@ def _row1(fig, rows, top: float) -> float:
     lefts = [LEFT + k * pitch for k in range(3)]
     heads = (("a", "every share and margin lies near the line of equal halves"),
              ("b", "enlarged, the shares of 90% or more still lie near the line"),
-             ("c", "enlarged, so do the shares and margins from −5% to 10%"))
+             ("c", "enlarged, so do the shares and margins from −5 to 10 (% or points)"))
     feet = [_heading(fig, letter, title, left, left + pitch - BETWEEN, top)
             for (letter, title), left in zip(heads, lefts)]
     bottom = min(feet) - 0.1 - SQUARE
     scales = (((-0.06, 1.0), (0.0, 0.5, 1.0), ("0", "50%", "100%")),
               ((0.9, 1.0), (0.9, 0.95, 1.0), ("90%", "95%", "100%")),
-              ((-0.05, 0.1), (-0.05, 0.0, 0.05, 0.1), ("−5%", "0", "5%", "10%")))
+              ((-0.05, 0.1), (-0.05, 0.0, 0.05, 0.1), ("−5", "0", "5", "10")))
     for k, (left, (limits, ticks, labels)) in enumerate(zip(lefts, scales)):
         if not rows:
             framed(fig, left + AXIS, bottom, SQUARE, SQUARE, "the table of the halves", "open half", "held-out half")

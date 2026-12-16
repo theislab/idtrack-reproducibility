@@ -60,8 +60,8 @@ _ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa
 _REACH = (("alone", "ink", "a list of its own"), ("range", "dark", "in a matrix file"),
           ("table", "light", "only in a dense table"), ("none", "open", "no list"))
 """The reach of a series' list (the census's `reach`; docs/experiments/survey.md, "The frame"): its fill and words."""
-_FORMS = (("ids_and_symbols", "gene ids and names"), ("symbols_only", "names alone"),
-          ("another_catalog", "other databases’ ids"), ("ids_only", "gene ids alone"),
+_FORMS = (("ids_and_symbols", "gene IDs and names"), ("symbols_only", "names alone"),
+          ("another_catalog", "other databases’ IDs"), ("ids_only", "gene IDs alone"),
           ("unread", "not parsed"))
 """The forms of a list (`front.forms_by_series`, `front.forms_lists`), in the order drawn."""
 _LEFT, _MID, _RIGHT = 0.045, 1.83, style.WIDTH - 0.05
@@ -420,7 +420,7 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
     y = _title(fig, "e", src.words("{valc:survey.packaged_share}% of dated series carry one of "
                                    "{survey.packaged_references} shared references",
                                    bare="the shared references, by the series that carry them"), _MID, top, _RIGHT,
-               f"the {_SHOWN} largest, in the order they cover the series; filled: named most\noften as its "
+               "the largest, in the order they cover the series; filled: named most often\nas its "
                "release’s 10x Genomics reference; a name twice: 2 gene sets")
     rows = []
     for ref in cover["top"]:
@@ -456,10 +456,12 @@ def vendor(fig, src: Sources, top: float, bottom: float) -> None:
     y = _title(fig, "f", src.words("on the newest 10x reference of their day, lists are still "
                                    "{valc:survey.age_newest_reference_months} months old",
                                    bare="the age against the newest 10x reference of the day"), _MID, top, _RIGHT)
-    rows = [dict(label="the newest 10x reference of the day", series=lag["at_newest_vendor"]["k"],
-                 print=src.words("{valc:survey.age_newest_reference_months}"), **_forest(lag["age_at_newest"])),
-            dict(label="an older 10x reference", series=lag["at_older_vendor"]["k"], **_forest(lag["age_at_older"])),
-            dict(label=src.words("no 10x reference ({valc:survey.age_no_vendor_share}%)"),
+    rows = [dict(label=src.words("the day’s newest 10x reference ({aft:after.survey.vendor_lag.at_newest_vendor})"),
+                 series=lag["at_newest_vendor"]["k"], print=src.words("{valc:survey.age_newest_reference_months}"),
+                 **_forest(lag["age_at_newest"])),
+            dict(label=src.words("an older 10x reference ({aft:after.survey.vendor_lag.at_older_vendor})"),
+                 series=lag["at_older_vendor"]["k"], **_forest(lag["age_at_older"])),
+            dict(label=src.words("no 10x reference ({aft:after.survey.vendor_lag.not_vendor})"),
                  series=lag["not_vendor"]["k"], **_forest(lag["age_not_vendor"]))]
     _age_rows(fig, rows, y - 0.05, bottom + 0.17, _PLAIN, every=src.json(K.CENSUS, "age", "all", "median"))
 
@@ -513,8 +515,9 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
         st.add_patch(Rectangle((0, yc - 0.24), share["share"], 0.48, facecolor=style.INK, edgecolor="none",
                                zorder=2))
         st.plot([share["lo"], share["hi"]], [yc] * 2, color=style.MUTED, linewidth=style.LINE, zorder=3)
-        # the census's share by its stated key, in bold; the two others as the census's record gives them
-        st.annotate(src.words("{valc:survey.stated_share}%") if k == 0 else D.percent(share["share"], 0),
+        # the census's share by its row of the table of analyses, in bold; the two others as the census's record
+        # gives them, to the same decimal
+        st.annotate(src.words("{aft:after.survey.states_release_share}") if k == 0 else D.percent(share["share"], 1),
                     (share["hi"], yc), xytext=(2.5, 0), textcoords="offset points", ha="left", va="center",
                     fontsize=style.SIZE["small"], fontweight="bold" if k == 0 else "normal", color=style.INK,
                     annotation_clip=False)

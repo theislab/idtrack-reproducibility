@@ -3,7 +3,7 @@
 - a, names printed with their primers, matched by each route, in four small multiples: clone-based names,
   accession-based names, names whose genes lie on the primary assembly, and every name judged by the gene id the
   paper prints beside it (`primers`);
-- b, reported names of association papers that are no approved symbol today, by the year of the paper: one strip
+- b, reported names of association papers that are no current approved symbol, by the year of the paper: one strip
   for each route on one axis of years, the route's share over every year beside it and the names of each year under
   the strips (`years`);
 - c, the same names by what each of the recipe's five sources alone, the five tried in turn and IDTrack answer (a
@@ -46,7 +46,7 @@ HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 6
 """The number of lettered panels (a to f)."""
-HEADLINE = ("Names in full: names printed with their primers by kind, by place and by the printed gene id; "
+HEADLINE = ("Names in full: names printed with their primers by kind, by place and by the printed gene ID; "
             "association names by year for every route, by each source of the recipe and by kind of name; each "
             "published signature by every route; the dating of a paper's few names.")
 LEFT = 0.045
@@ -116,19 +116,19 @@ def _label(ax, x: float, yc: float, words: str, kind: str | None, dated: bool, b
 # ---- a: names printed with their primers -----------------------------------------------------------------------------
 
 PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
-    ("Ensembl’s table of today", "usual", False, "exact_target", None),
+    ("Ensembl’s current table", "usual", False, "exact_target", None),
     ("HGNC’s table", "usual", False, "hgnc", None),
     ("NCBI’s table", "usual", False, "ncbi", None),
     ("the archive of the stated release", None, True, "stated", "record"),
     ("the archive a year before the paper", None, True, "era", "record"),
-    ("the newest archive with the name", "careful", True, "newest", "record"),
-    ("by hand in the archives", None, True, "by_hand", "record"),
+    ("the newest archived table", "careful", True, "newest", "record"),
+    ("by hand", None, True, "by_hand", "record"),
     ("IDTrack, given no release", "idtrack", False, "idtrack_undated", "record"),
     ("IDTrack, dated by the paper’s names", "idtrack", True, "idtrack_self_dated", "record"))
 PRIMER_MULTIPLES = (("clone-based\nnames", "primer", "kind=clone"),
                     ("accession-based\nnames", "primer", "kind=accession"),
                     ("on the primary\nassembly", "primer", "region=primary"),
-                    ("by the printed\ngene id", "printed", "all"))
+                    ("by the printed\ngene ID", "printed", "all"))
 """The four sets of names of panel a: its head (the names it judges, or the standard that judges every name), the
 standard as the experiment's table names it, and the stratum."""
 
@@ -140,9 +140,9 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     right gene from zero, with its interval and its value (the experiment's table), a tie that includes the gene
     after it as the mark of a tie and the names matched to another gene in orange under it."""
     y = _title(fig, "a", "given no release, IDTrack matches as many printed names to their gene as the newest "
-               "archive, for every kind of name and by either standard", left, right, top)
+               "archived table, for every kind of name and by either standard", left, right, top)
     y = _fill_key(fig, left + INDENT, y - 0.03, right, (("record", "right, by Ensembl’s gene history"),
-                                                         ("grey", "right, by a table of today"),
+                                                         ("grey", "right, by a current table"),
                                                          ("tie", "a tie that includes it"),
                                                          ("harm", "another gene")))
     label_w, gap = 1.66, 0.09
@@ -314,7 +314,10 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
 OUTCOMES = (("right_1mb", "near", 0.32), ("tie", "a tie", 0.26), ("far", "far", 0.24), ("none", "no gene", 0.38))
 """The outcomes panel c counts, in the order of its columns: the column of the experiment's table, its head and the
 column's width (inches), each number flush right in its own."""
-SOURCES = {"ensembl_id": "an Ensembl gene id", "committee": "HGNC’s table", "loc_ncbi": "NCBI’s history",
+REST_C = "the rest: off the primary assembly"
+"""The words over panel c's labels that name its one outcome without a column (the experiment's `no_place`: no gene
+answered on the primary assembly), so that the columns and the rest make a row's names."""
+SOURCES = {"ensembl_id": "an Ensembl gene ID", "committee": "HGNC’s table", "loc_ncbi": "NCBI’s history",
            "release_aware": "the paper’s release", "archive_nearest": "the nearest archive",
            "composite": "the five in turn", "idtrack_date": "IDTrack"}
 """The words of panel c's rows, by the route of `RECIPE_ROUTES`: each of the recipe's sources, the five tried in turn
@@ -388,6 +391,9 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     for (_, head, _), end in zip(OUTCOMES, ends):
         ax.annotate(head, (1, n), xytext=(end, 2.0), textcoords="offset points", ha="right", va="bottom",
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    # the one outcome with no column, so that a row's columns and this make its names: a gene off the primary assembly
+    ax.annotate(REST_C, (0, n), xytext=((WORDS_C - LABEL_C) * 72, 2.0), textcoords="offset points", ha="left",
+                va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     ax.plot([0, 1], [0, 0], color=style.SECONDARY, linewidth=style.LINE, clip_on=False, zorder=3)
     _papers(fig, src, bottom + kinds_h + 0.04, left, right, papers_h)
     kinds(fig, src, bottom, left, right, x0, bar_w, kinds_h)
@@ -527,8 +533,8 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
     ("HGNC’s updater", "usual", False, "two_line", style.ROUTE_GREY["usual"]),
     ("archive of the stated release", None, True, "stated", style.HISTORY),
     ("archive a year before the paper", None, True, "era", style.HISTORY),
-    ("newest archive with the name", "careful", True, "newest", style.HISTORY),
-    ("by hand in the archives", None, True, "by_hand", style.HISTORY),
+    ("newest archived table", "careful", True, "newest", style.HISTORY),
+    ("by hand", None, True, "by_hand", style.HISTORY),
     ("stated release, else by hand", None, True, "release_aware", style.HISTORY),
     ("IDTrack, given no release", "idtrack", False, "idtrack_undated", style.HISTORY),
     ("IDTrack, no inferred links", "idtrack", False, "idtrack_recorded", style.HISTORY),

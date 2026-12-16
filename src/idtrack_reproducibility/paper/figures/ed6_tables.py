@@ -31,6 +31,7 @@ from idtrack_reproducibility.paper.figures.fig5_across import (
     LEVEL,
     SEALED,
     STUDIES,
+    VERDICT_INK,
     open_mark,
     paired_tables,
     rates,
@@ -47,7 +48,7 @@ HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels."""
-HEADLINE = ("Every table of nine kinds: IDTrack minus the sources in turn for each table, mutations by study, "
+HEADLINE = ("Every table of nine kinds: IDTrack minus the sources tried in turn for each table, mutations by study, "
             "proteomes, an antibody panel and an array against Ensembl's own mapping.")
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
@@ -176,9 +177,11 @@ def _fold(x: float) -> float:
 def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_left, margin) -> None:
     """One column of panel a in `box` (left, bottom, width, height of its axis, inches): per block its head (from
     `head_left` inches) and one row per table, the tables in the order of their difference, on the grey ground of
-    the margin fixed beforehand (`margin` points either side), with dotted lines at one point; a table where IDTrack
-    is behind (`behind`: the names of the rows of the table of analyses made after the opening) in black with its
-    value, the others in grey; a table with no verdict (under thirty judged units) says so."""
+    the margin fixed beforehand (`margin` points either side), with dotted lines at one point; each table's mark,
+    interval and name in the ink of its verdict as Figure 5c marks it (`VERDICT_INK`: ahead, or behind or
+    inconclusive, in ink; within the margin grey); a table whose interval lies below zero (`behind`: the names of the
+    rows of the table of analyses made after the opening) with its value at the right; a table with no verdict
+    (under thirty judged units) says so."""
     left, bottom, width, height = box
     ax = place(fig, left, bottom, width, height)
     lo, hi = _fold(OUTER[0]), _fold(OUTER[1])
@@ -207,8 +210,8 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
             y -= 1.0
             yc = y + 0.5
             name = f"after.crossmodal.behind.{r['task']}.{slug(r['table'])}"
-            ink = name in behind
-            colour = style.INK if ink else style.MUTED
+            colour = VERDICT_INK[table_verdict(r)]
+            ink = colour == style.INK
             est = 100 * float(r["right_diff"])
             low, high = 100 * float(r["right_diff_low_unit"]), 100 * float(r["right_diff_high_unit"])
             ax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.3, zorder=0.5)
@@ -217,8 +220,9 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
             D.mark(ax, _fold(est), yc, "idtrack", False, 2.6, color=colour, z=4)
             _at(ax, lo, yc, table_label(words, r["task"], r["table"], siblings), -4, "small", ha="right",
                 color=style.INK if ink else style.SECONDARY)
-            if ink:
-                _at(ax, hi, yc, _decimal(float(src.after(name).value)), 3, "small")
+            if name in behind:
+                _at(ax, hi, yc, _decimal(float(src.after(name).value)), 3, "small",
+                    color=style.INK if ink else style.SECONDARY)
             elif table_verdict(r) == "few":  # under thirty judged units: drawn, with no verdict, said in its lane
                 _at(ax, margin, yc, "no verdict", 3, "small", color=style.SECONDARY,
                     bbox=dict(facecolor=style.PAPER, edgecolor="none", pad=0.6))
@@ -231,9 +235,9 @@ HEAD = 1.15
 def tables(fig, src: Sources, top: float, bottom: float) -> None:
     """IDTrack less the sources tried in turn, in points of held-out rows read right, in each table of the nine
     tasks with its interval over the table's units (the experiment's own), the tables of a task in the order of their
-    difference. The band of the margin fixed beforehand is grey, one point either side dotted; the tables whose
-    interval lies wholly below zero (the rows 7.3 of the table of analyses made after the opening, by their names)
-    are in ink with their values; the axis is drawn at full scale from −2.5 to 3 points and compressed eightfold
+    difference. The band of the margin fixed beforehand is grey, one point either side dotted; each table is marked
+    by its verdict as Figure 5c marks it (`VERDICT_INK`), and the tables whose interval lies wholly below zero (the
+    rows 7.3 of the table of analyses made after the opening, by their names) carry their values; the axis is drawn at full scale from −2.5 to 3 points and compressed eightfold
     beyond, so that every table stands at its value. The title counts, of the tables with a verdict by the
     scorecard's rule, those within the margin or ahead (row 7.6, as Figure 5c states it)."""
     one = "after.crossmodal.tables_within_1"
@@ -250,10 +254,10 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     else:
         title = "across nine kinds of table, IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "a", title, LEFT, top)
-    y = D.note(fig, src.words(f"grey ground: the margin, ±{{scorecard.margin_points}} points; dotted: one point, "
-                              f"within it {{aftk:{one}}} tables; in black: the {{aftk:{below}}} whose interval "
-                              "lies below zero;\nthe axis: points of rows right, IDTrack minus the sources in "
-                              f"turn, compressed {FOLD:g} times beyond its breaks"),
+    y = D.note(fig, src.words(f"grey ground: the margin, {{scorecard.margin_points}} points; dotted: one point, "
+                              f"within it {{aftk:{one}}} tables; ink: ahead, or behind or inconclusive; grey: "
+                              f"within;\nvalues: the {{aftk:{below}}} whose interval lies below zero; axis: points, "
+                              f"IDTrack minus the careful route, compressed {FOLD:g} times beyond its breaks"),
                LEFT + 0.16, y - 0.012, "note")
     behind = {n for n in src.after_rows if n.startswith("after.crossmodal.behind.")}
     words = table_words(src)
@@ -274,7 +278,7 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 MUTATION_ROUTES = (("usual", "symbol_exact", False, "a join by name"),
-                   ("careful", "coalesced", True, "the sources in turn"), ("idtrack", "idtrack", False, "IDTrack"))
+                   ("careful", "coalesced", True, "sources tried in turn"), ("idtrack", "idtrack", False, "IDTrack"))
 """The three routes of the mutation tables: kind of mark, route of the tables, filled, words. The usual route's
 diamond is open and the careful route's square filled, as everywhere; IDTrack's circle is open, as it was given no
 release (`docs/experiments/crossmodal.md`, "IDTrack is called as a user calls it")."""
@@ -366,7 +370,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     y -= 0.4
     ax.plot([lo, hi], [y, y], color=style.SECONDARY, linewidth=0.4, zorder=2)
     y -= 0.4
-    for kind, value, words in (("symbol_only", "symbol", "a name only"), ("ncbi_id", "id", "an NCBI gene id")):
+    for kind, value, words in (("symbol_only", "symbol", "a name only"), ("ncbi_id", "id", "an NCBI gene ID")):
         y -= block
         yc = y + block - 0.6
         _at(ax, lo, yc, f"rows with {words}", to_label, "small")
@@ -396,7 +400,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             at += 8.0 + D.text_width(value) * 72 + 8.0
     over = "after.crossmodal.mutations_paired_over_studies"
     key = "crossmodal.paired.mutations.coalesced.right"
-    D.note(fig, src.words(f"IDTrack minus the sources in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
+    D.note(fig, src.words(f"IDTrack minus the sources tried in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
                           f"{{valhigh:{key}}}) over rows,\n95% CI {{aftlow:{over}}} to {{afthigh:{over}}} "
                           f"over the {{aftn:{over}}} studies"), label_x, bottom + 0.2, "small", color=style.INK)
 
@@ -405,8 +409,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
 
 
 PROTEOME_ROUTES = (("first gene name", "usual", "name_exact", False),
-                   ("UniProt today", "other", "uniprot_today", True),
-                   ("the sources in turn", "careful", "coalesced", True),
+                   ("current UniProt", "other", "uniprot_today", True),
+                   ("sources tried in turn", "careful", "coalesced", True),
                    ("IDTrack", "idtrack", "idtrack", False))
 """The routes of panel c: words, kind of mark, route of the tables, filled."""
 
@@ -448,7 +452,7 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
 
 
 ANTIBODY_ROUTES = (("a join by name", "usual", "name_exact", False),
-                   ("the sources in turn", "careful", "coalesced", True),
+                   ("sources tried in turn", "careful", "coalesced", True),
                    ("IDTrack", "idtrack", "idtrack", False))
 """The routes of panel d: words, kind of mark, route of the tables, filled."""
 CLASSES = (("right", "ink", "right"), ("tie", "tie", "a tie"), ("another", "another", "another gene"),

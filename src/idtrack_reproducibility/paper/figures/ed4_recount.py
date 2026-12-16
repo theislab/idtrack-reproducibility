@@ -52,7 +52,7 @@ HEIGHT = 6.69
 PANELS = 8
 """The number of lettered panels."""
 HEADLINE = ("Counted again, every library: molecules on the right gene and on another gene by route, the genes whose "
-            "id is kept while their molecules moved, the second rule of assignment, retired ids by their place, and "
+            "ID is kept while their molecules moved, the second rule of assignment, retired IDs by their place, and "
             "the markers and genes a join by name loses.")
 
 INTERVALS = "results/experiments/recount/tables/{label}/intervals.tsv"
@@ -81,7 +81,7 @@ GRCm38."""
 KEPT = 93
 """The older release of the pair of the kept ids: 93 for both organisms, across the change of assembly for mouse."""
 
-ROUTES = (("exact_id", "a join by gene id", "other", False),
+ROUTES = (("exact_id", "a join by gene ID", "other", False),
           ("release_aware_tiers", D.TIERS[0], "careful", True),
           ("idtrack", "IDTrack", "idtrack", True))
 """The routes of the panels by release and by library: the recount's route, its words, its kind and its fill. The
@@ -220,8 +220,8 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
         note = src.words("IDTrack minus " + D.TIERS[1] + ": {valc:recount.pooled.within_margin} points from 93, "
                          "{valc:recount.pooled.across_margin} from 75", bare="")
     else:
-        title = f"mouse: IDTrack is level with {D.TIERS[1]} or ahead, as in human"
-        note = "both keep molecules a join by gene id loses"
+        title = f"mouse: IDTrack is the same as {D.TIERS[1]} or ahead, as in human"
+        note = "both keep molecules a join by gene ID loses"
     y = _title(fig, letter, title, left, right, top, note or None)
     first = ACROSS[organism] if human else 84
     ax = blank(fig, left + 0.32, bottom + 0.24, right - left - 0.34, y - GAP - bottom - 0.24, ylim=(0, 1))
@@ -414,8 +414,8 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
     every = "after.recount.libraries_kept_id_every_gene"
     y = _title(fig, "e", src.words(
         "IDTrack marks {aftk:" + nine + ".idtrack.tie_with_gene} of {aftn:" + nine +
-        ".idtrack.tie_with_gene} detected genes of a kept id whose molecules moved",
-        bare="IDTrack marks with a tie the genes of a kept id whose molecules moved"), left, style.WIDTH - 0.04, top)
+        ".idtrack.tie_with_gene} detected genes of a kept ID whose molecules moved",
+        bare="IDTrack marks with a tie the genes of a kept ID whose molecules moved"), left, style.WIDTH - 0.04, top)
     height = y - GAP - bottom
     ax = _canvas(fig, 0.0, bottom, style.WIDTH, height)
     cases = C.load("fig2")
@@ -427,7 +427,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
     lead = style.LEAD["small"]
     # the locus card: the gene at both releases, its molecules, and each route's verdict
     x0, x1 = 0.17, 2.84
-    D.tinted(ax, x0, 0.0, x1 - x0, height, "event", "kept id, molecules on another gene", rounding=0.03, z=0)
+    D.tinted(ax, x0, 0.0, x1 - x0, height, "event", "kept ID, molecules on another gene", rounding=0.03, z=0)
     models = [locus["a"]] + list(locus["b"])
     span = (min(m["start"] for m in models), max(m["end"] for m in models))
     pad = 0.03 * (span[1] - span[0])
@@ -450,7 +450,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
         else:
             _text(ax, m1 + 0.04, yy, "none", color=style.SECONDARY)
     vx = x0 + 1.66
-    routes = (("exact_id", "gene id"), ("exact_symbol", "name"), ("idtrack", "IDTrack"),
+    routes = (("exact_id", "gene ID"), ("exact_symbol", "name"), ("idtrack", "IDTrack"),
               ("overlap", "gene models"))
     vp = (height - 0.06) / len(routes)
     for k, (route, words) in enumerate(routes):
@@ -490,14 +490,14 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
                 k += 1
         return ux + label_w + 0.03 + min(k, per_row) * step
 
-    _text(ax, ux, at[0], src.words("1 library, the {recount.kept_id_genes} genes misplaced by gene id",
-                                   bare="1 library, the genes misplaced by gene id"), color=style.SECONDARY)
+    _text(ax, ux, at[0], src.words("1 library, the {recount.kept_id_genes} genes misplaced by gene ID",
+                                   bare="1 library, the genes misplaced by gene ID"), color=style.SECONDARY)
     end = units(at[1], D.TIERS[1], False, (("another", rec.k),))
     _text(ax, end, at[1], src.words("{aftk:after.recount.pilot_misplaced.record.another_gene}"))
     end = units(at[2], "IDTrack", True, (("tie", tie.k), ("another", kept.k)))
     _text(ax, end, at[2], src.words("{aftk:after.recount.pilot_misplaced.idtrack.tie_with_gene} ties"),
           fontweight="bold")
-    _text(ax, ux, at[3], src.words("9 libraries, the {aftn:" + nine + ".idtrack.tie_with_gene} genes of a kept id"),
+    _text(ax, ux, at[3], src.words("9 libraries, the {aftn:" + nine + ".idtrack.tie_with_gene} genes of a kept ID"),
           color=style.SECONDARY)
     end = units(at[4] + 0.2 * line, "IDTrack", True, (("tie", tie9.k), ("another", kept9.k)), per_row=25)
     _text(ax, end, at[4] + 0.2 * line - step / 2, src.words("{aftk:" + nine + ".idtrack.tie_with_gene} ties"),
@@ -511,7 +511,7 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
 # ---- f: the second rule of assignment ---------------------------------------------------------------------------
 
 SECOND = (("exact_symbol", "by name", "usual", False), ("hgnchelper", "HGNChelper", "usual", False),
-          ("exact_id", "by gene id", "other", False), ("overlap", "by gene models", "careful", True),
+          ("exact_id", "by gene ID", "other", False), ("overlap", "by gene models", "careful", True),
           ("release_aware_tiers", D.TIERS[1], "careful", True), ("idtrack", "IDTrack", "idtrack", True),
           ("oracle", BEST, None, None))
 """The routes of the panel of the second rule, in the order of the recount's panel of Fig. 3 (the overlap of gene
@@ -594,7 +594,7 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     """Retired human gene ids where Ensembl's record ends, by the class of their place on the newer assembly, judged
     by the molecules: per class its ids, and those for which the gene at the place, the gene of the sequence and
     IDTrack name the right gene, a small bar each (orange: another gene named) with its count."""
-    y = _title(fig, "g", "IDTrack finds genes of retired ids that their old place cannot name", left, right, top,
+    y = _title(fig, "g", "IDTrack finds genes of retired IDs that their old place cannot name", left, right, top,
                "place: any overlap; IDTrack: an inferred link")
     w, h = right - left, y - bottom
     ax = _canvas(fig, left, bottom, w, h)
@@ -614,7 +614,7 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     bar_room = col_w - 0.21
     heads = rows_top + 0.05  # the baseline of the columns' heads
     _text(ax, 0, heads, "at the old place", color=style.SECONDARY, va="baseline")
-    _text(ax, label_w + count_w - 0.02, heads, "ids", color=style.SECONDARY, ha="right", va="baseline")
+    _text(ax, label_w + count_w - 0.02, heads, "IDs", color=style.SECONDARY, ha="right", va="baseline")
     _text(ax, xs[0], heads + style.LEAD["small"], "names the right gene:", color=style.SECONDARY, va="baseline")
     for (_, words, kind), x0 in zip(NAMERS, xs):
         _text(ax, x0, heads, words, color=style.INK if kind == "idtrack" else style.SECONDARY,
@@ -687,7 +687,7 @@ def in_units(fig, src: Sources, top: float, bottom: float, left: float, right: f
     t = _text(ax, gx, ys[1], "detected genes lost:", color=style.SECONDARY)
     gx += D.text_width(t) + 0.1
     for kind, words, key in (("usual", "by name", "recount.symbol_lost_genes"),
-                             ("other", "by gene id", "recount.id_lost_genes")):
+                             ("other", "by gene ID", "recount.id_lost_genes")):
         D.mark(ax, gx + 0.03, ys[1], kind, False, 3.0)
         t = _text(ax, gx + 0.1, ys[1], words)
         gx += 0.1 + D.text_width(t) + 0.05
@@ -714,12 +714,12 @@ def draw(repository: Path, data: Path | None = None):
     top_cd = ab - 0.19
     n = src.raw("recount.libraries_within_word")
     y_c = _title(fig, "c", f"in all {D.count(n)} libraries, IDTrack and {D.TIERS[1]} keep more molecules than a join "
-                 "by gene id" if n else f"in every library, IDTrack and {D.TIERS[1]} keep more molecules than a "
-                 "join by gene id", left, split - 0.05, top_cd)
+                 "by gene ID" if n else f"in every library, IDTrack and {D.TIERS[1]} keep more molecules than a "
+                 "join by gene ID", left, split - 0.05, top_cd)
     y_d = _title(fig, "d", src.words(
-        "human kept ids whose molecules moved: " + D.TIERS[1] + " misplace {aft:" + after +
+        "human kept IDs whose molecules moved: " + D.TIERS[1] + " misplace {aft:" + after +
         ".record_molecules_another_gene}, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}",
-        bare="kept ids whose molecules moved: " + D.TIERS[1] + " misplace more of them than IDTrack"),
+        bare="kept IDs whose molecules moved: " + D.TIERS[1] + " misplace more of them than IDTrack"),
         split + 0.08, right, top_cd)
     rows_top = min(y_c - HEADS - 0.02, y_d - 0.13) + HEADS
     libraries(fig, src, top=rows_top, left=left, right=split - 0.02)

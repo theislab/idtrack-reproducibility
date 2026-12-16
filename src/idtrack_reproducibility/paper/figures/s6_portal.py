@@ -33,7 +33,7 @@ HEIGHT = 6.8
 PANELS = 3
 """The lettered panels a to c."""
 HEADLINE = ("CELLxGENE Discover: both changes of pinned release, both organisms, every policy, the classes of the "
-            "removed ids.")
+            "removed IDs.")
 LEFT = style.MARGIN + 0.012
 """The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
 the trim."""
@@ -56,22 +56,23 @@ PORTAL = "CELLxGENE Discover"
 CLASS_GROUPS = (
     ("merged", "merged into a gene still present", ("merged_into_present",)),
     ("successor", "another successor in Ensembl’s gene history", ("replaced", "split", "successor_not_in_pin")),
-    ("second", "a successor by transcripts only",
+    ("second", "a successor in the events of transcripts and translations only",
      ("tx_merged_into_present", "tx_replaced", "tx_split", "tx_successor_not_in_pin")),
     ("place_one", "without a successor: 1 gene at its place", ("no_successor_place_one",)),
     ("place_other", "without a successor or a single gene at its place",
      ("no_successor_place_several", "no_successor_place_partial", "no_successor_place_none")),
 )
-"""The record's classes of a removed id (`classes.tsv`, `record_class`), gathered as the panel draws them: the gene
-history's merge into a gene the old pin held, its other successors, the successor by transcripts where the gene
-history names none, and, where neither names a successor, the genes of the new pin at the old id's place."""
+"""The record's classes of a removed ID (`classes.tsv`, `record_class`), gathered as the panel draws them: the gene
+history's merge into a gene the old pin held, its other successors, a successor that the events of transcripts and
+translations walked plainly name where the gene history records none (the record's second tier, not IDTrack's
+successor by transcripts), and, where neither names a successor, the genes of the new pin at the old ID's place."""
 
 POLICY_ROWS = (
     ("portal", "the portal’s migration, as run", "usual", None, False),
-    ("remove", "every id removed", "other", None, False),
+    ("remove", "every ID removed", "other", None, False),
     ("two_file", "its stated rule, applied again", "other", None, False),
     ("two_file_any", "the same, the gene need not be new", "other", None, False),
-    ("symbol_exact", "by gene id, then by exact name", "other", None, False),
+    ("symbol_exact", "by gene ID, then by exact name", "other", None, False),
     ("sum_recorded", "a walk of the gene history by hand", "careful", "record", False),
     ("sum_recorded_tiers", D.TIERS[0], "careful", "record", False),
     ("idtrack_recorded", "IDTrack, without inferred links", "idtrack", "record", False),
@@ -81,8 +82,9 @@ POLICY_ROWS = (
 rest on, bold). The first is what the portal did (its curators removed the ids and renamed a few by a table); the
 third and fourth apply the rule the portal states for a rename to the gene tables of the two pinned releases. A bar
 of a route that walks both tiers is split into what the gene history's walk restores (blue) and the rest, which the
-successor by transcripts adds (its fill); IDTrack's bar also into its recorded and inferred parts
-(`idtrack_recorded` is the recorded part), the inferred ids printed after it."""
+plain walk of the events of transcripts and translations adds (`draw.walked`); IDTrack's bar into what the gene
+history's walk restores, what its successor by transcripts adds (`draw.successor`) and its inferred part
+(`idtrack_recorded` is the recorded part), the inferred IDs printed after it."""
 
 ROUTE_MARKS = (("usual", False, "the usual route"), ("other", True, "another rule"),
                ("careful", True, "the careful route, a walk by hand"), ("idtrack", True, "IDTrack"))
@@ -91,8 +93,8 @@ ROUTE_MARKS = (("usual", False, "the usual route"), ("other", True, "another rul
 CASE_ROUTES = (("portal", "usual", False, "the\nportal"), ("sum_recorded_tiers", "careful", True, "both\ntiers"),
                ("idtrack_inferred", "idtrack", True, "IDTrack"))
 """The routes of panel c: what the portal did, Ensembl's record walked in both tiers from the pin, IDTrack."""
-RULES = (("most_cells_successor_in_pin", "with a successor in the new release"),
-         ("most_cells_no_successor", "without one"))
+RULES = (("most_cells_successor_in_pin", "the gene history records a successor in the new release"),
+         ("most_cells_no_successor", "it records none there"))
 """The experiment's two rules of named cases (`named_cases.tsv`, `rule`), each the five ids with the most non-zero
 values among its kind: the ids for which Ensembl's gene history names a successor that the new pinned release
 holds, and those for which it names none there."""
@@ -157,15 +159,15 @@ def _change(releases: dict[str, tuple[int, int]], migration: str, organism: str)
 
 def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> None:
     """A segment of a removed ids' class (`CLASS_GROUPS`), its lower left corner at (x, y): the gene history's merge
-    solid blue, its other successors solid blue after a white line, a successor only by transcripts or proteins (the
-    successor by transcripts) in the record's tint with a blue edge, one gene at the place
-    in the muted grey, none or several in the light grey of a track."""
+    solid blue, its other successors solid blue after a white line, a successor only by the events of transcripts or
+    translations, walked plainly, in the record's mid tint (`draw.walked`), one gene at the place in the muted grey,
+    none or several in the light grey of a track."""
     if group == "successor":
         ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor="none", zorder=3))
         ax.plot([x, x], [y, y + height], color=style.PAPER, linewidth=0.8, zorder=4, solid_capstyle="butt")
         return
     if group == "second":
-        D.successor(ax, x, y, width, height)
+        D.walked(ax, x, y, width, height)
         return
     face = {"merged": style.HISTORY, "place_one": style.MUTED, "place_other": style.SPINES[1]}[group]
     ax.add_patch(Rectangle((x, y), width, height, facecolor=face, edgecolor="none", zorder=3))
@@ -227,7 +229,7 @@ def classes(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "a", src.words(
         f"{PORTAL}’s move of its pinned release to Ensembl {releases['schema_7_0'][1]} removed {{portal.removed}} "
-        "human gene ids; Ensembl’s gene history had merged {portal.merged} into genes still present"),
+        "human gene IDs; Ensembl’s gene history had merged {portal.merged} into genes still present"),
         LEFT, RIGHT, top)
     rows = {change: [r for r in src.table(CLASSES, migration=change[0], organism=change[1], region="primary",
                                           half="both")] for change in CHANGES}
@@ -247,7 +249,7 @@ def classes(fig, src: Sources, top: float) -> float:
     ids.spines["left"].set_visible(False)
     ids.set_yticks([])
     style.quiet(ids)
-    ids.set_xlabel("all removed ids", labelpad=1)
+    ids.set_xlabel("all removed IDs", labelpad=1)
     if most > 1300:
         raise ValueError("a change removed more ids than the axis holds")
     weights = place(fig, x0 + count_w + gap, plot_bottom, share_w, plot_h)
@@ -321,7 +323,7 @@ def _bars(ax, items, track: tuple[float, float] = (0.0, 1.0)) -> None:
 def policies(fig, src: Sources, top: float) -> float:
     releases = _releases(src)
     y = _heading(fig, "b", src.words(
-        "IDTrack restores {portal.idtrack_restored} of {portal.judged} held-out human ids to the gene at their "
+        "IDTrack restores {portal.idtrack_restored} of {portal.judged} held-out human IDs to the gene at their "
         "place, " + D.TIERS[0] + " {portal.walk_restored}, and the portal’s own migration {portal.rule_restored}"),
         LEFT, RIGHT, top, src.words(
         "IDTrack minus the walk, {valc:portal.idtrack_minus_walk} points "
@@ -363,7 +365,9 @@ def policies(fig, src: Sources, top: float) -> float:
                                  ["right_by_place"]) / n
                 if gene > recorded:
                     raise ValueError(f"{change}: the walk of the gene history restores more than {policy}")
-                parts = ((gene, "record"), (recorded - gene, "successor"))
+                # the walk of both tiers adds the plain walk of the second tier; IDTrack, its successor by transcripts
+                second = "walked" if policy == "sum_recorded_tiers" else "successor"
+                parts = ((gene, "record"), (recorded - gene, second))
                 if policy == "idtrack_inferred":
                     parts += ((right - recorded, "inferred"),)
             items.append((right, float(row["right_by_place_lo"]), float(row["right_by_place_hi"]), harm, parts,
@@ -384,15 +388,17 @@ def policies(fig, src: Sources, top: float) -> float:
                             fontweight="bold" if bold else "normal", annotation_clip=False)
     w, h = fig.get_size_inches()
     fig.text((x0 + RIGHT - 0.1) / 2 / w, (plot_bottom - 0.17) / h,
-             "held-out removed ids restored to the gene at their place (%)", fontsize=style.SIZE[style.AXIS_TITLE],
+             "held-out removed IDs restored to the gene at their place (%)", fontsize=style.SIZE[style.AXIS_TITLE],
              color=style.SECONDARY, ha="center", va="top")
     y = _key(fig, LEFT + INDENT, RIGHT, plot_bottom - 0.33, [(_mark(kind, dated), words)
                                                              for kind, dated, words in ROUTE_MARKS])
     return _key(fig, LEFT + INDENT, RIGHT, y,
          [(_fill("record"), D.STATEMENTS["record"][0]),
+          (lambda ax, x, yy: D.walked(ax, x, yy - 0.03, 0.12, 0.06),
+           "the events of transcripts and translations, walked"),
           (lambda ax, x, yy: D.successor(ax, x, yy - 0.03, 0.12, 0.06),
            D.STATEMENTS["content"][0]),
-          (_fill("inferred"), "an inferred link (+n, its ids)"),
+          (_fill("inferred"), "an inferred link (+n, its IDs)"),
           (_fill("none"), "a route without Ensembl’s history"), (_fill("harm"), "another gene")])
 
 
@@ -442,7 +448,7 @@ def _cases_title(shown: list[dict[str, str]]) -> str:
     by_rule = all(_cell(r, "portal") == "right" for r in renamed) and \
         not any(_cell(r, "portal") == "right" for r in shown if r not in renamed)
     by_record = all(_cell(r, p) == "right" for r in merged for p in ("sum_recorded_tiers", "idtrack_inferred"))
-    head = "the removed ids with the most data (open half)"
+    head = "the removed IDs with the most data (open half)"
     if renamed and merged and by_rule and by_record:
         return (f"{head}: the portal restores the ones its rule renames; {D.TIERS[0]} and IDTrack restore the "
                 "merged ones")
@@ -529,7 +535,7 @@ def cases(fig, src: Sources, top: float) -> float:
         _text(key, x + 0.11, 0.06, words, "small", style.SECONDARY, va="center_baseline")
         x += 0.11 + _width(fig, words, "small") + 0.14
     if None in used:
-        _text(key, x + 0.06, 0.06, f"{D.NOT_JUDGED}: more or fewer than 1 gene at the old id’s place", "small",
+        _text(key, x + 0.06, 0.06, f"{D.NOT_JUDGED}: more or fewer than 1 gene at the old ID’s place", "small",
               style.SECONDARY, va="center_baseline")
     return bottom
 
@@ -570,8 +576,8 @@ def draw(repository: Path, data: Path | None = None):
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
     top = HEIGHT - 0.045
-    for letter, what, panel, nominal in (("a", "the removed ids’ classes", classes, NOMINAL[0]),
-                                         ("b", "the policies on the held-out ids", policies, NOMINAL[1]),
+    for letter, what, panel, nominal in (("a", "the removed IDs’ classes", classes, NOMINAL[0]),
+                                         ("b", "the policies on the held-out IDs", policies, NOMINAL[1]),
                                          ("c", "the named cases", cases, NOMINAL[2])):
         top = _or_awaited(fig, letter, (LEFT, RIGHT, top, top - nominal), what, panel, src, top) - GAP
     if top + GAP < style.MARGIN:

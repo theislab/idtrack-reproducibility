@@ -70,11 +70,11 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
 __all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE",
-           "TWO_TIERS", "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key", "break_mark", "measure",
+           "EVENTS", "TWO_TIERS", "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key", "break_mark", "measure",
            "text_width", "tied", "units", "wrap", "awaiting", "bend", "direct_labels", "entry", "fills", "gene_model",
            "ground", "heading", "hop", "join", "knot", "lane", "mark", "molecules", "note", "numeral", "page",
            "percent", "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span",
-           "statement", "successor", "tinted", "verdict", "volume", "when", "words", "axis_title"]
+           "statement", "successor", "tinted", "verdict", "volume", "walked", "when", "words", "axis_title"]
 
 KNOT = 5.0
 """The height of a knot on a thread (pt)."""
@@ -104,16 +104,22 @@ CALLED = {True: "IDTrack, at the list’s date or release", False: "IDTrack, giv
 """The one key line of IDTrack's circle on every sheet: filled where the call was given the list's date or a release
 or dated the whole list itself, open where it was given none. A sheet whose key already names IDTrack beside it
 prints the words after the comma."""
-TRIANGLE = {False: "a join by gene id", True: "another route, named in the panel"}
+TRIANGLE = {False: "a join by gene ID", True: "another route, named in the panel"}
 """The two forms of the triangle (`style.MARKS["other"]`), by whether it is filled: they are keyed apart and never
 exchanged. A route that is neither is drawn with the mark of its kind (a source or sources tried in turn: the careful
 route's square; exact matching or an updater: the usual route's diamond)."""
 TIERS = ("a walk of both tiers by hand", "both tiers")
 """What a sheet calls the careful walk of both tiers of Ensembl's record: in full where the sheet first names it, and
 after that by the two words."""
-TWO_TIERS = "Ensembl’s gene history and the successor by transcripts"
-"""The two tiers themselves, where a sheet means them and not the walk: the successor by transcripts is derived from
-Ensembl's recorded events, never itself called recorded."""
+TWO_TIERS = "Ensembl’s gene history and its events of transcripts and translations"
+"""The two tiers of Ensembl's record themselves, where a sheet means them and not the walk by hand: the gene history,
+then the recorded events of the gene's transcripts and translations, walked plainly to every gene they reach (`EVENTS`,
+drawn in `walked`'s fill). The successor by transcripts is IDTrack's rule derived from those events, never itself
+called recorded, and never the name of a plain walk of them."""
+EVENTS = "Ensembl’s events of transcripts and translations"
+"""What a sheet calls the second tier of Ensembl's record, the events of a gene's transcripts and translations, where
+it is walked plainly to every gene an event reaches (drawn in `walked`'s fill): not the successor by transcripts, which
+is IDTrack's rule on the same events."""
 
 
 def _hue(kind: str) -> str:
@@ -676,8 +682,9 @@ class Row:
     this row, flush left in grey; `band` a grey band behind the row (a row the text speaks of); `bold` its label
     and value in bold; `rests` what the route's answers rest on, which is the bar's fill: "record" for a route that
     walks Ensembl's record (blue), "inferred" (hatched green), None for a route that reads no history (the route's
-    grey); `parts` where the table holds the split: the parts of the bar, [(share, "record" | "successor" |
-    "inferred"), ...] (`bar_parts`: Ensembl's gene history, the successor by transcripts, an inferred link), drawn
+    grey); `parts` where the table holds the split: the parts of the bar, [(share, "record" | "walked" | "successor" |
+    "inferred"), ...] (`bar_parts`: Ensembl's gene history, its events of transcripts and translations walked plainly,
+    the successor by transcripts, an inferred link), drawn
     from zero in that order; `reading` the time at which the route reads the list ("today", "every", "dated":
     `when`), drawn before the label; `statements` the kinds of statement the route reads (`STATEMENTS`), each drawn
     small before the label."""
@@ -850,9 +857,10 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
     return ys
 
 
-BAR_PARTS = ("record", "successor", "inferred")
-"""What a part of a bar can rest on (`bar_parts`): Ensembl's gene history (the hue of the record, solid), the
-successor by transcripts (its one fill, `style.SUCCESSOR`), an inferred link (hatched green on its tint)."""
+BAR_PARTS = ("record", "walked", "successor", "inferred")
+"""What a part of a bar can rest on (`bar_parts`): Ensembl's gene history (the hue of the record, solid), Ensembl's
+events of transcripts and translations walked plainly (`walked`'s fill, `style.WALKED`), the successor by transcripts
+(IDTrack's rule on those events, its one fill, `style.SUCCESSOR`), an inferred link (hatched green on its tint)."""
 
 
 def bar_parts(ax, parts: Sequence[tuple[float, str]], bottom: float, top: float, start: float = 0.0) -> float:
@@ -863,6 +871,8 @@ def bar_parts(ax, parts: Sequence[tuple[float, str]], bottom: float, top: float,
             raise ValueError(f"a bar rests on {', '.join(BAR_PARTS)}, not on {rests!r}")
         if rests == "successor":
             successor(ax, start, bottom, share, top - bottom, z=3)
+        elif rests == "walked":
+            walked(ax, start, bottom, share, top - bottom, z=3)
         else:
             solid = rests == "record"
             ax.add_patch(Rectangle((start, bottom), share, top - bottom, zorder=3,
@@ -1334,6 +1344,17 @@ def successor(ax, x: float, y: float, width: float, height: float, z: float = 3.
     return patch
 
 
+def walked(ax, x: float, y: float, width: float, height: float, z: float = 3.0):
+    """The fill of Ensembl's events of transcripts and translations walked plainly (`style.WALKED`: a tint of the
+    record's blue without an outline), as a box with its lower left corner at (x, y): a bar or a part of one. It is
+    never the fill of the successor by transcripts (`successor`), IDTrack's rule on the same events. The patch
+    records its words (`EVENTS`)."""
+    patch = Rectangle((x, y), width, height, zorder=z, **style.WALKED)
+    patch.set_gid(f"ground:record:{EVENTS}")
+    ax.add_patch(patch)
+    return patch
+
+
 VERDICTS = {"right": "on the right gene", "lost": "lost", "another": "on another gene"}
 """What a route makes of a case, and its words: the answer (a filled square in ink), no gene to answer with (a
 dashed open square), an answer on another gene (a filled square in the hue of another gene)."""
@@ -1354,7 +1375,8 @@ def verdict(ax, kind: str, x: float, y: float, size: float = 4.6) -> None:
 
 def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch: float = 0.2) -> float:
     """The key of a bar's fills, its top left corner at (`left`, `top`) inches: for each (kind, words) a swatch as
-    `rows` fills a bar ("record": the hue of Ensembl's record, solid; "successor": the successor by transcripts,
+    `rows` fills a bar ("record": the hue of Ensembl's record, solid; "walked": Ensembl's events of transcripts and
+    translations walked plainly, the record's mid tint (`style.WALKED`); "successor": the successor by transcripts,
     pale blue with a blue outline (`style.SUCCESSOR`); "inferred": the hue of an inference, hatched on its tint;
     "none": the grey of a route that reads no history; "several": the careful route's grey, of a route of several
     sources tried in turn; "harm": the thin bar of an answer on another gene) and its words. Returns the height under
@@ -1366,7 +1388,7 @@ def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch:
         box_h = 0.03 if kind == "harm" else 0.07
         face = {"record": style.HISTORY, "harm": style.HARM, "none": style.MUTED,
                 "several": style.ROUTE_GREY["careful"], "inferred": style.ground("inferred"),
-                "successor": style.SUCCESSOR["facecolor"]}[kind]
+                "successor": style.SUCCESSOR["facecolor"], "walked": style.WALKED["facecolor"]}[kind]
         edge = {"inferred": style.EXTERNAL, "successor": style.SUCCESSOR["edgecolor"]}.get(kind, "none")
         fig.add_artist(Rectangle((left / w, (y - 0.047 - box_h / 2) / h), 0.16 / w, box_h / h,
                                  transform=fig.transFigure, linewidth=0.0 if edge == "none" else 0.5,

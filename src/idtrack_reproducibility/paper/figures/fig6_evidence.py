@@ -4,14 +4,17 @@ Ensembl's record and one from an inferred link, are judged by the sequence of th
 - a, the opener and the sheet's largest panel: one old gene id and the gene of the target release, with the evidence
   that answers (Ensembl's gene history) and the three further kinds of evidence that support it, one row for each of
   the four kinds, and beside them a retired id that only the successor by transcripts carries on (`opening`);
-- b, what became of the human gene ids of the graph's first release, as one bar of the sheet's width (`fates`);
+- b, what became of the human gene IDs of the graph's first release, as one bar of the sheet's width, the part that
+  only Ensembl's events of transcripts and translations carry on in the fill of a plain walk of them (`fates`);
 - c, where only Ensembl's transcript events carry a retired id on: the events walked plainly beside IDTrack, judged
   by sequence, the block of the ids IDTrack answers first, the share right and the ids named exactly under separate
   headings, and the ids whose old sequence lies in no gene (`plain_walk`, which Extended Data Figure 9c draws with
   every block);
-- d, where the record ends: what an inferred link names, judged by sequence, in three groups that each name their
-  own denominator (`ends`);
-- e, retired gene ids beside Ensembl's own service, split by whether the gene history names a successor
+- d, where the record ends: what IDTrack names, judged by sequence, in three groups that each name their own
+  denominator, its right answers split into the successor by transcripts (by transcripts that kept their IDs) and
+  inferred links; under the human row, the two inferred links judged apart by the sequence, and the identical place
+  across a change of assembly judged by the nomenclature authorities' record (`ends`);
+- e, retired gene IDs compared with Ensembl's own service, split by whether the gene history records a successor
   (`service`).
 
 The sheet is one argument in two parts: what an answer shows (a, b), and how right each kind of evidence is (c to e).
@@ -65,7 +68,7 @@ T2 = "after.sequence.tier2_"
 WALK = T2 + "rule.both."
 """The prefix of the rows that judge the plain walk of Ensembl's transcript events and IDTrack on the same ids."""
 HUMAN = ".homo_sapiens"
-WALK_BLOCKS = (("where IDTrack answers", "answered"), ("every id, answered or not", "lines"),
+WALK_BLOCKS = (("where IDTrack answers", "answered"), ("every ID, answered or not", "lines"),
                ("where the successor by transcripts decides", "holder"), ("where its answer is the walk’s", "equal"))
 """The blocks of the plain walk beside IDTrack (`plain_walk`): the words of each and the word of its rows, the ids
 IDTrack answers first. Figure 6c draws the first two, Extended Data Figure 9c all four."""
@@ -270,11 +273,11 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     gene's transcripts (the fill of the successor by transcripts between the cards); the old gene's place as it is to
     the new one's (`_place`: the two genes to scale where a glyph stands, or the glyph of the identical place where
     the two are identical; a fact of position, with no tie); both genes carry the same identifiers of other
-    databases (a green line between the squares of that identifier). Right, apart by a gutter: a retired id for
-    which the gene history names no successor and whose transcript the successor by transcripts carries on to a gene
-    of today (the first case of its class in the sequence experiment's table of named cases), as two lines from the
+    databases (a green line between the squares of that identifier). Right, apart by a gutter: a retired ID for
+    which the gene history records no successor and whose transcript the successor by transcripts carries on to a
+    current gene (the first case of its class in the sequence experiment's table of named cases), as two lines from the
     id: the gene history's, which ends on no gene, and the successor's, in its one fill, which ends on the gene."""
-    y = _head(fig, "a", "Ensembl’s gene history names the successor, and three more kinds of evidence agree",
+    y = _head(fig, "a", "Ensembl’s gene history names the successor; its transcripts, place and identifiers agree",
               EDGE, W - EDGE, top)
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
@@ -326,7 +329,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     relation, placed = _place(st["place"]["old"], st["place"]["new"], covered)
     heads = dict(STATEMENTS, place=placed)
     facts = {"record": f"replaced at {replaced[0]['new_release']}, score {replaced[0]['score']:g}" if replaced
-             else "the same id",
+             else "the same ID",
              "content": None,
              "place": f"all {D.count(bases)} bases" if covered == bases else
              f"{D.count(covered)} of {D.count(bases)} bases",
@@ -360,13 +363,13 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, mid, ys[0] - ROW / 2 - BETWEEN / 2, "supported by", "note", style.SECONDARY, ha="center",
        va="center_baseline")
 
-    # right, apart by a gutter: where the gene history names no successor, the successor by transcripts carries
+    # right, separated by a gutter: where the gene history records no successor, the successor by transcripts carries
     # the id on; two lines from the id, each named over it
     xc, xr = RIGHT_COLUMN, W - EDGE
     n2 = int(case["transcripts"])
     y0 = line1
     _t(ax, xc, y0, "where the gene history", "note", bold=True, va="center_baseline")
-    _t(ax, xc, y0 - lead, "names no successor", "note", bold=True, va="center_baseline")
+    _t(ax, xc, y0 - lead, "records no successor", "note", bold=True, va="center_baseline")
     y_id = y0 - lead - 0.19
     _t(ax, xc + 0.12, y_id, case["old_name"] or case["gene_id"], "label", bold=True, va="center_baseline")
     if last != st["a"]:  # the releases are the cards' own: named again only where they differ
@@ -384,7 +387,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
             solid_capstyle="butt")
     D.knot(ax, "none", x_stop + 0.05, lane_a, size=5.2, z=6)
     _t(ax, x_stop + 0.13, lane_a, "no successor", "note", style.SECONDARY, va="center_baseline")
-    # the successor by transcripts carries its transcript on to a gene of today
+    # the successor by transcripts carries its transcript on to a current gene
     _t(ax, x_lane, lane_b + 0.115, D.STATEMENTS["content"][0], "note", va="center_baseline")
     ax.plot([stem, x_lane], [lane_b, lane_b], color=style.SECONDARY, linewidth=style.THREAD["context"], zorder=3)
     _tier(ax, "content", x_lane, x_stop, lane_b)
@@ -401,22 +404,24 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def fates(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """What became of every human gene id of the graph's first release, today, as one bar of the sheet's width:
-    unchanged (grey, named on it); carried on to another id by Ensembl's gene history (blue) or only by the
-    successor by transcripts (its one fill), each a narrow part named over the bar at the end of a line that leads to
-    it; ended with no successor (one open box under a bracket of its width, named under it), the part of them with
-    a gene at their place today hatched green inside that box and named beside the bracket's words."""
+    """What became of every human gene ID of the graph's first release at the target release, as one bar of the
+    sheet's width: unchanged (grey, named on it); carried on to another ID by Ensembl's gene history (blue) or only
+    by Ensembl's events of transcripts and translations walked plainly (the record's fate
+    `replaced_by_transcript_record`, in the fill of such a walk, `draw.walked`), each a narrow part named over the bar
+    at the end of a line that leads to it; ended with no successor (one open box under a bracket of its width, named
+    under it), the part of them with a current gene at their place hatched green inside that box and named beside the
+    bracket's words."""
     try:
         rows = src.table(COHORTS, cohort="first", unit="gene_id", stratum="all")
     except sources.Awaited as e:
-        D.heading(fig, "b", "what became of the gene ids", left, top, f"awaiting: {e.what}")
+        D.heading(fig, "b", "what became of the gene IDs", left, top, f"awaiting: {e.what}")
         return
     share = {r["fate"]: float(r["share"]) for r in rows}
     first = int(rows[0]["release"])
     years, _, _ = D.release_context("homo_sapiens", [first, TARGET])
     y = _head(fig, "b", src.words(
-        f"{{record.fates_ended_share}} of the human gene ids of {years[first]} ended with no successor",
-        bare=f"what became of the human gene ids of {years[first]}"), left, right, top)
+        f"{{record.fates_ended_share}} of the human gene IDs of {years[first]} ended with no successor",
+        bare=f"what became of the human gene IDs of {years[first]}"), left, right, top)
     x0 = left + 0.16
     width, height = right - x0, y - bottom
     ax = _canvas(fig, x0, bottom, width, height)
@@ -432,10 +437,10 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     carried = Rectangle((x(same), yb), x(gene), tall, facecolor=style.HISTORY, edgecolor="none", zorder=3)
     carried.set_gid("ground:record:gene history")
     ax.add_patch(carried)
-    D.successor(ax, x(same + gene), yb, x(second), tall, z=3).set_gid("ground:record:transcripts")
+    D.walked(ax, x(same + gene), yb, x(second), tall, z=3)
     c1 = x(same + gene + second)  # where the ended part begins
     ax.add_patch(Rectangle((c1, yb), width - c1, tall, facecolor=style.PAPER, edgecolor="none", zorder=3))
-    # of the ended, those with a gene at their place today: the left of their box
+    # of the ended, those with a current gene at their place: the left of their box
     there_part = Rectangle((c1, yb), x(there), tall, facecolor=style.ground("inferred"), edgecolor=style.EXTERNAL,
                            hatch="//////", linewidth=0.5, zorder=3.2)
     there_part.set_gid("ground:inferred:with a gene at their place")
@@ -449,9 +454,9 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     for k, (at, words) in enumerate((
             (x(same + gene / 2), src.words("carried on by Ensembl’s gene history {record.fates_gene_tier_points}%",
                                            bare="carried on by Ensembl’s gene history")),
-            (x(same + gene + second / 2), src.words("by the successor by transcripts "
+            (x(same + gene + second / 2), src.words("by the events of transcripts and translations alone "
                                                     "{record.fates_second_tier_points}%",
-                                                    bare="by the successor by transcripts")))):
+                                                    bare="by the events of transcripts and translations alone")))):
         line = over + 0.075 + (1 - k) * lead
         ax.plot([at, at, x(same) - 0.05], [over + 0.008, line, line], color=style.SECONDARY, linewidth=0.5, zorder=4,
                 solid_joinstyle="miter")
@@ -461,9 +466,9 @@ def fates(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     ax.plot([c1, c1, width, width], [below + 0.014, below, below, below + 0.014], color=style.SECONDARY,
             linewidth=0.5, zorder=4, solid_joinstyle="miter", clip_on=False)
     _t(ax, width, below - 0.065, src.words(
-        "ended with no successor {record.fates_ended_share}; hatched, with a gene at their place today: "
-        "{record.fates_ended_gene_at_place_points}% of all ids",
-        bare="ended with no successor; hatched, with a gene at their place today"), "note", ha="right",
+        "ended with no successor {record.fates_ended_share}; hatched, with a current gene at their place: "
+        "{record.fates_ended_gene_at_place_points}% of all IDs",
+        bare="ended with no successor; hatched, with a current gene at their place"), "note", ha="right",
        va="center_baseline")
 
 
@@ -480,14 +485,14 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     transcripts; its answers equal to the walk's). Under the first heading, each route's share right, a tie of k
     genes that includes the sequence's gene counting 1/k: a point with its interval on an axis from 50%, and its
     value; under the second, the ids for which the route names exactly the sequence's gene, as a count of the
-    block's ids. With `silent`, under the axis, the ids whose old sequence lies in no gene of today as two bars of
+    block's ids. With `silent`, under the axis, the ids whose old sequence lies in no current gene as two bars of
     their count: the walk names a gene for every one of them (orange, a gene where none lies), IDTrack for a few
     (orange), and gives no gene for the rest (a dashed open box). Every number is a row of the table of analyses
     made after the opening. `letter` is the panel's letter, `note` a grey line
     under its title, `size` the size of its words, `inset` how far right of the letter its drawing begins. The key
     of the two marks says what the plain walk is."""
     y = _head(fig, letter, src.words(
-        f"where IDTrack answers, it is right for {{aft:{WALK}answered_idtrack_right{HUMAN}}} of ids and the plain "
+        f"where IDTrack answers, it is right for {{aft:{WALK}answered_idtrack_right{HUMAN}}} of IDs and the plain "
         f"walk for {{aft:{WALK}answered_walk_right{HUMAN}}}"), left, right, top, note, "small")
     x0 = left + inset
     width, height = right - x0, y - bottom
@@ -518,7 +523,7 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     guides = []
     for words, key in blocks:
         yy -= lead * 0.55
-        _t(ax, a0, yy, src.words(f"{words}, {{aftn:{WALK}{key}_walk_right{HUMAN}}} ids"), size,
+        _t(ax, a0, yy, src.words(f"{words}, {{aftn:{WALK}{key}_walk_right{HUMAN}}} IDs"), size,
            va="center_baseline", bold=key == "answered")
         yy -= lead * 0.5
         for kind, route in (("careful", "walk"), ("idtrack", "idtrack")):
@@ -541,7 +546,7 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "75", "100%"), lo=0.5, hi=1.0, broken=True, size=size)
     if not silent:
         return
-    # the ids whose old sequence lies in no gene of today: a gene named by the walk, and by IDTrack
+    # the ids whose old sequence lies in no current gene: a gene named by the walk, and by IDTrack
     none, quiet, named = (src.after(f"{T2}{word}{HUMAN}")
                           for word in ("walk_no_gene", "idtrack_silent_walk_no_gene", "idtrack_answered_no_gene"))
     n, n_quiet, n_named = (int(round(r.k)) for r in (none, quiet, named))
@@ -549,7 +554,7 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
         raise ValueError(f"of {n} ids whose old sequence lies in no gene, IDTrack answers {n_named} and gives no "
                          f"gene for {n_quiet}")
     yy = foot - 0.035 - lead - 0.1
-    _t(ax, a0, yy, src.words(f"old sequence in no gene of today, {{aftk:{T2}walk_no_gene{HUMAN}}} ids"), size,
+    _t(ax, a0, yy, src.words(f"old sequence in no current gene, {{aftk:{T2}walk_no_gene{HUMAN}}} IDs"), size,
        va="center_baseline")
     b0 = a0 + 0.1
     unit = 0.36 * width / n
@@ -570,22 +575,27 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
 
 LINKS = (("by a shared identifier", "after.sequence.shared_identifier_exact.homo_sapiens",
           "{{aft:{0}}} of {{aftn:{0}}}"),
-         ("by the identical place", "after.sequence.place_exact.homo_sapiens", "{{aftk:{0}}} of {{aftn:{0}}}"))
-"""The two inferred links of panel d's human row, each judged apart by the sequence (rows of the table of analyses
-made after the opening): its words, its row and how the row is printed."""
+         ("by the identical place", "after.sequence.place_exact.homo_sapiens", "{{aftk:{0}}} of {{aftn:{0}}}"),
+         ("across assemblies, by the authorities", "after.reliability.place_committees.homo_sapiens",
+          "{{aftk:{0}}} of {{aftn:{0}}}"))
+"""The inferred links of panel d's human row, each judged separately (rows of the table of analyses made after the
+opening): its words, its row and how the row is printed. The first two are judged by the sequence, the column they
+stand in (for the identical place an agreement, since the place and the sequence are not independent); the third is
+IDTrack's own answers decided by the identical place across a change of assembly, judged by the nomenclature
+authorities' record, which is independent of the place."""
 
 
 def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Where neither Ensembl's gene history nor the successor by transcripts names a successor, on held-out
-    lineages, per organism, in three groups, each under a heading that names its own denominator. Of the ids whose
-    old sequence lies in exactly one gene of today: the share IDTrack answers with that gene (the right gene: one
-    definition with Extended Data Figure 7e and the text), its bar split by what the answer rests on (a derived
-    link, the fill of the successor by transcripts, which decides these answers by the transcripts' own ids kept at
-    later releases; an inferred link, hatched green: both named in the key under the plot), and the share it
-    answers with another gene. Of its inferred answers: the share that agrees with that gene (a circle with its
-    interval on an axis from 50%, and its value). Of the ids whose old sequence lies in no gene: the share for which
-    it gives no gene. Under the human row, the two inferred links that the sequence judges apart (analyses after the
-    opening). The title is what the panel draws for human."""
+    """Where neither tier of Ensembl's record (the gene history, the events of transcripts and translations) carries
+    an ID on, on held-out lineages, per organism, in three groups, each under a heading that names its own
+    denominator. Of the IDs whose old sequence lies in exactly one current gene: the share IDTrack answers with that
+    gene (the right gene: one definition with Extended Data Figure 7e and the text), its bar split by what the answer
+    rests on (the successor by transcripts in its fill, which decides these answers by the transcripts' own IDs kept
+    at later releases, not by a recorded event; an inferred link, hatched green: both named in the key under the
+    plot), and the share it answers with another gene. Of its inferred answers: the share that agrees with that gene
+    (a circle with its interval on an axis from 50%, and its value). Of the IDs whose old sequence lies in no gene:
+    the share for which it gives no gene. Under the human row, the inferred links judged separately (`LINKS`; analyses
+    after the opening). The title is what the panel draws for human."""
     y = _head(fig, "d", src.words(
         "where Ensembl’s record ends, {valc:sequence.inferred_right_human_share}% of IDTrack’s inferred human "
         "answers agree with the sequence",
@@ -625,7 +635,7 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
         ax.plot([x0, x1], [h2 - 0.05] * 2, color=style.SECONDARY, linewidth=style.LINE, zorder=4)
     for x, words in ((c1, "right gene"), (c2, "another"), (c3, "agree"), (c4, "no answer")):
         _t(ax, x, h3 - 0.03, words, color=style.SECONDARY, ha="right", va="center_baseline")
-    pitch, sub = 0.15, 0.125
+    pitch, sub = 0.14, 0.115
     yy = h3 - 0.03 - 0.07
     for word, org in DEVELOPED:
         yy -= pitch / 2
@@ -653,7 +663,7 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
         yy -= pitch / 2
         if org != "homo_sapiens":
             continue
-        for words, name, form in LINKS:  # the two inferred links of the human row, judged apart
+        for words, name, form in LINKS:  # the inferred links of the human row, judged separately
             r = src.after(name)
             yy -= sub / 2
             _t(ax, b0 - 0.07, yy, words, "small", style.SECONDARY, ha="right", va="center_baseline")
@@ -667,9 +677,10 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     foot = yy - 0.01
     _axis(ax, a0, a1, foot, (0, 1), ("0", "100%"))
     _axis(ax, b0, b1, foot, (0.5, 1.0), ("50", "100%"), lo=0.5, hi=1.0, broken=True)
-    # the key of a bar's two parts
-    kx, ky = a0, foot - 0.035 - lead - 0.09
-    for fill, words, wide in (("derived", "by a derived link", 0.1), ("inferred", "by an inferred link", 0.12)):
+    # the key of a bar's two parts, from the panel's left edge
+    kx, ky = 0.0, foot - 0.035 - lead - 0.09
+    for fill, words, wide in (("derived", "the successor by transcripts (kept transcript IDs)", 0.1),
+                              ("inferred", "an inferred link", 0.12)):
         _bar(ax, kx, ky, wide, 0.055, fill)
         t = _t(ax, kx + wide + 0.04, ky, words, color=style.SECONDARY, va="center_baseline")
         kx += wide + 0.04 + D.text_width(t) + 0.14
@@ -679,19 +690,19 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
 
 
 def service(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Retired human gene ids, the held-out questions of the comparison with other tools, judged by Ensembl's gene
-    history and split by whether it names a successor (an analysis after the opening): Ensembl's service followed to its
-    end (the careful route's square), the service asked once (the usual route's diamond) and IDTrack without inferred
-    links (its circle, the last row, in bold), the rows named once at the left, in two blocks side by side on one scale,
-    so that a question is as long in one as in the other. Where the gene history names a successor: the questions each
-    route is right for, as a bar in the blue of Ensembl's record over the pale length of all those questions, and their
-    count. Where it names none: each route's bar of all those questions, filled for the questions it answers with a gene
-    and an open dashed box for those it gives no answer, the count of the latter in the column; the count the title
-    names is written under IDTrack's filled part, outside the dashed box, at the end of a line that leads to it. The
-    title is the agreement where the gene
-    history names a successor and what IDTrack adds where it names none."""
+    """Retired human gene IDs, the held-out questions of the comparison with other tools, judged by Ensembl's gene
+    history and split by whether it records a successor (an analysis after the opening): Ensembl's service followed to
+    its end (the careful route's square), the service asked once (the usual route's diamond) and IDTrack without
+    inferred links (its circle, the last row, in bold), the rows named once at the left, in two blocks side by side on
+    one scale, so that a question is as long in one as in the other. Where the gene history records a successor: the
+    questions each route is right for, as a bar in the blue of Ensembl's record over the pale length of all those
+    questions, and their count. Where it records none: each route's bar of all those questions, filled for the
+    questions it answers with a gene and an open dashed box for those it gives no answer, the count of the latter in
+    the column; the count the title names is written under IDTrack's filled part, outside the dashed box, at the end
+    of a line that leads to it. The title is the agreement where the gene history records a successor and what IDTrack
+    adds where it records none."""
     y = _head(fig, "e", src.words(
-        "IDTrack and Ensembl’s service agree where the gene history names a successor; where it does not, "
+        "IDTrack and Ensembl’s service agree where the gene history records a successor; where it does not, "
         "IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene} questions"), left, right,
         top)
     width = right - left
@@ -726,8 +737,8 @@ def service(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     e1 = b1 + none[0][1] * unit
     v1 = e1 + 0.06 + count
     head = height - 0.06
-    said(b0, head, "the gene history names a successor", bold=True)
-    said(b1, head, "it names no successor", bold=True)
+    said(b0, head, "the gene history records a successor", bold=True)
+    said(b1, head, "it records none", bold=True)
     said(b0, head - lead - 0.01, src.words("{aftn:after.tools.successor.idtrack_right} questions"),
          color=style.SECONDARY)
     said(b1, head - lead - 0.01, src.words("{aftn:after.tools.no_successor.idtrack_nothing} questions"),
@@ -740,11 +751,11 @@ def service(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         bold = kind == "idtrack"
         D.mark(ax, mk, yy, kind, kind != "usual", 3.4)
         said(mk + 0.09, yy, words, bold=bold)
-        # where the gene history names a successor: the questions the route is right for, of all of them
+        # where the gene history records a successor: the questions the route is right for, of all of them
         _bar(ax, b0, yy, n1 * unit, tall, "track", z=1)
         _bar(ax, b0, yy, k1 * unit, tall, "record")
         said(v0, yy, src.words("{aftk:after.tools.successor." + word + "_right}"), ha="right", bold=bold)
-        # where it names none: the questions answered with a gene, and the open box of those given no answer
+        # where it records none: the questions answered with a gene, and the open box of those given no answer
         answered = (n0 - k0) * unit
         _bar(ax, b1, yy, answered, tall, "ink" if bold else "grey")
         _bar(ax, b1 + answered + 0.012, yy, k0 * unit - 0.012, tall, "silent")

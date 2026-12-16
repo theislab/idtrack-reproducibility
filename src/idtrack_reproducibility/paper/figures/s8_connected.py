@@ -41,7 +41,7 @@ HEIGHT = 7.0
 """The sheet’s height in inches; the width is the text’s (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
-HEADLINE = "NCBI gene ids and UniProt accessions by the era of the identifier and by what the record says."
+HEADLINE = "NCBI gene IDs and UniProt accessions by the era of the identifier and by what the record says."
 
 EDGE = 0.045
 """The sheet's margin on every side: nothing nearer the trim."""
@@ -56,7 +56,7 @@ RECORD = SCORE + "summary_by_record_{organism}_idtrack-{label}_sealed.tsv"
 SECOND = SCORE + "second_reading_{organism}_idtrack-{label}_sealed.tsv"
 CONTROLS = "results/experiments/sealed/connected/derived/controls/{label}/counts_{organism}_sealed.tsv"
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"))
-KINDS = (("ncbi_gene", "NCBI gene ids", "connected.ncbi", "table1.ncbi"),
+KINDS = (("ncbi_gene", "NCBI gene IDs", "connected.ncbi", "table1.ncbi"),
          ("uniprot_unreviewed", "UniProt accessions, unreviewed", "connected.uniprot_unreviewed", "table1.protein"))
 """The two kinds of the scorecard drawn here: the family of the experiment, its words, the prefix of its rows in the
 table of analyses made after the opening and the prefix of its stated keys."""
@@ -387,8 +387,8 @@ def eras(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 RECORDS = (
-    ("ncbi_gene", "NCBI gene ids", (
-        ("NCBI keeps the id (standard: NCBI’s pairing)", RECORD,
+    ("ncbi_gene", "NCBI gene IDs", (
+        ("NCBI keeps the ID (standard: NCBI’s pairing)", RECORD,
          {"record_status": "current", "truth_source": "record"}),
         ("NCBI replaced it (its history, then its pairing)", RECORD,
          {"record_status": "replaced", "truth_source": "record"}),
@@ -456,7 +456,7 @@ def records(fig, src: Sources, top: float, bottom: float) -> None:
             low = _axis(ax, Scale(columns[organism], width, limit, start), yy - 0.09, ticks)
         if family == "ncbi_gene":
             _words(ax, label_x + 0.07, yy - 0.1, D.wrap(fig, src.words(
-                "IDTrack on another gene, of the ids NCBI keeps: "
+                "IDTrack on another gene, of the IDs NCBI keeps: "
                 "{valc:connected.ncbi_another_gene_human_share}% (human), "
                 "{valc:connected.ncbi_another_gene_mouse_share}% (mouse)"), 2.0, "label", vector=True),
                 style.SECONDARY, va="top")
@@ -470,17 +470,17 @@ def records(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def declared(fig, src: Sources, top: float, bottom: float, right: float) -> float:
-    """Panel d: the held-out identifiers that their database withdrew (NCBI) or deleted (UniProt), whose standard is
+    """Panel d: the held-out identifiers that their database discontinued (NCBI) or deleted (UniProt), whose standard is
     no gene: the share each route answers with a gene, as a bar from zero in the blue of Ensembl's record, which
     both routes' answers rest on (the gene the identifier's last release attached, followed along the record), the
     route told by its mark; human and mouse; IDTrack's shares in human are rows of the table of analyses made
     after the opening. Returns the height under its axis."""
-    y = _heading(fig, "d", "IDTrack answers a withdrawn or deleted identifier with the gene last attached", LEFT,
+    y = _heading(fig, "d", "IDTrack answers a discontinued or deleted identifier with the gene last attached", LEFT,
                  right, top)
     h = y - bottom
     ax = blank(fig, 0.0, bottom, right, h, xlim=(0, right), ylim=(0, h))
     label_x = LEFT + INDENT
-    items = (("ncbi_gene", "withdrawn", "NCBI gene ids,\nwithdrawn", "connected.ncbi.withdrawn_answered"),
+    items = (("ncbi_gene", "withdrawn", "NCBI gene IDs,\ndiscontinued", "connected.ncbi.withdrawn_answered"),
              ("uniprot_unreviewed", "deleted", "UniProt accessions,\ndeleted",
               "connected.uniprot_unreviewed.deleted_answered"))
     at = Scale(1.6, 0.74)
@@ -522,7 +522,7 @@ def probe_sets(fig, src: Sources, top: float, bottom: float, right: float) -> No
     x = LEFT + INDENT
     lead = style.LEAD["label"]
     _words(ax, x, h - 0.045, src.words(
-        "an array’s {crossmodal.withdrawn_probe_sets} probe sets with a discontinued NCBI gene id:"))
+        "an array’s {crossmodal.withdrawn_probe_sets} probe sets with a discontinued NCBI gene ID:"))
     _words(ax, x, h - 0.045 - lead, src.words(
         "IDTrack answers {aftk:after.crossmodal.withdrawn.idtrack.answered}, the probes’ sequences judge "
         "{aftk:after.crossmodal.withdrawn.idtrack.judged}"))

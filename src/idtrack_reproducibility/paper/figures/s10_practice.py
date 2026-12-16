@@ -186,7 +186,7 @@ def matched(fig, src: Sources, top: float, left: float, right: float) -> float:
     rows = [("reads counted again", by["recount"], STATED, "a rule stated", None),
             ("through an ortholog table", by["orthologs"], STATED, None, None),
             ("by name", by["symbol"], STATED, None, None),
-            ("by gene id, or converted", by["gene_id"] + by["converted"], STATED, None, None),
+            ("by gene ID, or converted", by["gene_id"] + by["converted"], STATED, None, None),
             ("for one join only", len(some), STATED, None, None),
             ("implied by a tool or the code", len(implied), UNSTATED, "no rule stated", None),
             ("not implied either", len(silent) - len(implied), UNSTATED, None, None)]

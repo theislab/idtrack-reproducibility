@@ -66,7 +66,7 @@ CHANGED = "results/experiments/knowledge/scores/{label}/tables/census_changed_by
 
 # The lists of panel a, oldest first, with the year each was written: the dates the experiment gives each list's
 # entries (`experiments/knowledge/tables.py`: the signatures' publications, `SIGNATURE_DATES`; the cell-cycle lists'
-# publication, `CC_DATE`, and their update; the versions of PanglaoDB and MSigDB; the committee's set of today).
+# publication, `CC_DATE`, and their update; the versions of PanglaoDB and MSigDB; the committee's current set).
 LISTS = (("signature_gene70", "70-gene signature", "2002"),
          ("signature_oncotypedx", "21-gene signature", "2004"),
          ("signature_pam50", "PAM50", "2009"),
@@ -75,7 +75,7 @@ LISTS = (("signature_gene70", "70-gene signature", "2002"),
          ("cc_genes_updated_2019", "cell-cycle, updated", "2019"),
          ("panglaodb", "PanglaoDB", "2020"),
          ("msigdb_2026.2.Hs", "MSigDB 2026.2", "2026"),
-         ("census_hgnc", "approved symbols", "today"))
+         ("census_hgnc", "approved symbols", "current"))
 
 # The routes, as the experiment's tables name them: (route, words, kind of mark, dated, bold). The kinds are the
 # paper's: the usual route a diamond (exact matching and the symbol updaters, each named), the careful route a square,
@@ -474,7 +474,7 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
                                    SECOND_RECORD[CALL[0]])
     title = ("of the {aftn:" + counted + "} approved symbols that every route decides, Seurat’s UpdateSymbolList "
              "turns {aftk:" + counted + "} into another gene’s symbol and HGNChelper {aftk:" + helper + "}; IDTrack, "
-             "given no release, returns another gene id for {aftk:" + call + "}, {aftk:" + pale + "} of them under "
+             "given no release, returns another gene ID for {aftk:" + call + "}, {aftk:" + pale + "} of them under "
              "the symbol asked")
     y = _title(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
                left, right, top)

@@ -7,18 +7,18 @@ Six panels on one sheet:
   of one time line, and from it the census's three median ages as aligned spans, each ending in the sheet of a
   deposit: to the submission, to the first public date, and to the first public date for series on the newest 10x
   Genomics reference of their day;
-- b, two series taken at random (`pairs`): the genes a join of two dated human series loses on average, by name (with
-  the named protein-coding genes among them) and by gene id, and the share of pairs that are of different releases
-  (rows of the table of analyses made after the opening);
+- b, every pair of dated human series (`pairs`): the genes a join of two dated human series loses, averaged over
+  every pair, by name (with the named protein-coding genes among them) and by gene ID, and the share of pairs that are
+  of different releases (rows of the table of analyses made after the opening);
 - c, what deposits give of their release, as read (`stated`): every series of the universe as one proportional bar in
   three parts (state the release, name a reference from which it follows, neither), rows of the table of analyses
   made after the opening;
 - d, the age of the lists by year of deposit (`census`), the sheet's centre: for each year a row of the releases its
   series' lists date to, the newest release of each year as a stepped line, and the median age at submission as a
   bar beside the row; the releases of the 10x Genomics references stand out of the release axis;
-- e, each contradicted statement (`contradicted`): the release stated against the release the list is dated to, with
-  the releases of the 10x Genomics references, and beside the plot the series at each dated release (the form of
-  `panels.stated_against_dated`, which Extended Data Figure 3 draws with the ranges' strokes);
+- e, IDTrack's dating against genevintage (`ed3_dating.estimators`, drawn as Extended Data Figure 3f draws every
+  route): on the stated lists of human and mouse that every tool answered, the lists whose answer includes the stated
+  release, at most two releases wide and at any width, for genevintage and for IDTrack's own dating;
 - f, the lists that data are joined to (`in_use`): each list as its range of releases, one row a list in order of
   date, the best known named beside their rows, and on the row of a list whose makers publish a release that release
   as an open box.
@@ -26,8 +26,9 @@ Six panels on one sheet:
 Each panel is a function that takes the figure, the sources and the panel's place, so that the composition (`draw`)
 can change without a panel's code. Sources: the census of the experiment `survey` (its analysis and its table of
 dated series) and the dated lists of the experiment `vocabularies` (docs/experiments), read by their published
-paths (`paper.sources`). The dating these panels draw is the dating by overlap, the census's instrument; no panel
-reads an outcome of IDTrack.
+paths (`paper.sources`). The dating panels a, b, d and f draw is the dating by overlap, the census's test; panel e
+sets IDTrack's own dating of the stated lists (rows of the table of analyses made after the opening) beside
+genevintage's, read from the census's analysis.
 """
 from __future__ import annotations
 
@@ -39,13 +40,13 @@ from matplotlib.patches import Rectangle
 from idtrack_reproducibility.paper import numbers
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures.ed3_dating import (EARLY, LABELS, runs, stated_releases,
+from idtrack_reproducibility.paper.figures.ed3_dating import (LABELS, estimators, runs, stated_releases,
                                                                vendor_releases)
-from idtrack_reproducibility.paper.figures.panels import Sources, series_mark, stated_against_dated
+from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys import dating as K
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "census", "contradicted", "draw", "in_use", "journey", "pairs", "stated"]
+__all__ = ["HEADLINE", "HEIGHT", "census", "draw", "in_use", "journey", "pairs", "stated"]
 
 HEIGHT = 6.40
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -72,9 +73,6 @@ AFTER_YEAR = "after.survey.age_by_public_year.{year}"
 year, the median age of their list at submission: the right column of panel d, marked once at its head."""
 PAIRS = "after.survey.series_pairs.human"
 """The rows of the table of analyses made after the opening on two dated human series taken at random: panel b."""
-ARBITER = "after.survey.arbiter.agrees"
-"""The row of the table of analyses made after the opening that counts, of the contradicting lists that deposits
-name as a 10x Genomics reference, those whose reference is of a release the list's range includes: panel e's key."""
 
 
 def _release_dates():
@@ -124,7 +122,7 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
             _text(ax, at(m), axis_y - 0.04, str(m), ha="center", va="top")
     _text(ax, at(end) + 0.1, axis_y - 0.04, "months since the release", va="top")
     rows = ((to_sub, 2.8, style.INK, "to submission", src.words("{valc:survey.age_median_months}")),
-            (to_public, 2.8, style.MUTED, "to the public release", src.words("{survey.age_public_months}")),
+            (to_public, 2.8, style.MUTED, "to the public date", src.words("{survey.age_public_months}")),
             (newest, 1.0, style.SECONDARY, "the same, newest 10x Genomics reference",
              src.words("{valc:survey.age_newest_reference_months}")))
     pitch = 0.18
@@ -142,23 +140,22 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         _text(ax, at(months) + 0.14 + D.text_width(t) + 0.05, yy, words, color=style.INK)
 
 
-# ---- b: two series taken at random -------------------------------------------------------------------------------
+# ---- b: every pair of dated series --------------------------------------------------------------------------------
 
 
 def pairs(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Two dated human series taken at random (rows of the table of analyses made after the opening, `PAIRS`): on one
-    scale from zero, the genes that a join of the two lists loses on average over
-    every pair, by name (the usual route's open diamond; in black from zero the named protein-coding genes among
+    """Two dated human series (rows of the table of analyses made after the opening, `PAIRS`): on one scale from zero,
+    the genes that a join of the two lists loses on average over every pair, by name (the usual route's open diamond; in black from zero the named protein-coding genes among
     them, labelled under the bar) and by gene id (the open triangle of a join by gene id), each with its number; and
     under them what the numbers are, with the share of such pairs that are of different releases."""
-    y = _title(fig, "b", "two random human series lose thousands of genes by name", left, top, right)
+    y = _title(fig, "b", "by name, pairs of dated human series lose thousands of genes", left, top, right)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     name, coding, by_id = (src.after(f"{PAIRS}.expected.{part}") for part in
                            ("name_lost_all", "name_lost_pc", "id_lost_all"))
     x0 = INDENT
     b0, b1 = x0 + 0.78, w - 0.38  # the bars' zero and the end of the longest
-    rows = (("usual", "by name", name, "name_lost_all", h - 0.11), ("other", "by gene id", by_id, "id_lost_all",
+    rows = (("usual", "by name", name, "name_lost_all", h - 0.11), ("other", "by gene ID", by_id, "id_lost_all",
                                                                   h - 0.44))
     for kind, words, row, part, yy in rows:
         D.mark(ax, x0 + 0.04, yy, kind, False, 3.6)
@@ -175,7 +172,7 @@ def pairs(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.plot([mid, mid], [yy - 0.045, yy - 0.105], color=style.INK, linewidth=style.LINE, zorder=3)
     _text(ax, w - 0.02, yy - 0.165, src.words("{aft:" + PAIRS + ".expected.name_lost_pc} named protein-coding"),
           color=style.INK, ha="right")
-    _text(ax, x0, 0.02, src.words("mean genes lost per pair;\n{aft:" + PAIRS + ".differ} of pairs differ in "
+    _text(ax, x0, 0.02, src.words("mean genes lost, over every pair;\n{aft:" + PAIRS + ".differ} of pairs differ in "
                                   "release"), va="bottom")
 
 
@@ -238,8 +235,8 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     stem = AFTER_YEAR.format(year="")
     medians = {int(name[len(stem):]): src.after(name).value for name in src.after_rows if name.startswith(stem)}
     y = D.heading(fig, "d", src.words(
-        "gene lists grow {valc:survey.age_growth_months} months older with every year of deposit",
-        bare="gene lists grow older with every year of deposit"), left, top)
+        "the age at submission grows by {valc:survey.age_growth_months} months a year",
+        bare="the age at submission grows with the year of publication"), left, top)
     y = D.note(fig, "black on the axis: the releases of 10x references", left + INDENT, y - 0.012)
     rows = src.table(SERIES_TABLE, reads=("pdat", "release", "release_mixed"))
     by_year: dict[int, Counter] = defaultdict(Counter)
@@ -323,79 +320,6 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     annotation_clip=False)
     D.axis_title(bx, 0, n + 0.15, "median age at\nsubmission, months", xytext=(0, 2.0),
                  textcoords="offset points", ha="left", va="bottom", annotation_clip=False, linespacing=1.05)
-
-
-# ---- e: each contradicted statement ------------------------------------------------------------------------------
-
-
-def contradicted(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Each contradicted statement, the release stated against the release the list is dated to (the last release of
-    its range; the ranges' strokes are left to Extended Data Figure 3), with the releases of the 10x Genomics
-    references as hairlines named over the plot (`panels.stated_against_dated`) and the line of agreement named
-    beside its foot; at the right, on the plot's own axis of releases, the series at each dated release, in black at
-    a release of those references. Under the title the count of the contradicted statements, and a key of the marks:
-    their area by two sizes, and the filled mark of a deposit that names a 10x Genomics reference, with the count of
-    such lists whose reference is of the release the list is dated to (`ARBITER`, a row of the table of analyses made
-    after the opening)."""
-    record = src.json(K.CENSUS, "validation_overlap", "disagreements")
-    vendor = vendor_releases(src.repository)
-    y = _title(fig, "e", src.words("one stated release in {survey.contradicted_in_word} is contradicted by the "
-                                   "deposit’s own list"), left, top, right)
-    w = right - left
-    key_h = 3 * style.LEAD["small"] + 0.02
-    key = blank(fig, left, y - key_h, w, key_h, xlim=(0, w), ylim=(0, key_h))
-    lines = [key_h - 0.065 - k * style.LEAD["small"] for k in range(3)]
-    _text(key, INDENT, lines[0], src.words("{survey.contradicted_series} of {survey.contradicted_stated} stated "
-                                           "releases"), color=style.INK)
-    side_w = 0.42
-    ax_left, foot = left + 0.47, bottom + 0.3
-    scale = 0.85
-    wide, tall = right - ax_left - side_w - 0.1, y - key_h - 0.16 - foot
-    ax, biggest = stated_against_dated(fig, record, vendor, ax_left, foot, wide, tall, last=TARGET, early=EARLY,
-                                       scale=scale, agree=None, ranges=False, clear=2.0)
-    ax.set_ylabel("release the list is dated to", labelpad=1.5)
-    low, high = ax.get_xlim()
-    floor = ax.get_ylim()[0]
-    ax.text(floor + 0.8, floor + 12.5, "agree", ha="left", va="center", fontsize=style.SIZE["small"],
-            color=style.SECONDARY)  # over the line's foot, clear of every mark and of the references' hairlines
-    ax.annotate("releases of 10x references", ((sum(vendor) / len(vendor) - low) / (high - low), 1.0),
-                xycoords="axes fraction", xytext=(0, 1.5), textcoords="offset points", ha="center", va="bottom",
-                fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    # the key of the marks: their area, and the filled mark
-    x = INDENT + 0.04
-    shown = [n for n in (1, 50) if n <= biggest]
-    for n in shown:
-        key.plot([x], [lines[1]], marker="o", markersize=series_mark(n, biggest, scale), linestyle="none",
-                 markerfacecolor=style.PAPER, markeredgecolor=style.INK, markeredgewidth=0.4)
-        x += 0.1
-    t = _text(key, x - 0.02, lines[1], ", ".join(D.count(n) for n in shown) + " series", color=style.INK)
-    x += D.text_width(t) + 0.08
-    key.plot([x], [lines[1]], marker="o", markersize=series_mark(shown[0], biggest, scale) + 1.8, linestyle="none",
-             markerfacecolor=style.MUTED, markeredgecolor=style.INK, markeredgewidth=0.35)
-    _text(key, x + 0.065, lines[1], "names a 10x reference:", color=style.INK)
-    _text(key, INDENT, lines[2], src.words("{aftk:" + ARBITER + "} of {aftn:" + ARBITER + "} such lists are dated "
-                                           "to its release"), color=style.INK)
-    # the series at each dated release, beside the plot
-    groups: dict[tuple, set] = defaultdict(set)
-    for r in record:
-        groups[(r["stated"], r["band_lo"], r["band_hi"], r["reference"].startswith("vendor:"))].add(r["series"])
-    dated: Counter = Counter()
-    for (_, _, hi, _), series in groups.items():
-        dated[hi] += len(series)
-    side = place(fig, right - side_w, foot, side_w - 0.05, tall)
-    side.set_ylim(*ax.get_ylim())
-    most = max(dated.values())
-    side.set_xlim(0, most * 1.04)
-    for release, n in dated.items():
-        side.add_patch(Rectangle((0, release - 0.4), n, 0.8, edgecolor="none", zorder=2,
-                                 facecolor=style.INK if release in vendor else style.MUTED))
-    style.quiet(side)
-    side.tick_params(axis="y", left=False, labelleft=False)
-    side.spines["left"].set_color(style.HAIRLINE)
-    step = 10 ** (len(str(most)) - 1)
-    side.set_xticks([0, most // step * step])
-    side.tick_params(axis="x", labelsize=style.SIZE["small"], length=2, pad=1.5, colors=style.SECONDARY)
-    side.set_xlabel("series", fontsize=style.SIZE["small"], color=style.SECONDARY, labelpad=1.5)
 
 
 # ---- f: the lists that data are joined to ----------------------------------------------------------------------
@@ -574,6 +498,7 @@ def draw(repository: Path, data: Path | None = None):
         d_top = c_top - 0.5 - 0.1
         d_bottom = 2.13
         census(fig, src, top=d_top, bottom=d_bottom, left=LEFT, right=right - 0.01)
-        contradicted(fig, src, top=d_bottom - 0.11, bottom=0.04, left=LEFT, right=split + 0.06)
+        estimators(fig, src, top=d_bottom - 0.11, bottom=0.04, left=LEFT, right=split + 0.06, letter="e",
+                   against="genevintage")
         in_use(fig, src, top=d_bottom - 0.11, bottom=0.04, left=split + 0.18, right=right)
         return fig

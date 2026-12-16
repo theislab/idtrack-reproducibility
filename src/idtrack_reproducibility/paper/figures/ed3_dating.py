@@ -2,7 +2,7 @@
 use whose makers publish their release, each with its range; the stated releases of public series by the width of the
 range their list is dated to, and each contradicted one against the release its list is dated to; the series
 contradicted, counted once; IDTrack's own dating beside the census's dating by overlap on the held-out lists; two
-published tools that estimate a release on the same lists; and one deposit whose gene ids tell another release than
+published tools that estimate a release on the same lists; and one deposit whose gene IDs tell another release than
 its entry states.
 
 Seven panels on one sheet:
@@ -16,14 +16,14 @@ Seven panels on one sheet:
   dated to, one mark for each stated release and range, its area the series, filled where the deposit names a 10x
   Genomics reference, with the releases of those references as hairlines and, beside the plot, the series at each
   dated release;
-- d, the series counted once (`once`): every series that states a release and has a dated whole list, as one bar in
-  nested grades of contradiction (rows of the table of analyses made after the opening);
+- d, the series counted once (`once`): every series that states a release or names a 10x Genomics reference and
+  has a dated whole list, as one bar in nested grades of contradiction (rows of the table of analyses made after the opening);
 - e, IDTrack's own dating (`own_dating`): on the held-out lists, the share of stated releases that IDTrack's dating
   includes beside the share the dating by overlap includes, over every list, by length of list and by what the
   deposit names;
 - f, two published tools (`estimators`): every route on the stated lists of human and mouse that each of them
   answered: the lists whose answer includes the stated release, at most two releases wide and at any width, and how
-  many releases the answer spans;
+  many releases the answer spans (Figure 2e draws genevintage and IDTrack's own dating in the same form);
 - g, one deposit (`deposit_example`): a deposit that states a release, dating itself: the release that holds every
   one of its gene ids, and the release it states with the ids missing there.
 
@@ -118,16 +118,19 @@ OWN = "after.survey.guessers_lists.idtrack_holds"
 """The rows of the table of analyses made after the opening on IDTrack's own dating of panel f's lists: `OWN` the
 lists whose range dated by IDTrack includes a stated release, `OWN` with `_within` those whose range is also at most
 `WITHIN` releases wide."""
-TOOLS = (("genevintage, ids", "careful", "genevintage"),
-         ("cbGenes, ids", "other", "cbgenes_ids"),
+TOOLS = (("genevintage, IDs", "careful", "genevintage"),
+         ("cbGenes, IDs", "other", "cbgenes_ids"),
          ("cbGenes, names", "other", "cbgenes_symbols"),
          ("dating by overlap", "other", "overlap"))
 """Panel f's rows: words, mark (`style.MARKS`) and the route's name in the census's analysis. The published tool
 that Figure 8 sets beside IDTrack as the careful route of its task carries that route's square here too; the others
 are routes named in their panel, the filled triangle."""
 
-LENGTHS = (("10000-24999", "10,000 to 24,999 ids"), ("25000-39999", "25,000 to 39,999 ids"),
-           ("40000-more", "40,000 ids or more"))
+ROW = 0.28
+"""The height of a row of panel f where it is drawn for one route beside IDTrack (Figure 2e), in inches."""
+
+LENGTHS = (("10000-24999", "10,000 to 24,999 IDs"), ("25000-39999", "25,000 to 39,999 IDs"),
+           ("40000-more", "40,000 IDs or more"))
 """Panel e's bins of length of list (identifiers), as the census's analysis names them, and their words."""
 
 
@@ -224,7 +227,7 @@ def published(fig, src: Sources, top: float, bottom: float, left: float, right: 
     y = D.heading(fig, "a", src.words(
         "the dated range includes the release of all {fig1.dating.checked} lists whose makers publish one",
         bare="the dated range includes the release of every list whose makers publish one"), left, top,
-        src.words(f"bar: the releases a list’s ids fit, black where at most {NARROW} wide "
+        src.words(f"bar: the releases a list’s IDs fit, black where at most {NARROW} wide "
                   "({vocabularies.dating_narrow} lists); box: the release its makers state"))
     if src.raw("fig1.dating.holds") != src.raw("fig1.dating.checked"):
         raise ValueError("panel a's title says that every stated release lies in its list's range, and one does not")
@@ -336,15 +339,14 @@ def vendor_releases(repository: Path) -> list[int]:
 def contradictions(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Each contradicted statement (a series' stated release that the range of one of its lists does not include):
     the release stated against the release its list is dated to, with the releases of the 10x Genomics references as
-    hairlines (the form of `panels.stated_against_dated`, which Figure 2 draws without the ranges). The fuller form:
-    each mark carries the stroke of its list's range; at the right, on the plot's own axis of releases, the series
+    hairlines (the form of `panels.stated_against_dated`). Each mark carries the tick of its list's range; at the right, on the plot's own axis of releases, the series
     at each release that a list is dated to, in black at a release of those references; and inside the plot's empty
     corner the key of the marks' areas. A stated release before `EARLY` stands in one column at the left, past a
     break of the axis."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
     vendor = vendor_releases(src.repository)
     y = _title(fig, "c", "contradicted lists gather at the releases of 10x Genomics references", left, top, right, src.words(
-        "{survey.contradicted_series} of {survey.contradicted_stated} stated releases; stroke: the list’s\nrange; "
+        "{survey.contradicted_series} of {survey.contradicted_stated} stated releases; tick: the list’s\nrange; "
         "filled: a 10x reference named; grey lines: their releases"))
     side_w = 0.42
     ax_left, foot = left + 0.5, bottom + 0.3
@@ -404,8 +406,8 @@ def once(fig, src: Sources, top: float, bottom: float, left: float, right: float
     if not (every.n == none_.n == one.n and every.k <= none_.k <= one.k):
         raise ValueError("the three counts of contradicted series are not nested over one set of series")
     y = D.heading(fig, "d", src.words(
-        "{aftk:after.survey.series_contradicted} of {aftn:after.survey.series_contradicted} series that state a "
-        "release are contradicted by a list of their own"), left, top)
+        "their lists contradict {aftk:after.survey.series_contradicted} of {aftn:after.survey.series_contradicted} "
+        "series that state a release or name a 10x reference"), left, top)
     h = y - bottom
     w = right - left
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
@@ -451,8 +453,8 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
                 over["other_references"]["lists_held"])]]
     if min(s["lo"] for rows in groups for _, a, b in rows for s in (a, b)) < FROM:
         raise ValueError(f"a share of panel e lies under the axis's start at {FROM:.0%}")
-    y = _title(fig, "e", src.words("IDTrack’s dating includes {valc:survey.idtrack_check_held}% of held-out stated "
-                                   "releases"), left, top, right)
+    y = _title(fig, "e", src.words("IDTrack’s dating includes the stated release for "
+                                   "{valc:survey.idtrack_check_held}% of held-out lists"), left, top, right)
     label_w = 1.38
     ax_left, foot = left + INDENT + label_w, bottom + 0.3
     key_h = style.LEAD["small"]
@@ -461,7 +463,7 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
     n_rows = sum(len(rows) for rows in groups) + step * (len(groups) - 1)
     ax.set_ylim(-0.3, n_rows)
     ax.set_xlim(FROM, 1.0)
-    _axis(ax, "stated releases included")
+    _axis(ax, "lists, stated release included")
     _rowless(ax)
     ticks = [FROM, (FROM + 1) / 2, 1.0]
     ax.set_xticks(ticks)
@@ -491,7 +493,8 @@ def own_dating(fig, src: Sources, top: float, bottom: float, left: float, right:
 # ---- f: two published tools that estimate a release ----------------------------------------------------------------
 
 
-def estimators(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+def estimators(fig, src: Sources, top: float, bottom: float, left: float, right: float, letter: str = "f",
+               against: str | None = None) -> None:
     """Every route on the same stated lists (human and mouse, both halves, the lists that every route answered): the
     lists whose answer includes the stated release, by two counts (`HELD`): an answer at most `WITHIN` releases
     wide, as a dark bar from zero with its interval over series, and an answer of any width, as a pale bar past it;
@@ -501,7 +504,11 @@ def estimators(fig, src: Sources, top: float, bottom: float, left: float, right:
     pair at most `WITHIN` releases wide stands in its column. IDTrack's own dating of the same lists (`OWN`, rows of
     the table of analyses made after the opening): where its two counts are
     those of the dating by overlap, that row is named for both and carries both marks; where they differ, IDTrack's
-    dating has a row of its own, without a width."""
+    dating has a row of its own, without a width.
+
+    With `against` (Figure 2e, under the panel letter `letter`), only that route of `TOOLS` is drawn, beside a row of
+    IDTrack's own dating (`OWN`), without the column of widths, under a title that gives both counts of the two: at
+    most `WITHIN` releases wide in the title, at any width in the line under it."""
     common = src.json(K.CENSUS, "guessers_common_by_half", "both", "all_organisms", "common", "all")
     narrow, any_width = ({route: common[route][field] for _, _, route in TOOLS} for field, _ in HELD)
     own = ([src.after(OWN + part) for part in ("_within", "")]
@@ -509,45 +516,66 @@ def estimators(fig, src: Sources, top: float, bottom: float, left: float, right:
     if own and any(int(o.n) != held["overlap"]["n"] for o, held in zip(own, (narrow, any_width))):
         raise ValueError(f"{OWN}: IDTrack's dating and the routes are not counted on the same lists")
     same = bool(own) and all(int(o.k) == held["overlap"]["k"] for o, held in zip(own, (narrow, any_width)))
-    rows = [(words, kind, route, None) for words, kind, route in TOOLS]
-    if same:  # one row for the two datings, with both marks
-        rows[-1] = ("overlap, IDTrack", "other", "overlap", "idtrack")
-    elif own:
-        rows.append(("IDTrack’s dating", "idtrack", None, None))
-    which = "IDTrack’s dating" if same else "the dating by overlap"
-    y = _title(fig, "f", f"{which} includes {D.count(any_width['overlap']['k'])} of "
-                         f"{D.count(any_width['overlap']['n'])} stated releases; genevintage, "
-                         f"{D.count(any_width['genevintage']['k'])}", left, top, right,
-               f"by the answer’s width: at most {WITHIN} releases (dark), any (pale)")
-    label_w, side_w, gap, cols = 1.08, 0.32, 0.08, 0.66
+    if against is not None:
+        if not own:
+            raise sources.Awaited(f"the table of analyses made after the opening: {OWN}")
+        named = [words for words, _, route in TOOLS if route == against][0].split(",")[0]
+        rows = [(named, kind, route, None) for _, kind, route in TOOLS if route == against]
+        rows.append(("IDTrack", "idtrack", None, None))
+        y = _title(fig, letter, src.words(
+            f"at most {WITHIN} releases wide, IDTrack’s dating includes the stated release for "
+            "{aftk:" + OWN + "_within} of {aftn:" + OWN + "_within} lists, "
+            f"{named}’s for {D.count(narrow[against]['k'])}"), left, top, right,
+            src.words("at any width (pale), {aftk:" + OWN + "} and " + D.count(any_width[against]["k"])))
+    else:
+        rows = [(words, kind, route, None) for words, kind, route in TOOLS]
+        if same:  # one row for the two datings, with both marks
+            rows[-1] = ("overlap, IDTrack", "other", "overlap", "idtrack")
+        elif own:
+            rows.append(("IDTrack’s dating", "idtrack", None, None))
+        which = "IDTrack’s dating" if same else "the dating by overlap"
+        y = _title(fig, letter, f"{which} includes the stated release for {D.count(any_width['overlap']['k'])} of "
+                                f"{D.count(any_width['overlap']['n'])} lists; genevintage, "
+                                f"{D.count(any_width['genevintage']['k'])}", left, top, right,
+                   f"by the answer’s width: at most {WITHIN} releases (dark), any (pale)")
+    label_w, side_w, gap, cols = (0.72, 0.0, 0.0, 0.66) if against else (1.08, 0.32, 0.08, 0.66)
+    n = len(rows)
     ax_left, foot = left + INDENT + label_w, bottom + 0.3
     bar_w = right - ax_left - side_w - gap - cols
     height = y - 0.15 - foot
+    if against:  # rows of `ROW` inches, in the middle of the panel's room
+        room = height
+        height = min(room, n * ROW)
+        foot += (room - height) / 2
     ax = place(fig, ax_left, foot, bar_w, height)
-    side = place(fig, right - side_w, foot, side_w - 0.04, height)
-    n = len(rows)
+    side = None if against else place(fig, right - side_w, foot, side_w - 0.04, height)
     _axis(ax, "lists")
-    _axis(side, "")
+    if side is not None:
+        _axis(side, "")
     for a in (ax, side):
+        if a is None:
+            continue
         a.set_ylim(0, n)
         _rowless(a)
     ax.set_xlim(0, 1)
     ax.set_xticks([0, 1.0])
     ax.set_xticklabels(["0", "100%"])
-    side.set_xscale("log")
-    side.set_xlim(0.8, 80)
-    side.minorticks_off()
-    side.set_xticks([1, 64])
-    side.set_xticklabels(["1", "64"])
+    if side is not None:
+        side.set_xscale("log")
+        side.set_xlim(0.8, 80)
+        side.minorticks_off()
+        side.set_xticks([1, 64])
+        side.set_xticklabels(["1", "64"])
     # the heads of the two columns of counts and of the answers' width, on one line over the rows
     heads = ax.get_xaxis_transform()
     column = [0.5 * cols * 72 * (k + 1) + 1.0 for k in range(len(HELD))]  # right edges, points past the track
     for (_, words), dx in zip(HELD, column):
         ax.annotate(words, (1.0, 1.0), xycoords=heads, xytext=(dx, 2.0), textcoords="offset points", ha="right",
                     va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    side.annotate("width", (1.0, 1.0), xycoords="axes fraction", xytext=(0, 2.0), textcoords="offset points",
-                  ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
-                  annotation_clip=False)
+    if side is not None:
+        side.annotate("width", (1.0, 1.0), xycoords="axes fraction", xytext=(0, 2.0), textcoords="offset points",
+                      ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                      annotation_clip=False)
     for k, (words, kind, route, second) in enumerate(rows):
         here = n - k - 0.5
         if route is None:  # IDTrack's own dating, from its two rows; no width is stored for it
@@ -574,7 +602,7 @@ def estimators(fig, src: Sources, top: float, bottom: float, left: float, right:
         D.mark(ax, 0, here, kind, True, 3.4, transform=ax.transData + _shift(fig, -5.0))
         if second:
             D.mark(ax, 0, here, second, True, 3.4, transform=ax.transData + _shift(fig, -12.0))
-        if spread is not None:
+        if spread is not None and side is not None:
             side.plot([spread["p10"], spread["p90"]], [here] * 2, color=grey, linewidth=0.9, zorder=3,
                       solid_capstyle="butt")
             D.mark(side, spread["median"], here, kind, True, 3.4)
@@ -615,8 +643,8 @@ def deposit_example(fig, src: Sources, top: float, bottom: float, left: float, r
     each is said with what it holds of the list."""
     first, last = 74, TARGET
     y = D.heading(fig, "g", src.words(
-        "a deposit states release {fig1.dates.stated}; every one of its gene ids is found at release "
-        "{survey.case_best}", bare="a deposit that states one release can hold the gene ids of another"), left, top)
+        "a deposit states release {fig1.dates.stated}; every one of its gene IDs is found at release "
+        "{survey.case_best}", bare="a deposit that states one release can hold the gene IDs of another"), left, top)
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     try:
@@ -638,10 +666,10 @@ def deposit_example(fig, src: Sources, top: float, bottom: float, left: float, r
     dating_profile(ax, at, shown, [told["missing"][r] for r in shown], base, 0.1, ink=(told["stated"],))
     words = told["series"] + ", " + ORGANISM_WORDS.get(told["organism"], told["organism"].replace("_", " "))
     _text(ax, left + INDENT, rule - 0.1, words, color=style.INK)
-    _text(ax, left + INDENT, base + 0.05, "ids missing (log)")
-    for yy, bold, rest in ((rule - 0.1, src.words("dated {survey.case_best}:"), "every id found"),
+    _text(ax, left + INDENT, base + 0.05, "IDs missing (log)")
+    for yy, bold, rest in ((rule - 0.1, src.words("dated {survey.case_best}:"), "every ID found"),
                            (base + 0.05, src.words("stated {fig1.dates.stated}:"),
-                            src.words("{survey.case_fewer} ids missing"))):
+                            src.words("{survey.case_fewer} IDs missing"))):
         t = _text(ax, x1 + 0.12, yy, bold, color=style.INK, fontweight="bold")
         _text(ax, x1 + 0.12 + _width(ax, t) + 0.04, yy, rest, color=style.INK)
 

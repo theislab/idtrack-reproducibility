@@ -96,9 +96,9 @@ def rows() -> list[Row]:
             p = next(r for r in pooled if (r["organism"], r["half"], r["route"], r["rows"]) ==
                      (org, "both", route, "scored"))
             base = (f"the scored rows of the census's shared references of {what} that a stored list carries with a "
-                    f"name beside every gene id, the ids hidden, each judged by its own gene id followed through "
-                    f"Ensembl's gene history and the successor by transcripts ({p['references']} references, both "
-                    f"halves), read by {says}")
+                    f"name beside every gene ID, the IDs hidden, each judged by its own gene ID followed through "
+                    f"Ensembl's gene history and then its events of transcripts and translations "
+                    f"({p['references']} references, both halves), read by {says}")
             for o, name, words in OUTCOMES:
                 out.append(count(PART, ROW, f"after.uc_lists.shared_references.{word}.{route}.{name}", EXPERIMENT,
                                  "both", int(p[o]), int(p["n"]), f"{base}: the rows {words}", POOLED))

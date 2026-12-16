@@ -1213,20 +1213,40 @@ def test_the_scorecard_s_table_prints_the_design_s_words_and_the_rows_under_a_ki
     (card, crows), (tasks, trows) = N.tables(tmp_path)
     rows = card.rows(crows)
     assert len(rows) == 6 and rows[0].startswith("\\idtspan{\\textit{Judged by a database's own record}")
-    assert rows[1].startswith("NCBI gene ids & no release & ") and rows[1].endswith("& ahead \\\\")
-    assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the id's release") and \
-        "\\emph{population:} gene ids an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
+    assert rows[1].startswith("NCBI gene IDs & no release & ") and rows[1].endswith("& ahead \\\\")
+    assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the ID's release") and \
+        "\\emph{population:} gene IDs an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
     assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
     assert rows[3].startswith("\\hspace{1em}NCBI's history file & no release & 95.0\\% & "
                               "\\aft{after.connected.ncbi.history_first_right}")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
-    assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert rows[5].endswith("& $-$4.0 ($-$5.0 to $-$3.2) & behind \\\\")  # a difference's ends joined by a word
     assert not any("as above" in row for row in rows)
     assert not any("dagger" in row for row in rows + tasks.rows(trows))  # no mark of a number made after the opening
     from idtrack_reproducibility.paper.tasks import FURTHER
 
     assert tasks.name == "tasks" and sum(bool(r["task"]) for r in trows) == 16  # the tasks, and their further rows
     assert len(tasks.rows(trows)) == 16 + len(FURTHER)
+
+
+def test_the_scorecard_prints_a_verdict_in_the_paper_s_words(tmp_path):
+    """A verdict the paper names otherwise than the design (`words.VERDICTS`: the design's "between" is printed
+    "inconclusive") is printed so in Extended Data Table 1, while the stored scorecard keeps the design's word; every
+    word it maps is a verdict of the design."""
+    from idtrack_reproducibility.paper import design, words
+    from idtrack_reproducibility.paper import numbers as N
+    from idtrack_reproducibility.paper import scorecard as SC
+
+    assert set(words.VERDICTS) <= set(design.SCORECARD["verdicts"]) and words.verdict("ahead") == "ahead"
+    (tmp_path / "results" / "paper").mkdir(parents=True)
+    row = dict.fromkeys(SC.COLUMNS, "") | {"kind": "NCBI", "idtrack_key": "table1.ncbi.idtrack_inferred_share",
+                                           "idtrack": "0.95", "idtrack_low": "0.94", "idtrack_high": "0.96",
+                                           "difference": "-0.01", "difference_low": "-0.03", "difference_high": "0.01",
+                                           "verdict": "between"}
+    (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(row[c] for c in SC.COLUMNS) + "\n")
+    (card, crows), _ = N.tables(tmp_path)
+    printed = card.rows(crows)
+    assert printed[1].endswith("($-$3.0 to 1.0) & inconclusive \\\\"), printed[1]
 
 
 def test_the_scorecard_s_lettered_notes_stand_in_the_order_of_its_rows():
@@ -1353,8 +1373,8 @@ def test_a_further_row_of_extended_data_table_2_stands_under_its_task(tmp_path):
     assert under["usual"].endswith("\\val{crossmodal.legacy_symbol_supported}")
     assert under["careful"].endswith("\\val{crossmodal.legacy_turn_supported}")
     assert under["call"] == "\\val{crossmodal.legacy_idtrack_supported}"
-    at = next(i for i, r in enumerate(rows) if r["task"].endswith("give a count table deposited with symbols alone "
-                                                                  "its gene ids back"))
+    at = next(i for i, r in enumerate(rows) if r["task"].endswith("give a count table deposited with names alone "
+                                                                  "its gene IDs back"))
     mouse = rows[at + 1]
     assert mouse["task"] == "" and mouse["made"] == rows[at]["made"] and mouse["unit"].endswith("deposits of mouse")
     assert mouse["n"] == "\\valn{uc_lists.unread_idtrack_share_mouse}" != rows[at]["n"]

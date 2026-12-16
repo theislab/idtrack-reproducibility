@@ -39,7 +39,7 @@ HEIGHT = 5.96
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels."""
-HEADLINE = ("Pooling public datasets of one tissue, pair by pair: for one pair a join by gene id loses the fewest "
+HEADLINE = ("Pooling public datasets of one tissue, pair by pair: for one pair a join by gene ID loses the fewest "
             "genes, the classifier trained on the pooled datasets is not moved by the join, and one deposit joined "
             "to a portal's genes keeps every cell-type marker.")
 LEFT = style.MARGIN + 0.012
@@ -60,7 +60,7 @@ DATASETS = "results/experiments/integration/derived/datasets/datasets.tsv"
 PORTAL = "results/experiments/uc_lists/derived/endtoend/{label}/GSE163837/markers.tsv"
 """The cell-type markers of one deposit of names alone joined to a portal's gene list (the experiment `uc_lists`)."""
 ROUTES = (("name", "usual", False, "by name"),
-          ("id", "other", False, "by gene id"),
+          ("id", "other", False, "by gene ID"),
           ("release_aware", "careful", True, "Ensembl’s gene history, walked"),
           ("idtrack", "idtrack", True, "IDTrack’s harmonizer"),
           ("idtrack_names", "idtrack", True, "the harmonizer, names alone"))
@@ -226,7 +226,7 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 # ---- b. the pool as it grows --------------------------------------------------------------------------------------
 
 
-GROWING = (("name", "usual", False, "by name"), ("id", "other", False, "by gene id"),
+GROWING = (("name", "usual", False, "by name"), ("id", "other", False, "by gene ID"),
            ("idtrack", "idtrack", True, "the harmonizer"))
 """The routes of the growing pool: the join by name (the usual route), the join by gene id, and IDTrack's
 harmonizer, given each dataset's release."""

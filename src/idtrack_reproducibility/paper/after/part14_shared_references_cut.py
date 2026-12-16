@@ -88,9 +88,9 @@ def rows() -> list[Row]:
                                                   r["rows"]) == (which, org, "both", route, "scored"))
             p, w = pick("cut"), pick("whole")
             base = (f"the census's shared references of {what} cut to at most 2,000 of their scored rows drawn by a "
-                    f"seed ({p['references']} references, both halves), the ids hidden, each row judged by its own "
-                    f"gene id followed through Ensembl's gene history and the successor by transcripts, read by "
-                    f"{says} on the cut list")
+                    f"seed ({p['references']} references, both halves), the IDs hidden, each row judged by its own "
+                    f"gene ID followed through Ensembl's gene history and then its events of transcripts and "
+                    f"translations, read by {says} on the cut list")
             for o, name, words in OUTCOMES:
                 out.append(count(PART, ROW, f"after.uc_lists.shared_references_cut.{word}.{route}.{name}", EXPERIMENT,
                                  "both", int(p[o]), int(p["n"]), f"{base}: the rows {words}", POOLED))

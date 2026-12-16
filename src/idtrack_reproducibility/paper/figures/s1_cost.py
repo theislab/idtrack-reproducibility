@@ -54,7 +54,7 @@ UNDATED = numbers.published("recount", "undated_call/{label}.tsv")
 """One call of IDTrack without a release on a whole gene list, timed on one core."""
 PERFORMANCE = "docs/performance"
 """Where IDTrack's checkout holds the tables of its page of time and memory."""
-WAYS = (("idtrack_strict", "gene ids, without inferred links"), ("idtrack", "gene ids, by default"),
+WAYS = (("idtrack_strict", "gene IDs, without inferred links"), ("idtrack", "gene IDs, by default"),
         ("idtrack_symbol", "names, by default"))
 """The three conversions of each pair of the recount experiment (its routes `idtrack_strict_<label>`, `idtrack_<label>`
 and `idtrack_symbol_<label>`, docs/experiments/recount.md), in the order drawn, with their words."""
@@ -387,9 +387,9 @@ def call(fig, src: Sources, top: float, bottom: float, left: float, right: float
     undated = undated[0]
     longest = max(s for v in calls.values() for *_, s in v)
     word = "seconds" if longest <= 60 else "a few minutes" if longest <= 300 else "minutes"
-    y = _heading(fig, "c", f"IDTrack converts a whole gene list in {word} on one core, by gene id or by name",
+    y = _heading(fig, "c", f"IDTrack converts a whole gene list in {word} on one core, by gene ID or by name",
                  left, right, top, src.words(
-                     "filled, a list converted from its own release; open, {cost.strings} gene ids given no "
+                     "filled, a list converted from its own release; open, {cost.strings} gene IDs given no "
                      "release, against {cost.releases} releases",
                      bare="filled, a list converted from its own release; open, a list given no release"))
     slowest = max(longest, float(undated["seconds"]))

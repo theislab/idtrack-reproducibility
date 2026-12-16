@@ -1,16 +1,16 @@
-"""Figure 4 of the paper: a name no table lists today is matched from the name alone, and the date can decide a
+"""Figure 4 of the paper: a name no current table lists is matched from the name alone, and the date can decide a
 published result.
 
 - a, a name in a paper, on the releases: the name a rule of the experiment picks first, with its primer pair, the
   releases at which it named its gene, the record followed to the target release, where no table lists the name, and
   the primer pair on the gene it amplifies; under it, in the same drawing, a name that named several genes at
   different releases, with the lane of the gene its primers amplify and its answer (`opening`);
-- b, the sheet's centre: names printed with their primers, matched by today's tables, the newest archived table that
+- b, the sheet's centre: names printed with their primers, matched by current tables, the newest archived table that
   lists the name, a search by hand through the archives and IDTrack given no release (`primers`);
-- c, reported names of association papers that are no approved symbol today: the share matched to a gene near the
+- c, reported names of association papers that are not current approved symbols: the share matched to a gene near the
   paper's lead variant by the year of the paper, each line named beside it, and by each of the five sources alone,
-  the five tried in turn and IDTrack, with the names each matches to a gene far from the variant counted (`places`,
-  `recipe_rows`);
+  the five tried in turn and IDTrack, with the names each matches to a gene far from the variant counted, under
+  column heads that name their units (`places`, `recipe_rows`);
 - d, published signatures written with a clone-based name: the one signature whose published association is found
   again or not by the gene one of its names is matched to, and the signatures of both halves, one square each, by
   the matrix's own names, the newest archived table and IDTrack given no release (`decides`; the rows of Extended
@@ -42,7 +42,8 @@ __all__ = ["HEADLINE", "HEIGHT", "RECIPE_ROUTES", "decides", "draw", "marks_key"
 
 HEIGHT = 5.9
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-HEADLINE = ("A name no table lists today is matched from the name alone, and the date can decide a published result.")
+HEADLINE = ("A name no current table lists is matched from the name alone, and the date can decide a published "
+            "result.")
 LEFT = style.MARGIN
 RIGHT = style.WIDTH - style.MARGIN
 INDENT = 0.16
@@ -113,7 +114,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     each gene it named, the releases at which it named the gene its primers amplify edged in the green of a name,
     and that gene's lane with the record followed to the answer (drawn as followed and answered only where IDTrack,
     given no release, answers that gene: the case's column `idtrack_undated`)."""
-    y = D.heading(fig, "a", "a name no table lists today is followed to the gene its primers amplify", LEFT, top)
+    y = D.heading(fig, "a", "a name no current table lists is followed to the gene its primers amplify", LEFT, top)
     height = y - 0.02 - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
     try:
@@ -164,7 +165,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
                               transform=D._points(lanes, x(last_release), axis_y), facecolor=style.INK,
                               edgecolor=style.INK, linewidth=0.6, zorder=4, clip_on=False))
 
-    # ---- the first name: the releases at which it named its gene, the record followed, no table of today
+    # ---- the first name: the releases at which it named its gene, the record followed, no current table
     gene = named[-1][0]
     a, b = named[0][1], named[-1][2]
     D.lane(lanes, x(a) - 0.5, end, y1, born=True)
@@ -178,8 +179,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     D.knot(lanes, "read", x(b), y1, size=6.8, z=9)
     lanes.text((x(b) + end) / 2, y1 - 0.06, "Ensembl’s record", fontsize=style.SIZE["small"], ha="center",
                va="top", color=style.SECONDARY)
-    D.knot(lanes, "none", x(last_release), y1 + up, size=5.4, z=8)  # today's table: no such name
-    lanes.annotate("in no table today", (end, y1 + up), xytext=(7.0, 0), textcoords="offset points", ha="left",
+    D.knot(lanes, "none", x(last_release), y1 + up, size=5.4, z=8)  # the current table: no such name
+    lanes.annotate("in no current table", (end, y1 + up), xytext=(7.0, 0), textcoords="offset points", ha="left",
                    va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     D.answer(lanes, end, y1, gene, dx=7.0, size=6.4)
     if gene == primer_gene:  # the primers beside the gene they amplify
@@ -246,11 +247,11 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         bare="given no release, IDTrack matches printed names to their primers’ gene"), left, right), left, top)
     routes = (  # words, kind, dated, route, the counts printed (right, another gene: a stated key, a row of the
         # table of analyses made after the opening, or the count of the route's row), what the answers rest on
-        ("Ensembl’s table today", "usual", False, "exact_target", ("{valk:fig3.primers.today}", None), None),
+        ("Ensembl’s current table", "usual", False, "exact_target", ("{valk:fig3.primers.today}", None), None),
         ("HGNC’s table", "usual", False, "hgnc", ("{uc_lncrna.primers_committee_right}", None), None),
-        ("newest archive with the name", "careful", True, "newest",
+        ("newest archived table", "careful", True, "newest",
          ("{uc_lncrna.primers_newest_right}", "{uc_lncrna.primers_newest_wrong}"), "record"),
-        ("by hand in the archives", None, True, "by_hand", ("{aftk:after.uc_lncrna.by_hand_right}", None), "record"),
+        ("by hand", None, True, "by_hand", ("{aftk:after.uc_lncrna.by_hand_right}", None), "record"),
         ("IDTrack", "idtrack", False, "idtrack_undated",
          ("{uc_lncrna.primers_idtrack_right}", "{uc_lncrna.primers_idtrack_wrong}"), "record"))
     label_w, cols_w = 1.52, 0.72
@@ -344,12 +345,13 @@ def share_ticks(ax, at=(0, 0.5, 1), under: float = 1.5) -> None:
 
 RECIPE_ROUTES = (  # step, words in full, words in short, kind, dated, route, what its answers rest on, the stated
     # key of its share
-    (1, "an Ensembl gene id, walked", "an Ensembl gene id", "other", True, "ensembl_id", "record", None),
+    (1, "an Ensembl gene ID, walked", "an Ensembl gene ID", "other", True, "ensembl_id", "record", None),
     (2, "HGNC’s table", "HGNC’s table", "usual", False, "committee", None, "uc_gwas.committee_share"),
     (3, "a placeholder, by NCBI’s history", "NCBI’s history", "other", True, "loc_ncbi", None, None),
     (4, "the table of the paper’s release", "the paper’s release", "other", True, "release_aware", "record", None),
     (5, "the nearest archived table", "the nearest archive", "other", True, "archive_nearest", "record", None),
-    (None, "the five tried in turn", "the 5 in turn", "careful", True, "composite", None, "uc_gwas.recipe_share"),
+    (None, "the five tried in turn", "the 5 tried in turn", "careful", True, "composite", None,
+     "uc_gwas.recipe_share"),
     (None, "IDTrack, given the paper’s date", "IDTrack", "idtrack", True, "idtrack_date", "record",
      "uc_gwas.idtrack_share"))
 """The rows of `recipe_rows`: the five sources in the order they are tried, the five tried in turn, IDTrack."""
@@ -375,9 +377,10 @@ def recipe_rows(fig, src: Sources, box: tuple[float, float, float, float], label
     IDTrack, as rows of an axis in `box` (left, bottom, width, height, inches; the labels `label_w` inches left of
     it, in their short words, a single source told by its words alone, without a mark): the share within a megabase
     of its lead variant from zero, with its interval, on a ruled axis (`share_axis`), and the names matched to a gene
-    far from it in orange under the bar. Right of the bars two columns, each under its head: the share near
-    (`value_w` inches wide; a stated key where one states it, else the share of the experiment's table) and the names
-    far, counted (`count_w` inches; the experiment's table), since their bar is too short to be seen."""
+    far from it in orange under the bar. Right of the bars two columns, each under its head of two lines, what it
+    counts and its unit (`HEADS`): the share near (`value_w` inches wide; a stated key where one states it, else the
+    share of the experiment's table) and the names far, counted (`count_w` inches; the experiment's table), since
+    their bar is too short to be seen."""
     ax = place(fig, *box)
     n = len(RECIPE_ROUTES)
     ax.set_xlim(0, 1)
@@ -405,23 +408,27 @@ def recipe_rows(fig, src: Sources, box: tuple[float, float, float, float], label
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    for head, at in (("near", value_w), ("far", value_w + count_w)):
+    for head, at in zip(HEADS, (value_w, value_w + count_w)):
         ax.annotate(head, (1, n), xytext=(at * 72, 1.0), textcoords="offset points", ha="right", va="bottom",
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     share_axis(ax)
     ax.set_xticks([0, 1])
     ax.set_xticklabels([D.percent(0), D.percent(1)])
-    # the orange under a bar, named at the head of its column: a gene far from the variant
+    # the orange under a bar, named at the head of its column, beside its first line: a gene far from the variant
     ax.add_patch(Rectangle((-1.2, -1.5), 3.0, 3.0, facecolor=style.HARM, edgecolor="none", clip_on=False,
                            transform=D._points(ax, 1, n) + ScaledTranslation(
-                               (value_w + count_w) - D.measure(fig, "far", "small") - 0.06, 5.0 / 72,
-                               fig.dpi_scale_trans)))
+                               (value_w + count_w) - D.measure(fig, HEADS[1].split("\n")[0], "small") - 0.06,
+                               (5.0 + 1.2 * style.SIZE["small"]) / 72, fig.dpi_scale_trans)))
 
 
+HEADS = ("near\nshare", "far\nnames")
+"""The heads of `recipe_rows`' two columns, each what it counts over its unit: the share of the names matched within a
+megabase of the lead variant, and the count of the names matched farther."""
 SOURCES = sum(1 for step, *_ in RECIPE_ROUTES if step)
 """How many sources the careful route of the association names tries in turn."""
 LINES = (("committee", "usual", False, "HGNC’s table"),
-         ("composite", "careful", True, f"{SOURCES} sources in turn"), ("idtrack_date", "idtrack", True, "IDTrack"))
+         ("composite", "careful", True, f"{SOURCES} sources tried in turn"),
+         ("idtrack_date", "idtrack", True, "IDTrack"))
 """The routes of panel c's lines by year: the route as the experiment names it, its kind, its fill, and the words
 set beside its line."""
 
@@ -433,9 +440,9 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     five tried in turn and by IDTrack, with the names each matches to a gene far from the variant counted
     (`recipe_rows`)."""
     y = D.heading(fig, "c", _title(fig, src.words(
-        f"IDTrack is level with {SOURCES} sources tried in turn " + "({valc:uc_gwas.idtrack_share}%, "
-        "{valc:uc_gwas.recipe_share}%); HGNC’s table falls by year",
-        bare=f"IDTrack is level with {SOURCES} sources tried in turn; HGNC’s table falls by year"), left, right),
+        f"IDTrack is within the margin of {SOURCES} sources tried in turn " + "({valc:uc_gwas.idtrack_share}%, "
+        "{valc:uc_gwas.recipe_share}%); HGNC’s table falls",
+        bare=f"IDTrack is within the margin of {SOURCES} sources tried in turn; HGNC’s table falls"), left, right),
         left, top)
     rows_h, strip_h, clear = 7 * 0.128, 0.11, 0.06
     plot_left = left + 0.44
@@ -499,7 +506,7 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     sx.annotate(words, (min(xs) + 0.6, 0), xytext=(0, 1.5), textcoords="offset points", ha="left",
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     # ---- by source: each of the five alone, the five in turn, IDTrack
-    label_w, value_w, count_w = 0.98, 0.34, 0.24
+    label_w, value_w, count_w = 0.98, 0.34, 0.31
     recipe_rows(fig, src, (left + label_w, rows_bottom, right - left - label_w - value_w - count_w, rows_h),
                 label_w, value_w, count_w)
 
@@ -510,7 +517,7 @@ BOTH = "after.uc_lncrna.signatures_both"
 """The rows of the table of analyses made after the opening on the published signatures of both halves written with a
 clone-based name: `<BOTH>.<route>.whole`, those of which a route finds every gene (k of n)."""
 DECIDED_ROUTES = (("own names", "usual", False, "exact_v36", style.ROUTE_GREY["usual"], None),
-                  ("newest archive", "careful", True, "newest", style.HISTORY, "newest"),
+                  ("newest archived table", "careful", True, "newest", style.HISTORY, "newest"),
                   ("IDTrack", "idtrack", False, "idtrack_undated", style.HISTORY, "idtrack_undated"))
 """The routes of panel d's signatures: words, kind, fill, the route as the experiment names it, the hue of what its
 answers rest on, and its name in the rows `BOTH` (None: no row counts it; its squares are drawn, no number)."""
@@ -621,11 +628,11 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
 def marks_key(fig, bottom: float) -> float:
     """The key of the routes' marks across the sheet with its foot at `bottom` (inches; `draw.marks_key`): the usual
-    route's open diamond, the careful route's filled square, and IDTrack's circle, filled where it was given the
-    paper's date and open where it was given no release, and the orange of an answer on another gene. Returns the
+    route's open diamond, the careful route's filled square, and IDTrack's circle, filled where it was given a date
+    or a release (the paper's date, or the date of its names) and open where it was given no release, and the orange of an answer on another gene. Returns the
     height of its top."""
     items = (("usual", False, "usual route"), ("careful", True, "careful route"),
-             ("idtrack", True, "IDTrack, given the paper’s date"), ("idtrack", False, "IDTrack, given no release"),
+             ("idtrack", True, "IDTrack, given a date or a release"), ("idtrack", False, "IDTrack, given no release"),
              (None, None, "another gene"))
     h = style.LEAD["note"] + 0.02
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))

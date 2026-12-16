@@ -1,5 +1,5 @@
 """Figure 1 of the paper, in four panels that read from the top down: a problem, an idea, the problem repaired and
-the same call elsewhere.
+four more tests of the same call.
 
 - a, the problem (`problem`): two samples of one public series as their gene lists were deposited, each headed with
   the releases it is dated to, joined by name; what the join makes of one gene (its molecules under one name in the
@@ -15,8 +15,9 @@ the same call elsewhere.
   over the releases at which Ensembl attached it to the gene (`graph`, `card`);
 - c, the problem repaired (`repaired`): the call as one line, and the rows of the older sample paired with their own
   gene's row in the newer by a join by name, by IDTrack from the names alone and by a join by gene id;
-- d, the same call elsewhere (`elsewhere`): four pairs of numbers of later figures, each the usual route (or IDTrack
-  given no release) beside IDTrack, IDTrack's in large numerals.
+- d, IDTrack in four more tests (`elsewhere`): four pairs of numbers of later figures, each the usual route (or
+  IDTrack given no release) beside IDTrack, IDTrack's in large numerals; its title says what is true of all four,
+  that the number on the right, IDTrack's, is the better.
 
 Each panel is a function that takes the figure, the sources and its place in inches; `draw` places them from the top
 down. Every identifier, name, release and year drawn is read from the stored cases (`paper.cases`) or from the
@@ -233,7 +234,7 @@ def joined(ax, src: Sources, record: dict, x: float, top: float, foot: float) ->
     middle = y - 0.01 - g["row"]
     y = _card(ax, x, y, width, [(old_name, older, None), (new_name, None, newer)],
               ("external", "the two names of one gene, in bold"))
-    _t(ax, x, y - g["head"] / 2 - 0.005, "joined by gene id", color=style.INK)
+    _t(ax, x, y - g["head"] / 2 - 0.005, "joined by gene ID", color=style.INK)
     _card(ax, x, y - g["head"] - 0.005, width, [(new_name, older, newer)], None)
     return middle
 
@@ -500,7 +501,7 @@ def lanes_key(ax, x: float, y: float, right: float) -> None:
     """The key of the lanes' marks, from (x, y) on lines `style.LEAD["small"]` apart, broken where an entry would
     pass `right`: each mark drawn as the lanes draw it, then its words."""
     def band(at: float) -> float:
-        D.tinted(ax, at, y_ - 0.045, 0.2, 0.09, "external", "a name or another database’s id", z=3)
+        D.tinted(ax, at, y_ - 0.045, 0.2, 0.09, "external", "a name or another database’s ID", z=3)
         D.knot(ax, "inferred", at + 0.1, y_, size=4.8, z=8)
         return 0.2
 
@@ -536,8 +537,8 @@ def lanes_key(ax, x: float, y: float, right: float) -> None:
         D.knot(ax, "none", at + 0.035, y_, size=6.4, z=7)
         return 0.07
 
-    items = ((band, "a name or another database’s id, read at its list’s date"), (record, "Ensembl’s record"),
-             (version, "a new version"), (ends, "the id ends"), (inferred, "an inferred link"), (gene, "a gene"),
+    items = ((band, "a name or another database’s ID, read at its list’s date"), (record, "Ensembl’s record"),
+             (version, "a new version"), (ends, "the ID ends"), (inferred, "an inferred link"), (gene, "a gene"),
              (tie, "a tie"), (none, "no gene"))
     at, y_ = x, y
     for mark, words in items:
@@ -623,7 +624,7 @@ def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> Non
     if since < first:
         D.break_mark(ax, SHELF_X[0] - 0.07, rule, lw=0.6, rise=0.035)
     _t(ax, EDGE, rule - 0.1, "Ensembl releases", "label", style.INK)
-    _t(ax, EDGE, rule - 0.225, "ids missing (log)")
+    _t(ax, EDGE, rule - 0.225, "IDs missing (log)")
     releases = list(range(first, last + 1))
     for k, (lst, words) in enumerate(((older, "older list"), (newer, "newer list"))):
         base = h["strips"][k]
@@ -773,7 +774,7 @@ def idea(fig, src: Sources, top: float) -> float:
     held = c["made_with"]["graph"]["releases"]
     if src.raw("cost.releases") not in (None, held[1] - held[0] + 1):
         raise ValueError("the releases a call reads against are not the releases of the stored cases' graph")
-    y = D.heading(fig, "b", "history travel: IDTrack dates each list and follows each identifier to today’s gene",
+    y = D.heading(fig, "b", "history travel: IDTrack dates each list and follows each identifier to its current gene",
                   LEFT, top)
     y = steps(fig, EDGE, y - 0.015)
     needs = _heights(c)["height"]
@@ -789,7 +790,7 @@ CALL = 'api.convert_many(ids, from_release="infer")'
 SAMPLES = (
     ("joined by name", "usual", False, "{uc_lists.instance_names_alone_name_rows}"),
     ("IDTrack, from names alone", "idtrack", True, "{uc_lists.instance_names_alone_own_rows}"),
-    ("joined by gene id", "other", False, "{aftk:after.survey.instance_open.by_id_meet}"),
+    ("joined by gene ID", "other", False, "{aftk:after.survey.instance_open.by_id_meet}"),
 )
 """The rows of the older sample that pair with their own gene's row in the newer, of `SAMPLES_OF`, by three routes:
 a join by name, IDTrack given the names alone, and a join by the gene ids that both lists carry. Each with its
@@ -837,7 +838,7 @@ def repaired(fig, src: Sources, top: float, left: float, right: float) -> float:
     return y - tall
 
 
-# ---- d: the same call, elsewhere --------------------------------------------------------------------------------------
+# ---- d: four more tests ---------------------------------------------------------------------------------------------
 
 SHARED = "after.uc_lists.shared_references"
 """The rows of the table of analyses made after the opening that hold the census's shared references read with their
@@ -847,16 +848,16 @@ UNDATED = "after.uc_lists.rows.human.idtrack_undated.wrong"
 """The row of the table of analyses made after the opening that counts the rows of the held-out human deposits of
 names alone that IDTrack, given no release, puts on another gene, among all their rows (its n)."""
 PAIRS = (
-    ("gene ids from names alone", "exact matching; {aftk:" + SHARED + ".references_tested} references",
+    ("gene IDs from names alone", "exact matching; {aftk:" + SHARED + ".references_tested} references",
      ("usual", False, "{aft:" + SHARED + ".all.exact_target.right_weighted}"),
      ("idtrack", True, "{aft:" + SHARED + ".all.idtrack_selfdated.right_weighted}")),
-    ("rows on another gene", "list not dated; {aftn:" + UNDATED + "} rows",
+    ("rows on another gene", "IDTrack not dated; {aftn:" + UNDATED + "} rows",
      ("idtrack", False, "{aftk:" + UNDATED + "}"),
      ("idtrack", True, "{uc_lists.idtrack_another_human}")),
     ("names printed with primers", "HGNC’s table; {uc_lncrna.primers_names} names",
      ("usual", False, "{uc_lncrna.primers_committee_right}"),
      ("idtrack", False, "{uc_lncrna.primers_idtrack_right}")),
-    ("gene ids CELLxGENE removed", "its own rule; {portal.judged} ids",
+    ("gene IDs CELLxGENE removed", "its own rule; {portal.judged} IDs",
      ("usual", False, "{portal.rule_restored}"),
      ("idtrack", True, "{portal.idtrack_restored}")),
 )
@@ -864,7 +865,7 @@ PAIRS = (
 numbers count in; then the two numbers, each with the kind of its mark, whether the mark is filled (IDTrack: the
 list dated, or given no release) and the number as the figures' words write it (a stated key, or a row of the table
 of analyses made after the opening). In order: the rows of the census's shared references, read with their gene ids
-hidden, that are given their own gene id (exact matching to today's table; IDTrack dating each list by itself); the
+hidden, that are given their own gene ID (exact matching to the current table; IDTrack dating each list by itself); the
 rows of the held-out human deposits of names alone put on another gene (IDTrack given no release; IDTrack dating
 each list by itself); names that papers print with primers, matched to the gene the primers amplify (HGNC's table;
 IDTrack given no release); gene ids that a portal's change of release removed, restored to the right gene (the
@@ -880,7 +881,7 @@ def elsewhere(fig, src: Sources, top: float, left: float, right: float) -> float
     number with what the numbers count in; at the right its two numbers, each after its mark, the second (IDTrack)
     in large bold numerals. Returns the panel's foot."""
     edge = left + INDENT
-    y = D.heading(fig, "d", "the same call, elsewhere", left, top)
+    y = D.heading(fig, "d", "IDTrack does better in four more tests", left, top)
     pitch, tall = 0.265, 0.04 + 0.265 * len(PAIRS)
     ax = blank(fig, 0.0, y - tall, style.WIDTH, tall, xlim=(0, style.WIDTH), ylim=(0, tall))
     second = right - 0.03
@@ -950,7 +951,7 @@ def draw(repository: Path, data: Path | None = None):
         key = style.MARGIN + 0.02
         c_foot = _or_awaited(fig, "c", (c_top, key + 0.2, LEFT, middle - 0.1), "the opening example closed",
                              repaired, src, c_top, LEFT, middle - 0.02)
-        d_foot = _or_awaited(fig, "d", (c_top, key + 0.2, middle + 0.06, RIGHT), "the same call elsewhere",
+        d_foot = _or_awaited(fig, "d", (c_top, key + 0.2, middle + 0.06, RIGHT), "four more tests",
                              elsewhere, src, c_top, middle + 0.06, RIGHT)
         _marks_key(fig, key, EDGE)
         if min(c_foot, d_foot) < key + style.LEAD["small"]:

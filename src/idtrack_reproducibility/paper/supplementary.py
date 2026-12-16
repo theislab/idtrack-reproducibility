@@ -68,13 +68,13 @@ KIND_WORDS = {
 """What a stated number is, by its kind on the list, in a reader's words."""
 
 PART_ASKS = {
-    "5.1": "the census of public data and the opening example: what the unmatched rows are, how genevintage and "
+    "5.1": "the census of public data and the example of Fig. 1a: what the unmatched rows are, how genevintage and "
            "cbGenes, two published tools that estimate a list's release, fare, the census without the series that "
-           "group others, the opening example's genes and lists, and the census's statements, ages and arbiter in "
-           "more detail; how often two series differ in release and what joining them loses",
+           "group others, the genes and lists of the example of Fig. 1a, and the census's statements, ages and "
+           "arbiter in more detail; how often two series differ in release and what joining them loses",
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
            "what symbol updaters change and why",
-    "5.3": "retired gene ids beside Ensembl's own services: where IDTrack and the services differ",
+    "5.3": "retired gene IDs compared with Ensembl's own services: where IDTrack and the services differ",
     "5.4": "the nomenclature authorities, NCBI and UniProt: what each maker's own history decides, and where it gives "
            "no answer",
     "5.5": "Ensembl's record, the sequence and the organisms: how often each kind of answer agrees with the sequence, "
@@ -88,24 +88,25 @@ PART_ASKS = {
            "tables route by route, the lists of 10x Genomics, the models' vocabularies, the datasets' pairs by "
            "distance in releases and CELLxGENE Discover in mouse",
     "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw; gene "
-           "ids by era and the fates of those a join loses; the scorecard's rows item by item and its verdicts at "
+           "IDs by era and the fates of those a join loses; the scorecard's rows item by item and its verdicts at "
            "other margins and with each database's own file first; the prespecified numbers whose halves differ",
     "5.10": "names alone on the census's shared references: each route's rows right, on another gene, tied and with "
             "no gene, per reference and weighted by the series that carry it",
-    "5.11": "the opening example under the toolkits' default tests: the top genes that are one gene under two names, "
-            "and what a join on the shared names drops",
+    "5.11": "the example of Fig. 1a under the toolkits' default tests: the top genes that are one gene under two "
+            "names, and what a join on the shared names drops",
     "5.12": "contradicted statements of a release examined by hand: what each statement concerns",
     "5.13": "entries in which the patterns found no release, examined by hand: how many state one in other words, and "
             "what the heads of dense tables show",
     "5.14": "a random subsample of every tested shared reference: whether a subsampled list still dates, and each "
             "route's rows "
             "right, on another gene, tied and with no gene",
-    "5.15": "the opening example through the toolkits as shipped: the top genes of Scanpy's and Seurat's own tests "
+    "5.15": "the example of Fig. 1a through the toolkits as shipped: the top genes of Scanpy's and Seurat's own tests "
             "that are one gene under two names",
     "5.16": "the comparisons on further populations: each distinct gene list once, the rows by kind of name and the "
             "release found by hand; dating checked against known releases; the halves without repeated rows; retired "
-            "ids on one denominator; the recount's measured cost; HGNChelper's rows; every reported name; IDTrack's "
-            "dating beside genevintage and cbGenes; the network's held-out links and the Human Cell Atlas's rule",
+            "IDs on one denominator; the recount's measured cost; HGNChelper's rows; every reported name; IDTrack's "
+            "dating compared with genevintage and cbGenes; the network's held-out links and the Human Cell Atlas's "
+            "rule",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
@@ -129,7 +130,7 @@ WORDS = (
 documents (the supplementary files' README)."""
 CORRECTED = (
     ("crossmodal.withdrawn_probe_sets", "its note says \"answered by the call\"; the number counts every held-out "
-                                        "probe set whose gene id NCBI has withdrawn, answered by the call or not (the "
+                                        "probe set whose gene ID NCBI has withdrawn, answered by the call or not (the "
                                         "column `units` of its row; the call's answers are the column `answered`)"),
 )
 """Notes of Table 1 that the list of stated numbers fixed before the held-out half was opened and that say more than
@@ -207,11 +208,11 @@ TABLE3 = (("part", "the part of the table (one experiment or a group of them)"),
           ("source", "the files it is read from (semicolon-separated)"))
 TOOLS = "results/g/v0.2.0/all/tool_task.tsv"
 """Family G's published table of each tool by task and organism, which Supplementary Table 4 is."""
-TASK_WORDS = {"a": "an Ensembl gene id of an earlier release, to its gene of release 115",
-              "b": "an Ensembl gene id of release 115",
+TASK_WORDS = {"a": "an Ensembl gene ID of an earlier release, to its gene of release 115",
+              "b": "an Ensembl gene ID of release 115",
               "c": "a symbol or name",
               "d": "a previous symbol, an alias or a synonym",
-              "e": "an identifier of another database (NCBI gene id, RefSeq or UniProt accession)"}
+              "e": "an identifier of another database (NCBI gene ID, RefSeq or UniProt accession)"}
 """What each task of the comparison asks (docs/families/g.md, "The tasks and the lines")."""
 ENDPOINTS = {"ensembl_rest_lookup": "ensembl_rest"}
 """A subject of the comparison that is another endpoint of a tool, by the tool: the summary counts tools."""

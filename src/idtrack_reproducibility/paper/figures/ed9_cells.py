@@ -1,23 +1,25 @@
 """Extended Data Figure 9: the evidence group by group, drawn whole: every group of the held-out answers that the
-call gives in the two situations it answers where Ensembl's gene history names no successor, each with the standard
+call gives by its two kinds of evidence where Ensembl's gene history records no successor, each with the standard
 that judges it and its verdict at the threshold fixed beforehand, every class of place pooled on a band, and the
-human answers that the sequence of the old gene judges; Ensembl's transcript events walked plainly beside the call
+human answers that the sequence of the old gene judges; Ensembl's transcript events walked plainly next to the call
 on the same retired ids, of which Figure 6c draws the first two blocks; and the record rebuilt from the gene models
 of two releases.
 
-- a, the situations the call answers, group by group: the successor by transcripts where the gene history names
-  no successor and the identical place where the record ends, by relation of the assemblies, organism, class of the
-  holder's place and standard; a point with its Wilson interval and the verdict at the threshold for every group of
-  thirty judged answers, its count for a smaller one, every class of place pooled on a band; under them the human
-  answers within one assembly that the sequence judges, by the evidence that decides them (`_groups`);
+- a, the two kinds of evidence the call answers by, group by group: the successor by transcripts where the gene
+  history records no successor and the identical place where the record ends, by relation of the assemblies,
+  organism, class of the holder's place and standard; a point with its Wilson interval and the verdict at the
+  threshold for every group of thirty judged answers, its count for a smaller one, every class of place pooled on a
+  band; under them the human answers within one assembly that the sequence judges, by the evidence that decides them
+  (`_groups`);
 - b, the human retired ids that only Ensembl's transcript events carry on across a change of assembly: what the
   plain walk of those events names, whether the call answers or gives no answer, and what its answers are
   (`_walked`);
-- c, on the same ids, the share right where the sequence names one gene: the plain walk beside the call
+- c, on the same IDs, the share right where the sequence names one gene: the plain walk next to the call
   (`_judged`, which draws `fig6_evidence.plain_walk` with every block);
 - d, every human release step rebuilt from the gene models of its two releases, against the successions the gene's
   own record names (`_rebuilt`);
-- e, the successor by transcripts scored as a rule of the rebuild, by organism (`_second_tier`).
+- e, Ensembl's events of transcripts and translations walked plainly, scored as a rule of the rebuild, by organism
+  (`_second_tier`).
 
 Sources: the experiments `contests`, `rebuild` (docs/experiments) and the table of analyses made after the held-out
 half was opened (`results/paper/after_opening.tsv`, rows 5.6 and 5.8), whose rows of 5.8 the sequence experiment's
@@ -46,8 +48,8 @@ HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
-HEADLINE = ("The evidence group by group: the situations IDTrack answers with their counts and verdicts, the record "
-            "of transcripts walked plainly beside IDTrack, the record rebuilt from two gene sets.")
+HEADLINE = ("The evidence group by group: IDTrack's two kinds of evidence with their counts and verdicts, the record "
+            "of transcripts walked plainly compared with IDTrack, the record rebuilt from two gene sets.")
 _W = style.WIDTH
 _NOTE = "small"
 """The size of the panels' notes."""
@@ -178,11 +180,11 @@ def _row(src: Sources, name: str):
         return None
 
 
-# ---- a: the situations the call answers, group by group --------------------------------------------------------
+# ---- a: the two kinds of evidence the call answers by, group by group -------------------------------------------
 
 
 _GROUPS = (
-    ("content", D.STATEMENTS["content"][0] + ", where the gene history names no successor", (
+    ("content", D.STATEMENTS["content"][0] + ", where the gene history records no successor", (
         ("within one assembly, human", "content_where_record_silent", "same", "homo_sapiens", (
             ("every class of place", "committees", "pooled", "after.contests.holder.homo_sapiens.within"),
             ("identical place", "committees", "identical", None),
@@ -209,7 +211,7 @@ _GROUPS = (
             ("identical place", "committees", "place_where_record_silent", None),)),
         ("within one assembly, human", "identical_place", "same", "homo_sapiens", (
             ("identical place", "committees", "few", "fig4.situations.ends.same"),)))))
-"""Panel a's rows: per situation (the statement that decides it, its words), per relation of the assemblies and
+"""Panel a's rows: per kind of evidence (the statement that decides it, its words), per relation of the assemblies and
 organism (the words, the contest, its relation, the organism), each row: the class of the holder's place in words,
 the truth, and either the class of the contest's table (a group with its verdict at the bar), "pooled" with the row
 of the table of analyses made after the opening that pools the classes, or "few" with the row or the stated key that
@@ -221,23 +223,24 @@ _SEQUENCE = (("content", "engine.holder", D.STATEMENTS["content"][0]),
              ("shared_identifier", "engine.record_ends.shared_identifier", D.STATEMENTS["keys"][0]))
 """The held-out human answers within one assembly that the sequence of the old gene judges (the reliability of
 answers' table by what decides an answer): what decides them, the stated key of their share right, and the name of
-that kind of evidence. They are no group of the two situations, and so carry no verdict."""
+that kind of evidence. They are no group of the two kinds of evidence, and so carry no verdict."""
 _SITUATION = {"content_where_record_silent": "content", "identical_place": "ends"}
 """The word of each contest in the names of the rows of the table of analyses made after the opening (row 5.6)."""
 
 
 def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Every group of the held-out answers the call gives in the two situations it answers where the gene history
-    names no successor (the successor by transcripts; the identical place), by relation, organism, class of place and truth: a
+    """Every group of the held-out answers the call gives by its two kinds of evidence where the gene history
+    records no successor (the successor by transcripts; the identical place), by relation, organism, class of place
+    and truth: a
     point with its Wilson interval on an axis from 50 % with the bar fixed beforehand, the answers right of those
     judged, and the verdict at the bar in words (a group of thirty judged answers); a smaller group as its count;
     every class of place pooled on a band; under the axis, what each verdict means."""
     cells = "after.contests.situations_cells_"
     y = _head(fig, "a", src.words(
-        f"in the two situations IDTrack answers where the gene history names no successor, {{aftk:{cells}holds}} of the "
-        f"{{aftn:{cells}holds}} groups of answers meet the threshold fixed beforehand, {{aftk:{cells}short}} are "
+        f"where the gene history records no successor, of the {{aftn:{cells}holds}} groups of answers by IDTrack’s "
+        f"two kinds of evidence, {{aftk:{cells}holds}} meet the threshold fixed beforehand, {{aftk:{cells}short}} are "
         f"inconclusive and {{aftk:{cells}fails}} falls below it",
-        bare="the two situations IDTrack answers where the gene history names no successor, group by group, against "
+        bare="IDTrack’s two kinds of evidence where the gene history records no successor, group by group, against "
              "the threshold fixed beforehand"), left, right, top,
               f"a point with its 95% interval and a verdict where a group has {_JUDGED} scored answers, else its "
               "count; on a band, every class of place together")
@@ -368,9 +371,9 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks."""
     y = _head(fig, "b", src.words(
         "walked plainly, Ensembl’s transcript events name the gene of the old sequence for "
-        f"{{aftk:{_T2}walk_right{_H}}} of {{aftn:{_T2}walk_right{_H}}} human ids; IDTrack answers "
+        f"{{aftk:{_T2}walk_right{_H}}} of {{aftn:{_T2}walk_right{_H}}} human IDs; IDTrack answers "
         f"{{aftk:{_T2}walk_idtrack_answers{_H}}} of them"), left, right, top,
-        "human ids retired across a change of assembly for which the gene history names no successor and "
+        "human IDs retired across a change of assembly for which the gene history records no successor and "
         "Ensembl’s transcript events name one")
     width, height = right - left, y - bottom - 0.02
     ax = _canvas(fig, left, bottom, width, height)
@@ -495,7 +498,7 @@ def _judged(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     its answers decided by the successor by transcripts and on its answers equal to the walk's. The panel of
     Figure 6c (`fig6_evidence.plain_walk`) with every block."""
     plain_walk(fig, src, left, right, top, bottom, letter="c", blocks=WALK_BLOCKS, silent=False,
-               note="the ids of b where the sequence names one gene", size=_NOTE, inset=0.05)
+               note="the IDs of b where the sequence names one gene", size=_NOTE, inset=0.05)
 
 
 # ---- d: the release steps rebuilt from two gene sets -----------------------------------------------------------------
@@ -511,7 +514,7 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         "successions recorded in the last 10 human steps are found again",
         bare="rebuilt from the gene models of two releases alone, the successions recorded in the last 10 human "
              "steps are found again"), left, right, top,
-        "each step: the retired human ids the gene history carries on (blue; logarithmic axis) and "
+        "each step: the retired human IDs the gene history carries on (blue; logarithmic axis) and "
         "those found again from the two releases’ gene models (grey)")
     width, height = right - left, y - bottom
     ax = blank(fig, left + 0.34, bottom + 0.27, width - 0.38, height - 0.27 - 0.17)
@@ -544,29 +547,32 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         if found:
             hf = math.log10(found) if found > 1 else 0.06
             ax.add_patch(Rectangle((xc, 0), w, hf, facecolor=style.SECONDARY, edgecolor="none", zorder=3))
-    ax.annotate("ids", (scale.span[0], ceiling + 0.12), xytext=(-2.5, 1.0), textcoords="offset points", ha="right",
+    ax.annotate("IDs", (scale.span[0], ceiling + 0.12), xytext=(-2.5, 1.0), textcoords="offset points", ha="right",
                 va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
-# ---- e: the successor by transcripts as a rule of the rebuild, by organism -----------------------------------------
+# ---- e: the events of transcripts and translations walked plainly, as a rule of the rebuild, by organism -----
 
 
-def _successor(ax, x: float, y: float, length: float) -> None:
-    """A bar of the successor by transcripts, the record's second tier: the tint of the record with a blue edge."""
-    D.successor(ax, x, y - 0.03, length, 0.06)
+def _walk(ax, x: float, y: float, length: float) -> None:
+    """A bar of Ensembl's events of transcripts and translations walked plainly: the record's mid tint
+    (`draw.walked`)."""
+    D.walked(ax, x, y - 0.03, length, 0.06)
 
 
 def _second_tier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """The successor by transcripts scored as a rule of the rebuild, within one assembly, by organism: the share of
-    retired ids without a successor in the gene history that it gives one, and the share of ids with one for which
-    it names a successor of the gene history (both in the second tier's tint with a blue edge), each value past the
-    end of its track."""
+    """Ensembl's events of transcripts and translations walked plainly to every gene they reach, scored as a rule of
+    the rebuild (its rule `record_tier2`), within one assembly, by organism: the share of retired IDs without a
+    successor in the gene history that the walk gives one, and the share of IDs with one for which it reaches a
+    successor of the gene history (both in the record's mid tint, `draw.walked`), each value past the end of its
+    track. It is the plain walk of the record, not IDTrack's successor by transcripts."""
     y = _head(fig, "e", src.words(
-        "where the gene history names no successor, the successor by transcripts names one for "
-        "{rebuild.tier2_human_share} of human ids",
-        bare="where the gene history names no successor, the successor by transcripts names one for human ids"),
+        "where the gene history records no successor, walking the events of transcripts and translations names one "
+        "for {rebuild.tier2_human_share} of human IDs",
+        bare="where the gene history records no successor, the events of transcripts and translations walked "
+             "plainly: human IDs given one"),
         left, right, top,
-        "retired gene ids within one assembly, every step")
+        "retired gene IDs within one assembly, walked plainly")
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
     rows = []
@@ -593,9 +599,9 @@ def _second_tier(fig, src: Sources, left: float, right: float, top: float, botto
         yy -= pitch
         _t(ax, label_r, yy, words, "label", ha="right", va="center_baseline")
         ax.add_patch(Rectangle((b0, yy - 0.03), b1 - b0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
-        _successor(ax, b0, yy, xb(proposes) - b0)
+        _walk(ax, b0, yy, xb(proposes) - b0)
         ax.add_patch(Rectangle((p0, yy - 0.03), p1 - p0, 0.06, facecolor=style.LANE, edgecolor="none", zorder=1))
-        _successor(ax, p0, yy, xp(agree) - p0)
+        _walk(ax, p0, yy, xp(agree) - p0)
         if organism == "homo_sapiens":
             _t(ax, b1 + 0.03, yy, src.words("{rebuild.tier2_human_share}", bare=""))
             _t(ax, p1 + 0.03, yy, src.words("{rebuild.tier2_agree_share}", bare=""))

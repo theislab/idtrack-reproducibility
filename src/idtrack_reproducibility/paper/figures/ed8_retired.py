@@ -1,7 +1,7 @@
 """Extended Data Figure 8: retired gene ids in full. The held-out questions on retired human gene ids of the
-comparison with Ensembl's own history service (Figure 6e), taken apart: what each route answers that is not right,
+comparison with Ensembl's own history service (Figure 6e), in detail: what each route answers that is not right,
 by kind; the two forms of the set on which IDTrack is judged; the same shares weighted to every retired id; the
-split by whether the gene history names a successor; the routes by distance, region and tier of the record; and the
+split by whether the gene history records a successor; the routes by distance, region and tier of the record; and the
 default call with inferred links.
 
 - a, both forms of the judged set: the questions each route does not read right, by kind, beside the readings of
@@ -37,7 +37,7 @@ HEIGHT = 6.06
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 7
 """The number of lettered panels (a to g)."""
-HEADLINE = ("Retired gene ids in full: both forms of the judged set, the routes by distance, region and tier, the "
+HEADLINE = ("Retired gene IDs in full: both forms of the judged set, the routes by distance, region and tier, the "
             "split by successor, the weighted shares, the default call.")
 W = style.WIDTH
 EDGE = 0.045
@@ -73,10 +73,13 @@ GROUPS = {
     "distance": (("1-5", "1–5"), ("6-15", "6–15"), ("16-30", "16–30"), ("31+", "31 or more")),
     "region": (("primary", "primary assembly"), ("patch", "patch or haplotype"),
                ("not in the release's GTF", "not in its release’s annotation")),
-    "tier": (("gene", "the gene history"), ("transcript", "the successor by transcripts"), ("none", "neither names one")),
+    "tier": (("gene", "the gene history"), ("transcript", "only the events of transcripts and translations"),
+             ("none", "neither names one")),
 }
-"""The groups each small multiple draws, by the table's own value and the words printed. The tier of the record of
-translations names a successor for a single question; it is left out and the note says so."""
+"""The groups each small multiple draws, by the table's own value and the words printed: the tier "transcript" is
+Ensembl's events of transcripts and translations walked plainly, where the gene history names none (`score.py`), not
+IDTrack's successor by transcripts. The tier of the record of translations names a successor for a single question;
+it is left out and the note says so."""
 SCALE = {"distance": (0.15, (0, 0.05, 0.10, 0.15), ("0", "5", "10", "15%")),
          "region": (0.5, (0, 0.25, 0.5), ("0", "25", "50%")),
          "tier": (0.8, (0, 0.4, 0.8), ("0", "40", "80%"))}
@@ -263,9 +266,9 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     and its counts of more genes and of another gene (the Converter's from the same table); under the axis, IDTrack
     less each reading of the Converter, in points, with its interval."""
     y = _head(fig, "a", src.words(
-        "on retired human gene ids, IDTrack is right for {valc:tools.idtrack_recorded_share}% by its answer and "
+        "on retired human gene IDs, IDTrack is right for {valc:tools.idtrack_recorded_share}% by its answer and "
         "{valc:tools.idtrack_recorded_share_listing}% by its listing",
-        bare="on retired human gene ids, IDTrack by its answer and by its listing"), left, right, top)
+        bare="on retired human gene IDs, IDTrack by its answer and by its listing"), left, right, top)
     width = right - left
     height = y - bottom
     ax = _canvas(fig, left, bottom, width, height)
@@ -327,7 +330,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
     retired at the release asked (an analysis after the held-out half was opened): the questions each does not read
     right as a bar from zero with its interval, its share right, and IDTrack less the service followed in points."""
     y = _head(fig, "b", src.words(
-        "weighted to every retired human gene id,\nIDTrack is right for {aft:after.tools.weighted.idtrack_right} "
+        "weighted to every retired human gene ID,\nIDTrack is right for {aft:after.tools.weighted.idtrack_right} "
         "of the questions"), left, right, top)
     width = right - left
     height = y - bottom
@@ -351,7 +354,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
     stated = {"rest_followed": "tools.service_followed_share", RECORDED: "tools.idtrack_recorded_share",
               "rest_one": "tools.service_once_share"}
     yy = h1 - 0.03
-    for head, which in (("a sample of hard cases", "stated"), ("weighted to every retired id", "weighted")):
+    for head, which in (("a sample of hard cases", "stated"), ("weighted to every retired ID", "weighted")):
         yy -= lead
         _t(ax, 0.17, yy, head, color=style.SECONDARY)
         yy -= 0.01
@@ -396,10 +399,10 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     diff = src.after("after.tools.successor.idtrack_minus_followed")
     named = src.after("after.tools.no_successor.idtrack_names_gene")
     transcripts = src.after("after.tools.no_successor.idtrack_names_gene.transcript_tier")
-    level = "level" if diff.low <= 0 <= diff.high else "apart"
+    differ = "do not differ" if diff.low <= 0 <= diff.high else "differ"
     most = "most" if 2 * transcripts.k > named.k else "some"
     y = _head(fig, "c", src.words(
-        f"where the gene history names a successor, IDTrack and the service followed are {level}; where it does "
+        f"where the gene history records a successor, IDTrack and the service followed {differ}; where it does "
         "not, IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene} questions, "
         f"{most} through the successor by transcripts"), left, right, top)
     height = y - bottom
@@ -415,9 +418,9 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
               ("walk of the gene history", "careful", "walk", "walk"),
               ("IDTrack", "idtrack", RECORDED, "idtrack"),
               ("service, asked once", "usual", "rest_one", "once"))
-    blocks = (("has a successor", 0.0, "the gene history names a successor", "right",
+    blocks = (("has a successor", 0.0, "the gene history records a successor", "right",
                "after.tools.successor.{}_right", 0.1, (0, 0.05, 0.1), ("0", "5", "10%")),
-              ("no successor", 2.62, "the gene history names no successor", "no answer",
+              ("no successor", 2.62, "the gene history records no successor", "no answer",
                "after.tools.no_successor.{}_nothing", 0.15, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%")))
     h1 = height - 0.09
     h2 = h1 - lead - 0.01
@@ -468,7 +471,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, sx0, sy - 0.04, _wrap(fig, src.words(
         "{aftk:after.tools.no_successor.idtrack_names_gene.transcript_tier} by the successor by transcripts, "
         "{aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} by the gene history as a walk follows it, "
-        "{aftk:after.tools.no_successor.idtrack_names_gene.id_not_in_annotation} for an id that its release’s "
+        "{aftk:after.tools.no_successor.idtrack_names_gene.id_not_in_annotation} for an ID that its release’s "
         "annotation lacks; by the gene history, {aftk:after.tools.no_successor.idtrack_names_gene.undetermined} "
         "are undecided and {aftk:after.tools.no_successor.idtrack_names_gene.another_gene} on another gene"),
         sx1 - sx0, "small"),
@@ -481,8 +484,9 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
 def _finding(src: Sources, by: str, plain: str) -> str:
     """The title of one small multiple: a finding its own table bears out, else `plain`. Distance: the service asked
     once misses the most of every mark at the farthest distance. Region: every route misses the most where the id is
-    not in its release's annotation. Tier: where only the successor by transcripts names one, the truth cannot
-    decide more than half of IDTrack's answers (on recorded links), so that most are not read right."""
+    not in its release's annotation. Tier: where only the second tier, Ensembl's events of transcripts and
+    translations, names one, the truth cannot decide more than half of IDTrack's answers (on recorded links), so that
+    most are not read right."""
     path, column = BY[by]
     try:
         rows = {(r[column], r["route"]): r for r in src.table(path, **SAMPLE, **(
@@ -496,12 +500,11 @@ def _finding(src: Sources, by: str, plain: str) -> str:
         elif by == "region":
             absent = GROUPS[by][-1][0]
             if all(miss[(absent, route)] == max(miss[(g, route)] for g, _ in GROUPS[by]) for _, _, route in ROUTES):
-                return "every route misses most where the id is not in its annotation"
+                return "every route misses most where the ID is not in its annotation"
         elif by == "tier":
             r = rows[("transcript", RECORDED)]
             if float(r["undetermined"]) > float(r["lines"]) / 2 and miss[("transcript", RECORDED)] > 0.5:
-                return ("most of IDTrack’s answers by the successor by transcripts count as not right: the gene "
-                        "history cannot decide them")
+                return "where only the second tier names one, the gene history cannot decide most of IDTrack’s answers"
     except (sources.Awaited, KeyError, ValueError):
         pass
     return plain
@@ -653,7 +656,7 @@ def draw(repository: Path, data: Path | None = None):
     gt = top - 2.94
     third = (W - EDGE) / 3
     heads = (("d", "distance", "by the distance in releases to the target release", None),
-             ("e", "region", "by where the id stood at its release", None),
+             ("e", "region", "by where the ID stood at its release", None),
              ("f", "tier", "by the kind of evidence that names a successor", None))
     unders = [_head(fig, letter, _finding(src, by, title), EDGE + k * third, EDGE + (k + 1) * third - 0.04, gt, note)
               for k, (letter, by, title, note) in enumerate(heads)]

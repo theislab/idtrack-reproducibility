@@ -37,7 +37,7 @@ HEIGHT = 6.3
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels (a to d)."""
-HEADLINE = ("Joins of two releases in five organisms: a join by gene id keeps genes within one assembly and loses "
+HEADLINE = ("Joins of two releases in five organisms: a join by gene ID keeps genes within one assembly and loses "
             "them across a change of it; a join by name loses more and puts genes in wrong rows.")
 
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"), ("sus_scrofa", "pig"),
@@ -57,7 +57,7 @@ GENES = "protein_coding"
 # too, the open diamond with a dot (`UPDATED_MARK`).
 SYMBOL = ("symbol", "a join by name", "usual", False, False)
 UPDATED = ("upd_limma", "by name, updated with limma", "updated", False, False)
-GENE_ID = ("id", "a join by gene id", "other", False, False)
+GENE_ID = ("id", "a join by gene ID", "other", False, False)
 CALL = ("idtrack", "IDTrack", "idtrack", True, True)
 UPDATED_MARK = "updated"
 """The mark of the symbol after an updater: the usual route's open diamond with a dot at its centre, so that it is
@@ -233,7 +233,7 @@ def within(fig, src: Sources, top: float, left: float, right: float, read=None) 
     holds = read is not None and all(
         dict(read[o][False][GENE_ID[0]])[x] < dict(read[o][False][SYMBOL[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][False][GENE_ID[0]])
-    title = (f"within one assembly, a join by gene id loses fewer genes than a join by name at every distance, in "
+    title = (f"within one assembly, a join by gene ID loses fewer genes than a join by name at every distance, in "
              f"all {len(ORGANISMS)} organisms" if holds else "within one assembly: genes not kept, by years apart")
     y = _heading(fig, "a", title, left, right, top)
     y = _key(fig, left + INDENT, right, y - 0.03, (SYMBOL, GENE_ID, CALL))
@@ -248,7 +248,7 @@ def across(fig, src: Sources, top: float, left: float, right: float, read=None) 
     holds = read is not None and all(
         dict(read[o][True][CALL[0]])[x] < dict(read[o][True][GENE_ID[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][True][CALL[0]])
-    title = ("across a change of assembly, a join by gene id loses genes in every organism; IDTrack keeps more of "
+    title = ("across a change of assembly, a join by gene ID loses genes in every organism; IDTrack keeps more of "
              "them at every distance" if holds else "across a change of assembly: genes not kept, by years apart")
     y = _heading(fig, "b", title, left, right, top)
     _small(fig, y - 0.19, y - 0.19 - ROW + 0.16, left, right, True, read)
@@ -362,9 +362,9 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         return [gene] + [float(call[c]) for c, _, _ in CARRIED[1:]]
 
     holds = table is not None and all(min(parts(o)) >= 0 and sum(parts(o)) > 0 for o, _ in ORGANISMS)
-    title = (f"across a change of assembly, IDTrack keeps genes that a join by gene id loses, in all "
+    title = (f"across a change of assembly, IDTrack keeps genes that a join by gene ID loses, in all "
              f"{len(ORGANISMS)} organisms" if holds
-             else "across a change of assembly: genes IDTrack keeps beyond a join by gene id")
+             else "across a change of assembly: genes IDTrack keeps beyond a join by gene ID")
     y = _heading(fig, "d", title, left, right, top)
     y = _key(fig, left + INDENT, right, y - 0.03, [(None, words, fill, None, False) for _, words, fill in CARRIED])
     plot_top, plot_bottom = y - 0.1, bottom + 0.34
@@ -376,7 +376,7 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
     ax.set_ylim(len(ORGANISMS) - 0.5, -0.5)
-    ax.set_xlabel("genes kept beyond a join by gene id", labelpad=1.5)
+    ax.set_xlabel("genes kept beyond a join by gene ID", labelpad=1.5)
     if table is None or not holds:
         D.awaiting(ax, "the table of joins")
         return

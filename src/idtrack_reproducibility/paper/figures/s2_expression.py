@@ -49,8 +49,8 @@ RATES = "results/experiments/expression_twice/score/idtrack-{label}/rates.tsv"
 SEALED = "results/experiments/sealed/expression_twice/score/idtrack-{label}/rates_sealed.tsv"
 INSTRUMENT = "results/experiments/expression_twice/score/instrument.tsv"
 ROUTES = (("sym", "usual", False, "by name", None),
-          ("id", "other", False, "by gene id", None),
-          ("recipe", "careful", True, "sources tried in turn", "gene id, else the updated name"),
+          ("id", "other", False, "by gene ID", None),
+          ("recipe", "careful", True, "sources tried in turn", "gene ID, else the updated name"),
           ("walk_tiers", "careful", True, D.TIERS[0], None),
           ("idtrack", "idtrack", True, "IDTrack", None))
 """The routes (the experiment's names): the join by name (the usual route), by gene id without its version, the two
@@ -58,9 +58,9 @@ sources tried in turn (the gene id, else the name after HGNC's updater), Ensembl
 transcripts walked from the earlier table's release, and IDTrack given both releases. Each is (route, kind of mark,
 whether it is given the table's release, words, a second line). The rows of the table of analyses name them
 `right.<route>`. After its first naming in panel a, the walk of both tiers is named by `AFTER`."""
-AFTER = {"walk_tiers": f"{D.TIERS[1]} walked"}
+AFTER = {"walk_tiers": f"{D.TIERS[1]}, by hand"}
 """A route's name in panels b and c, once panel a has named it in full."""
-KINDS = (("absent", "id dropped"), ("renamed", "renamed"), ("new_version", "a new version"),
+KINDS = (("absent", "ID dropped"), ("renamed", "renamed"), ("new_version", "a new version"),
          ("unchanged", "unchanged"))
 """What the later table did to a gene of the earlier one (the experiment's names, and the words)."""
 PLOT_TOP = {"c": 0.56, "d": 0.86}
@@ -272,7 +272,7 @@ def kinds(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     absent = {route: float(rates[(route, "absent", "all")]["right_share"]) for route, *_ in ROUTES}
     renamed = float(rates[("sym", "renamed", "all")]["right_share"])
     if max(absent, key=absent.get) == "idtrack" and renamed < 0.05:
-        title = ("where the later table dropped a gene’s id, IDTrack joins the most genes to their own row; a "
+        title = ("where the later table dropped a gene’s ID, IDTrack joins the most genes to their own row; a "
                  "renamed gene is lost by name")
     else:
         title = "the share joined to the gene’s own row, by what the later table did to the gene"
@@ -369,7 +369,7 @@ def controls(fig, src: Sources, left: float, right: float, top: float, bottom: f
     same in both tables) that the standard leaves without their own row, and the share of the genes near a gene (its
     paralogs, antisense, neighbouring and overlapping genes) that it accepts as the gene's row."""
     _heading(fig, "d", "by expression, few controls go unmatched and few nearby genes are accepted", left,
-             right, top, "controls: same id, version and model in both tables; nearby: paralogs, antisense genes, "
+             right, top, "controls: same ID, version and model in both tables; nearby: paralogs, antisense genes, "
              "neighbors")
     found = {(r["set"], r["group"]): r for r in src.table(INSTRUMENT, by="decile")}
     tenths = sorted({int(g) for (_, g) in found})

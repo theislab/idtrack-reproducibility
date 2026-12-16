@@ -27,7 +27,8 @@ from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper import halves as H
 from idtrack_reproducibility.paper.values import SMALL
 
-__all__ = ["COLUMNS", "FILE", "PRINTED_COLUMNS", "few", "margin", "printed", "read", "text", "verdict", "write"]
+__all__ = ["COLUMNS", "FILE", "PRINTED_COLUMNS", "TO", "few", "margin", "printed", "read", "text", "to_words",
+           "verdict", "write"]
 
 FILE = "results/paper/scorecard.tsv"
 """The scorecard, in this repository."""
@@ -130,14 +131,28 @@ SET_MARK = "$^{\\mathrm{b}}$"
 it means."""
 
 
-def _after_cell(name: str, interval: bool = False, few: bool = False) -> str:
+def _after_cell(name: str, interval: bool = False, few: bool = False, share: bool = False) -> str:
     """A number of the table of analyses made after the opening as the manuscript prints it, a difference with its
-    interval (a share's interval is in that table); on fewer than `values.SMALL` judged units, a share as its count,
-    k of n, with no interval."""
+    interval, its ends joined by "to" as every difference of the table is (`TO`; a share's interval, joined by a dash,
+    where `share`); on fewer than `values.SMALL` judged units, a share as its count, k of n, with no interval."""
     if few:
         return f"\\aftk{{{name}}} of \\aftn{{{name}}}"
-    ends = f" (\\aftlow{{{name}}}--\\afthigh{{{name}}})" if interval else ""
+    ends = f" (\\aftlow{{{name}}}{'--' if share else TO}\\afthigh{{{name}}})" if interval else ""
     return f"\\aft{{{name}}}{ends}"
+
+
+TO = " to "
+"""What joins the two ends of a difference's interval in Extended Data Table 1 (and Figure 8b): a word, since a dash
+between two negative numbers reads as a sign."""
+
+
+def to_words(cell: str) -> str:
+    """A difference's cell, its estimate with its interval in parentheses, with the interval's ends joined by `TO`
+    in place of the dash (`--`) of the format."""
+    estimate, sep, interval = cell.partition(" (")
+    if not sep or interval.count("--") != 1:
+        return cell
+    return f"{estimate} ({interval.replace('--', TO)}"
 
 
 def few(r: dict[str, str]) -> bool:
@@ -233,6 +248,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     from idtrack_reproducibility.paper.tables import SPAN, latex_text
     from idtrack_reproducibility.paper.tasks import latex_words, made_cell
     from idtrack_reproducibility.paper.words import printed as paper_words
+    from idtrack_reproducibility.paper.words import verdict as paper_verdict
 
     words = {p["idtrack"]: p for p in design.SCORECARD_PRINTED}
     order = list(design.JUDGE_WORDS) + [None]
@@ -249,7 +265,8 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         cells = {name: numbers[name](r) for name in ("idtrack", "careful", "difference")}
         own = {name: cells[name].split(" (")[0] for name in ("idtrack", "careful")}  # the kind's shares alone
         if p is None:
-            out.append({"kind": latex_text(r["kind"]), "call": "--", **cells, "verdict": latex_text(r["verdict"])})
+            out.append({"kind": latex_text(r["kind"]), "call": "--", **cells,
+                        "verdict": latex_text(paper_verdict(r["verdict"]))})
             if r["comparator"]:
                 out.append({SPAN: f"\\emph{{careful route:}} {latex_text(r['comparator'])}"})
             continue
@@ -257,7 +274,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         if p.get("careful_after"):
             name, declared = p["careful_after"]
             careful += f" ({latex_words(declared)}: {cells['careful']})"
-            cells["careful"] = _after_cell(name, interval=not few(r), few=few(r))
+            cells["careful"] = _after_cell(name, interval=not few(r), few=few(r), share=True)
         if p.get("concordance") and _nothing(r):
             stem = f"after.scorecard.concordance.{p['concordance'][0]}"
             cells["difference"] = (cells["difference"].split(" (")[0]
@@ -266,7 +283,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         out.append({"kind": latex_text(paper_words(p["kind"])) + (SET_MARK if p.get("set_after_rates") else "")
                     + (PERIOD_MARK if p.get("period") else ""),
                     "call": made_cell(p["call"], p.get("recorded", False)), **cells,
-                    "verdict": latex_text(r["verdict"])})
+                    "verdict": latex_text(paper_verdict(r["verdict"]))})
         out.append({SPAN: f"\\emph{{careful route:}} {careful}; \\emph{{population:}} "
                           f"{latex_words(p['population'])}{extra}"})
         if p.get("files"):

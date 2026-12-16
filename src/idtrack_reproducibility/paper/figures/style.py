@@ -96,7 +96,7 @@ __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT",
            "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RIBBON",
            "ROUTE_GREY", "printed",
            "AXIS_TITLE", "SECONDARY", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
-           "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
+           "TINT_STRENGTH", "WALKED", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
            "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
@@ -163,6 +163,10 @@ SUCCESSOR = {"facecolor": TINTS["history"], "edgecolor": HISTORY, "linewidth": 0
 """The one fill of the successor by transcripts (the gene that holds an old gene's transcripts, which IDTrack
 derives from Ensembl's recorded events of transcripts): the pale tint of the record's blue with a blue outline,
 wherever it is drawn (a bar, a part of a bar, a unit, a tie between two cards)."""
+WALKED = {"facecolor": tint(HISTORY, 0.45), "edgecolor": "none", "linewidth": 0.0}
+"""The fill of Ensembl's events of transcripts and translations walked plainly to every gene an event reaches
+(`draw.walked`): a tint of the record's blue between its full hue (Ensembl's gene history) and the pale tint of the
+successor by transcripts, without the outline that marks IDTrack's rule; the record, not a derived link."""
 TINT_FLOOR = 8.0
 """The least distance of a ground's tint from the paper's white (`from_paper`): under about 6 a fill does not
 print; grounds keep a margin over it."""

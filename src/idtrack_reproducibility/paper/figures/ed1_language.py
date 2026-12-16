@@ -101,7 +101,7 @@ def _hues(fig, top: float) -> float:
     for x, words in ((mean_x, "its meaning"), (draw_x, "in a drawing"), (data_x, "in a panel of data")):
         _say(ax, x, head, words, color=style.SECONDARY)
     rows = (("blue", style.HISTORY, "Ensembl’s record"),
-            ("green", style.EXTERNAL, "a name or another database’s id"),
+            ("green", style.EXTERNAL, "a name or another database’s ID"),
             ("orange", style.EVENT, "another gene"),
             ("magenta", style.HANDOFF, "a change of genome assembly"),
             ("greys", style.SECONDARY, "the routes, the tracks, the words"))
@@ -127,10 +127,10 @@ def _hues(fig, top: float) -> float:
             D.successor(ax, x2, yc - 0.03, 0.16, 0.06, z=3.1)
             _say(ax, x2 + 0.2, yc, "derived")
         elif word == "green":
-            D.tinted(ax, x, yc - 0.045, 0.26, 0.09, "external", "a name; another database’s id", z=3)
+            D.tinted(ax, x, yc - 0.045, 0.26, 0.09, "external", "a name; another database’s ID", z=3)
             D.knot(ax, "inferred", x + 0.08, yc, size=4.8)
             D.knot(ax, "answer_external", x + 0.18, yc, size=4.8)
-            _say(ax, x + 0.32, yc, "a name, an id")
+            _say(ax, x + 0.32, yc, "a name, an ID")
             lower = yc - pitch
             D.hop(ax, x + 0.03, lower + 0.022, x + 0.23, lower - 0.022, "path", size=4.4)
             _say(ax, x + 0.32, lower, "an inferred link")
@@ -172,8 +172,8 @@ def _marks(fig, top: float) -> float:
     height = 0.05 + 10 * pitch
     ax = _canvas(fig, y - 0.01, height)
     bottom = y - 0.01 - height
-    routes = ((("usual", False, "the usual route: exact matching, today’s table", False),),
-              (("careful", True, "the careful route: an expert’s sources in turn", False),),
+    routes = ((("usual", False, "the usual route: exact matching, the current table", False),),
+              (("careful", True, "the careful route: what an expert would assemble", False),),
               (("idtrack", True, D.CALLED[True], True),),
               (("idtrack", False, D.CALLED[False], False),),
               (("other", False, D.TRIANGLE[False], False), ("other", True, D.TRIANGLE[True], False)),
@@ -232,9 +232,10 @@ def _marks(fig, top: float) -> float:
     _say(ax, track + length + 0.06, base - 0.25, "dashed:", color=style.SECONDARY)
     _say(ax, track + length + 0.06, base - 0.36, "a threshold", color=style.SECONDARY)
     fills_top = bottom + base - 0.5
-    D.fills(fig, 2.72, fills_top, (("record", "Ensembl’s gene history"), ("successor", "the successor by transcripts"),
-                                   ("inferred", "an inferred link")))
-    D.fills(fig, 4.2, fills_top, (("several", "sources in turn"), ("none", "no history"),
+    D.fills(fig, 2.72, fills_top, (("record", "Ensembl’s gene history"),
+                                   ("walked", "the events of transcripts and\ntranslations, walked plainly"),
+                                   ("successor", "the successor by transcripts"), ("inferred", "an inferred link")))
+    D.fills(fig, 4.2, fills_top, (("several", "the careful route"), ("none", "no history"),
                                   ("harm", "another gene")))
     return bottom
 

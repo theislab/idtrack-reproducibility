@@ -371,6 +371,13 @@ def _interval(fields: tuple[str, str, str], inner: V.Format):
     return cell
 
 
+def _difference(cell: Callable[[dict[str, str]], str]) -> Callable[[dict[str, str]], str]:
+    """A difference's cell of Extended Data Table 1: its interval's ends joined by a word (`scorecard.to_words`)."""
+    from idtrack_reproducibility.paper import scorecard
+
+    return lambda r: scorecard.to_words(cell(r))
+
+
 def _difference_places(r: dict[str, str]) -> V.Format:
     """The format of a difference of Extended Data Table 1, in points: one decimal, and two where an end of its
     interval would print as zero with one (it lies within a tenth of a point of zero), so that the interval says on
@@ -407,7 +414,8 @@ def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
             rows = list(csv.DictReader(fh, delimiter="\t"))
         cells = {"idtrack": _counted(("idtrack", "idtrack_low", "idtrack_high"), "idtrack_key", share),
                  "careful": _counted(("careful", "careful_low", "careful_high"), "comparator_key", share),
-                 "difference": _interval(("difference", "difference_low", "difference_high"), _difference_places)}
+                 "difference": _difference(_interval(("difference", "difference_low", "difference_high"),
+                                                     _difference_places))}
         columns = tuple(Column(name, (lambda field: lambda r: r[field])(name)) for name in scorecard.PRINTED_COLUMNS)
         out.append((Table("scorecard", columns, V.Source(scorecard.FILE, {"where": {},
                                                                           "column": list(scorecard.COLUMNS)})),
