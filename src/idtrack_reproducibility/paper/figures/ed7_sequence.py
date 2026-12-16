@@ -1,7 +1,7 @@
 """Extended Data Figure 7 of the paper: Ensembl's record judged by sequence in twelve organisms, and the controls of
 the instrument that judges it. It carries what Figure 6d summarizes, what the sequence says of the replacements that
 Ensembl's gene history names, and the organisms on which nothing was developed, beside the controls that decide
-whether each is judged.
+whether each is assessed.
 
 - a, recorded successors that include the gene of the old sequence, by Ensembl's score of the link, through a change
   of assembly and within one, in every organism (`score`);
@@ -84,10 +84,12 @@ FURTHER = (("chimpanzee", "pan_troglodytes"), ("mouse lemur", "microcebus_murinu
            ("rat", "rattus_norvegicus"), ("marmoset", "callithrix_jacchus"), ("rabbit", "oryctolagus_cuniculus"))
 """The six organisms on which nothing was developed, in the plan's order (panel g's)."""
 APART = ("zebrafish", "danio_rerio")
-"""Zebrafish, judged apart: a row of its own under a rule."""
+"""Zebrafish, assessed apart: a row of its own under a rule."""
 GROUPS = (DEVELOPED, FURTHER, (APART,))
 HIGH, LOW = "0.9", "below_0.9"
 """The calibration's tenth of the highest scores and its pooled row of the tenths below it."""
+NOT_ASSESSED = "not assessed"
+"""An organism whose controls did not pass, or with too few scored answers: it is given no verdict."""
 MEETS, BELOW = "meets it", "below it"
 """The verdict of an organism at the threshold fixed beforehand, in panel g's words: the lower end of its interval
 at the threshold or above; its upper end under it."""
@@ -256,7 +258,7 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     successors include the gene of the old sequence, scored 0.9 or more (a thick blue bar) and below 0.9 (a thin blue
     bar under it), each with its interval over lineages, through a change of assembly and within one; a cell of fewer
     than thirty lineages is a dotted track; an organism with no such ids has no track, and one whose retired ids
-    have recorded successors (the gene history's, panel b's table) but none judged by sequence says so."""
+    have recorded successors (the gene history's, panel b's table) but none scored by sequence says so."""
     try:
         rows = {(r["organism"], r["scope"], r["decile"]): r for r in src.table(CALIBRATION, scope=("across", "within"),
                                                                                 decile=(HIGH, LOW))}
@@ -290,7 +292,7 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
             x = _scale(x0, x1)
             cells = [rows.get((org, scope, d)) for d in (HIGH, LOW)]
             if not any(c and int(c["ids"]) for c in cells):
-                words = "none judged" if recorded.get((org, scope)) else "no such ids"
+                words = "none scored" if recorded.get((org, scope)) else "no such ids"
                 _t(ax, (x0 + x1) / 2, yy, words, color=style.SECONDARY, ha="center")
                 continue
             for cell, dy, thick in ((cells[0], 0.011, 0.026), (cells[1], -0.017, 0.011)):
@@ -418,7 +420,7 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, (g0 + g1) / 2, head, "ids with no recorded successor", color=style.SECONDARY, ha="center")
     _t(ax, gx(floor), head - 0.09, f"at least {D.count(floor)}", color=style.SECONDARY, ha="center")
     _t(ax, sx(sens_bar), head - 0.09, f"at least {D.percent(sens_bar, 0)}", color=style.SECONDARY, ha="center")
-    _t(ax, px(spec_bar) - 0.03, head - 0.09, f"at least {spec_bar:g}", color=style.SECONDARY)
+    _t(ax, px(spec_bar) - 0.03, head - 0.09, f"at least {D.percent(spec_bar, 0)}", color=style.SECONDARY)
     _t(ax, (z0 + s1) / 2, head, "sensitivity: the control’s own gene", color=style.SECONDARY, ha="center")
     _t(ax, sv, head - 0.09, "lowest", color=style.SECONDARY, ha="right")
     _t(ax, (p0 + p1) / 2, head, "specificity: hard negatives", color=style.SECONDARY, ha="center")
@@ -449,12 +451,14 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
         _tick(ax, px(low_p), yy, 0.05, style.INK, 1.1)
         if org in judged:
             _t(ax, sv, yy, src.words("{organisms." + org + ".gate1_sensitivity}", bare=""), ha="right")
-            _t(ax, pv, yy, src.words("{organisms." + org + ".gate1_specificity}", bare=""), ha="right")
+            # the specificity as a percentage, as the sensitivity beside it: the key's own number, to its places
+            specificity = src.raw(f"organisms.{org}.gate1_specificity")
+            _t(ax, pv, yy, "" if specificity is None else D.percent(float(specificity), 1), ha="right")
             if passed[org]:
                 _check(ax, cv + 0.01, yy)
-                _t(ax, cv + 0.10, yy, "judged")
+                _t(ax, cv + 0.10, yy, "assessed")
             else:
-                _t(ax, cv, yy, D.NOT_JUDGED, color=style.SECONDARY)
+                _t(ax, cv, yy, NOT_ASSESSED, color=style.SECONDARY)
     _t(ax, cv, rows_[1][2], "organisms of", color=style.SECONDARY)
     _t(ax, cv, rows_[2][2], "development:", color=style.SECONDARY)
     _t(ax, cv, rows_[3][2], "no criterion", color=style.SECONDARY)
@@ -462,10 +466,10 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
     _axis(ax, z0, s1, foot, (0.0,), ("0",), at=lambda v: z0)
     _axis(ax, s0, s1, foot, (0.8, 0.9, 1.0), ("80", "90", "100%"), at=sx)
     _break(ax, (z0 + s0) / 2, foot)
-    _axis(ax, p0, p1, foot, (0.98, 1.0), ("0.98", "1"), at=px)
+    _axis(ax, p0, p1, foot, (0.98, 1.0), ("98", "100%"), at=px)
 
 
-# ---- d: the control that decided each organism not judged ----------------------------------------------------------------
+# ---- d: the control that decided each organism not assessed --------------------------------------------------------------
 
 
 def missed(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
@@ -485,7 +489,7 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         lowest[r["organism"]] = min(lowest.get(r["organism"], 1.0), float(r["sens_same"]))
     failing = [(w, o) for w, o in FURTHER + (APART,) if lowest.get(o, 1.0) < sens_bar]
     y = _head(fig, "d", f"in {_listed([w for w, _ in failing])}, one pair of releases decides that the organism is "
-                        f"not judged{DAGGER}", left, right, top)
+                        f"not assessed{DAGGER}", left, right, top)
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
     # a small table: the organism, its lowest control's pair of releases and sensitivity, and the group of genes with
@@ -655,7 +659,7 @@ def named(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 
 def further(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The six organisms on which nothing was developed, and zebrafish apart under a rule, beside the controls of
-    panel c that decide whether each is judged: the share of IDTrack's inferred answers that are exactly the
+    panel c that decide whether each is assessed: the share of IDTrack's inferred answers that are exactly the
     sequence's gene, a point with its interval on an axis from 50 % with the threshold fixed beforehand (in grey, with the
     organism's name, where the controls did not pass); the verdict by the rules fixed beforehand, computed here
     from the same table; of the answers that are ties, how many include the sequence's gene (an analysis after the
@@ -670,25 +674,25 @@ def further(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     for _, org in FURTHER:
         p = prec[org]
         if p["gate"] != "passed" or int(p["idtrack_answers_inferred_units"]) < ORGANISM_JUDGED:
-            verdict[org] = D.NOT_JUDGED
+            verdict[org] = NOT_ASSESSED
         elif float(p["idtrack_exact_lower"]) >= ORGANISM_BAR:
             verdict[org] = MEETS
         elif float(p["idtrack_exact_upper"]) < ORGANISM_BAR:
             verdict[org] = BELOW
         else:
             verdict[org] = "inconclusive"
-    verdict[APART[1]] = "judged apart"
+    verdict[APART[1]] = "assessed apart"
     hold = [w for w, o in FURTHER if verdict[o] == MEETS]
     fail = [w for w, o in FURTHER if verdict[o] == BELOW]
     outcomes = [f"{_listed(hold)} {'meets' if len(hold) == 1 else 'meet'} the threshold"] if hold else []
     if fail:
         outcomes.append(f"{_listed(fail)} {'falls' if len(fail) == 1 else 'fall'} below it")
     y = _head(fig, "g", f"on {len(FURTHER)} further organisms, "
-              + (_listed(outcomes) if outcomes else "none is judged"), left, right, top)
+              + (_listed(outcomes) if outcomes else "none is assessed"), left, right, top)
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
-    label, a0, a1, c_val, c_verdict = 0.66, 0.72, 1.16, 1.41, 1.455
-    c_ties, c_harm = width - 0.33, width - 0.02
+    label, a0, a1, c_val, c_verdict = 0.63, 0.69, 1.01, 1.26, 1.305
+    c_ties, c_harm = width - 0.32, width - 0.02
     x = _scale(a0, a1, 0.5, 1.0)
     lead = style.LEAD[NOTE]
     h1 = height - 0.03
@@ -725,7 +729,7 @@ def further(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         word(c_ties, yy, src.words("{aftk:after.sequence.ties_hold_gene." + org + "} of "
                                    "{aftn:after.sequence.ties_hold_gene." + org + "}"), ha="right")
         word(c_harm, yy, _pct(src, f"organisms.{org}.another_gene_share"), ha="right")
-    _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "75", "100%"), at=x)
+    _axis(ax, a0, a1, foot, (0.5, 0.75, 1.0), ("50", "", "100%"), at=x)
     _break(ax, a0 - 0.024, foot)
     _t(ax, a1 + 0.16, foot - 0.03, f"dashed: the threshold, {D.percent(ORGANISM_BAR, 0)}", NOTE,
        style.SECONDARY, va="top")

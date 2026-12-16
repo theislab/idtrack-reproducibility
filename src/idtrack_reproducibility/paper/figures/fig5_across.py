@@ -705,7 +705,7 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
     """The rows only IDTrack answers, where no source of the careful route names a gene: how often such answers are
     right, by kind of table, under the names of panel b and on its left plot's width, on an axis from zero named
     over the plot (IDTrack's circle, filled where the call dated the table, with its 95% interval on a hairline; at
-    the right the share and the rows assessed, the n of the share's key). The title names the lowest and the highest
+    the right the share and the rows scored, the n of the share's key). The title names the lowest and the highest
     share drawn."""
     names = {task: words for words, task in KINDS}
     rows = []
@@ -732,7 +732,7 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
     ax.set_xticks([0, 0.5, 1])
     ax.set_xticklabels(["0", "50", "100%"])
     style.quiet(ax)
-    c_value, c_rows = 72 * 0.5, 72 * 1.25  # the columns of the share and of the rows assessed, in points
+    c_value, c_rows = 72 * 0.5, 72 * 1.25  # the columns of the share and of the rows scored, in points
     D.axis_title(ax, 0.0, 1.0, "answers right", xycoords="axes fraction", ha="left", va="bottom", xytext=(0, 2.5),
                  textcoords="offset points")
     for k, (label, est, low, high, text, judged, dated, _) in enumerate(rows):
@@ -750,7 +750,7 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
         ax.annotate(judged, (1, yc), xytext=(c_rows, 0), textcoords="offset points", ha="right", va="center",
                     fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     if rows:
-        D.axis_title(ax, 1.0, 1.0, "rows assessed", xycoords="axes fraction", ha="right", va="bottom",
+        D.axis_title(ax, 1.0, 1.0, "rows scored", xycoords="axes fraction", ha="right", va="bottom",
                      xytext=(c_rows, 2.5), textcoords="offset points")
 
 

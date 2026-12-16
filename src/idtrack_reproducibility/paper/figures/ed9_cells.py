@@ -239,7 +239,7 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         f"inconclusive and {{aftk:{cells}fails}} falls below it†",
         bare="the two situations IDTrack answers where the gene history names no successor, group by group, against "
              "the threshold fixed beforehand"), left, right, top,
-              f"a point with its 95% interval and a verdict where a group has {_JUDGED} judged answers, else its "
+              f"a point with its 95% interval and a verdict where a group has {_JUDGED} scored answers, else its "
               "count; on a band, every class of place together")
     width = right - left
     height = y - bottom
@@ -250,7 +250,7 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     pitch, gap = 0.087, 0.03
     head = height - 0.185
     for at, words, ha in ((c1, "relation,\norganism", "right"), (c2, "its place against\nthe old gene’s", "right"),
-                          (c3, "judged by", "left"), (c_kn, "right of judged", "right"),
+                          (c3, "judged by", "left"), (c_kn, "right of scored", "right"),
                           (c_mark, "verdict", "left")):
         _t(ax, at, head, words, color=style.SECONDARY, ha=ha, va="bottom")
     bar = float(src.values.values["contests.bar"].raw) if "contests.bar" in src.values.values else None
