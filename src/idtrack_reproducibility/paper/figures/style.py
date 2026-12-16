@@ -3,7 +3,9 @@
 Sizes. A figure is drawn at the size it is printed: as wide as the journal's text (`WIDTH`, the class's 372 pt
 `\\textwidth`) or narrower, at most `HEIGHT["main"]` tall in the main text and `HEIGHT["extended"]` in the Extended
 Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
-TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
+TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; a sheet drawn within `large()` takes the
+larger scale of type (`LARGE`: nothing under 6.5 pt, a panel's title 8 pt, its letter 9 pt), the scale of a sheet
+that is read at its printed size; axes 0.5 pt, without top or right spines,
 without grids but one hairline reference, legends without frames; the title of an axis is set in the smallest size
 and the secondary grey, in every figure (`AXIS_TITLE`: the defaults of `use`, and `draw.axis_title` for an axis drawn
 by hand). Every figure is written as a vector PDF (what the paper includes) and a PNG of 300 dpi beside it (`save`).
@@ -82,6 +84,7 @@ from __future__ import annotations
 import itertools
 import math
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import matplotlib as mpl
@@ -92,10 +95,10 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
-           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
-           "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
-           "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
-           "quiet", "save", "tint", "use"]
+           "LARGE", "LARGE_LEAD", "LARGE_LETTER", "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER",
+           "RESTS", "RIBBON", "ROUTE_GREY", "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES",
+           "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR", "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure",
+           "from_paper", "ground", "large", "letter", "lightness", "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -200,6 +203,39 @@ LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.0
 """The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
+
+LARGE = {"title": 8.0, "label": 7.0, "tick": 6.5, "note": 6.5, "small": 6.5}
+"""The larger scale of type (pt), by the names of `SIZE`: a panel's title 8 pt, labels 7 pt and nothing under 6.5 pt,
+for a sheet that is read at its printed size (`large`)."""
+LARGE_LEAD = {"title": 0.135, "label": 0.118, "tick": 0.11, "note": 0.11, "small": 0.11}
+"""The pitch of a line of type of each size of the larger scale (in), as `LEAD` gives that of `SIZE`."""
+LARGE_LETTER = 9.0
+"""A panel letter of the larger scale (bold, lower case)."""
+
+
+@contextmanager
+def large():
+    """Draw a sheet in the larger scale of type: within it `SIZE`, `LEAD` and `LETTER` hold `LARGE`, `LARGE_LEAD`
+    and `LARGE_LETTER`, so that every shared drawing (a heading, a note, a row's label, a mark's key) sets its words
+    at the larger size without a second code path; on leaving, the three are as they were. A figure's `draw` makes
+    its figure and draws its panels inside it:
+
+        with style.large():
+            fig = style.figure(HEIGHT)
+            ...
+    """
+    global LETTER
+    before = dict(SIZE), dict(LEAD), LETTER
+    SIZE.update(LARGE)
+    LEAD.update(LARGE_LEAD)
+    LETTER = LARGE_LETTER
+    try:
+        yield
+    finally:
+        SIZE.update(before[0])
+        LEAD.update(before[1])
+        LETTER = before[2]
+        use()
 
 FACES = ("Nimbus Sans", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans")
 """The sans-serif faces, in the order the first installed one is taken."""
