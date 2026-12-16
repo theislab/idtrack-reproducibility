@@ -79,6 +79,7 @@ deuteranopia.
 """
 from __future__ import annotations
 
+import contextlib
 import itertools
 import math
 import os
@@ -93,9 +94,9 @@ from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
            "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
-           "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
-           "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
-           "quiet", "save", "tint", "use"]
+           "AXIS_TITLE", "PRINT", "PRINT_LEAD", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD",
+           "TINTS", "TINT_FLOOR", "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground",
+           "letter", "lightness", "printed", "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -200,6 +201,31 @@ LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.0
 """The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
+PRINT = {"title": 8.0, "label": 7.0, "tick": 6.5, "note": 6.5, "small": 6.5}
+"""The type sizes (pt) of a sheet set for reading at the printed width (`printed`): a panel's title as large as its
+letter, the labels of rows a step over the rest, and nothing under 6.5 pt."""
+PRINT_LEAD = {"title": 0.134, "label": 0.118, "tick": 0.11, "note": 0.11, "small": 0.11}
+"""The pitch of a line of type of each size of `PRINT` (in)."""
+
+
+@contextlib.contextmanager
+def printed():
+    """Draw with the sizes of `PRINT`: within the block `SIZE` and `LEAD` hold `PRINT` and `PRINT_LEAD`, so that every
+    form of `draw` and `panels` that reads a size when it is called sets its type at them, and matplotlib's defaults
+    are set again (`use`); on leaving, the sizes are what they were. A figure's `draw` wraps its whole drawing in it:
+
+        with style.printed():
+            fig = style.figure(HEIGHT)
+            ...
+    """
+    before = dict(SIZE), dict(LEAD)
+    SIZE.update(PRINT)
+    LEAD.update(PRINT_LEAD)
+    try:
+        yield
+    finally:
+        SIZE.update(before[0])
+        LEAD.update(before[1])
 
 FACES = ("Nimbus Sans", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans")
 """The sans-serif faces, in the order the first installed one is taken."""
