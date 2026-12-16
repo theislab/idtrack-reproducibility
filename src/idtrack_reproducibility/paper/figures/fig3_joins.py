@@ -398,7 +398,7 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
         "}, IDTrack {aft:" + names["idtrack"] + "}†"),
         left, right), left, top)
     x0, plot_bottom = left + INDENT, bottom + 0.42
-    ax = place(fig, x0, plot_bottom, right - x0 - 0.03, 0.62)
+    ax = place(fig, x0, plot_bottom, right - x0 - 0.03, min(0.56, y - plot_bottom - 0.06))
     ax.set_xlim(0, 1)
     ax.set_ylim(0, len(KEPT_ROUTES))
     ax.spines["left"].set_visible(False)
