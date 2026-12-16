@@ -54,7 +54,7 @@ PRINTED = (
     ("run a model's own tutorial", "run scGPT's own tutorial"),
     ("frozen and pooled lists", "fixed and pooled lists"),
     # plain forms and numerals
-    ("that are no approved symbol today", "that are not approved symbols today"),
+    ("that are no approved symbol today", "that are not current approved symbols"),
     ("at least twenty molecules in nine human libraries", "at least 20 molecules in 9 human libraries"),
     ("lines", "questions"),
     # an identifier's abbreviation in capitals
