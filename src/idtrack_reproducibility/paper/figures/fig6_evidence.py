@@ -18,7 +18,7 @@ The sheet is one argument in two parts: what an answer shows (a, b), and how rig
 The evidence group by group at the threshold fixed beforehand is Extended Data Figure 9a; the shares over lineages
 of the routes of panel e are Extended Data Figure 8b and Figure 8b; the organisms on which nothing was developed
 are Extended Data Figure 7g (`ed7_sequence.further`), beside the controls that decide whether an organism is
-judged. The sheet is set in the larger scale of type (`style.large`): nothing under 6.5 pt, a panel's title 8 pt.
+judged. The sheet is set in the sizes of print (`style.printed`): nothing under 6.5 pt, a panel's title 8 pt.
 
 IDTrack's circle is filled throughout: every call here is asked from the release at which the old id was listed.
 
@@ -768,10 +768,10 @@ GUTTER = 0.08
 
 
 def draw(repository: Path, data: Path | None = None):
-    """The figure, its panels placed by hand (inches from the sheet's lower left corner), in the larger scale of
-    type (`style.large`)."""
+    """The figure, its panels placed by hand (inches from the sheet's lower left corner), in the sizes of print
+    (`style.printed`)."""
     src = Sources(repository, data)
-    with style.large():
+    with style.printed():
         fig = style.figure(HEIGHT)
         fig.canvas.draw()  # a renderer, for the widths of words
         opening(fig, src, top=HEIGHT - 0.06, bottom=ROW1)

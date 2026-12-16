@@ -15,8 +15,8 @@ turn do.
 - d, the rows only IDTrack answers, where no source of the careful route names a gene: how often right, by kind of
   table (`graph_only`).
 
-The three panels of data share one column of their rows' names (`LABELS`, `PLOT`). The sheet is set in the larger
-scale of type (`style.large`): nothing under 6.5 pt, a panel's title 8 pt.
+The three panels of data share one column of their rows' names (`LABELS`, `PLOT`). The sheet is set in the sizes of
+print (`style.printed`): nothing under 6.5 pt, a panel's title 8 pt.
 
 The readers of the experiment's tables and the words of its tables (`rates`, `paired_tables`, `table_verdict`,
 `table_words`, `table_label`, `open_mark`) are shared with Extended Data Figure 6, which draws every table by name
@@ -758,10 +758,10 @@ def graph_only(fig, src: Sources, top: float, bottom: float) -> None:
 
 
 def draw(repository: Path, data: Path | None = None):
-    """The figure, its panels placed by hand (inches from the sheet's lower left corner), in the larger scale of
-    type (`style.large`)."""
+    """The figure, its panels placed by hand (inches from the sheet's lower left corner), in the sizes of print
+    (`style.printed`)."""
     src = Sources(repository, data)
-    with style.large():
+    with style.printed():
         fig = style.figure(HEIGHT)
         opening(fig, src, top=HEIGHT - 0.04, bottom=5.07)
         nine_tables(fig, src, top=5.005, bottom=3.275)

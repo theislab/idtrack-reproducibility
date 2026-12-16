@@ -4,9 +4,7 @@ Sizes. A figure is drawn at the size it is printed: as wide as the journal's tex
 `\\textwidth`) or narrower, at most `HEIGHT["main"]` tall in the main text and `HEIGHT["extended"]` in the Extended
 Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
 TrueType text (`pdf.fonttype` 42), and a sheet drawn within `printed` from 6.5 to 8 pt (`PRINT`), the sizes of a sheet
-read at its printed width; panel letters are 8 pt bold lower case; a sheet drawn within `large()` takes the
-larger scale of type (`LARGE`: nothing under 6.5 pt, a panel's title 8 pt, its letter 9 pt), the scale of a sheet
-that is read at its printed size; axes 0.5 pt, without top or right spines,
+read at its printed width; panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
 without grids but one hairline reference, legends without frames; the title of an axis is set in the smallest size
 and the secondary grey, in every figure (`AXIS_TITLE`: the defaults of `use`, and `draw.axis_title` for an axis drawn
 by hand). Every figure is written as a vector PDF (what the paper includes) and a PNG of 300 dpi beside it (`save`).
@@ -85,7 +83,6 @@ from __future__ import annotations
 import itertools
 import math
 import os
-from contextlib import contextmanager
 from pathlib import Path
 
 import matplotlib as mpl
@@ -96,8 +93,8 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
-           "LARGE", "LARGE_LEAD", "LARGE_LETTER", "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER",
-           "PRINT", "PRINT_LEAD", "RESTS", "RIBBON", "ROUTE_GREY", "large", "printed",
+           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RESTS", "RIBBON",
+           "ROUTE_GREY", "printed",
            "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
            "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
            "quiet", "save", "tint", "use"]
@@ -210,39 +207,6 @@ PRINT_LEAD = {"title": 0.134, "label": 0.118, "tick": 0.108, "note": 0.108, "sma
 """The pitch of a line of each size of `PRINT` (in), as `LEAD` gives it for `SIZE`."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
-
-LARGE = {"title": 8.0, "label": 7.0, "tick": 6.5, "note": 6.5, "small": 6.5}
-"""The larger scale of type (pt), by the names of `SIZE`: a panel's title 8 pt, labels 7 pt and nothing under 6.5 pt,
-for a sheet that is read at its printed size (`large`)."""
-LARGE_LEAD = {"title": 0.135, "label": 0.118, "tick": 0.11, "note": 0.11, "small": 0.11}
-"""The pitch of a line of type of each size of the larger scale (in), as `LEAD` gives that of `SIZE`."""
-LARGE_LETTER = 9.0
-"""A panel letter of the larger scale (bold, lower case)."""
-
-
-@contextmanager
-def large():
-    """Draw a sheet in the larger scale of type: within it `SIZE`, `LEAD` and `LETTER` hold `LARGE`, `LARGE_LEAD`
-    and `LARGE_LETTER`, so that every shared drawing (a heading, a note, a row's label, a mark's key) sets its words
-    at the larger size without a second code path; on leaving, the three are as they were. A figure's `draw` makes
-    its figure and draws its panels inside it:
-
-        with style.large():
-            fig = style.figure(HEIGHT)
-            ...
-    """
-    global LETTER
-    before = dict(SIZE), dict(LEAD), LETTER
-    SIZE.update(LARGE)
-    LEAD.update(LARGE_LEAD)
-    LETTER = LARGE_LETTER
-    try:
-        yield
-    finally:
-        SIZE.update(before[0])
-        LEAD.update(before[1])
-        LETTER = before[2]
-        use()
 
 FACES = ("Nimbus Sans", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans")
 """The sans-serif faces, in the order the first installed one is taken."""
