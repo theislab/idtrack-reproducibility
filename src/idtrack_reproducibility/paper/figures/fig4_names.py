@@ -18,8 +18,7 @@ published result.
 - across the foot, the key of the routes' marks (`marks_key`). A panel whose title states a number of the table of
   analyses made after the opening carries one dagger there; a single row of that table carries its own.
 
-`RECIPE_ROUTES`, `share_bar`, `share_axis`, `route_label` and `share_ticks` also draw Extended Data Fig. 5, which
-shows the same names in full.
+`RECIPE_ROUTES`, `share_bar` and `share_ticks` also draw Extended Data Fig. 5, which shows the same names in full.
 
 Sources: the experiments `uc_lncrna` and `uc_gwas` (docs/experiments), their held-out tables under `sealed/`; the
 cases of panel a from `uc_lncrna`'s table of cases (open half); the rows of the table of analyses made after the

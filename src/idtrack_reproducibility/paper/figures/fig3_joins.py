@@ -397,7 +397,7 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
         "where an id is kept but its molecules moved, both tiers misplace {aft:" + names["release_aware_tiers"] +
         "}, IDTrack {aft:" + names["idtrack"] + "}†"),
         left, right), left, top)
-    x0, plot_bottom = left + INDENT, bottom + 0.34
+    x0, plot_bottom = left + INDENT, bottom + 0.42
     ax = place(fig, x0, plot_bottom, right - x0 - 0.03, 0.62)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, len(KEPT_ROUTES))
@@ -412,7 +412,8 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    ax.set_xlabel(f"molecules on another gene (strokes: {len(each)} libraries)", labelpad=1.5)
+    ax.set_xlabel(f"molecules on another gene\n(strokes: {len(each)} human libraries)", labelpad=1.5,
+                  linespacing=1.1)
     for k, (route, words, kind, _) in enumerate(KEPT_ROUTES):
         yc = len(KEPT_ROUTES) - k - 0.5
         share = float(src.after(names[route]).value)
