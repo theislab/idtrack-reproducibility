@@ -33,7 +33,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "default", "draw", "forms", "groups", "split", "weighted"]
 
-HEIGHT = 5.86
+HEIGHT = 6.06
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 7
 """The number of lettered panels (a to g)."""
@@ -59,7 +59,7 @@ block are read in the block `history`, the old ids)."""
 RECORDED = f"idtrack_{sources.LABEL}_recorded"
 DEFAULT = f"idtrack_{sources.LABEL}_inferred"
 
-ROUTES = (("service, to its end", "careful", "rest_followed"),
+ROUTES = (("service, followed", "careful", "rest_followed"),
           ("IDTrack", "idtrack", RECORDED),
           ("service, asked once", "usual", "rest_one"))
 """The routes of Figure 6e, in its order: Ensembl's service followed to the end of every chain (a careful route),
@@ -75,7 +75,7 @@ GROUPS = {
     "distance": (("1-5", "1–5"), ("6-15", "6–15"), ("16-30", "16–30"), ("31+", "31 or more")),
     "region": (("primary", "primary assembly"), ("patch", "patch or haplotype"),
                ("not in the release's GTF", "not in its release’s annotation")),
-    "tier": (("gene", "the gene history"), ("transcript", "the successor by transcripts"), ("none", "none names one")),
+    "tier": (("gene", "the gene history"), ("transcript", "the successor by transcripts"), ("none", "neither names one")),
 }
 """The groups each small multiple draws, by the table's own value and the words printed. The tier of the record of
 translations names a successor for a single question; it is left out and the note says so."""
@@ -224,7 +224,7 @@ def _stack(ax, x, y: float, parts, height: float) -> None:
 
 def _kinds_key(ax, x: float, y: float, gap: float = 0.1) -> float:
     """The key of the parts of a bar of questions not read right, on one line from (x, y); returns its right end."""
-    for fill, words in (("undecided", "undecided by the truth"), ("grey", "more or fewer genes"),
+    for fill, words in (("undecided", "undecided by the history"), ("grey", "more or fewer genes"),
                         ("harm", "another gene")):
         _bar(ax, x, y, 0.1, 0.04, fill)
         _t(ax, x + 0.13, y, words, color=style.SECONDARY)
@@ -265,7 +265,7 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     and its counts of more genes and of another gene (the Converter's from the same table); under the axis, IDTrack
     less each reading of the Converter, in points, with its interval."""
     y = _head(fig, "a", src.words(
-        "on retired human gene ids, IDTrack reads {valc:tools.idtrack_recorded_share}% right by its answer and "
+        "on retired human gene ids, IDTrack is right for {valc:tools.idtrack_recorded_share}% by its answer and "
         "{valc:tools.idtrack_recorded_share_listing}% by its listing",
         bare="on retired human gene ids, IDTrack by its answer and by its listing"), left, right, top)
     width = right - left
@@ -282,13 +282,13 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     pitch = 0.084
     lead = style.LEAD["small"]
     h1 = height - 0.09
-    _kinds_key(ax, 0.17, h1, gap=0.08)
+    _kinds_key(ax, 0.17, h1, gap=0.07)
     h2 = h1 - 2 * lead - 0.03
-    _t(ax, (b0 + b1) / 2, h2, "not read right", color=style.SECONDARY, ha="center")
+    _t(ax, (b0 + b1) / 2, h2, "not right", color=style.SECONDARY, ha="center")
     _t(ax, c_right, h2, "right", color=style.SECONDARY, ha="right")
     _t(ax, c_more, h2 + lead / 2, "more\ngenes", color=style.SECONDARY, ha="right")
     _t(ax, c_other, h2 + lead / 2, "another\ngene", color=style.SECONDARY, ha="right")
-    rows = (("service, to its end", "careful", True, "rest_followed", "tools.service_followed",
+    rows = (("service, followed", "careful", True, "rest_followed", "tools.service_followed",
              "tools.service_followed_share"),
             ("Converter: all", "other", True, "converter_all", None, "tools.converter_all_share"),
             ("its best branch", "other", True, "converter_best", None, "tools.converter_best_share"),
@@ -314,11 +314,11 @@ def forms(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     foot = ys[-1] - pitch / 2 - 0.005
     _axis(ax, b0, b1, foot, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%"), hi=0.15)
     _t(ax, 0.17, foot - 0.17, _wrap(fig, src.words(
-        "the Converter’s table read by a rule of ours; IDTrack minus it: "
+        "the Converter’s table, by a rule of ours; IDTrack minus it: "
         "all {valc:tools.converter_all_margin} points ({vallow:tools.converter_all_margin} to "
         "{valhigh:tools.converter_all_margin}), best branch {valc:tools.converter_best_margin} "
         "({vallow:tools.converter_best_margin} to {valhigh:tools.converter_best_margin})",
-        bare="the Converter’s table read by a rule of ours"), width - 0.19, "small"), color=style.SECONDARY, va="top")
+        bare="the Converter’s table, by a rule of ours"), width - 0.19, "small"), color=style.SECONDARY, va="top")
 
 
 # ---- b: weighted to every retired id ---------------------------------------------------------------------------------
@@ -329,8 +329,8 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
     retired at the release asked (an analysis after the held-out half was opened): the questions each does not read
     right as a bar from zero with its interval, its share right, and IDTrack less the service followed in points."""
     y = _head(fig, "b", src.words(
-        "weighted to every retired human gene id,\nIDTrack reads {aft:after.tools.weighted.idtrack_right}"
-        f"{DAGGER} of the questions right"), left, right, top)
+        "weighted to every retired human gene id,\nIDTrack is right for {aft:after.tools.weighted.idtrack_right} "
+        f"of the questions{DAGGER}"), left, right, top)
     width = right - left
     height = y - bottom
     ax = _canvas(fig, left, bottom, width, height)
@@ -345,7 +345,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
     pitch = 0.08
     lead = style.LEAD["small"]
     h1 = height - 0.16
-    _t(ax, (b0 + b1) / 2, h1, "not read right", color=style.SECONDARY, ha="center")
+    _t(ax, (b0 + b1) / 2, h1, "not right", color=style.SECONDARY, ha="center")
     _t(ax, c_right, h1, "right", color=style.SECONDARY, ha="right")
     _t(ax, c_less, h1 + lead / 2, "IDTrack minus the\nservice, points", color=style.SECONDARY, ha="right")
     weights = {"rest_followed": "after.tools.weighted.followed_right", RECORDED: "after.tools.weighted.idtrack_right",
@@ -370,7 +370,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
             else:
                 row = src.after(weights[route])
                 share, low, high = float(row.value), float(row.low), float(row.high)
-                text = src.words("{aft:" + weights[route] + "}") + DAGGER
+                text = src.words("{aft:" + weights[route] + "}")
             _bar(ax, b0, yy, x(1 - share) - b0, 0.044, "ink" if bold else "grey")
             _interval(ax, [x(1 - high), x(1 - low)], yy, style.INK if not bold else style.SECONDARY)
             _t(ax, c_right, yy, text, ha="right", bold=bold)
@@ -378,7 +378,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
                 less = (src.words("{valc:table1.retired_ids.margin} ({vallow:table1.retired_ids.margin} to "
                                   "{valhigh:table1.retired_ids.margin})", bare="")
                         if which == "stated" else _difference(src, "after.tools.weighted.idtrack_minus_followed",
-                                                              points=False) + DAGGER)
+                                                              points=False))
                 _t(ax, c_less, yy, less, ha="right")
         yy -= 0.02
     _axis(ax, b0, b1, yy + 0.02 - pitch / 2, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%"), hi=end)
@@ -401,9 +401,9 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     level = "level" if diff.low <= 0 <= diff.high else "apart"
     most = "most" if 2 * transcripts.k > named.k else "some"
     y = _head(fig, "c", src.words(
-        f"where the gene history names a successor, IDTrack and the service followed are {level}; where it names "
-        "none, IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene}" + DAGGER + " questions, "
-        f"{most} through the successor by transcripts"), left, right, top)
+        f"where the gene history names a successor, IDTrack and the service followed are {level}; where it does "
+        "not, IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene} questions, "
+        f"{most} through the successor by transcripts{DAGGER}"), left, right, top)
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
     try:
@@ -413,13 +413,13 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
         return
     lead = style.LEAD["small"]
     pitch = 0.08
-    routes = (("service, to its end", "careful", "rest_followed", "followed"),
+    routes = (("service, followed", "careful", "rest_followed", "followed"),
               ("walk of the gene history", "careful", "walk", "walk"),
               ("IDTrack", "idtrack", RECORDED, "idtrack"),
               ("service, asked once", "usual", "rest_one", "once"))
     blocks = (("has a successor", 0.0, "the gene history names a successor", "right",
                "after.tools.successor.{}_right", 0.1, (0, 0.05, 0.1), ("0", "5", "10%")),
-              ("no successor", 2.62, "the gene history names none", "with nothing",
+              ("no successor", 2.62, "the gene history names no successor", "no answer",
                "after.tools.no_successor.{}_nothing", 0.15, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%")))
     h1 = height - 0.09
     h2 = h1 - lead - 0.01
@@ -430,8 +430,8 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
         x = _scale(b0, b1, 0.0, end)
         n = src.after(row_name.format("followed")).n
         _t(ax, x0 + 0.17, h1, head, bold=True)
-        _t(ax, (b0 + b1) / 2, h2, "not read right", color=style.SECONDARY, ha="center")
-        _t(ax, c_val, h2, column + DAGGER, color=style.SECONDARY, ha="right")
+        _t(ax, (b0 + b1) / 2, h2, "not right", color=style.SECONDARY, ha="center")
+        _t(ax, c_val, h2, column, color=style.SECONDARY, ha="right")
         for (words, kind, route, stem), yy in zip(routes, ys):
             bold = kind == "idtrack"
             _row_label(ax, label, yy, words, kind)
@@ -445,14 +445,14 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, 0.17, under, src.words(
         "IDTrack minus the service followed: {aft:after.tools.successor.idtrack_minus_followed} points "
         "({aftlow:after.tools.successor.idtrack_minus_followed} to "
-        "{afthigh:after.tools.successor.idtrack_minus_followed})" + DAGGER + "\nwhere the truth decides between "
-        "genes:\nIDTrack {aftk:after.tools.decided.idtrack_right} of {aftn:after.tools.decided.idtrack_right}" + DAGGER
-        + ", the service {aftk:after.tools.decided.followed_right} of {aftn:after.tools.decided.followed_right}"
-        + DAGGER), color=style.SECONDARY, va="top")
+        "{afthigh:after.tools.successor.idtrack_minus_followed})\nwhere the gene history decides between "
+        "genes:\nIDTrack {aftk:after.tools.decided.idtrack_right} of {aftn:after.tools.decided.idtrack_right}"
+        ", the service {aftk:after.tools.decided.followed_right} of {aftn:after.tools.decided.followed_right}"),
+       color=style.SECONDARY, va="top")
     # right: what the call names where the gene record names none
     sx0, sx1 = 2.62 + 0.17, W - 0.05
-    _t(ax, sx0, under, src.words("IDTrack’s {aftk:after.tools.no_successor.idtrack_names_gene}" + DAGGER
-                                 + " genes named, derived from Ensembl’s recorded events:"),
+    _t(ax, sx0, under, src.words("the {aftk:after.tools.no_successor.idtrack_names_gene} questions IDTrack answers, "
+                                 "from Ensembl’s recorded events:"),
        color=style.SECONDARY,
        va="top")
     sy = under - lead - 0.045
@@ -468,11 +468,12 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
             ax.plot([at, at], [sy - 0.02, sy + 0.02], color=style.PAPER, linewidth=0.8, zorder=4)
         at += size
     _t(ax, sx0, sy - 0.04, _wrap(fig, src.words(
-        "{aftk:after.tools.no_successor.idtrack_names_gene.transcript_tier} the successor by transcripts, "
-        "{aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} the gene history as a walk reads it, "
-        "{aftk:after.tools.no_successor.idtrack_names_gene.id_not_in_annotation} an id its release’s annotation "
-        "lacks; by the truth: {aftk:after.tools.no_successor.idtrack_names_gene.undetermined} undecided, "
-        "{aftk:after.tools.no_successor.idtrack_names_gene.another_gene} another gene"), sx1 - sx0, "small"),
+        "{aftk:after.tools.no_successor.idtrack_names_gene.transcript_tier} by the successor by transcripts, "
+        "{aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} by the gene history as a walk follows it, "
+        "{aftk:after.tools.no_successor.idtrack_names_gene.id_not_in_annotation} for an id that its release’s "
+        "annotation lacks; by the gene history, {aftk:after.tools.no_successor.idtrack_names_gene.undetermined} "
+        "are undecided and {aftk:after.tools.no_successor.idtrack_names_gene.another_gene} on another gene"),
+        sx1 - sx0, "small"),
        color=style.SECONDARY, va="top")
 
 
@@ -501,7 +502,8 @@ def _finding(src: Sources, by: str, plain: str) -> str:
         elif by == "tier":
             r = rows[("transcript", RECORDED)]
             if float(r["undetermined"]) > float(r["lines"]) / 2 and miss[("transcript", RECORDED)] > 0.5:
-                return "most of IDTrack’s answers by transcripts are not read right: the truth cannot decide them"
+                return ("most of IDTrack’s answers by the successor by transcripts count as not right: the gene "
+                        "history cannot decide them")
     except (sources.Awaited, KeyError, ValueError):
         pass
     return plain
@@ -542,7 +544,7 @@ def groups(fig, src: Sources, by: str, left: float, right: float, top: float, bo
     foot = yy + gap - 0.005
     ax.plot([a0, a0], [foot, top - bottom - 0.01], color=style.SECONDARY, linewidth=style.LINE, zorder=2)
     _axis(ax, a0, a1, foot, ticks, labels, hi=end)
-    _t(ax, (a0 + a1) / 2, foot - 0.125, "not read right", color=style.SECONDARY, ha="center", va="top")
+    _t(ax, (a0 + a1) / 2, foot - 0.125, "not right", color=style.SECONDARY, ha="center", va="top")
 
 
 # ---- g: the default call with inferred links --------------------------------------------------------------------------
@@ -557,8 +559,8 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     filled; a stored tie keeps no note of what it rests on). Analyses after the held-out half was opened."""
     left, right = EDGE, W - style.MARGIN
     y = _head(fig, "g", src.words(
-        "with inferred links, by default, IDTrack answers {aftk:after.tools.default.beyond_record}" + DAGGER
-        + " questions beyond Ensembl’s gene history; by that history’s truth it reads {aft:after.tools.default.right}"
+        "with inferred links, its default, IDTrack answers {aftk:after.tools.default.beyond_record} questions "
+        "beyond Ensembl’s gene history; judged by that history, it is right for {aft:after.tools.default.right}"
         + DAGGER), left, right, top, "the gene history cannot credit an inferred link; Fig. 6d judges them by sequence")
     height = y - bottom - 0.04
     ax = _canvas(fig, 0.0, bottom, W, height)
@@ -573,13 +575,13 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     end = 0.15
     x = _scale(b0, b1, 0.0, end)
     h1 = height - 0.1
-    _t(ax, (b0 + b1) / 2, h1, "not read right", color=style.SECONDARY, ha="center")
+    _t(ax, (b0 + b1) / 2, h1, "not right", color=style.SECONDARY, ha="center")
     _t(ax, c_right, h1, "right", color=style.SECONDARY, ha="right")
     _t(ax, c_other, h1 + lead / 2, "another\ngene", color=style.SECONDARY, ha="right")
     rows = (("without inferred links", RECORDED, _pct(src, "tools.idtrack_recorded_share"),
              src.words("{tools.idtrack_recorded_another_gene}", bare="")),
-            ("with inferred links", DEFAULT, src.words("{aft:after.tools.default.right}") + DAGGER,
-             src.words("{aftk:after.tools.default.another_gene}") + DAGGER))
+            ("with inferred links", DEFAULT, src.words("{aft:after.tools.default.right}"),
+             src.words("{aftk:after.tools.default.another_gene}")))
     ys = [h1 - 0.05 - (k + 0.5) * pitch for k in range(len(rows))]
     for (words, route, right_text, other_text), yy in zip(rows, ys):
         _row_label(ax, label, yy, "IDTrack, " + words, "idtrack")
@@ -589,7 +591,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
         _t(ax, c_other, yy, other_text, ha="right", bold=True)
     foot = ys[-1] - pitch / 2 - 0.005
     _axis(ax, b0, b1, foot, (0, 0.05, 0.1, 0.15), ("0", "5", "10", "15%"), hi=end)
-    _kinds_key(ax, 0.17, foot - 0.2, gap=0.08)
+    _kinds_key(ax, 0.17, foot - 0.2, gap=0.07)
     # the answers beyond the gene record, by what each rests on
     beyond = src.after("after.tools.default.beyond_record")
     parts = (("after.tools.default.beyond_record.transcript_record", "second", D.STATEMENTS["content"][0]),
@@ -598,7 +600,7 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
               D.STATEMENTS["keys"][0]),
              ("after.tools.default.beyond_record.tie", "tie", "ties"))
     sx0, sx1 = 2.72, W - 0.05
-    say = _wrap(fig, "what each answer beyond the gene history rests on" + DAGGER, sx1 - sx0, "small")
+    say = _wrap(fig, "the evidence of each answer beyond the gene history", sx1 - sx0, "small")
     _t(ax, sx0, h1 + lead / 2, say, color=style.SECONDARY, va="top")
     sy = h1 + lead / 2 - (say.count("\n") + 1) * lead - 0.07 - lead
     scale = (sx1 - sx0) / float(beyond.k)
@@ -624,9 +626,19 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
            color=style.SECONDARY)
         if over:
             ax.plot([a + 0.004] * 2, [sy + 0.03, ty - lead2 + 0.01], color=style.SECONDARY, linewidth=0.4, zorder=2)
-    _t(ax, sx0, sy - 0.045 - 2.25 * lead2, _wrap(fig, src.words(
-        "by default, IDTrack names a gene on {aftk:after.tools.default.beyond_recorded_links}" + DAGGER
-        + " questions where it gives none without inferred links"), sx1 - sx0, "small"), color=style.SECONDARY, va="top")
+    # how the count of the title is made of the counts of panel c, where the rows add up to it
+    named, by_history, only = (src.after(f"after.tools.{name}") for name in (
+        "no_successor.idtrack_names_gene", "no_successor.idtrack_names_gene.gene_tier",
+        "default.beyond_recorded_links"))
+    if named.k - by_history.k + only.k == beyond.k:
+        sums = ("{aftk:after.tools.default.beyond_record} = the {aftk:after.tools.no_successor.idtrack_names_gene} of "
+                "c, less the {aftk:after.tools.no_successor.idtrack_names_gene.gene_tier} that the gene history "
+                "gives, plus {aftk:after.tools.default.beyond_recorded_links} answered only with inferred links")
+    else:
+        sums = ("with inferred links IDTrack names a gene for {aftk:after.tools.default.beyond_recorded_links} "
+                "questions more than without them")
+    _t(ax, sx0, sy - 0.045 - 2.25 * lead2, _wrap(fig, src.words(sums), sx1 - sx0, "small"), color=style.SECONDARY,
+       va="top")
 
 
 # ---- the sheet ------------------------------------------------------------------------------------------------------
@@ -642,9 +654,9 @@ def draw(repository: Path, data: Path | None = None):
     split(fig, src, top=top - 1.5, bottom=top - 2.84)
     gt = top - 2.94
     third = (W - EDGE) / 3
-    heads = (("d", "distance", "by the distance in releases to the release asked for", None),
+    heads = (("d", "distance", "by the distance in releases to the target release", None),
              ("e", "region", "by where the id stood at its release", None),
-             ("f", "tier", "by the tier that names a successor", None))
+             ("f", "tier", "by the kind of evidence that names a successor", None))
     unders = [_head(fig, letter, _finding(src, by, title), EDGE + k * third, EDGE + (k + 1) * third - 0.04, gt, note)
               for k, (letter, by, title, note) in enumerate(heads)]
     canvas_top = min(unders) - 0.03

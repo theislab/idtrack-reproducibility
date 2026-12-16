@@ -10,7 +10,8 @@ scorecard's verdict of a table are Figure 5's (`fig5_across`).
 - b, the mutation tables, study by study and by what a row carries, three routes (`mutations`; `rates.tsv` and its
   sealed twin, `mutations/breakdown_sealed.tsv`, `tables/mutations/studies.tsv`, and the rows 7.5);
 - c, the proteomes, pooled over their deposits, four routes (`proteomes`);
-- d, an antibody panel's labels, one square each, three routes (`antibodies`).
+- d, an antibody panel's labels, one square each, three routes (`antibodies`);
+- e, the most used expression array against Ensembl's own mapping of its probe sets (`array`).
 
 Every mark is read from the experiment `crossmodal`'s published tables (the held-out half from their sealed twins);
 every number printed is a stated key or a row of the table of analyses made after the opening (docs/paper.md).
@@ -40,14 +41,14 @@ from idtrack_reproducibility.paper.figures.fig5_across import (
 )
 from idtrack_reproducibility.paper.figures.panels import Sources
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "antibodies", "draw", "mutations", "proteomes", "tables"]
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "antibodies", "array", "draw", "mutations", "proteomes", "tables"]
 
 HEIGHT = 6.69
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 4
+PANELS = 5
 """The number of lettered panels."""
 HEADLINE = ("Every table of nine kinds: IDTrack minus the sources in turn for each table, mutations by study, "
-            "proteomes and antibody panels.")
+            "proteomes, an antibody panel and an array against Ensembl's own mapping.")
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
 LEFT = EDGE
@@ -178,7 +179,7 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
     """One column of panel a in `box` (left, bottom, width, height of its axis, inches): per block its head (from
     `head_left` inches) and one row per table, the tables in the order of their difference, on the grey ground of
     the margin fixed beforehand (`margin` points either side), with dotted lines at one point; a table where IDTrack
-    is behind (`behind`: the names of the rows of the table of analyses made after the opening) in ink with its
+    is behind (`behind`: the names of the rows of the table of analyses made after the opening) in black with its
     value, the others in grey; a table with no verdict (under thirty judged units) says so."""
     left, bottom, width, height = box
     ax = place(fig, left, bottom, width, height)
@@ -190,7 +191,6 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
     ticks = (-15, -2, -1, 0, 1, 2, 10, 20, 40)
     ax.set_xticks([_fold(t) for t in ticks])
     ax.set_xticklabels([str(t).replace("-", "−") for t in ticks])
-    ax.set_xlabel("points, IDTrack minus the sources in turn", labelpad=1.5)
     for x in INNER:
         _strokes(ax, x, 0.0)
     y = top
@@ -220,13 +220,13 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
             _at(ax, lo, yc, table_label(words, r["task"], r["table"], siblings), -4, "small", ha="right",
                 color=style.INK if ink else style.SECONDARY)
             if ink:
-                _at(ax, hi, yc, _decimal(float(src.after(name).value)) + DAGGER, 3, "small")
+                _at(ax, hi, yc, _decimal(float(src.after(name).value)), 3, "small")
             elif table_verdict(r) == "few":  # under thirty judged units: drawn, with no verdict, said in its lane
                 _at(ax, margin, yc, "no verdict", 3, "small", color=style.SECONDARY,
                     bbox=dict(facecolor=style.PAPER, edgecolor="none", pad=0.6))
 
 
-HEAD = 1.3
+HEAD = 1.15
 """The height of a block's head in panel a, in rows."""
 
 
@@ -247,18 +247,19 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     level = src.after(LEVEL) if LEVEL in src.after_rows else None
     if level is not None and (level.k, level.n) == (sum(v in ("ahead", "within") for v in verdicts),
                                                     sum(v != "few" for v in verdicts)):
-        title = src.words(f"across nine kinds of table, IDTrack is within the margin or ahead on {{aftk:{LEVEL}}}"
-                          f"{DAGGER} of the {{aftn:{LEVEL}}} with a verdict")
+        title = src.words(f"across nine kinds of table, IDTrack is within the margin or ahead on {{aftk:{LEVEL}}} "
+                          f"of the {{aftn:{LEVEL}}} with a verdict{DAGGER}")
     else:
         title = "across nine kinds of table, IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "a", title, LEFT, top)
     y = D.note(fig, src.words(f"grey ground: the margin, ±{{scorecard.margin_points}} points; dotted: one point, "
-                              f"within it {{aftk:{one}}}{DAGGER}; in ink: the {{aftk:{below}}}{DAGGER} whose interval "
-                              "lies below zero;\nthe axis is compressed eightfold beyond the strokes"),
+                              f"within it {{aftk:{one}}} tables; in black: the {{aftk:{below}}} whose interval "
+                              "lies below zero;\nthe axis: points of rows right, IDTrack minus the sources in "
+                              f"turn, compressed {FOLD:g} times beyond its breaks"),
                LEFT + 0.16, y - 0.012, "note")
     behind = {n for n in src.after_rows if n.startswith("after.crossmodal.behind.")}
     words = table_words(src)
-    plot_top, plot_bottom = y - 0.05, bottom + 0.27
+    plot_top, plot_bottom = y - 0.05, bottom + 0.18
     counts = []
     for blocks in COLUMNS:
         tasks = {t for tt, _ in blocks for t in (tt if isinstance(tt, tuple) else (tt,))}
@@ -305,7 +306,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
                    for r, n in v.items()} for k, v in names.items()}
     s, n = printed["symbol_only"], printed["ncbi_id"]
     if None not in (*s.values(), *n.values()) and s["idtrack"] > s["coalesced"] and n["idtrack"] < n["coalesced"]:
-        title = "mutation tables: IDTrack matches more of the\nrows that carry a name only to their gene"
+        title = f"mutation tables: IDTrack matches more of the\nrows that carry a name only to their gene{DAGGER}"
     else:
         title = "mutation tables, study by study and by\nwhat a row carries"
     y = D.heading(fig, "b", title, left, top)
@@ -321,14 +322,14 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     end = _key(kax, 0.16, 0.06, [(k, f, None, w) for k, _, f, w in MUTATION_ROUTES])
     _key(kax, end + 0.05, 0.06, [(k, f, style.HARM, "") for k, _, f, _ in MUTATION_ROUTES[:-1]]
          + [("idtrack", False, style.HARM, "on another gene")], gap=0.0)
-    block = 2.1
-    n_rows = len(order) + 0.8 + 2 * block + 0.35  # room under the last values, clear of the axis and its strokes
+    block = 3.1  # three lines in the column of names: the rows, their count, each route's share
+    n_rows = len(order) + 0.8 + 2 * block  # the last line of the names' column stands over the axis
     plot_top, plot_bottom = y - 0.19, bottom + 0.5
     ax = place(fig, x_axis, plot_bottom, axis_w, plot_top - plot_bottom)
     hx = place(fig, x_axis + axis_w + gap, plot_bottom, harm_w, plot_top - plot_bottom)
     lo, hi = 0.6, 1.0
     for a, lim, ticks, labels, words in ((ax, (lo, hi), (0.6, 0.7, 0.8, 0.9, 1.0), ("60%", "", "80%", "", "100%"),
-                                          "rows read right"),
+                                          "rows right"),
                                          (hx, (0.0, 0.1), (0.0, 0.05, 0.1), ("0%", "", "10%"), "another gene")):
         a.set_xlim(*lim)
         a.set_ylim(0, n_rows)
@@ -372,7 +373,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         yc = y + block - 0.6
         _at(ax, lo, yc, f"rows with {words}", to_label, "small")
         _at(ax, lo, yc - 1.05, src.words(f"{{aftk:after.crossmodal.mutations_rows.{kind}}} rows of "
-                                         f"{{aftk:after.crossmodal.mutations_studies.{kind}}} studies{DAGGER}"),
+                                         f"{{aftk:after.crossmodal.mutations_studies.{kind}}} studies"),
             to_label, "small", color=style.SECONDARY)
         track(yc)
         row = kinds.get(value, {})
@@ -381,9 +382,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             continue
         xs = {r: float(x["right_share"]) for x, _, r in marks}
         ax.plot([min(xs.values()), max(xs.values())], [yc, yc], color=style.SECONDARY, linewidth=style.LINE, zorder=2)
-        leftmost = min(xs, key=xs.get)
-        cursor = 0.0  # points left of the leftmost mark: the values, each after its route's mark, end there
-        for x, kind_, r in sorted(marks, key=lambda m: -xs[m[2]]):
+        at = to_label  # the values, each after its route's mark, in the column of the rows' names: clear of the axis
+        for x, kind_, r in sorted(marks, key=lambda m: xs[m[2]]):
             filled = dict((k, f) for k, _, f, _ in MUTATION_ROUTES)[kind_]
             mine = kind_ == "idtrack"
             ax.plot([float(x["right_low"]), float(x["right_high"])], [yc, yc], color=style.ROUTE_GREY[kind_],
@@ -391,17 +391,15 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             open_mark(ax, xs[r], yc, kind_, filled, 3.1, z=5 if mine else 4)
             open_mark(hx, float(x["another"]) / float(x["units"]), yc, kind_, filled, 2.6, color=style.HARM,
                   z=5 if mine else 4)
-            # each value after its route's mark, side by side under the leftmost mark, clear of the orange scale
-            value = _at(ax, xs[leftmost], yc - 1.05, src.words(f"{{aft:{names[kind][r]}}}") + DAGGER, cursor,
-                        "small", ha="right", fontweight="bold" if mine and xs[r] >= max(xs.values()) else "normal")
-            cursor -= D.text_width(value) * 72 + 4.0
-            D.mark(ax, xs[leftmost], yc - 1.05, kind_, filled, 2.6, z=5,
-                   transform=ax.transData + ScaledTranslation(cursor / 72, 0, fig.dpi_scale_trans))
-            cursor -= 8.0
+            D.mark(ax, lo, yc - 2.1, kind_, filled, 2.6, z=5,
+                   transform=ax.transData + ScaledTranslation((at + 3.0) / 72, 0, fig.dpi_scale_trans))
+            value = _at(ax, lo, yc - 2.1, src.words(f"{{aft:{names[kind][r]}}}"), at + 8.0, "small",
+                        fontweight="bold" if mine and xs[r] >= max(xs.values()) else "normal")
+            at += 8.0 + D.text_width(value) * 72 + 8.0
     over = "after.crossmodal.mutations_paired_over_studies"
     key = "crossmodal.paired.mutations.coalesced.right"
     D.note(fig, src.words(f"IDTrack minus the sources in turn: {{valc:{key}}} points ({{vallow:{key}}} to "
-                          f"{{valhigh:{key}}}) over rows,\n95% CI {{aftlow:{over}}} to {{afthigh:{over}}}{DAGGER} "
+                          f"{{valhigh:{key}}}) over rows,\n95% CI {{aftlow:{over}}} to {{afthigh:{over}}} "
                           f"over the {{aftn:{over}}} studies"), label_x, bottom + 0.2, "small", color=style.INK)
 
 
@@ -439,11 +437,11 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
                            dated=filled, bold=mine,
                            text=" " if mine else src.words(f"{{valc:{keys[0]}}}"),
                            harm_text=" " if mine else src.words(f"{{valc:{keys[1]}}}")))
-    plot_top = y - 0.36
+    plot_top = y - 0.31
     ax = place(fig, left + 1.08, bottom + 0.3, right - left - 1.08 - 0.66, plot_top - bottom - 0.3)
     D.rows(ax, items, limits=(0, 0.25), ticks=(0, 0.1, 0.2), label_width=76,
            columns={"value": (24, "right"), "harm": (46, "another\ngene")})
-    ax.set_xlabel("not read right; orange: another gene", labelpad=1.5)
+    ax.set_xlabel("not right; orange: on another gene", labelpad=1.5)
     ax.annotate("IDTrack minus it, points", (0.25, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
                 ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
@@ -471,14 +469,14 @@ def antibodies(fig, src: Sources, top: float, bottom: float, left: float, right:
                           "join by name")
     else:
         title = "an antibody panel’s labels,\nby route"
-    y = D.heading(fig, "d", title, left, top, "one square per label")
+    y = D.heading(fig, "d", title, left, top)
     got = rates(src, "antibodies", tuple(r for _, _, r, _ in ANTIBODY_ROUTES))
     h = y - bottom
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
     columns, pitch, size = 33, 0.037, 0.029
     x0 = 0.84
     xv = right - left - 0.05
-    yy = h - 0.16
+    yy = h - 0.2
     _t(ax, xv, yy + 0.015, "IDTrack\nminus it", ha="right", va="bottom", color=style.SECONDARY, linespacing=1.0)
     for words, kind, route, filled in ANTIBODY_ROUTES:
         r = got.get(route)
@@ -489,13 +487,55 @@ def antibodies(fig, src: Sources, top: float, bottom: float, left: float, right:
             _units(ax, x0, yy, [(int(r[c]), how) for c, how, _ in CLASSES if int(r[c])], columns, pitch, size)
         if kind != "idtrack":
             _t(ax, xv, mid, src.words(f"{{valc:crossmodal.paired.antibodies.{route}.right}}"), "tick", ha="right")
-        yy -= 3 * pitch + 0.06
-    kx, ky = 0.16, yy - 0.03
+        yy -= 3 * pitch + 0.045
+    kx, ky = 0.16, yy - 0.015
     renderer = fig.canvas.get_renderer()
     for _, how, words in CLASSES:
         _units(ax, kx, ky + size / 2, [(1, how)], 1, size, size)
         label = _t(ax, kx + size + 0.03, ky, words)
         kx += size + 0.03 + label.get_window_extent(renderer).width / fig.dpi + 0.1
+
+
+# ---- e: an array against a source's own mapping ---------------------------------------------------------------------
+
+
+def array(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """On the most used expression array, IDTrack less Ensembl's own mapping of its probe sets, in points: right
+    (IDTrack's open circle, the call given no release) and on another gene (the circle in orange), each with its
+    interval and its value, as panel a draws a difference. The title states both: the gain in probe sets right and
+    the cost in probe sets on another gene."""
+    key_right = "crossmodal.paired.arrays.ensembl_probeset.right"
+    key_another = "crossmodal.paired.arrays.ensembl_probeset.another"
+    gain = _central(src, key_right)
+    if gain is not None and gain > 0:
+        title = src.words(f"an array: against Ensembl’s own mapping,\n{{valc:{key_right}}} points more right, "
+                          f"{{valc:{key_another}}} on another gene")
+    else:
+        title = "an array: IDTrack against Ensembl’s\nown mapping of its probe sets"
+    y = D.heading(fig, "e", title, left, top)
+    pair_h = min(0.26, y - 0.04 - bottom - 0.27)
+    ax = place(fig, left + 0.84, y - 0.04 - pair_h, right - left - 0.84 - 0.34, pair_h)
+    ax.set_xlim(0, 3)
+    ax.set_ylim(0, 2)
+    _plain(ax)
+    ax.set_xticks([0, 1, 2, 3])
+    ax.set_xticklabels(["0", "1", "2", "3"])
+    ax.set_xlabel("points, IDTrack minus Ensembl’s mapping", labelpad=1.0)
+    ax.plot([0, 0], [0, 2], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    for k, (words, key, colour) in enumerate((("right", key_right, style.INK),
+                                              ("on another gene", key_another, style.HARM))):
+        yc = 1.5 - k
+        value = src.values.values.get(key)
+        _at(ax, 0, yc, words, -4, "small", ha="right")
+        if value is None or value.raw[0] is None:
+            continue
+        est, low, high = (100 * float(v) for v in V.no_spread(value.raw)[:3])
+        ax.plot([0, 3], [yc] * 2, color=style.HAIRLINE, linewidth=0.3, zorder=0.5)
+        ax.plot([low, high], [yc] * 2, color=colour, linewidth=0.9, zorder=3, solid_capstyle="butt")
+        for end in (low, high):
+            ax.plot([end, end], [yc - 0.2, yc + 0.2], color=colour, linewidth=0.7, zorder=3)
+        D.mark(ax, est, yc, "idtrack", False, 3.1, color=colour)
+        _at(ax, 3, yc, src.words(f"{{valc:{key}}}"), 3, "small")
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------
@@ -505,9 +545,10 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    tables(fig, src, top=HEIGHT - 0.045, bottom=2.72)
+    tables(fig, src, top=HEIGHT - 0.045, bottom=3.15)
     split = 2.78
-    mutations(fig, src, top=2.62, bottom=0.04, left=LEFT, right=split - 0.05)
-    proteomes(fig, src, top=2.62, bottom=1.28, left=split, right=style.WIDTH - EDGE + 0.01)
-    antibodies(fig, src, top=1.2, bottom=0.04, left=split, right=style.WIDTH - EDGE + 0.01)
+    mutations(fig, src, top=3.07, bottom=0.04, left=LEFT, right=split - 0.05)
+    proteomes(fig, src, top=3.07, bottom=1.84, left=split, right=style.WIDTH - EDGE + 0.01)
+    antibodies(fig, src, top=1.8, bottom=0.85, left=split, right=style.WIDTH - EDGE + 0.01)
+    array(fig, src, top=0.81, bottom=0.04, left=split, right=style.WIDTH - EDGE + 0.01)
     return fig

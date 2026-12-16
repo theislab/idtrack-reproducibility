@@ -1029,13 +1029,14 @@ def shelf(ax, left: float, right: float, y: float, first: int, last: int, years:
 
 
 def page(ax, x: float, y: float, width: float, height: float, corner: float = 0.085, edge: str = style.SECONDARY,
-         z: float = 3) -> None:
-    """A page with a folded corner and its shadow, its lower left corner at (x, y): a gene list, written by a
-    person or a pipeline at one release."""
+         z: float = 3, shadow: bool = True) -> None:
+    """A page with a folded corner and its shadow (without `shadow`, the page alone), its lower left corner at
+    (x, y): a gene list, written by a person or a pipeline at one release."""
     outline = [(x, y), (x + width, y), (x + width, y + height - corner), (x + width - corner, y + height),
                (x, y + height)]
-    ax.add_patch(Polygon([(px + 0.022, py - 0.022) for px, py in outline], closed=True, facecolor=style.SHADOW,
-                         edgecolor="none", zorder=z - 0.2))
+    if shadow:
+        ax.add_patch(Polygon([(px + 0.022, py - 0.022) for px, py in outline], closed=True, facecolor=style.SHADOW,
+                             edgecolor="none", zorder=z - 0.2))
     ax.add_patch(Polygon(outline, closed=True, facecolor=style.PAPER, edgecolor=edge, linewidth=0.6, zorder=z,
                          joinstyle="round"))
     ax.add_patch(Polygon([(x + width - corner, y + height), (x + width - corner, y + height - corner),
@@ -1130,12 +1131,14 @@ def open_volume(ax, x: float, y: float, width: float, height: float, z: float = 
     return cx, y + height - sag
 
 
-def entry(ax, x: float, y: float, width: float, height: float, z: float = 3) -> None:
-    """A gene at one release, as a card with its lower left corner at (x, y): what the release holds of the gene
-    (its id, its transcripts, its place, its records in other databases), written on it by the figure."""
-    ax.add_patch(FancyBboxPatch((x + 0.02, y - 0.02), width, height, boxstyle=BoxStyle("Round", pad=0.0,
-                                                                                   rounding_size=0.03),
-                                facecolor=style.SHADOW, edgecolor="none", zorder=z - 0.2))
+def entry(ax, x: float, y: float, width: float, height: float, z: float = 3, shadow: bool = True) -> None:
+    """A gene at one release, as a card with its lower left corner at (x, y) (with its shadow, or without `shadow`
+    the card alone): what the release holds of the gene (its id, its transcripts, its place, its records in other
+    databases), written on it by the figure."""
+    if shadow:
+        ax.add_patch(FancyBboxPatch((x + 0.02, y - 0.02), width, height, boxstyle=BoxStyle("Round", pad=0.0,
+                                                                                       rounding_size=0.03),
+                                    facecolor=style.SHADOW, edgecolor="none", zorder=z - 0.2))
     ax.add_patch(FancyBboxPatch((x, y), width, height, boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.03),
                                 facecolor=style.PAPER, edgecolor=style.SECONDARY, linewidth=0.6, zorder=z))
 
