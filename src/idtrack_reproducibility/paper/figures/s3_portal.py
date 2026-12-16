@@ -158,7 +158,7 @@ def _change(releases: dict[str, tuple[int, int]], migration: str, organism: str)
 def _swatch(ax, x: float, y: float, width: float, height: float, group: str) -> None:
     """A segment of a removed ids' class (`CLASS_GROUPS`), its lower left corner at (x, y): the gene history's merge
     solid blue, its other successors solid blue after a white line, a successor only by transcripts or proteins (the
-    successor by transcripts, the record's second tier) in the record's tint with a blue edge, one gene at the place
+    successor by transcripts) in the record's tint with a blue edge, one gene at the place
     in the muted grey, none or several in the light grey of a track."""
     if group == "successor":
         ax.add_patch(Rectangle((x, y), width, height, facecolor=style.HISTORY, edgecolor="none", zorder=3))
@@ -389,9 +389,9 @@ def policies(fig, src: Sources, top: float) -> float:
     y = _key(fig, LEFT + INDENT, RIGHT, plot_bottom - 0.33, [(_mark(kind, dated), words)
                                                              for kind, dated, words in ROUTE_MARKS])
     return _key(fig, LEFT + INDENT, RIGHT, y,
-         [(_fill("record"), D.STATEMENTS["record"][0] + " (the first tier)"),
+         [(_fill("record"), D.STATEMENTS["record"][0]),
           (lambda ax, x, yy: D.successor(ax, x, yy - 0.03, 0.12, 0.06),
-           D.STATEMENTS["content"][0] + " (the second tier)"),
+           D.STATEMENTS["content"][0]),
           (_fill("inferred"), "an inferred link (+n, its ids)"),
           (_fill("none"), "a route without Ensembl’s history"), (_fill("harm"), "another gene")])
 

@@ -348,13 +348,10 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
     standard does not include is not drawn), IDTrack's share on the names the authority does not know (its current
     file gives them no gene) printed right of its mark, as its stated key; on the right, the symbols whose standard
     is no gene (a class of at least `LEAST` lines in the organism), each route’s share answered with a gene. The
-    title gives IDTrack's share on the names the authority does not know and calls it its lowest only where it is the
-    lowest of the classes in human."""
+    title gives IDTrack's share on the names the authority does not know."""
     human = {c: float(_row(src, "homo_sapiens", t, g, CALL)["right"]) for t, g, c in CLASSES}
-    least = min(human, key=human.get) == CLASSES[-1][2]
     title = src.words("IDTrack is right for {valc:authority_record.one_database_idtrack_share}% of changed names "
-                      "unknown to the authority" + (", its lowest class" if least else ""),
-                      bare="by class of symbol")
+                      "unknown to the authority", bare="by class of symbol")
     y = _heading(fig, "c", title, top,
                  "in brackets, the source of the standard; right, the symbols whose standard is no gene")
     h = y - bottom

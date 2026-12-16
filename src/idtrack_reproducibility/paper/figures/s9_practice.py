@@ -1,6 +1,6 @@
 """Supplementary Figure 9: how published analyses that join public single-cell datasets state what they did with
 genes. The survey of practice (docs/experiments/practice.md): open-access articles coded with a codebook fixed before
-any article was examined, each article coded twice by annotators blind to each other.
+any article was examined, each article coded twice by coders blind to each other.
 
 Five panels on one sheet. Panels a to d draw things, one square per article, every group of articles on one row
 with its count at the row's end, from the experiment's published records (the first coding per article, checked
@@ -16,7 +16,7 @@ that does not, and the key stands under panel a's title:
   identifiers;
 - d, on the articles' own inputs (`inputs`): the articles whose inputs are public GEO series, as far as their lists
   could be retrieved, dated and joined, and in orange those whose join by name puts two different genes in one row;
-- e, the two codings (`agreement`): Cohen's kappa of the two annotators for each item the panels rest on, with its
+- e, the two codings (`agreement`): Cohen's kappa of the two coders for each item the panels rest on, with its
   interval.
 
 Every count of a title is a row of the experiment's table of counts; no article is named. Sources: the experiment
@@ -312,7 +312,7 @@ def inputs(fig, src: Sources, top: float, left: float, right: float) -> float:
 
 ITEMS = (("eligible", "eligible or not", "every article examined", "whether an article is eligible"),
          ("eligibility", "which of 7 eligibility codes", None, "the code of eligibility"),
-         ("match_stated", "a matching rule stated or not", "articles both annotators find eligible",
+         ("match_stated", "a matching rule stated or not", "articles both coders find eligible",
           "whether a matching rule is stated"),
          ("match", "the matching rule", None, "the matching rule"),
          ("match_told", "the rule, with tools’ defaults and code", None, "the rule implied by tools and code"),
@@ -329,7 +329,7 @@ def agreement(fig, src: Sources, top: float, left: float, right: float) -> float
     """For each item, Cohen's kappa of the two codings with its percentile bootstrap interval, as a tick on a
     hairline from zero to one. The title is chosen from the kappas: where the two items panels a and b rest on (a
     rule stated, the release stated) both rank in the upper half of the items with a kappa of 0.6 or more, it says
-    that the annotators agree well on them, and the two rows are bold; else it names the item of the largest kappa.
+    that the coders agree well on them, and the two rows are bold; else it names the item of the largest kappa.
     Returns the foot of the panel's axis title."""
     items = src.json(AGREEMENT, "items")
     ranked = sorted(ITEMS, key=lambda it: -items[it[0]]["kappa"])
@@ -337,10 +337,10 @@ def agreement(fig, src: Sources, top: float, left: float, right: float) -> float
     if {"match_stated", "release_stated"} <= upper and min(items[k]["kappa"] for k in
                                                           ("match_stated", "release_stated")) >= 0.6:
         lead = {"match_stated", "release_stated"}
-        title = "2 annotators, blind to each other, agree well on whether a rule and a release are stated"
+        title = "2 coders, blind to each other, agree well on whether a rule and a release are stated"
     else:
         lead = {ranked[0][0]}
-        title = f"2 annotators, blind to each other, agree best on {ranked[0][3]}"
+        title = f"2 coders, blind to each other, agree best on {ranked[0][3]}"
     y = _heading(fig, "e", title, left, right, top, "tick, Cohen’s kappa; line, its 95% interval")
     label_room = 2.3
     heads = sum(1 for it in ITEMS if it[2])
