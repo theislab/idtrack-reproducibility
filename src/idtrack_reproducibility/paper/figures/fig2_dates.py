@@ -140,7 +140,7 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                  fill=style.INK if k == 2 else style.SPINES[k % 2], edge=style.INK if k == 2 else style.SECONDARY)
     for yy, (months, weight, color, words, number) in zip(ys, rows):
         ax.plot([at(0), at(months)], [yy, yy], color=color, linewidth=weight, solid_capstyle="butt", zorder=4)
-        D.sheet(ax, at(months) + 0.06, yy, width=6.0, height=8.0, lines=3)
+        D.sheet(ax, at(months) + 0.06, yy, width=6.0, height=8.0, lines=0)
         t = _text(ax, at(months) + 0.14, yy, number, "label", style.INK, fontweight="bold")
         _text(ax, at(months) + 0.14 + D.text_width(t) + 0.05, yy, words, color=style.INK)
 

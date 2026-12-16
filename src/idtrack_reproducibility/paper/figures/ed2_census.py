@@ -62,7 +62,7 @@ _REACH = (("alone", "ink", "a list of its own"), ("range", "dark", "in a matrix 
 """The reach of a series' list (the census's `reach`; docs/experiments/survey.md, "The frame"): its fill and words."""
 _FORMS = (("ids_and_symbols", "gene ids and names"), ("symbols_only", "names alone"),
           ("another_catalog", "other databases’ ids"), ("ids_only", "gene ids alone"),
-          ("unread", "not read"))
+          ("unread", "not parsed"))
 """The forms of a list (`front.forms_by_series`, `front.forms_lists`), in the order drawn."""
 _LEFT, _MID, _RIGHT = 0.045, 1.83, style.WIDTH - 0.05
 """The sheet's left edge, the start of the right column and its right edge (inches): 0.04 in or more of margin."""
@@ -147,8 +147,8 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
     # on the same scale: the series whose list can be reached, those read, those dated
     reached = reach_["counts"]["alone"] + reach_["counts"]["range"]
     flow = ((reached, f"{D.count(reached)} with a list that can be reached"),
-            (src.raw("survey.symbols_only_of"), src.words("{survey.symbols_only_of} gave a list that could be read",
-                                                          bare="gave a list that could be read")),
+            (src.raw("survey.symbols_only_of"), src.words("{survey.symbols_only_of} gave a list that could be parsed",
+                                                          bare="gave a list that could be parsed")),
             (census["dated_series"], src.words("{survey.series_dated} dated by a whole list")))
     for k, (n, words) in enumerate(flow):
         yy = y1 - (k + 1) * 0.115
@@ -168,7 +168,7 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
              ("open", nd["lists"], src.words("{survey.not_dated_lists} not dated")))
     if sum(n for _, n, _ in parts) != of:
         raise ValueError("the census's lists read do not add up: whole, partial, GRCh37's and not dated")
-    _text(ax, x0, y2 + bar + 0.06, src.words("the {survey.not_dated_of_lists} gene lists read from them"),
+    _text(ax, x0, y2 + bar + 0.06, src.words("the {survey.not_dated_of_lists} gene lists parsed from them"),
           color=style.INK)
     x = x0
     for how, n, _ in parts:
@@ -217,8 +217,8 @@ def forms(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     series as a black dot, the lists as a grey one, each on its row's hairline."""
     by_series = src.json(K.CENSUS, "front", "forms_by_series")
     by_list = src.json(K.CENSUS, "front", "forms_lists")
-    y = _title(fig, "c", src.words("{survey.symbols_only_series} of {survey.symbols_only_of} series with a list "
-                                   "read deposit names alone", bare="the forms of the deposited gene lists"),
+    y = _title(fig, "c", src.words("{survey.symbols_only_series} of {survey.symbols_only_of} series with a parsed "
+                                   "list deposit names alone", bare="the forms of the deposited gene lists"),
                left, top, right)
     label = 1.08
     ax = place(fig, left + label, bottom + 0.29, right - left - label - 0.08, y - 0.04 - bottom - 0.29)
