@@ -1236,56 +1236,99 @@ def test_the_halves_side_by_side_are_read_from_the_list(tmp_path, monkeypatch):
     assert written.read_text().splitlines()[0].split("\t") == list(H.COLUMNS)
 
 
-def test_the_halves_table_prints_each_key_in_its_own_format_and_every_difference_in_points(tmp_path):
-    """A row of the table of the halves prints each half in its key's own format, as the list gives it (a share as a
-    percentage, a difference stated as a key in points), and the held-out half less the open half in points; a cell
-    under 30 judged units gives its units alone; a row the design does not print is left out of the Extended Data's
-    table (and kept in the file); the scorecard's difference is in points, a row the design words prints its kind
-    with its population and how IDTrack was called, and the rows of a database's own history file stand under it."""
-    from idtrack_reproducibility.paper import halves as H
+def test_the_scorecard_s_table_prints_the_design_s_words_and_the_rows_under_a_kind(tmp_path):
+    """The generated tables are the scorecard and the tasks (the halves side by side are a supplementary file, not a
+    printed table). The scorecard's difference is in points, a row the design words prints its kind with its
+    population and how IDTrack was called, and the rows of a database's own history file stand under it, the first
+    with the kind's own share of IDTrack, without its interval, and never the words "as above"."""
     from idtrack_reproducibility.paper import numbers as N
     from idtrack_reproducibility.paper import scorecard as SC
-    from idtrack_reproducibility.paper import stated as S
 
     (tmp_path / "results" / "paper").mkdir(parents=True)
-    fmt = {"a.share": {"kind": "held", "inner": {"kind": "percent", "decimals": 1}},
-           "a.margin": {"kind": "held", "inner": {"kind": "number", "decimals": 1, "scale": 100}}}
-    (tmp_path / S.LIST).write_text("key\tformat\n" + "".join(f"{k}\t{json.dumps(v)}\n" for k, v in fmt.items()))
-    cells = {"a.share": ["0.93", "0.92", "0.94", "500"] * 3 + ["0.0001", "-0.012", "0.012", "0"],
-             "a.margin": ["0.06", "0.05", "0.07", "500"] * 2 + ["0.06", "0.05", "0.07", "12"] + ["", "", "", ""],
-             "tools.converter_all_margin": ["0.04", "0.03", "0.05", "500"] * 3 + ["0.0", "-0.01", "0.01", "0"]}
-    lines = ["\t".join(H.COLUMNS)] + ["\t".join([k, "x", "f"] + v) for k, v in cells.items()]
-    (tmp_path / H.FILE).write_text("\n".join(lines) + "\n")
     sc = dict.fromkeys(SC.COLUMNS, "") | {"kind": "k", "idtrack": "0.95", "idtrack_low": "0.94",
                                           "idtrack_high": "0.96", "difference": "-0.04", "difference_low": "-0.05",
                                           "difference_high": "-0.032", "verdict": "behind"}
     ncbi = sc | {"kind": "NCBI", "idtrack_key": "table1.ncbi.idtrack_inferred_share", "verdict": "ahead"}
     (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(sc[c] for c in SC.COLUMNS) + "\n"
                                     + "\t".join(ncbi[c] for c in SC.COLUMNS) + "\n")
-    (halves, hrows), (card, crows), (tasks, trows) = N.tables(tmp_path)
-    share, margin = halves.rows(hrows)
-    assert share.endswith("& 93.0\\% (92.0--94.0\\%) & 0.0 ($-$1.2--1.2) \\\\")
-    assert "& 6.0 (5.0--7.0) & 12 units & -- \\\\" in margin
-    assert N.not_printed("tools.converter_all_margin") and N.not_printed("tools.walk_margin")
-    assert not N.not_printed("table1.retired_ids.margin") and not N.not_printed("tools.walk")
-    assert halves.source.path["where"] == {"key": {"not": ["tools.converter_all_margin"]}}
+    (card, crows), (tasks, trows) = N.tables(tmp_path)
     rows = card.rows(crows)
     assert len(rows) == 6 and rows[0].startswith("\\idtspan{\\textit{Judged by a database's own record}")
     assert rows[1].startswith("NCBI gene ids & no release & ") and rows[1].endswith("& ahead \\\\")
     assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the id's release") and \
         "\\emph{population:} gene ids an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
     assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
-    assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release")
+    assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release & 95.0\\% & "
+                              "\\aft{after.connected.ncbi.history_first_right}")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
+    assert not any("as above" in row for row in rows)
     from idtrack_reproducibility.paper.tasks import FURTHER
 
     assert tasks.name == "tasks" and sum(bool(r["task"]) for r in trows) == 16  # the tasks, and their further rows
     assert len(tasks.rows(trows)) == 16 + len(FURTHER)
 
 
+def test_the_design_s_words_are_printed_in_the_paper_s_vocabulary(monkeypatch):
+    """The tables print the design's words through one mapping of phrases (`words.PRINTED`): every phrase of it stands
+    in the words the design gives the tables, none stands in a table after it, and it changes words alone: the keys
+    in braces of every text, and the cells, rows and keys of Extended Data Tables 1 and 2, are the same with and
+    without it; the design itself is read as it was written."""
+    import re
+
+    from idtrack_reproducibility.paper import design, scorecard, words
+    from idtrack_reproducibility.paper import tasks as T
+
+    def texts(node):
+        if isinstance(node, str):
+            yield node
+        elif isinstance(node, dict):
+            for value in node.values():
+                yield from texts(value)
+        elif isinstance(node, (tuple, list)):
+            for value in node:
+                yield from texts(value)
+
+    given = [s.replace("’", "'") for s in texts((design.TASKS, design.TASK_ROUTES, design.SCORECARD_PRINTED,
+                                                 design.JUDGE_WORDS, design.CALLS, T.FURTHER))]
+
+    def stands(phrase, text):
+        return re.search(r"(?<![A-Za-z])" + re.escape(phrase) + r"(?![A-Za-z])", text) is not None
+
+    for old, new in words.PRINTED:
+        assert any(stands(old, s) for s in given), old  # no phrase of the mapping is dead
+        assert not stands(old, new), (old, new)  # and none brings itself back
+    for s in given:
+        out = words.printed(s)
+        assert not any(stands(old, out) for old, _ in words.PRINTED), s
+        assert T._BRACED.findall(out) == T._BRACED.findall(s), s  # no key in braces changes
+    assert words.printed("lineages, and a two-line recipe") == "lineages, and a two-line recipe"  # whole words only
+
+    def tables():
+        stored = [dict.fromkeys(scorecard.COLUMNS, "") | {"kind": p["kind"], "idtrack_key": p["idtrack"],
+                                                         "verdict": "ahead"} for p in design.SCORECARD_PRINTED]
+        cells = {name: (lambda r: "x") for name in ("idtrack", "careful", "difference")}
+        return scorecard.printed(stored, cells), T.written(None)[1]
+
+    printed = tables()
+    for table in printed:
+        for record in table:
+            for cell in record.values():
+                assert not any(stands(old, cell) for old, _ in words.PRINTED), cell
+    assert any("standard:" in cell for record in printed[0] for cell in record.values())
+    assert any("genevintage" in record["careful"] for record in printed[1])
+    monkeypatch.setattr(words, "_RULES", ())
+    plain = tables()
+    macro = re.compile(r"\\(?:val|aft)[a-z]*\{[^}]*\}")
+    for with_words, without in zip(printed, plain):
+        assert len(with_words) == len(without)
+        for a, b in zip(with_words, without):
+            assert list(a) == list(b) and [macro.findall(a[c]) for c in a] == [macro.findall(b[c]) for c in b]
+    assert plain != printed and [(t.group, t.task) for t in T.TASKS] == list(design.TASKS)
+
+
 def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2():
-    """Figure 8b's tasks and Extended Data Table 2 come from `design.TASK_ROUTES`, the tasks of `design.TASKS` in its
+    """Figure 8a's tasks and Extended Data Table 2 come from `design.TASK_ROUTES`, the tasks of `design.TASKS` in its
     order; every number they name is declared; every number of the table is a key the manuscript fills, marked
     where a route is counted on its own n."""
     import re

@@ -177,12 +177,13 @@ def _concordance(p: dict) -> str:
     """The words of a row's comparison item by item (`design.SCORECARD_PRINTED`, `concordance`), its numbers rows of
     the table of analyses made after the opening."""
     from idtrack_reproducibility.paper.tables import latex_text
+    from idtrack_reproducibility.paper.words import printed as paper_words
 
     word, items = p["concordance"]
     stem = f"after.scorecard.concordance.{word}"
     return (f"; \\emph{{identical answers:}} \\aftk{{{stem}.identical}} of \\aftn{{{stem}.identical}} "
-            f"{latex_text(items)}, right by IDTrack alone \\aft{{{stem}.idtrack_only}}, by the careful route alone "
-            f"\\aft{{{stem}.careful_only}}")
+            f"{latex_text(paper_words(items))}, right by IDTrack alone \\aft{{{stem}.idtrack_only}}, by the careful "
+            f"route alone \\aft{{{stem}.careful_only}}")
 
 
 def _undated(p: dict) -> str:
@@ -207,9 +208,10 @@ def _nothing(r: dict[str, str]) -> bool:
 
 def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[str, str]]:
     """The records of Extended Data Table 1, each cell LaTeX: one per row of the stored scorecard (`rows`), its words
-    from `design.SCORECARD_PRINTED` (the kind, how IDTrack was called, the careful route and the population) and its
-    numbers by the functions of `numbers` (a row's cell of `idtrack`, `careful` and `difference`); a row the design
-    does not print in words keeps the scorecard's own. The rows stand in groups by what judges them
+    from `design.SCORECARD_PRINTED` (the kind, how IDTrack was called, the careful route and the population), printed
+    in the paper's vocabulary (`words.printed`), and its numbers by the functions of `numbers` (a row's cell of
+    `idtrack`, `careful` and `difference`); a row the design does not print in words keeps the scorecard's own. The
+    rows stand in groups by what judges them
     (`design.JUDGE_WORDS`, each group opened by a row across the table with its words), in the order of the scorecard
     within a group; the rows without a verdict at the margin come last, and after them, under no heading, a row the
     design does not print in words. Under each kind's row, a row across the table
@@ -218,16 +220,18 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     own history file was read after the opening, two rows of that table: the file read first, and the file followed
     by IDTrack where it is silent (their shares without the intervals that table gives, their differences with them).
     Under a kind with further rows of that table (`thin`), one row each: its words, how IDTrack was called, the two
-    shares (the kind's own where the design names none, "as above") and their difference with its interval where
-    that table holds one. A row on fewer than `values.SMALL` judged units (`few`) prints its shares as counts, k of n,
-    with no interval (the cells of `numbers`, and here the careful route scored after the opening). A kind with a
-    stronger careful route scored after the opening (`careful_after`) prints that route's share in the careful column,
-    with its interval where the row's units allow one, and the row across the table gives, beside that route's words,
-    the route the scorecard names with its share; a kind whose scored set was fixed after its rates had been read
-    carries `SET_MARK`, a kind whose halves differ in period `PERIOD_MARK`. A difference whose interval rounds to
-    nothing at two decimals (`NOTHING`) prints, in place of its interval, the share of identical answers."""
+    shares (the kind's own, without its interval, where the design names none; the file's first row prints IDTrack's
+    so) and their difference with its interval where that table holds one. A row on fewer than `values.SMALL` judged
+    units (`few`) prints its shares as counts, k of n, with no interval (the cells of `numbers`, and here the careful
+    route scored after the opening). A kind with a stronger careful route scored after the opening (`careful_after`)
+    prints that route's share in the careful column, with its interval where the row's units allow one, and the row
+    across the table gives, beside that route's words, the route the scorecard names with its share; a kind whose
+    scored set was fixed after its rates had been read carries `SET_MARK`, a kind whose halves differ in period
+    `PERIOD_MARK`. A difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its
+    interval, the share of identical answers."""
     from idtrack_reproducibility.paper.tables import SPAN, latex_text
     from idtrack_reproducibility.paper.tasks import AFTER_MARK, latex_words, made_cell
+    from idtrack_reproducibility.paper.words import printed as paper_words
 
     words = {p["idtrack"]: p for p in design.SCORECARD_PRINTED}
     order = list(design.JUDGE_WORDS) + [None]
@@ -239,9 +243,10 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         p = words.get(r.get("idtrack_key", ""))
         g = _group(r, p)
         if g != group and g is not None:
-            out.append({SPAN: f"\\textit{{{latex_text(design.JUDGE_WORDS[g]).capitalize()}}}"})
+            out.append({SPAN: f"\\textit{{{latex_text(paper_words(design.JUDGE_WORDS[g])).capitalize()}}}"})
             group = g
         cells = {name: numbers[name](r) for name in ("idtrack", "careful", "difference")}
+        own = {name: cells[name].split(" (")[0] for name in ("idtrack", "careful")}  # the kind's shares alone
         if p is None:
             out.append({"kind": latex_text(r["kind"]), "call": "--", **cells, "verdict": latex_text(r["verdict"])})
             if r["comparator"]:
@@ -258,7 +263,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
             cells["difference"] = (cells["difference"].split(" (")[0]
                                    + f" (identical answers: \\aft{{{stem}.identical}}){AFTER_MARK}")
         extra = (_concordance(p) if p.get("concordance") else "") + (_undated(p) if p.get("undated") else "")
-        out.append({"kind": latex_text(p["kind"]) + (SET_MARK if p.get("set_after_rates") else "")
+        out.append({"kind": latex_text(paper_words(p["kind"])) + (SET_MARK if p.get("set_after_rates") else "")
                     + (PERIOD_MARK if p.get("period") else ""),
                     "call": made_cell(p["call"], p.get("recorded", False)), **cells,
                     "verdict": latex_text(r["verdict"])})
@@ -266,8 +271,8 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                           f"{latex_words(p['population'])}{extra}{mark or (AFTER_MARK if extra else '')}"})
         if p.get("files"):
             prefix, file = p["files"]
-            out.append({"kind": f"\\hspace{{1em}}{latex_text(file)}{AFTER_MARK}",
-                        "call": made_cell(p["call"]), "idtrack": "as above",
+            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(file))}{AFTER_MARK}",
+                        "call": made_cell(p["call"]), "idtrack": own["idtrack"],
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.idtrack_minus_history_first", True), "verdict": "--"})
             out.append({"kind": f"\\hspace{{1em}}the file, then IDTrack{AFTER_MARK}",
@@ -276,10 +281,10 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                         "difference": _after_cell(f"{prefix}.history_then_idtrack_minus_history_first", True),
                         "verdict": "--"})
         for words_, made, idtrack, other, difference in p.get("thin", ()):
-            out.append({"kind": f"\\hspace{{1em}}{latex_text(words_)}{AFTER_MARK}",
+            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(words_))}{AFTER_MARK}",
                         "call": made_cell(*_call(made)),
-                        "idtrack": _after_cell(idtrack) if idtrack else "as above",
-                        "careful": _after_cell(other) if other else "as above",
+                        "idtrack": _after_cell(idtrack) if idtrack else own["idtrack"],
+                        "careful": _after_cell(other) if other else own["careful"],
                         "difference": _after_cell(difference, True) if difference else "--", "verdict": "--"})
     return out
 

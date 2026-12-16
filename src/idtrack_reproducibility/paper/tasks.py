@@ -1,13 +1,14 @@
-"""The real tasks of the paper: Figure 8b and Extended Data Table 2 read them from one constant of the design.
+"""The real tasks of the paper: Figure 8a and Extended Data Table 2 read them from one constant of the design.
 
 `design.TASK_ROUTES` holds, in the order and the words of `design.TASKS`, each task's unit, its n, its three routes
 (the usual route, the careful route and IDTrack), each with its words and the key that gives its number, and how
 IDTrack was called (`design.CALLS`). This module reads them as `Task` and `Way` (`TASKS`), says where the constant and
 `design.TASKS` disagree or a key is not declared (`problems`), gives the share of its unit that a route misses
-(`missed`, which places Figure 8b's marks), and writes the rows of Extended Data Table 2 (`table`, `records`), every
-number a key of the list of stated numbers or a row of the table of analyses made after the opening (docs/paper.md,
-"The real tasks"). What no figure draws of a task, a second outcome or the same outcome on another set, is a further
-row of the table under the task's own (`FURTHER`, `further_records`).
+(`missed`, which places Figure 8a's marks), and writes the rows of Extended Data Table 2 (`table`, `records`), every
+number a key of the list of stated numbers or a row of the table of analyses made after the opening, and the
+design's words in the paper's vocabulary (`words.printed`; docs/paper.md, "The real tasks"). What no figure draws of
+a task, a second outcome or the same outcome on another set, is a further row of the table under the task's own
+(`FURTHER`, `further_records`).
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from pathlib import Path
 from idtrack_reproducibility.paper import design
 from idtrack_reproducibility.paper.tables import Column, Table, latex_text
 from idtrack_reproducibility.paper.values import Source
+from idtrack_reproducibility.paper.words import printed
 
 __all__ = ["FILE", "FURTHER", "MARK_ONLY", "NO_MARK", "TASKS", "Task", "Way", "further_records", "made_cell",
            "missed", "problems", "records", "table", "written"]
@@ -81,7 +83,7 @@ def _read(groups=design.TASKS, routes=design.TASK_ROUTES) -> tuple[Task, ...]:
 
 
 TASKS = _read()
-"""The real tasks, in the paper's order (`design.TASKS`), as Figure 8b draws them and Extended Data Table 2 prints
+"""The real tasks, in the paper's order (`design.TASKS`), as Figure 8a draws them and Extended Data Table 2 prints
 them."""
 
 FURTHER = (
@@ -91,7 +93,7 @@ FURTHER = (
      "careful": {"words": "the sources tried in turn", "key": "crossmodal.legacy_turn_supported"},
      "call": {"words": "", "key": "crossmodal.legacy_idtrack_supported"}, "made": "none"},
     {"under": "give a count table deposited with symbols alone its gene ids back",
-     "unit": "rows exact matching does not read, deposits of mouse",
+     "unit": "rows that exact matching does not get right, deposits of mouse",
      "n": "{valn:uc_lists.unread_idtrack_share_mouse}",
      "usual": {"words": "a symbol updater on MGI’s table", "key": "uc_lists.unread_updater_share_mouse"},
      "careful": {"words": "the release’s own file", "key": "uc_lists.unread_release_file_share_mouse"},
@@ -99,7 +101,7 @@ FURTHER = (
 )
 """Further rows of Extended Data Table 2, each under the task it names (`under`, a task of `design.TASKS`): a second
 outcome of that task, counted on the same n, or the same outcome counted on another set, which its unit names, with
-its three routes as `design.TASK_ROUTES` writes them. Figure 8b draws the tasks of `design.TASK_ROUTES` alone."""
+its three routes as `design.TASK_ROUTES` writes them. Figure 8a draws the tasks of `design.TASK_ROUTES` alone."""
 
 
 def _further(rows=FURTHER) -> tuple[tuple[str, Task], ...]:
@@ -164,7 +166,7 @@ def problems(keys=None, rows=None, groups=design.TASKS, routes=design.TASK_ROUTE
     return out
 
 
-# ---- the share a route misses (Figure 8b) --------------------------------------------------------------------------
+# ---- the share a route misses (Figure 8a) --------------------------------------------------------------------------
 
 
 def _count(src, ref: str) -> float | None:
@@ -232,9 +234,10 @@ AFTER_MARK = r"$^{\dagger}$"
 
 
 def latex_words(words: str) -> str:
-    """Words with keys in braces as the manuscript prints them: `{key}` as `\\val{key}`, `{valc:key}` as
-    `\\valc{key}`, `{aftn:row}` as `\\aftn{row}` and so on; the rest escaped for LaTeX, a typographic apostrophe
-    as a plain one."""
+    """Words with keys in braces as the manuscript prints them: the design's phrases in the paper's vocabulary
+    (`words.printed`), `{key}` as `\\val{key}`, `{valc:key}` as `\\valc{key}`, `{aftn:row}` as `\\aftn{row}` and
+    so on; the rest escaped for LaTeX, a typographic apostrophe as a plain one."""
+    words = printed(words)
     out, at = [], 0
     for m in _BRACED.finditer(words):
         out.append(latex_text(words[at:m.start()].replace("’", "'")))
@@ -272,17 +275,18 @@ def made_cell(made: str, recorded: bool = False) -> str:
     """How IDTrack was called, in the table's short words (`design.CALLS`; ", without inferred links" added where
     inferred links were off)."""
     words = design.CALLS[made][0] + (", without inferred links" if recorded else "")
-    return latex_text(words.replace("’", "'"))
+    return latex_text(printed(words))
 
 
 def records(tasks: tuple[Task, ...] = TASKS) -> list[dict[str, str]]:
     """The table's records, one per task, each cell already LaTeX: the task (the first of its group led by the
-    group's name), its unit, its n, the usual and the careful route, how IDTrack was called and what it read."""
+    group's name), its unit, its n, the usual and the careful route, how IDTrack was called and what it gave; the
+    design's words in the paper's vocabulary (`words.printed`)."""
     out, group = [], None
     for task in tasks:
-        lead = f"\\emph{{{latex_text(task.group)}}}\\newline " if task.group != group else ""
+        lead = f"\\emph{{{latex_text(printed(task.group))}}}\\newline " if task.group != group else ""
         group = task.group
-        out.append({"task": lead + latex_text(task.task.replace("’", "'")), "unit": latex_words(task.unit),
+        out.append({"task": lead + latex_text(printed(task.task)), "unit": latex_words(task.unit),
                     "n": latex_words(task.n), "usual": route_cell(task.usual), "careful": route_cell(task.careful),
                     "made": made_cell(task.made), "call": route_cell(task.call)})
     return out

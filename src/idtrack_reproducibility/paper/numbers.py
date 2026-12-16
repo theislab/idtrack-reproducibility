@@ -16,10 +16,7 @@ which is closed, and are not results of the paper: nothing of the paper prints t
 from __future__ import annotations
 
 import csv
-import json
-import re
 from collections.abc import Callable
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +24,6 @@ from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import stated as S
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.tables import Column, Table
-from idtrack_reproducibility.paper.tables import latex_text as tables_text
 
 __all__ = ["CASES", "DESIGN", "G_BY_DISTANCE", "SURVEY", "SURVEY_DATING", "VOCABULARIES", "Declare", "declarations",
            "labelled", "define", "published", "register", "registry", "sealed", "tables", "twin_problems",
@@ -356,39 +352,23 @@ def define(d: Declare) -> None:
 
 
 def tables(repository: Path, data: Path | None = None) -> list[tuple[Table, list[dict[str, str]]]]:
-    """Every generated table of the paper, with its records: the halves of every accuracy and the scorecard, once they
-    exist in this repository (`_summaries`), and the real tasks (Extended Data Table 2, `tasks.written`), whose
-    numbers are keys the manuscript fills."""
+    """Every generated table of the paper, with its records: the scorecard (Extended Data Table 1), once it exists in
+    this repository (`_summaries`), and the real tasks (Extended Data Table 2, `tasks.written`), whose numbers are
+    keys the manuscript fills."""
     from idtrack_reproducibility.paper import tasks
 
     return _summaries(Path(repository)) + [tasks.written(Path(repository))]
 
 
-def _interval(fields: tuple[str, str, str], inner: V.Format, units: str = ""):
-    """A cell of an estimate with its interval from three fields of a record; "--" where they are empty, and the
-    judged units alone where the record's `units` field is under `values.SMALL` (no rate on so few units). `inner` is
+def _interval(fields: tuple[str, str, str], inner: V.Format):
+    """A cell of an estimate with its interval from three fields of a record; "--" where they are empty. `inner` is
     a format or a function of the record that gives it (the format of the row's own number)."""
     def cell(r: dict[str, str]) -> str:
-        if units and r.get(units) and float(r[units]) < V.SMALL:
-            n = int(float(r[units]))
-            return V.count()(n).tex + (" unit" if n == 1 else " units")
         if not all(r.get(f) for f in fields):
             return "--"
         fmt = inner(r) if callable(inner) and not isinstance(inner, V.Format) else inner
         return V.interval(fmt)([float(r[f]) for f in fields]).tex
     return cell
-
-
-def _inner(listed: dict[str, dict[str, str]], key: str) -> V.Format:
-    """The format of a held number of the list as its estimate prints (a percentage, or points), read from the list's
-    own `format`."""
-    return V.Format.from_spec(json.loads(listed[key]["format"])["inner"])
-
-
-def _as_points(fmt: V.Format) -> V.Format:
-    """A difference of two numbers of `fmt` in percentage points, with its places: of two percentages, the
-    difference times 100; of two numbers already in points, the same."""
-    return V.Format("number", fmt.decimals, scale=100 if fmt.kind == "percent" else fmt.scale)
 
 
 def _difference_places(r: dict[str, str]) -> V.Format:
@@ -414,76 +394,14 @@ def _counted(fields: tuple[str, str, str], key: str, inner: V.Format) -> Callabl
     return cell
 
 
-def _difference_cell(points: Callable[[dict[str, str]], V.Format]) -> Callable[[dict[str, str]], str]:
-    """The difference of the two halves of Extended Data Table 3, in points with its interval (`_interval`); where
-    the interval excludes zero (`differs`) and its end nearer zero would print as zero at the row's places, with the
-    fewest more places that print that end on its side of zero."""
-    def cell(r: dict[str, str]) -> str:
-        fmt = points(r)
-        if r.get("differs") == "1" and all(r.get(f) for f in ("difference_low", "difference_high")):
-            low, high = float(r["difference_low"]), float(r["difference_high"])
-            end, bound = (low, "at_least") if low > 0 else (high, "at_most")
-            places = fmt.decimals
-            while V.rounded(Decimal(str(end)) * Decimal(str(fmt.scale)), places, bound) == 0 and places < 6:
-                places += 1
-            fmt = V.Format(fmt.kind, places, scale=fmt.scale)
-        return _interval(("difference", "difference_low", "difference_high"), fmt)(r)
-    return cell
-
-
-DIFFERENCE = re.compile(r"(^|[._])(margin|minus)([._]|$)")
-"""A key named for a margin or for one route less another: a paired difference of two shares, printed in points
-(Extended Data Table 3), whatever the format of the key's own sentence."""
-
-
-def no_units(r: dict[str, str]) -> bool:
-    """Whether a row of the table of the halves has no judged unit in either half (Extended Data Table 3 leaves it
-    out; Supplementary Table 2 keeps it)."""
-    return all(float(r.get(f"{h}_units") or 0) == 0 for h in ("open", "sealed"))
-
-
-def not_printed(key: str) -> bool:
-    """Whether Extended Data Table 3 leaves a row of the table of the halves out (`design.HALVES_NOT_PRINTED`: a key,
-    or the start of keys)."""
-    from idtrack_reproducibility.paper import design
-
-    return any(key == k or (k.endswith("_") and key.startswith(k)) for k, _ in design.HALVES_NOT_PRINTED)
-
-
 def _summaries(repository: Path) -> list[tuple[Table, list[dict[str, str]]]]:
-    """The tables written from the list of stated numbers once they exist in this repository: the halves of every
-    accuracy side by side (`halves.FILE`; Extended Data Table 3 leaves out the rows of `design.HALVES_NOT_PRINTED`,
-    which Supplementary Table 2 keeps) and the scorecard (`scorecard.FILE`, printed with the design's words of each row:
-    `scorecard.printed`)."""
-    from idtrack_reproducibility.paper import halves, scorecard
+    """The table written from the list of stated numbers once it exists in this repository: the scorecard
+    (`scorecard.FILE`, printed with the design's words of each row: `scorecard.printed`). The halves of every accuracy
+    side by side are a supplementary file, not a printed table (`supplementary.table2`)."""
+    from idtrack_reproducibility.paper import scorecard
 
     out = []
     share = V.percent(1)
-    if (repository / halves.FILE).is_file():
-        with open(repository / halves.FILE, newline="", encoding="utf-8") as fh:
-            stored = list(csv.DictReader(fh, delimiter="\t"))
-        rows = [r for r in stored if not not_printed(r["key"]) and not no_units(r)]
-        left = sorted(r["key"] for r in stored if not_printed(r["key"]) or no_units(r))
-        with open(repository / S.LIST, newline="", encoding="utf-8") as fh:
-            listed = {r["key"]: r for r in csv.DictReader(fh, delimiter="\t")}
-
-        def own(r: dict[str, str]) -> V.Format:  # the row's number as the list prints it: a percentage, or points
-            fmt = _inner(listed, r["key"])
-            return _as_points(fmt) if DIFFERENCE.search(r["key"]) else fmt
-
-        def points(r: dict[str, str]) -> V.Format:
-            return _as_points(_inner(listed, r["key"]))
-
-        def key(r: dict[str, str]) -> str:
-            return "\\texttt{" + tables_text(r["key"]).replace(".", ".\\allowbreak{}") + "}"
-
-        columns = (Column("key", key),) + tuple(
-            Column(f"{h}_estimate", _interval((f"{h}_estimate", f"{h}_low", f"{h}_high"), own, f"{h}_units"))
-            for h in halves.HALVES) + (
-            Column("difference", _difference_cell(points)),)
-        where = {"key": {"not": left}} if left else {}
-        out.append((Table("halves", columns, V.Source(halves.FILE, {"where": where, "column": list(halves.COLUMNS)})),
-                    rows))
     if (repository / scorecard.FILE).is_file():
         with open(repository / scorecard.FILE, newline="", encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
