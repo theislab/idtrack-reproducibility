@@ -24,7 +24,7 @@ from idtrack_reproducibility.paper.figures import draw as D
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "draw"]
 
-HEIGHT = 6.09
+HEIGHT = 5.93
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 3
 """The lettered panels, a to c."""
@@ -93,7 +93,7 @@ def _hues(fig, top: float) -> float:
     and its knots) and in a panel of data (what fills a bar). Returns the panel's foot."""
     y = D.heading(fig, "b", "4 hues, each with one meaning; everything else is grey", LEFT, top)
     pitch = 0.15
-    lines = 7  # the green row and the orange take two
+    lines = 6  # the green row takes two
     height = 0.14 + lines * pitch
     ax = _canvas(fig, y - 0.01, height)
     mean_x, draw_x, data_x = 0.88, 2.5, 3.92
@@ -108,7 +108,7 @@ def _hues(fig, top: float) -> float:
     line = 0
     for word, colour, meaning in rows:
         yc = height - 0.14 - (line + 0.5) * pitch
-        line += 2 if word in ("green", "orange") else 1
+        line += 2 if word == "green" else 1
         if word == "greys":
             for j, g in enumerate((style.INK, style.SECONDARY, style.MUTED, style.LANE)):
                 ax.add_patch(Rectangle((INDENT + j * 0.042, yc - 0.03), 0.036, 0.06, facecolor=g, edgecolor="none"))
@@ -137,13 +137,10 @@ def _hues(fig, top: float) -> float:
             _bar(ax, d, yc, 0.16, 1.0, 0.06, style.ground("inferred"), hatch=True)
             _say(ax, d + 0.2, yc, "inferred")
         elif word == "orange":
-            D.knot(ax, "merge", x + 0.13, yc, size=6.2)
-            _say(ax, x + 0.32, yc, "a merge")
-            lower = yc - pitch
-            ax.annotate("", (x + 0.24, lower - 0.025), (x + 0.03, lower + 0.03), zorder=7,
+            ax.annotate("", (x + 0.24, yc - 0.025), (x + 0.03, yc + 0.03), zorder=7,
                         arrowprops={"arrowstyle": "-|>", "color": style.EVENT, "lw": 0.9, "mutation_scale": 5,
                                     "shrinkA": 0, "shrinkB": 0, "connectionstyle": "arc3,rad=-0.3"})
-            _say(ax, x + 0.32, lower, "a name passed to another gene")
+            _say(ax, x + 0.32, yc, "onto another gene’s row")
             _bar(ax, d, yc + 0.012, 0.16, 0.8, 0.04, style.MUTED)
             ax.add_patch(Rectangle((d, yc - 0.032), 0.05, 0.018, facecolor=style.HARM, edgecolor="none", zorder=3))
             _say(ax, d + 0.2, yc, "on another gene")

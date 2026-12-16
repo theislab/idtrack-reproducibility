@@ -354,7 +354,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
                                        last=TARGET, early=EARLY, scale=0.75, agree=None)
     ax.set_ylabel("release dated to", labelpad=1.5)
     floor = ax.get_ylim()[0]
-    ax.text(floor + 1.5, floor + 9.5, "agree", ha="left", va="center", fontsize=style.SIZE["small"],
+    ax.text(floor + 0.8, floor + 12.5, "agree", ha="left", va="center", fontsize=style.SIZE["small"],
             color=style.SECONDARY)
     # the key of the marks' areas, in the plot's empty lower right corner
     shown = [n for n in (1, 10, 50) if n <= biggest]
