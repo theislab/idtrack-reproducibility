@@ -420,8 +420,8 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
     y = _title(fig, "e", src.words("{valc:survey.packaged_share}% of dated series carry one of "
                                    "{survey.packaged_references} shared references",
                                    bare="the shared references, by the series that carry them"), _MID, top, _RIGHT,
-               f"the {_SHOWN} largest, in the order they cover the series; filled: named most\noften as the 10x "
-               "reference of its release; a name twice: 2 sets of genes")
+               f"the {_SHOWN} largest, in the order they cover the series; filled: named most\noften as its "
+               "release’s 10x Genomics reference; a name twice: 2 gene sets")
     rows = []
     for ref in cover["top"]:
         same = [p for p in named if p["organism"] == ref["organism"] and p["band"] == ref["band"]

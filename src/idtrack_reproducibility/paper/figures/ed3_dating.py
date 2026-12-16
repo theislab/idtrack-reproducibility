@@ -344,7 +344,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
     break of the axis."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
     vendor = vendor_releases(src.repository)
-    y = _title(fig, "c", "contradicted lists gather at the releases of 10x references", left, top, right, src.words(
+    y = _title(fig, "c", "contradicted lists gather at the releases of 10x Genomics references", left, top, right, src.words(
         "{survey.contradicted_series} of {survey.contradicted_stated} stated releases; stroke: the list’s\nrange; "
         "filled: a 10x reference named; grey lines: their releases"))
     side_w = 0.42

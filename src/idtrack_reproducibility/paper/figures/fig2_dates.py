@@ -128,7 +128,7 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     _text(ax, at(end) + 0.1, axis_y - 0.04, "months since the release", va="top")
     rows = ((to_sub, 2.8, style.INK, "to submission", src.words("{valc:survey.age_median_months}")),
             (to_public, 2.8, style.MUTED, "to the public release", src.words("{survey.age_public_months}")),
-            (newest, 1.0, style.SECONDARY, "the same, on the newest 10x reference",
+            (newest, 1.0, style.SECONDARY, "the same, newest 10x Genomics reference",
              src.words("{valc:survey.age_newest_reference_months}")))
     pitch = 0.18
     ys = [axis_y + 0.11 + (len(rows) - 1 - k) * pitch for k in range(len(rows))]
