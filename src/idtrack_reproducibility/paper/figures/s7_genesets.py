@@ -462,7 +462,7 @@ def _case(fig, src: Sources, left: float, right: float, bottom: float, height: f
 def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Panel c: the entries each route answers with another gene, a bar of their share of the list and their count
     after it, list by list (both halves): the approved symbols every route decides, with IDTrack's row (its answers
-    that carry the symbol asked on a second gene record the pale part of its bar, counted beside the rest), and four
+    that carry the symbol asked on a second gene record the pale part of its bar, counted beside the whole), and four
     published lists, set apart, under which IDTrack's row says where its answers on them are drawn. Over the rows,
     one approved symbol the updater rewrites as another gene's (`_case`)."""
     routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL, CALL)
@@ -515,8 +515,8 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
                 lo, hi = float(row["harm_boot_lo"]), float(row["harm_boot_hi"])
                 ax.plot([lo, hi], [k, k], color=style.INK, linewidth=style.LINE, zorder=4, solid_capstyle="butt")
             shown = approved_count(src, route[0], row) if collection == CENSUS else D.count(int(row["harm"]))
-            if second:  # the solid part and the pale part, each counted
-                shown = src.words("{aftn:" + REST[route[0]] + "} + {aftk:" + SECOND_RECORD[route[0]] + "}")
+            if second:  # the whole bar's count, and of it the pale part's
+                shown = src.words(shown + " ({aftk:" + SECOND_RECORD[route[0]] + "} pale)")
             _value(ax, max(harm, hi), k, shown)
         if b == 0:
             _labels(fig, ax, ys, routes)

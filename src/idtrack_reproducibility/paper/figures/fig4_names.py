@@ -151,8 +151,9 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     x = scale.x
     end = x(last_release) + 0.5
     year_of, _, _ = D.release_context("homo_sapiens", list(range(first_release, last_release + 1)))
-    for r in range(first_release, last_release + 1):  # every tenth release with its year, and the target release
-        if r % 10 == 0 or r == last_release:
+    for r in range(first_release, last_release + 1):  # every tenth release with its year, and the target release,
+        # which stands free: a tenth release nearer to it than 8 releases is not written
+        if (r % 10 == 0 and last_release - r >= 8) or r == last_release:
             lanes.annotate(f"{r}\n{year_of[r]}", (x(r), axis_y), xytext=(0, -D.SPINE - 1.6),
                            textcoords="offset points", ha="center", va="top", fontsize=style.SIZE["small"],
                            color=style.SECONDARY, annotation_clip=False, linespacing=1.05)
@@ -522,7 +523,7 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     every gene with and without a date and whose published association only the dated call finds again
     (`ed5_names.counter_case`): the one name the two calls match to different genes, each gene, and what becomes of
     the association. Under, the signatures of both halves, one square each (filled: every gene found and the
-    published association found again; outlined: every gene found; small and grey: not every gene found), by the
+    published association shown again; outlined: every gene found; small and grey: not every gene found), by the
     matrix's own names, the newest archived table and IDTrack given no release, with the count of those of which
     every gene is found (rows of the table of analyses made after the opening: the dagger at the title covers them);
     the signature of the case is banded."""
@@ -563,8 +564,8 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         ax.text(cols[0], mid - 0.11, f"of {cohort}", fontsize=style.SIZE["small"], ha="left", va="top",
                 color=style.SECONDARY)
         for yc, kind, filled, words, gene, state, fate in (
-                (ys[0], "idtrack", False, "no release", undated, "whole", "not found"),
-                (ys[1], "idtrack", True, "names dated", dated, "again", "found")):
+                (ys[0], "idtrack", False, "no release", undated, "whole", "not shown"),
+                (ys[1], "idtrack", True, "names dated", dated, "again", "shown again")):
             ax.add_patch(FancyArrowPatch((cols[0] + wide + 0.075, mid), (cols[1] - 0.02, yc), arrowstyle="-",
                                          color=style.SECONDARY, linewidth=style.LINE, zorder=1, shrinkA=0,
                                          shrinkB=0))
@@ -610,7 +611,7 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     # the key of the squares
     ky = rows_top - len(DECIDED_ROUTES) * row_h - 0.1
     x = x0
-    for state, words in (("again", "association found again"), ("whole", "every gene found"), ("short", "not every")):
+    for state, words in (("again", "association shown again"), ("whole", "every gene found"), ("short", "not every")):
         E._signature(ax, x + 0.04, ky, state, style.SECONDARY, size=4.4)
         t = ax.text(x + 0.11, ky, words, fontsize=style.SIZE["small"], ha="left", va="center",
                     color=style.SECONDARY)
