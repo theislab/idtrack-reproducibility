@@ -201,7 +201,7 @@ def _dotted(ax, x0: float, x1: float, y: float) -> None:
 
 
 def _bar_line(ax, x: float, y0: float, y1: float) -> None:
-    """A bar fixed beforehand, as a dashed line."""
+    """A criterion or a threshold fixed beforehand, as a dashed line."""
     ax.plot([x, x], [y0, y1], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6), zorder=2)
 
 
@@ -656,7 +656,7 @@ def named(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 def further(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The six organisms on which nothing was developed, and zebrafish apart under a rule, beside the controls of
     panel c that decide whether each is judged: the share of IDTrack's inferred answers that are exactly the
-    sequence's gene, a point with its interval on an axis from 50 % with the bar fixed beforehand (in grey, with the
+    sequence's gene, a point with its interval on an axis from 50 % with the threshold fixed beforehand (in grey, with the
     organism's name, where the controls did not pass); the verdict by the rules fixed beforehand, computed here
     from the same table; of the answers that are ties, how many include the sequence's gene (an analysis after the
     held-out half was opened); the share of answers on another gene. The title names the organisms that meet the

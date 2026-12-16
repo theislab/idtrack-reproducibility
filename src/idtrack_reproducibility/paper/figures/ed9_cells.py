@@ -619,5 +619,5 @@ def draw(repository: Path, data: Path | None = None):
     _walked(fig, src, left=m, right=3.12, top=3.42, bottom=1.75)
     _judged(fig, src, left=3.20, right=_W - m, top=3.42, bottom=1.51)
     _rebuilt(fig, src, left=m, right=3.12, top=1.67, bottom=0.04)
-    _second_tier(fig, src, left=3.20, right=_W - m, top=1.45, bottom=0.04)
+    _second_tier(fig, src, left=3.20, right=_W - m, top=1.39, bottom=0.04)
     return fig
