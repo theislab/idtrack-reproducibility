@@ -537,12 +537,12 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
 def chain(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Held-out retired IDs where neither Ensembl's gene history nor its events of transcripts and translations
     record a successor and whose assembly Ensembl's chain files join to the current one, with one gene by sequence:
-    the share IDTrack names that gene for (the right gene: one definition with Figure 6d and the text), its bar split by what the answer rests on
-    (an inferred link, hatched green: the precision table's exact inferred answers across assemblies, of the same
-    IDs; IDTrack's successor by transcripts, its pale fill, which decides the rest by the transcripts' own IDs
-    kept at later releases), and the share the rule on gene models (the old gene's model carried by the chain onto
-    the current gene models) names exactly that gene (the grey of a route that reads no history), each with its
-    interval."""
+    the share IDTrack names that gene for (the right gene: one definition with Figure 6d and the text), its bar split by
+    what the answer rests on (an inferred link, hatched green: the precision table's exact inferred answers across
+    assemblies, of the same IDs; IDTrack's successor by transcripts, its pale fill, which decides the rest by the
+    transcripts' own IDs kept at later releases), and the share the rule on gene models (the old gene's model carried by
+    the chain onto the current gene models) names exactly that gene (the grey of a route that reads no history), each
+    with its interval."""
     try:
         rows = {r["organism"]: r for r in src.table(CHAIN, fold="sealed", organism=("homo_sapiens", "mus_musculus"))}
         exact = {r["organism"]: r for r in src.table(PRECISION, fold="sealed", scope="across",

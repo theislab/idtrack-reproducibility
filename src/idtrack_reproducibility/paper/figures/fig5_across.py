@@ -163,10 +163,11 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     open half), matched by the three routes to the release the matrix was quantified again at, each route on a line
     of its own from the row: the usual route, a join by name, which ends on no gene; the careful route, the sources
     tried in turn (NCBI's record of the ID, Ensembl's table of that release, HGNC's file and the name itself, each
-    tried where the one before names no gene), which ends on another gene; IDTrack, given no release as the task's call is (`DATED`), which enters the graph at the id and is carried
-    by Ensembl's record to the target release. Each route's line ends on the gene it gives, and at the right, on the
-    same line, on the correlation of the row with that gene across the same tumors (from 0 to 1; IDTrack's printed).
-    The page holds only what the matrix holds: its size, its head and the row."""
+    tried where the one before names no gene), which ends on another gene; IDTrack, given no release as the task's call
+    is (`DATED`), which enters the graph at the id and is carried by Ensembl's record to the target release. Each
+    route's line ends on the gene it gives, and at the right, on the same line, on the correlation of the row with that
+    gene across the same tumors (from 0 to 1; IDTrack's printed). The page holds only what the matrix holds: its size,
+    its head and the row."""
     from idtrack_reproducibility.experiments.crossmodal.legacy.routes import TARGET
 
     title = "one row of a legacy tumor matrix, three routes: only IDTrack matches it to its gene"
@@ -611,9 +612,9 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
     tinted, and compressed beyond it (`FOLD`), each change of scale a break on the axis. By the scorecard's verdict
     (`VERDICT_INK`, as Extended Data Figure 6a marks it) a table that is ahead is in ink and one within the margin
     grey; a table that is behind or inconclusive is in ink with its 95% interval, which shows why, and is named under
-    its kind with its difference (a row of the table of analyses made after the opening). In each kind the table furthest ahead beyond the margin is named beside its mark, so that a
-    gain is read as a loss is. The title's count (`LEVEL`) stands only where it is the count of the tables drawn as
-    ahead or within."""
+    its kind with its difference (a row of the table of analyses made after the opening). In each kind the table
+    furthest ahead beyond the margin is named beside its mark, so that a gain is read as a loss is. The title's count
+    (`LEVEL`) stands only where it is the count of the tables drawn as ahead or within."""
     margin = float(src.raw("scorecard.margin_points") or 2)
     try:
         tabs = paired_tables(src)

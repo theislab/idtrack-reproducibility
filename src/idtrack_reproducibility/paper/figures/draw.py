@@ -70,8 +70,8 @@ from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
 __all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE",
-           "EVENTS", "TWO_TIERS", "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key", "break_mark", "measure",
-           "text_width", "tied", "units", "wrap", "awaiting", "bend", "direct_labels", "entry", "fills", "gene_model",
+           "EVENTS", "TWO_TIERS", "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key", "break_mark",
+           "measure", "text_width", "tied", "units", "wrap", "awaiting", "bend", "direct_labels", "entry", "fills", "gene_model",
            "ground", "heading", "hop", "join", "knot", "lane", "mark", "molecules", "note", "numeral", "page",
            "percent", "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span",
            "statement", "successor", "tinted", "verdict", "volume", "walked", "when", "words", "axis_title"]

@@ -554,7 +554,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
             or "no careful route", grey=True)
         if ed_table.few(r) and file_right:  # on so few deposits no rate is printed: the rows counted, both routes
             if D.count(file_right[1]) != src.words(f"{{valn:{key}}}", bare=D.count(file_right[1])):
-                raise ValueError(f"{RELEASE_FILE}: the release's file and IDTrack are not counted on the same rows")
+                raise ValueError(f"{RELEASE_FILE}: the reference's file and IDTrack are not counted on the same rows")
             D.mark(ax, m1, yc + up, "idtrack", dated, 3.3, z=5)
             say(m1 + 0.07, yc + up, src.words(f"{{valk:{key}}} of {{valn:{key}}} rows", bare=""))
             D.mark(ax, m1, yc - down, "careful", True, 3.3, z=5)

@@ -499,13 +499,13 @@ gene ids hidden: `<SHARED>.all.<route>.right_weighted`, the share of rows given 
 weighted by the series that carry it, with its interval over references; `<SHARED>.all.<route>.another_gene`, the
 route's rows put on another gene, among every scored row of the references (its n)."""
 REFERENCES = (("exact_target", "exact matching", "usual", False, None),
-              ("table_right_tiers", "release’s file", "careful", True, "record"),
+              ("table_right_tiers", "reference’s file", "careful", True, "record"),
               ("idtrack_selfdated", "IDTrack", "idtrack", True, "record"),
               ("idtrack_undated", "given no release", "idtrack", False, "record"))
 """The routes of the shared references: the route as the rows name it, its words, its kind, whether it is given the
 list's date (IDTrack: dates the list from its own names), and what its answers rest on."""
 DEPOSITS = (("updater_target", "HGNC-based updater", "usual", False, None, "uc_lists.unread_updater_share", None),
-            ("table_right_tiers", "release’s file", "careful", True, "record",
+            ("table_right_tiers", "reference’s file", "careful", True, "record",
              "uc_lists.unread_release_file_share", "{uc_lists.release_file_another_human}"),
             ("idtrack_selfdated", "IDTrack", "idtrack", True, "record", "uc_lists.unread_idtrack_share",
              "{uc_lists.idtrack_another_human}"),
@@ -581,7 +581,7 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
     """A list of names alone, given its gene ids back, in two blocks side by side, each the routes as rows with the rows
     given their own gene id as a bar from zero. Left, the census's shared references with their gene ids hidden: the
     share of rows, each reference weighted by the series that carry it, with its interval over references, by exact
-    matching, the release's file through both tiers, IDTrack dating each list from its own names and IDTrack given no
+    matching, the reference's file through both tiers, IDTrack dating each list from its own names and IDTrack given no
     release (rows of the table of analyses made after the opening). Right, the held-out human deposits of names alone
     (the deposits and their distinct gene lists counted in the block's head, `_deposits`): of the rows that exact
     matching misses, those each route gives their gene id (an updater built on HGNC's file in the place of exact

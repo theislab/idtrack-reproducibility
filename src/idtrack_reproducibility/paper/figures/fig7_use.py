@@ -457,12 +457,13 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 
 def classifier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """CellTypist under CELLxGENE Discover's names. The title: the absent features of its held-out models, those
-    without a name of the portal, that IDTrack gives a name (a stated key, its count of the count). Left, the absent features of the held-out models that each route
-    gives a name of the portal, as bars filled by what the names rest on. Right, one row per deposit (those not
-    seen before the freeze that IDTrack given no release labels): the cells labeled as their authors did by exact
-    matching (the usual route's diamond) and by IDTrack given no release (the open circle), each less the matching
-    at the deposit's own release (the line at zero, the careful route's square at its head), in points; under the
-    axis IDTrack's mean difference (`LABELS`, a row of the table of analyses made after the opening)."""
+    without a name of the portal, that IDTrack gives a name (a stated key, its count of the count). Left, the absent
+    features of the held-out models that each route gives a name of the portal, as bars filled by what the names rest
+    on. Right, one row per deposit (those not seen before the freeze that IDTrack given no release labels): the cells
+    labeled as their authors did by exact matching (the usual route's diamond) and by IDTrack given no release (the open
+    circle), each less the matching at the deposit's own release (the line at zero, the careful route's square at its
+    head), in points; under the axis IDTrack's mean difference (`LABELS`, a row of the table of analyses made after the
+    opening)."""
     y = _heading(fig, "d", src.words(
         "IDTrack names {valk:uc_models.classifier_idtrack_back_share} of the "
         "{valn:uc_models.classifier_idtrack_back_share} features of " + CLASSIFIER_NAME + "’s models that "

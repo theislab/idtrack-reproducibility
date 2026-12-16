@@ -145,9 +145,10 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
 def pairs(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Two dated human series (rows of the table of analyses made after the opening, `PAIRS`): on one scale from zero,
-    the genes that a join of the two lists loses on average over every pair, by name (the usual route's open diamond; in black from zero the named protein-coding genes among
-    them, labelled under the bar) and by gene id (the open triangle of a join by gene id), each with its number; and
-    under them what the numbers are, with the share of such pairs that are of different releases."""
+    the genes that a join of the two lists loses on average over every pair, by name (the usual route's open diamond; in
+    black from zero the named protein-coding genes among them, labelled under the bar) and by gene id (the open triangle
+    of a join by gene id), each with its number; and under them what the numbers are, with the share of such pairs that
+    are of different releases."""
     y = _title(fig, "b", "by name, pairs of dated human series lose thousands of genes", left, top, right)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))

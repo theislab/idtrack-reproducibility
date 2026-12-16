@@ -237,9 +237,10 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     tasks with its interval over the table's units (the experiment's own), the tables of a task in the order of their
     difference. The band of the margin fixed beforehand is grey, one point either side dotted; each table is marked
     by its verdict as Figure 5c marks it (`VERDICT_INK`), and the tables whose interval lies wholly below zero (the
-    rows 7.3 of the table of analyses made after the opening, by their names) carry their values; the axis is drawn at full scale from −2.5 to 3 points and compressed eightfold
-    beyond, so that every table stands at its value. The title counts, of the tables with a verdict by the
-    scorecard's rule, those within the margin or ahead (row 7.6, as Figure 5c states it)."""
+    rows 7.3 of the table of analyses made after the opening, by their names) carry their values; the axis is drawn at
+    full scale from −2.5 to 3 points and compressed eightfold beyond, so that every table stands at its value. The title
+    counts, of the tables with a verdict by the scorecard's rule, those within the margin or ahead (row 7.6, as Figure
+    5c states it)."""
     one = "after.crossmodal.tables_within_1"
     below = "after.crossmodal.tables_below_zero"
     margin = src.raw("scorecard.margin_points") or 2

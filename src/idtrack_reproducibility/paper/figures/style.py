@@ -96,8 +96,8 @@ __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT",
            "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RIBBON",
            "ROUTE_GREY", "printed",
            "AXIS_TITLE", "SECONDARY", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
-           "TINT_STRENGTH", "WALKED", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
-           "quiet", "save", "tint", "use"]
+           "TINT_STRENGTH", "WALKED", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter",
+           "lightness", "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""

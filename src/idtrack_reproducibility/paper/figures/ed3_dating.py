@@ -17,7 +17,8 @@ Seven panels on one sheet:
   Genomics reference, with the releases of those references as hairlines and, beside the plot, the series at each
   dated release;
 - d, the series counted once (`once`): every series that states a release or names a 10x Genomics reference and
-  has a dated whole list, as one bar in nested grades of contradiction (rows of the table of analyses made after the opening);
+  has a dated whole list, as one bar in nested grades of contradiction (rows of the table of analyses made after the
+  opening);
 - e, IDTrack's own dating (`own_dating`): on the held-out lists, the share of stated releases that IDTrack's dating
   includes beside the share the dating by overlap includes, over every list, by length of list and by what the
   deposit names;
@@ -339,10 +340,10 @@ def vendor_releases(repository: Path) -> list[int]:
 def contradictions(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Each contradicted statement (a series' stated release that the range of one of its lists does not include):
     the release stated against the release its list is dated to, with the releases of the 10x Genomics references as
-    hairlines (the form of `panels.stated_against_dated`). Each mark carries the tick of its list's range; at the right, on the plot's own axis of releases, the series
-    at each release that a list is dated to, in black at a release of those references; and inside the plot's empty
-    corner the key of the marks' areas. A stated release before `EARLY` stands in one column at the left, past a
-    break of the axis."""
+    hairlines (the form of `panels.stated_against_dated`). Each mark carries the tick of its list's range; at the right,
+    on the plot's own axis of releases, the series at each release that a list is dated to, in black at a release of
+    those references; and inside the plot's empty corner the key of the marks' areas. A stated release before `EARLY`
+    stands in one column at the left, past a break of the axis."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
     vendor = vendor_releases(src.repository)
     y = _title(fig, "c", "contradicted lists gather at the releases of 10x Genomics references", left, top, right, src.words(

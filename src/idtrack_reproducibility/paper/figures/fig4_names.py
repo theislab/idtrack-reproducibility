@@ -629,8 +629,8 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 def marks_key(fig, bottom: float) -> float:
     """The key of the routes' marks across the sheet with its foot at `bottom` (inches; `draw.marks_key`): the usual
     route's open diamond, the careful route's filled square, and IDTrack's circle, filled where it was given a date
-    or a release (the paper's date, or the date of its names) and open where it was given no release, and the orange of an answer on another gene. Returns the
-    height of its top."""
+    or a release (the paper's date, or the date of its names) and open where it was given no release, and the orange of
+    an answer on another gene. Returns the height of its top."""
     items = (("usual", False, "usual route"), ("careful", True, "careful route"),
              ("idtrack", True, "IDTrack, given a date or a release"), ("idtrack", False, "IDTrack, given no release"),
              (None, None, "another gene"))
