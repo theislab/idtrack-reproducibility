@@ -2,8 +2,8 @@
 
 Sizes. A figure is drawn at the size it is printed: as wide as the journal's text (`WIDTH`, the class's 372 pt
 `\\textwidth`) or narrower, at most `HEIGHT["main"]` tall in the main text and `HEIGHT["extended"]` in the Extended
-Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
-TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
+Data, so that its legend fits on its page. Type is set at 6.5 pt, a panel's title at 8 pt bold, in one sans-serif face
+(`face()`), embedded as TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
 without grids but one hairline reference, legends without frames; the title of an axis is set in the smallest size
 and the secondary grey, in every figure (`AXIS_TITLE`: the defaults of `use`, and `draw.axis_title` for an axis drawn
 by hand). Every figure is written as a vector PDF (what the paper includes) and a PNG of 300 dpi beside it (`save`).
@@ -184,8 +184,10 @@ ROUTE_GREY = {"idtrack": INK, "careful": SECONDARY, "usual": MUTED, "chance": MU
 """The grey of each kind of route's bar and mark: IDTrack in ink, a careful route in the secondary grey, the usual
 route, chance and any other route in the muted grey; a gene list in the secondary grey."""
 
-SIZE = {"title": 7.0, "label": 6.5, "tick": 6.0, "note": 5.6, "small": 5.2}
-"""Type sizes (pt): a panel's title, axes' labels and direct labels, tick labels, notes, the smallest annotations."""
+SIZE = {"title": 8.0, "label": 6.5, "tick": 6.5, "note": 6.5, "small": 6.5}
+"""Type sizes (pt): a panel's title, axes' labels and direct labels, tick labels, notes, the smallest annotations. A
+sheet is printed at the size it is drawn (`WIDTH`, 131 mm), and nothing on it is set under 6.5 pt: the words of a
+panel differ by weight and by grey, not by size; only its title is larger."""
 SMALLEST = min(SIZE.values())
 LETTER = 8.0
 """A panel letter (bold, lower case)."""
@@ -196,7 +198,7 @@ MARGIN = 0.03
 AXIS_TITLE = "small"
 """The size (a key of `SIZE`) of the title of every axis, in every figure, set in the secondary grey: matplotlib's
 axis labels take it from `use`, an axis drawn by hand from `draw.axis_title`. No figure sets its own."""
-LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.088}
+LEAD = {"title": 0.134, "label": 0.108, "tick": 0.108, "note": 0.108, "small": 0.108}
 """The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""

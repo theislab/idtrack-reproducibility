@@ -252,7 +252,7 @@ def test_the_style_sizes():
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     assert style.WIDTH == pytest.approx(372 / 72.27) and round(style.WIDTH, 3) == 5.147
     assert style.HEIGHT["main"] == 6.45 and style.HEIGHT["extended"] == 6.69
-    assert min(style.SIZE.values()) >= 5.2 and max(style.SIZE.values()) <= 7.0
+    assert min(style.SIZE.values()) >= 6.5 and max(style.SIZE.values()) == style.SIZE["title"] == 8.0
     assert style.LETTER == 8.0 and style.LINE == 0.5
     assert set(style.HUES.values()) == {"#2f5fd0", "#c34a00", "#00805d", "#c0399a"}
     assert len(set(style.MARKS.values())) == len(style.MARKS)
