@@ -376,6 +376,7 @@ def agreement(fig, src: Sources, top: float, left: float, right: float) -> float
     return y - 0.03 - tall - 0.27
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure: two bands of two panels whose rows stand on the same lines, and the agreement across the sheet
     under them, placed by hand (inches from the sheet's lower left corner), each band under the taller panel of the

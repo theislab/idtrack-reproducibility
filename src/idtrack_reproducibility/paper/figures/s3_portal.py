@@ -562,6 +562,7 @@ GAP = 0.17
 """The room between one panel's lowest line and the next panel's title."""
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand from the top (inches from the sheet's lower left corner): each panel
     returns the height under its lowest line and the next stands `GAP` under it."""

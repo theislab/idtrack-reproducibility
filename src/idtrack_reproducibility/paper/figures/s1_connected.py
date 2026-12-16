@@ -334,8 +334,7 @@ def eras(fig, src: Sources, top: float, bottom: float) -> None:
                 raise ValueError(f"the share on another gene {share} lies off its axis (0 to {most})")
             return strip_base + strip_h * share / most
 
-        _words(ax, x0 + cell_w / 2, h - 0.055, f"{words.split(' ')[0]}, {name}" if family != KINDS[0][0]
-               else f"{words}, {name}", ha="center")
+        _words(ax, x0 + cell_w / 2, h - 0.055, f"{words.split(' ')[0]}, {name}", ha="center")
         for foot in (base, strip_base):
             ax.plot([x0, x0 + cell_w], [foot, foot], color=style.SECONDARY, linewidth=style.LINE,
                     solid_capstyle="butt")
@@ -611,6 +610,7 @@ def controls(fig, src: Sources, top: float, bottom: float, left: float) -> None:
 # ---- the sheet ------------------------------------------------------------------------------------------------------
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet’s lower left corner)."""
     src = Sources(repository, data)

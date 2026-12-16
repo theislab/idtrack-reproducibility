@@ -578,6 +578,7 @@ LOW_SPLIT = 3.12
 """Where panel e starts."""
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand from the top (inches from the sheet's lower left corner): each row of
     panels returns the height under its lowest line and the next stands `GAP` under it: a; b and c; d and e."""

@@ -600,6 +600,7 @@ def _forest(ax, x_of, y: float, value: float, low: float | None, high: float | N
 # ---- the sheet ------------------------------------------------------------------------------------------------------
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner), in the order of their
     letters: a, the tasks under the key of the routes, across the sheet; b, the scorecard, across the sheet under it

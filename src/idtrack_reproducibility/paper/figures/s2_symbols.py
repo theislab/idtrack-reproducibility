@@ -251,7 +251,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     low = _axis(ax, share, yy + 0.085, (0.0, 0.5, 1.0), "matched to the right gene")
     _axis(ax, pts, yy + 0.085, (0.0, 4.0, 8.0, 12.0), None, form=lambda t: f"{t:.0f}")
     # the parts of the human margin, keyed under the axis of points, flush right
-    yk = low + style.LEAD[style.AXIS_TITLE] - 0.036
+    yk = low - 0.03
     x = RIGHT
     for part, words, colour in reversed(parts):
         t = _words(ax, x, yk, f"{words} " + src.words(f"{{aft:after.authority_record.committee_margin.{part}}}"),
@@ -472,6 +472,7 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
 # ---- the sheet ------------------------------------------------------------------------------------------------------
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet’s lower left corner)."""
     src = Sources(repository, data)

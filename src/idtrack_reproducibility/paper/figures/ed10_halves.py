@@ -212,6 +212,7 @@ def _row3(fig, rows, top: float) -> float:
     return y - 0.03 - height
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The sheet: three bands of panels, placed by hand in inches from the sheet's foot, each under the one above
     it."""

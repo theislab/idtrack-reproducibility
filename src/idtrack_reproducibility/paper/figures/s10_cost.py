@@ -497,6 +497,7 @@ def range_(fig, src: Sources, top: float, bottom: float, left: float, right: flo
              fontsize=style.SIZE[style.AXIS_TITLE], color=style.SECONDARY, ha="center", va="top")
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner): a and b across the sheet
     on one set of rows, c and d under them."""

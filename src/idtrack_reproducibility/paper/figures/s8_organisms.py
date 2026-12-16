@@ -392,6 +392,7 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                     color=style.INK, annotation_clip=False)
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner): a and b across the sheet,
     one under the other on the same scales; c and d side by side under them."""

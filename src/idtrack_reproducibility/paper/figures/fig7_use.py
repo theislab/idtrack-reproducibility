@@ -499,7 +499,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
                              or len(stated) != int(src.raw("uc_models.accuracy_careful_deposits"))):
         raise ValueError("the deposits under panel d are not those of the title's difference")
     px0 = split + 0.12
-    D.note(fig, "points from the\ndeposit’s release", px0, y - 0.04, color=style.SECONDARY)
+    D.note(fig, "cells labeled, points from\nthe deposit’s release", px0, y - 0.04, color=style.SECONDARY)
     pitch = 0.076
     plot_top = y - 0.04 - 2 * style.LEAD["note"] - 0.1
     plot_bottom = plot_top - pitch * len(units)
@@ -631,6 +631,7 @@ def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: 
         framed(fig, left + INDENT, bottom + 0.2, right - left - INDENT - 0.05, top - bottom - 0.45, what)
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner): a across the sheet; b and
     c, the larger, under it; d and e over the key of the routes' marks at the sheet's foot."""
