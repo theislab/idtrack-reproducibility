@@ -1,25 +1,28 @@
 """Supplementary Figure 9: how published analyses that join public single-cell datasets state what they did with
-genes. The survey of practice (docs/experiments/practice.md): open-access articles read with a codebook fixed before
-any article was read, each article read twice by readers blind to each other.
+genes. The survey of practice (docs/experiments/practice.md): open-access articles coded with a codebook fixed before
+any article was examined, each article coded twice by coders blind to each other.
 
-Five panels on one sheet, each drawn as things (one mark per article), each row with its count beside its marks, read
-from the experiment's published records (the first reading coded per article, checked against its table of counts):
+Five panels on one sheet. Panels a to d draw things, one square per article, every group of articles on one row
+with its count at the row's end, from the experiment's published records (the first coding per article, checked
+against its table of counts); a filled square is an article that states what the row names, an open one an article
+that does not, and the key stands under panel a's title:
 
-- a, how genes were matched (`matched`): every eligible article of the first reading, by what it says of how it
+- a, how genes were matched (`matched`): every eligible article of the first coding, by what it says of how it
   matched the genes of its datasets;
 - b, what the articles state of the release (`release`): the same articles by what they state of the annotation
   release their inputs were written at;
 - c, the genes not shared (`unshared`): the same articles by what they did with the genes that not every dataset
-  holds, and whether they reported the loss or named a tool that converts or updates identifiers;
+  contains, then those that reported the loss with a number and those that named a tool that converts or updates
+  identifiers;
 - d, on the articles' own inputs (`inputs`): the articles whose inputs are public GEO series, as far as their lists
-  could be read, dated and joined, and those whose join by symbol puts two different genes in one row;
-- e, the two readings (`agreement`): Cohen's kappa of the two readers for each item the panels read, with its
+  could be retrieved, dated and joined, and in orange those whose join by name puts two different genes in one row;
+- e, the two codings (`agreement`): Cohen's kappa of the two coders for each item the panels rest on, with its
   interval.
 
-The words of a title that rest on the counts ("most", "few", "none", "some") are chosen by the code from them, by the
-conditions written at each panel; no article is named. Sources: the experiment `practice`'s published records
-(`coded_r1.tsv`, the first reading coded per article; `records/{label}/headline.tsv` and `headline_dated.tsv`, its
-tables of counts, which the panels check their own counts against; `agreement.json`, the two readings compared).
+Every count of a title is a row of the experiment's table of counts; no article is named. Sources: the experiment
+`practice`'s published records (`coded_r1.tsv`, the first coding per article; `records/{label}/headline.tsv` and
+`headline_dated.tsv`, its tables of counts, which the panels check their own counts against; `agreement.json`, the
+two codings compared).
 """
 from __future__ import annotations
 
@@ -33,7 +36,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "agreement", "draw", "inputs", "matched", "release", "unshared"]
 
-HEIGHT = 5.09
+HEIGHT = 5.53
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The number of lettered panels (a to e)."""
@@ -41,58 +44,89 @@ HEADLINE = ("How articles that join public single-cell datasets state how they m
             "their inputs were written.")
 
 CODED = numbers.published("practice", "records/coded_r1.tsv")
-"""The first reading, one row per article read, with its codes."""
+"""The first coding, one row per article examined, with its codes."""
 HEADLINE_TABLE = numbers.published("practice", "records/{label}/headline.tsv")
-"""The first reading's counts, item by item (what the per-article codes are checked against)."""
+"""The first coding's counts, item by item (what the per-article codes are checked against)."""
 DATED_TABLE = numbers.published("practice", "records/{label}/headline_dated.tsv")
 """What the articles' own rule did on their inputs, with IDTrack's dating of each input list as the instrument."""
 AGREEMENT = numbers.published("practice", "records/agreement.json")
-"""The two readings compared item by item (Cohen's kappa with its bootstrap interval)."""
+"""The two codings compared item by item (Cohen's kappa with its bootstrap interval)."""
 ELIGIBLE = ("public_only", "own_and_public")
 """The eligibility codes of an article that joins two or more single-cell RNA datasets, one of them others'."""
 HUMAN_MOUSE = ("human", "mouse")
 
-PITCH = 0.058
-"""The distance (in) between two marks of a unit row."""
-MARK = 0.043
-"""The side (in) of one mark: one article."""
-PER_LINE = 16
-"""Marks on one line of a unit row before it wraps (room is left for the row's count after its first line)."""
-LEFT = 0.045
-"""The sheet's left margin (in): the panel letters' ink starts at least 0.04 in from the edge."""
-MID = 2.58
-"""Where the right column of panels begins (in)."""
+PITCH = 0.036
+"""The distance (in) between two squares of a row."""
+MARK = 0.027
+"""The side (in) of one square: one article."""
+ROW = 0.118
+"""The pitch (in) of the rows of squares, one line of type each."""
+EDGE = 0.045
+"""The sheet's margin on every side (in): nothing nearer the trim."""
+LEFT = EDGE
+RIGHT = style.WIDTH - EDGE
+INDENT = 0.16
+"""Where a panel's title stands right of its letter (`draw.heading`)."""
+MID = 2.64
+"""Where the right column of panels begins (in); the left column ends `GUTTER` before it."""
+GUTTER = 0.14
+LABELS = 1.4
+"""The right edge of a row's words, from its panel's left (in): the squares of every panel start one step after it,
+so that the rows of the panels over each other stand on one line."""
+BAND = 0.2
+"""The space between two bands of panels (in)."""
+STATED, UNSTATED = "ink", "open"
+"""The two squares of panels a to c (`draw.UNITS`): an article that states what its row names, and one that does
+not."""
 
 
 def _text(ax, x: float, y: float, text: str, size: str = "tick", color: str = style.INK, **kw):
     kw.setdefault("ha", "left")
-    kw.setdefault("va", "center")
+    kw.setdefault("va", "center_baseline")
     return ax.text(x, y, text, fontsize=style.SIZE[size], color=color, linespacing=1.1, **kw)
 
 
-def _unit_rows(ax, x_marks: float, top: float, rows, per_line: int = PER_LINE) -> float:
-    """Rows of units on a blank axis in inches: each row (words, count, how, head) is its words right-aligned left of
-    `x_marks` and `count` marks from there, `per_line` to a line (`draw.units`), in the drawing of `how`, and the count
-    after the marks of its first line; a row with a `head` gets the head over it, flush left, in grey. Returns the
-    foot of the last row."""
+def _heading(fig, letter: str, title: str, left: float, right: float, top: float, note: str | None = None) -> float:
+    """A panel's heading (`draw.heading`) with its title and note broken to the panel's width."""
+    width = right - left - INDENT
+    return D.heading(fig, letter, D.wrap(fig, title, width, "title", bold=True, vector=True), left, top,
+                     D.wrap(fig, note, width, "note", vector=True) if note else None, indent=INDENT)
+
+
+def _canvas(fig, left: float, right: float, top: float):
+    """A canvas in inches from the sheet's foot up to `top`, between `left` and `right`: a panel's rows are drawn
+    from its top down, and the panel returns the foot of its last row."""
+    return blank(fig, left, 0.0, right - left, top, xlim=(0, right - left), ylim=(0, top))
+
+
+def _unit_rows(ax, top: float, rows) -> float:
+    """Rows of squares on a canvas in inches, from `top` down: each row (words, count, how, head, of) is its words
+    right-aligned at `LABELS`, `count` squares on one line after them in the drawing of `how` (`draw.UNITS`) and the
+    count at the line's end, written "count of `of`" where `of` is given; a row with a `head` gets the head over it,
+    flush with the panel's title, in grey. A row is never broken. Returns the foot of the last row."""
     y = top
-    for words, count, how, head in rows:
+    start = LABELS + 0.07
+    for words, count, how, head, of in rows:
         if head:
-            _text(ax, 0.02, y - 0.04, head, "small", style.SECONDARY)
-            y -= 0.092
-        lines = max(1, (count + per_line - 1) // per_line)
-        centre = y - PITCH / 2
-        if "\n" in words:
-            _text(ax, x_marks - 0.06, y + 0.012, words, "tick", ha="right", va="top")
-        else:
-            _text(ax, x_marks - 0.06, centre, words, "tick", ha="right")
+            _text(ax, INDENT, y - ROW / 2, head, "note", style.SECONDARY)
+            y -= ROW
+        centre = y - ROW / 2
+        _text(ax, LABELS, centre, words, "label", ha="right")
         if count:
-            D.units(ax, x_marks, y, [(count, how, "")], columns=per_line, pitch=PITCH, size=MARK, key=None)
-        _text(ax, x_marks + min(count, per_line) * PITCH + 0.035, centre, D.count(count), "small",
-              style.SECONDARY)
-        tall = max(lines * PITCH, 0.092 * (words.count("\n") + 1))
-        y -= tall + 0.014
+            D.units(ax, start, centre + PITCH / 2, [(count, how, "")], columns=count, pitch=PITCH, size=MARK,
+                    key=None)
+        _text(ax, start + count * PITCH + 0.035, centre, D.count(count) + (f" of {D.count(of)}" if of else ""),
+              "tick", style.SECONDARY)
+        y -= ROW
     return y
+
+
+def _key(ax, x: float, y: float, items) -> None:
+    """The key of the squares on one line from (x, y): for each (how, words) one square and its words."""
+    for how, words in items:
+        D.units(ax, x, y + PITCH / 2, [(1, how, "")], columns=1, pitch=PITCH, size=MARK, key=None)
+        x += PITCH + 0.03
+        x += D.text_width(_text(ax, x, y, words, "note", style.SECONDARY)) + 0.11
 
 
 def _articles(src: Sources) -> list[dict]:
@@ -119,24 +153,15 @@ def _check(name: str, mine: int, theirs: tuple[int, int]) -> None:
         raise ValueError(f"{name}: {mine} articles by their codes, {theirs[0]} in the table of counts")
 
 
-def _most(share: float) -> str:
-    """The word for a share of the articles: "most" over half, "half" at it, "many" from a quarter, else "some"."""
-    return "most" if share > 0.5 else "half" if share == 0.5 else "many" if share >= 0.25 else "some"
-
-
-def _few(share: float) -> str:
-    """The word for a small share: "none" at zero, "almost none" under a tenth, "few" under a quarter."""
-    return "none" if share == 0 else "almost none" if share < 0.1 else "few" if share < 0.25 else "some"
-
-
 # ---- a: how genes were matched ---------------------------------------------------------------------------------
 
 
-def matched(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Every eligible article by what it says of how it matched genes: a rule stated for every join (counted the
-    reads again, an ortholog table, by name), stated for one join and not another, and not stated, told apart into
-    those whose rule a named tool's documented default or the linked code tells and those whose rule nothing tells.
-    The title's word ("most", ...) is chosen by `_most` from the share of articles that do not state their rule."""
+def matched(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """Every eligible article by what it says of how it matched genes: a rule stated (the reads counted again, an
+    ortholog table, by name, by gene id or converted; for one join and not another), and none stated, told apart
+    into those whose rule a named tool's documented default or the linked code implies and those for which neither
+    does. The title counts the articles that state a rule (the table's own row). Under the title, the key of the
+    squares of panels a to c. Returns the panel's foot."""
     arts = _articles(src)
     counts = _counts(src)
     n = len(arts)
@@ -145,85 +170,85 @@ def matched(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     every = [a for a in arts if "not_stated" not in a["match"]]
     some = [a for a in arts if "not_stated" in a["match"] and len(a["match"]) > 1]
     silent = [a for a in arts if a["match"] == ["not_stated"]]
-    told = [a for a in silent
-            if a["match_implied"] != "not_stated" or a["code_match"] not in ("not_read", "not_stated")]
+    implied = [a for a in silent
+               if a["match_implied"] != "not_stated" or a["code_match"] not in ("not_read", "not_stated")]
     _check("match: not_stated", len(some) + len(silent), counts["match: not_stated"])
+    stated = counts["matching rule stated (any code but not_stated)"]
+    _check("matching rule stated", len(every) + len(some), stated)
     by = {c: sum(c in a["match"] for a in every) for c in ("recount", "orthologs", "symbol", "gene_id", "converted")}
     if sum(by.values()) != len(every):
         raise ValueError("an article states a rule the panel does not draw")
-    word = _most((len(some) + len(silent)) / n)
-    y = D.heading(fig, "a", f"{word} articles that join public single-cell\ndatasets do not say how they matched "
-                            "genes", left, top)
-    y = D.note(fig, "one mark per article", left + 0.16, y - 0.012)
-    ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
-    rows = [("counted the reads again", by["recount"], "ink", "a rule stated for every join"),
-            ("through an ortholog table", by["orthologs"], "ink", None),
-            ("by name", by["symbol"], "ink", None),
-            ("by gene id, or converted", by["gene_id"] + by["converted"], "ink", None),
-            ("stated for one join, not another", len(some), "grey", "not stated for every join"),
-            ("told by a tool’s default or the code", len(told), "light", None),
-            ("told by nothing", len(silent) - len(told), "open", None)]
-    _unit_rows(ax, 1.36, y - bottom - 0.04, rows)
+    y = _heading(fig, "a", f"only {D.count(stated[0])} of {D.count(stated[1])} articles that join public "
+                           "single-cell datasets state how they matched genes", left, right, top)
+    ax = _canvas(fig, left, right, y)
+    t = _text(ax, INDENT, y - 0.075, "1 square per article:", "note", style.SECONDARY)
+    _key(ax, INDENT + D.text_width(t) + 0.07, y - 0.075, ((STATED, "stated"), (UNSTATED, "not stated")))
+    rows = [("reads counted again", by["recount"], STATED, "a rule stated", None),
+            ("through an ortholog table", by["orthologs"], STATED, None, None),
+            ("by name", by["symbol"], STATED, None, None),
+            ("by gene id, or converted", by["gene_id"] + by["converted"], STATED, None, None),
+            ("for one join only", len(some), STATED, None, None),
+            ("implied by a tool or the code", len(implied), UNSTATED, "no rule stated", None),
+            ("not implied either", len(silent) - len(implied), UNSTATED, None, None)]
+    return _unit_rows(ax, y - 0.16, rows)
 
 
 # ---- b: what the articles state of the release -----------------------------------------------------------------
 
 
-RELEASE = (("all_inputs", "for every input", "ink"), ("some_inputs", "for some inputs", "grey"),
-           ("output_only", "for its own processing only", "grey"), ("assembly_only", "an assembly only", "light"),
-           ("none", "nothing", "open"))
-"""The codes of the release stated, in the order drawn: their words and their marks (in ink a statement of the
-release for every input, as in Fig. 2b; open, nothing)."""
+RELEASE = (("all_inputs", "for every input", STATED, "a release stated"),
+           ("some_inputs", "for some inputs", STATED, None),
+           ("output_only", "for its own processing only", STATED, None),
+           ("assembly_only", "an assembly named", UNSTATED, "no release stated"),
+           ("none", "no assembly named", UNSTATED, None))
+"""The codes of the release stated, in the order drawn: their words, their squares, and the head of the group each
+opens."""
 
 
-def release(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Every eligible article by what it states of the annotation release of its inputs (one code each), and beside
-    the marks of those that state it for every input, whether any of them joins human or mouse data. The title's
-    words are chosen from the counts: `_few` of the share that states it for every input, and "none of those that
-    join human or mouse data" where none of them does."""
+def release(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """Every eligible article by what it states of the annotation release of its inputs (one code each). The title
+    counts those that state it for every input, of all and of those that join human or mouse data (the table's own
+    rows). Returns the panel's foot."""
     arts = _articles(src)
     counts = _counts(src)
     n = len(arts)
-    by = {code: [a for a in arts if a["release_stated"] == code] for code, _, _ in RELEASE}
+    by = {code: [a for a in arts if a["release_stated"] == code] for code, _, _, _ in RELEASE}
     if sum(len(v) for v in by.values()) != n:
         raise ValueError("an article has a code of the release the panel does not draw")
-    for code, _, _ in RELEASE:
+    for code, _, _, _ in RELEASE:
         _check(f"release stated: {code}", len(by[code]), counts[f"release stated: {code}"])
     hm = [a for a in arts if any(o in HUMAN_MOUSE for o in a["organisms"])]
     hm_every = [a for a in by["all_inputs"] if a in hm]
-    _check("release stated: all_inputs (human or mouse data)", len(hm_every),
-           counts["release stated: all_inputs (human or mouse data)"])
-    word = _few(len(by["all_inputs"]) / n)
-    title = f"{word} state{'s' if word in ('none', 'almost none') else ''} the release of every input"
-    if not hm_every:
-        title += ",\nand none of those joining human or mouse data"
-    y = D.heading(fig, "b", title, left, top)
-    ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
-    rows = []
-    for code, words, how in RELEASE:
-        rows.append((words, len(by[code]), how, "the release is stated" if code == "all_inputs" else
-                     "the release is not stated" if code == "assembly_only" else None))
-    _unit_rows(ax, 1.36, y - bottom - 0.04, rows)
+    human_mouse = counts["release stated: all_inputs (human or mouse data)"]
+    _check("release stated: all_inputs (human or mouse data)", len(hm_every), human_mouse)
+    if len(hm) != human_mouse[1]:
+        raise ValueError("the articles with human or mouse data are not those of the table of counts")
+    y = _heading(fig, "b", f"{D.count(len(by['all_inputs']))} of {D.count(n)} state the release of every input; "
+                           f"of the {D.count(human_mouse[1])} with human or mouse data, "
+                           f"{D.count(human_mouse[0])} do", left, right, top)
+    ax = _canvas(fig, left, right, y)
+    return _unit_rows(ax, y - 0.03, [(words, len(by[code]), how, head, None) for code, words, how, head in RELEASE])
 
 
 # ---- c: the genes not shared, and the loss ---------------------------------------------------------------------
 
 
-UNSHARED = (("intersection", "only the genes all hold", "grey"),
-            ("selected_features", "selected features", "grey"),
-            ("union_zero", "the missing filled with zeros", "grey"),
-            ("other", "another way", "grey"),
-            ("not_applicable", "one list by construction", "light"),
-            ("not_stated", "not stated", "open"))
-"""The codes of what was done with the genes not every dataset holds, in the order drawn (`other` gathers every
-code the codebook writes as "other: <words>")."""
+UNSHARED = (("intersection", "only the shared genes kept", STATED),
+            ("selected_features", "selected features", STATED),
+            ("union_zero", "missing genes set to zero", STATED),
+            ("other", "another way", STATED),
+            ("not_applicable", "does not apply: 1 gene list", "grey"),
+            ("not_stated", "not stated", UNSTATED))
+"""The codes of what was done with the genes not every dataset contains, in the order drawn (`other` gathers every
+code the codebook writes as "other: <words>"); in grey, the articles to which the question does not apply."""
 
 
-def unshared(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Every eligible article by what it did with the genes that not every dataset holds (one code each), then
-    whether it reported the loss with a number and whether it named a tool that converts or updates identifiers.
-    The title's words: `_most` of the share that drops the genes not shared or does not say, `_few` of the share
-    that reports the loss with a number."""
+def unshared(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """Every eligible article by what it did with the genes that not every dataset contains (one code each), then, on
+    two rows of their own, the articles that reported the loss with a number and those that named a tool that
+    converts or updates identifiers, each of all eligible articles. The title counts the articles that do not say
+    what they did and those that report the loss (the table's own rows).
+    Returns the panel's foot."""
     arts = _articles(src)
     counts = _counts(src)
     n = len(arts)
@@ -238,66 +263,59 @@ def unshared(fig, src: Sources, top: float, bottom: float, left: float, right: f
     _check("loss reported with a number", loss, counts["loss reported with a number"])
     named = sum(bool(a["updater"]) for a in arts)
     _check("no updater or conversion service named", n - named, counts["no updater or conversion service named"])
-    dropped = (by["intersection"] + by["not_stated"]) / n
-    title = (f"{_most(dropped)} keep only the shared genes or do\nnot say, and {_few(loss / n)} count what is "
-             "lost")
-    y = D.heading(fig, "c", title, left, top)
-    ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
-    rows = [(words, by[c], how, "of the genes not shared" if k == 0 else None)
-            for k, (c, words, how) in enumerate(UNSHARED) if by[c]]
-    rows += [("reported with a number", loss, "ink", "the loss"),
-             ("not reported", n - loss, "open", None),
-             ("named", named, "ink", "a symbol updater or a conversion service"),
-             ("not named", n - named, "open", None)]
-    _unit_rows(ax, 1.36, y - bottom - 0.04, rows)
+    y = _heading(fig, "c", f"{D.count(by['not_stated'])} of {D.count(n)} do not say what became of genes not in "
+                           f"every dataset, and {D.count(loss)} report the loss", left, right, top)
+    ax = _canvas(fig, left, right, y)
+    rows = [(words, by[c], how, None, None) for c, words, how in UNSHARED if by[c]]
+    foot = _unit_rows(ax, y - 0.03, rows)
+    return _unit_rows(ax, foot - 0.05, [("the loss given as a number", loss, STATED, None, n),
+                                        ("an updater or converter named", named, STATED, None, n)])
 
 
 # ---- d: on the articles' own inputs ----------------------------------------------------------------------------
 
 
-STAGES = (("eligible articles naming two or more GEO series", "name two or more GEO series"),
-          ("of these, two or more lists reached", "two or more of their lists read"),
-          ("of these, two or more lists of one organism joined", "lists of one organism joined"),
+STAGES = (("eligible articles naming two or more GEO series", "2 or more GEO series named"),
+          ("of these, two or more lists reached", "2 or more lists retrieved"),
+          ("of these, two or more lists of one organism joined", "lists of 1 organism joined"),
           ("of the joined, a symbol join that joins two genes in one row at least once", "of these, joined by name"))
 """The rows of the headline tables the funnel draws, in order (their `what`), and the panel's words for each."""
 
 
-def inputs(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The eligible articles, then those that name two or more GEO series, those of which two or more lists were
-    read, those whose lists of one organism were joined (dated by IDTrack as the instrument), those joined by symbol
-    (where the lists write symbols), and in orange those whose join by symbol puts two different genes in one row
-    at least once (two genes by Ensembl's gene tables, never by IDTrack). The title's word is "most" where more
-    than half of the articles joined by symbol do so, else "some"."""
+def inputs(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """Of the eligible articles, whose count the note gives, those that name two or more GEO series, those of which
+    two or more lists were retrieved, those whose lists of one organism were joined (dated by IDTrack), those joined by
+    name (where the lists write names), and in orange those whose join by name puts two different genes in one row
+    at least once (two genes by Ensembl's gene tables, never by IDTrack). The title counts the last among the
+    articles joined by name (the table's own row). Returns the panel's foot."""
     rows = {r["what"]: (int(r["k"]), int(r["n"])) for r in src.table(HEADLINE_TABLE) + src.table(DATED_TABLE)}
     eligible = rows["frame v2: read articles that are eligible"][0]
     geo, reached, joined, swapped = (rows[w] for w, _ in STAGES)
     if geo[1] != eligible or reached[1] != geo[0] or joined[1] != geo[0] or joined[0] > reached[0]:
         raise ValueError("the stages of the inputs do not follow each other in the headline tables")
-    by_symbol = swapped[1]
-    word = "most" if swapped[0] / by_symbol > 0.5 else "some"
-    y = D.heading(fig, "d", f"on their own inputs, a join by name puts two\ndifferent genes in one row in {word} "
-                            "articles", left, top)
-    y = D.note(fig, "the inputs as deposited, each list dated by IDTrack;\ntwo genes by Ensembl’s gene tables",
-               left + 0.16, y - 0.012)
-    ax = blank(fig, left, bottom, right - left, y - bottom, xlim=(0, right - left), ylim=(0, y - bottom))
-    out = [("eligible articles", eligible, "grey", None),
-           (STAGES[0][1], geo[0], "grey", None),
-           (STAGES[1][1], reached[0], "grey", None),
-           (STAGES[2][1], joined[0], "grey", None),
-           (STAGES[3][1], by_symbol, "grey", None),
-           ("two genes in one row", swapped[0], "another", None)]
-    _unit_rows(ax, 1.36, y - bottom - 0.04, out)
+    by_name = swapped[1]
+    y = _heading(fig, "d", f"joined by name, the lists of {D.count(swapped[0])} of {D.count(by_name)} articles "
+                           "put 2 genes in 1 row", left, right, top,
+                 f"of {D.count(eligible)} eligible articles; lists as deposited, each dated by IDTrack; 2 "
+                 "different genes by Ensembl’s gene tables")
+    ax = _canvas(fig, left, right, y)
+    out = [(STAGES[0][1], geo[0], STATED, None, None),
+           (STAGES[1][1], reached[0], STATED, None, None),
+           (STAGES[2][1], joined[0], STATED, None, None),
+           (STAGES[3][1], by_name, STATED, None, None),
+           ("2 different genes in 1 row", swapped[0], "another", None, None)]
+    return _unit_rows(ax, y - 0.03, out)
 
 
-# ---- e: the two readings ---------------------------------------------------------------------------------------
+# ---- e: the two codings ----------------------------------------------------------------------------------------
 
 
-ITEMS = (("eligible", "eligible or not", "every article read", "whether an article is eligible"),
-         ("eligibility", "its code, of seven", None, "the code of eligibility"),
-         ("match_stated", "a matching rule stated or not", "the articles both readers find eligible",
+ITEMS = (("eligible", "eligible or not", "every article examined", "whether an article is eligible"),
+         ("eligibility", "which of 7 eligibility codes", None, "the code of eligibility"),
+         ("match_stated", "a matching rule stated or not", "articles both coders find eligible",
           "whether a matching rule is stated"),
          ("match", "the matching rule", None, "the matching rule"),
-         ("match_told", "the rule, with tools’ defaults and code", None, "the rule told by tools and code"),
+         ("match_told", "the rule, with tools’ defaults and code", None, "the rule implied by tools and code"),
          ("release_stated", "the release stated", None, "what is stated of the release"),
          ("unshared", "the genes not shared", None, "the genes not shared"),
          ("loss_reported", "the loss reported", None, "whether the loss is reported"),
@@ -307,27 +325,28 @@ ITEMS = (("eligible", "eligible or not", "every article read", "whether an artic
 row, the head of the group it opens, and its words in the title."""
 
 
-def agreement(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """For each item, Cohen's kappa of the two readings with its percentile bootstrap interval, as a tick on a
-    track from zero to one. The title is chosen from the kappas: where the two items panels a and b rest on (a rule
-    stated, the release stated) both rank in the upper half of the items with a kappa of 0.6 or more, it says that
-    the readers agree well on them, and the two rows are bold; else it names the item of the largest kappa."""
+def agreement(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """For each item, Cohen's kappa of the two codings with its percentile bootstrap interval, as a tick on a
+    hairline from zero to one. The title is chosen from the kappas: where the two items panels a and b rest on (a
+    rule stated, the release stated) both rank in the upper half of the items with a kappa of 0.6 or more, it says
+    that the coders agree well on them, and the two rows are bold; else it names the item of the largest kappa.
+    Returns the foot of the panel's axis title."""
     items = src.json(AGREEMENT, "items")
     ranked = sorted(ITEMS, key=lambda it: -items[it[0]]["kappa"])
     upper = {it[0] for it in ranked[: len(ranked) // 2]}
     if {"match_stated", "release_stated"} <= upper and min(items[k]["kappa"] for k in
                                                           ("match_stated", "release_stated")) >= 0.6:
         lead = {"match_stated", "release_stated"}
-        title = "two readers, blind to each other, agree well on whether a rule and a release are stated"
+        title = "2 coders, blind to each other, agree well on whether a rule and a release are stated"
     else:
         lead = {ranked[0][0]}
-        title = f"two readers, blind to each other, agree best on {ranked[0][3]}"
-    y = D.heading(fig, "e", title, left, top)
-    y = D.note(fig, "tick: Cohen’s kappa; line: its 95% interval", left + 0.16, y - 0.012)
-    label_room = 1.95
-    ax = place(fig, left + label_room, bottom + 0.25, right - left - label_room - 0.12, y - bottom - 0.29)
+        title = f"2 coders, blind to each other, agree best on {ranked[0][3]}"
+    y = _heading(fig, "e", title, left, right, top, "tick, Cohen’s kappa; line, its 95% interval")
+    label_room = 2.3
     heads = sum(1 for it in ITEMS if it[2])
-    total = len(ITEMS) + 1.1 * heads
+    total = len(ITEMS) + heads
+    tall = total * ROW
+    ax = place(fig, left + label_room, y - 0.03 - tall, right - left - label_room - 0.1, tall)
     ax.set_ylim(0, total)
     ax.set_xlim(0, 1)
     ax.spines["left"].set_visible(False)
@@ -339,31 +358,37 @@ def agreement(fig, src: Sources, top: float, bottom: float, left: float, right: 
     yy = total
     for key, words, head, _ in ITEMS:
         if head:
-            yy -= 1.1
-            ax.annotate(head, (0, yy + 0.5), xytext=(-label_room * 72 + 2, 0), textcoords="offset points",
-                        ha="left", va="center", fontsize=style.SIZE["note"], color=style.SECONDARY,
+            yy -= 1.0
+            ax.annotate(head, (0, yy + 0.5), xytext=(-(label_room - INDENT) * 72, 0), textcoords="offset points",
+                        ha="left", va="center_baseline", fontsize=style.SIZE["note"], color=style.SECONDARY,
                         annotation_clip=False)
         yy -= 1.0
         yc = yy + 0.5
         it = items[key]
-        ax.plot([0, 1], [yc, yc], color=style.LANE, linewidth=2.2, solid_capstyle="butt", zorder=1)
-        ax.plot([it["kappa_lo"], it["kappa_hi"]], [yc, yc], color=style.INK, linewidth=style.LINE, zorder=3,
+        ax.plot([0, 1], [yc, yc], color=style.HAIRLINE, linewidth=0.4, solid_capstyle="butt", zorder=1)
+        ax.plot([it["kappa_lo"], it["kappa_hi"]], [yc, yc], color=style.INK, linewidth=0.8, zorder=3,
                 solid_capstyle="butt")
-        ax.plot([it["kappa"]], [yc], marker="|", markersize=5.0, markeredgewidth=1.4, color=style.INK,
+        ax.plot([it["kappa"]], [yc], marker="|", markersize=5.6, markeredgewidth=1.5, color=style.INK,
                 linestyle="none", zorder=4, clip_on=False)
-        ax.annotate(words, (0, yc), xytext=(-5, 0), textcoords="offset points", ha="right", va="center",
-                    fontsize=style.SIZE["tick"], color=style.INK, annotation_clip=False,
+        ax.annotate(words, (0, yc), xytext=(-6, 0), textcoords="offset points", ha="right", va="center_baseline",
+                    fontsize=style.SIZE["label"], color=style.INK, annotation_clip=False,
                     fontweight="bold" if key in lead else "normal")
+    return y - 0.03 - tall - 0.27
 
 
+@style.printed
 def draw(repository: Path, data: Path | None = None):
-    """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
+    """The figure: two bands of two panels whose rows stand on the same lines, and the agreement across the sheet
+    under them, placed by hand (inches from the sheet's lower left corner), each band under the taller panel of the
+    band above it."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
+    fig.canvas.draw()  # a renderer, for the widths of words
     top = HEIGHT - 0.06
-    matched(fig, src, top=top, bottom=3.62, left=LEFT, right=MID - 0.08)
-    release(fig, src, top=top, bottom=3.62, left=MID, right=style.WIDTH - 0.03)
-    unshared(fig, src, top=3.60, bottom=1.80, left=LEFT, right=MID - 0.08)
-    inputs(fig, src, top=3.60, bottom=1.80, left=MID, right=style.WIDTH - 0.03)
-    agreement(fig, src, top=1.76, bottom=0.04, left=LEFT, right=style.WIDTH - 0.03)
+    foot = min(matched(fig, src, top, LEFT, MID - GUTTER), release(fig, src, top, MID, RIGHT))
+    top = foot - BAND
+    foot = min(unshared(fig, src, top, LEFT, MID - GUTTER), inputs(fig, src, top, MID, RIGHT))
+    foot = agreement(fig, src, foot - BAND, LEFT, RIGHT)
+    if foot < EDGE - 1e-6:
+        raise ValueError(f"the sheet is {EDGE - foot:.2f} in too short for its panels")
     return fig
