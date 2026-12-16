@@ -498,13 +498,17 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     c_val = c_exact - exact - 0.1  # and of the column of the share right
     a0, a1 = 0.0, c_val - D.measure(fig, "100.0%", size, vector=True) - 0.07
     x = _scale(a0, a1, 0.5, 1.0)
-    # the key of the two marks, which says what the plain walk is
+    # the key of the two marks, which says what the plain walk is: on one line where the panel is wide enough
     key_y = height - 0.06
-    for k, (kind, words) in enumerate((("careful", "the plain walk of transcript events"),
-                                       ("idtrack", "IDTrack"))):
-        D.mark(ax, a0 + 0.035, key_y - k * lead, kind, True, 3.2)
-        _t(ax, a0 + 0.09, key_y - k * lead, words, size, style.SECONDARY, va="center_baseline")
-    head_y = key_y - 2 * lead - 0.03
+    key = (("careful", "the plain walk of transcript events"), ("idtrack", "IDTrack"))
+    one_line = sum(0.09 + D.measure(fig, words, size, vector=True) for _, words in key) + 0.14 <= width
+    kx = a0
+    for k, (kind, words) in enumerate(key):
+        ky = key_y if one_line else key_y - k * lead
+        D.mark(ax, kx + 0.035, ky, kind, True, 3.2)
+        t = _t(ax, kx + 0.09, ky, words, size, style.SECONDARY, va="center_baseline")
+        kx += 0.09 + D.text_width(t) + 0.14 if one_line else 0.0
+    head_y = key_y - (1 if one_line else 2) * lead - 0.03
     _t(ax, c_val, head_y, "right (a tie in part)", size, style.SECONDARY, ha="right", va="center_baseline")
     _t(ax, c_exact, head_y, "exactly", size, style.SECONDARY, ha="right", va="center_baseline")
     slot = lead * 1.05  # the room of one route's line
