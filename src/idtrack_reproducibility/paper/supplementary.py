@@ -63,47 +63,49 @@ KIND_WORDS = {
     "spent": "a number of IDTrack whose held-out units were seen in development: the open half, a count",
     "organisms": "an organism on which nothing was developed: every unit is held out",
     "design": "a constant of the design, fixed before the held-out half was opened",
-    "summary": "a count over the stated numbers themselves",
+    "summary": "a count over the prespecified numbers themselves",
 }
 """What a stated number is, by its kind on the list, in a reader's words."""
 
 PART_ASKS = {
-    "5.1": "the census of public data and the opening example: what the unmatched rows are, how published guessers "
-           "of a list's release fare, the census without the series that group others, the opening example's genes "
-           "and lists, and the census's statements, ages and arbiter in more detail; how often two series differ in "
-           "release and what joining them loses",
+    "5.1": "the census of public data and the opening example: what the unmatched rows are, how genevintage and "
+           "cbGenes, two published tools that estimate a list's release, fare, the census without the series that "
+           "group others, the opening example's genes and lists, and the census's statements, ages and arbiter in "
+           "more detail; how often two series differ in release and what joining them loses",
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
            "what symbol updaters change and why",
     "5.3": "retired gene ids beside Ensembl's own services: where IDTrack and the services differ",
-    "5.4": "the naming committees, NCBI and UniProt: what each maker's own history decides, and where it is silent",
-    "5.5": "Ensembl's record, the sequence and the organisms: how each kind of answer holds against the sequence, by "
-           "organism",
-    "5.6": "names read through time: the primers, the association papers and the signatures, by kind of name, and "
-           "how often the release read from a paper's names changes the answer; the association papers by NCBI's "
+    "5.4": "the nomenclature authorities, NCBI and UniProt: what each maker's own history decides, and where it gives "
+           "no answer",
+    "5.5": "Ensembl's record, the sequence and the organisms: how often each kind of answer agrees with the sequence, "
+           "by organism",
+    "5.6": "names matched through time: the primers, the association papers and the signatures, by kind of name, and "
+           "how often the release dated from a paper's names changes the answer; the association papers by NCBI's "
            "symbol of their date",
-    "5.7": "one call across data types: every table and task, judged as the scorecard judges, and the rows only the "
-           "graph reads",
-    "5.8": "gene lists, a portal, models and pooled datasets: the deposits behind the count tables route by route, "
-           "the vendor's own lists, the models' vocabularies, the datasets' pairs by distance in releases and the "
-           "portal in mouse",
+    "5.7": "one call across data types: every table and task, judged as the scorecard judges, and the rows only "
+           "IDTrack answers",
+    "5.8": "gene lists, CELLxGENE Discover, CellTypist, scGPT and pooled datasets: the deposits behind the count "
+           "tables route by route, the lists of 10x Genomics, the models' vocabularies, the datasets' pairs by "
+           "distance in releases and CELLxGENE Discover in mouse",
     "5.9": "the held-out halves and the rules IDTrack does not apply: how much of each half development saw; gene "
            "ids by era and the fates of those a join loses; the scorecard's rows item by item and its verdicts at "
-           "other margins and with each database's own file first; the stated numbers whose halves differ",
+           "other margins and with each database's own file first; the prespecified numbers whose halves differ",
     "5.10": "names alone on the census's shared references: each route's rows right, on another gene, tied and with "
             "no gene, per reference and weighted by the series that carry it",
     "5.11": "the opening example under the toolkits' default tests: the top genes that are one gene under two names, "
             "and what a join on the shared names drops",
-    "5.12": "contradicted statements of a release read by hand: what each statement concerns",
-    "5.13": "entries in which the patterns found no release, read by hand: how many state one in other words, and "
+    "5.12": "contradicted statements of a release examined by hand: what each statement concerns",
+    "5.13": "entries in which the patterns found no release, examined by hand: how many state one in other words, and "
             "what the heads of dense tables show",
-    "5.14": "a random cut of every tested shared reference: whether a cut list still dates, and each route's rows "
+    "5.14": "a random subsample of every tested shared reference: whether a subsampled list still dates, and each "
+            "route's rows "
             "right, on another gene, tied and with no gene",
     "5.15": "the opening example through the toolkits as shipped: the top genes of Scanpy's and Seurat's own tests "
             "that are one gene under two names",
     "5.16": "the comparisons on further populations: each distinct gene list once, the rows by kind of name and the "
             "release found by hand; dating checked against known releases; the halves without repeated rows; retired "
             "ids on one denominator; the recount's measured cost; HGNChelper's rows; every reported name; IDTrack's "
-            "dating beside the published guessers; the network's held-out links and the Human Cell Atlas's rule",
+            "dating beside genevintage and cbGenes; the network's held-out links and the Human Cell Atlas's rule",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
@@ -119,9 +121,9 @@ WORDS = (
                  "(docs/modest.md, docs/fold.md)"),
     ("the harness", "the accuracy harness, the judge of right and wrong for IDTrack: every query has an expected answer "
                     "taken from Ensembl's own data, never from IDTrack (docs/harness.md)"),
-    ("the pilot library", "the recount experiment's pilot: the vendor's library pbmc_1k_v3, whose scores within "
-                          "GRCh38 (release 93 against the target release) the paper's third figure "
-                          "reads (docs/experiments/recount.md)"),
+    ("the pilot library", "the recount experiment's pilot: the library pbmc_1k_v3 of 10x Genomics, whose scores "
+                          "within GRCh38 (release 93 against the target release) the paper's third figure "
+                          "shows (docs/experiments/recount.md)"),
 )
 """Words of the benchmark repository that Table 3's stored definitions use, each in the words of the repository's
 documents (the supplementary files' README)."""
@@ -161,7 +163,7 @@ _EXPERIMENT = re.compile(r"^(?:results/)?experiments/(?:sealed/)?([a-z0-9_]+)/")
 
 TABLE1 = (("key", "the number's name, as the benchmark repository and the paper's sources write it"),
           ("value", "the text the paper prints for it; empty where it is not stated (see note)"),
-          ("half", "the half of the data it is read on: held-out, open, both (the two together), or empty for a "
+          ("half", "the half of the data it is computed on: held-out, open, both (the two together), or empty for a "
                    "constant of the design"),
           ("experiment", "the experiment whose published table it is read from (empty for the paper's own files)"),
           ("kind", "what the number is"),
@@ -181,7 +183,7 @@ TABLE2 = (("key", "the number's name, as in Supplementary Table 1"),
             for h, w in (("open", "open half"), ("both", "both halves"), ("held_out", "held-out half"))
             for c, d in (("estimate", "estimate (a share between 0 and 1, or a difference of two shares)"),
                          ("low", "lower end of its 95% interval"), ("high", "upper end of its 95% interval"),
-                         ("units", "units judged"))),
+                         ("units", "units scored"))),
           ("difference", "the held-out half less the open half"),
           ("difference_low", "the lower end of the 95% interval of the difference"),
           ("difference_high", "the upper end of the 95% interval of the difference"),
@@ -190,12 +192,12 @@ TABLE3 = (("part", "the part of the table (one experiment or a group of them)"),
           ("row", "the row's number within its part"),
           ("name", "the row's name, as the benchmark repository and the paper's sources write it"),
           ("experiment", "the experiment it is read from"),
-          ("half", "the half of the data it is read on: held-out, open or both"),
+          ("half", "the half of the data it is computed on: held-out, open or both"),
           ("unit", "what the value is: count, percent, points (percentage points), releases, months, share (between 0 "
                    "and 1) or text"),
           ("value", "the value"),
           ("k", "the numerator of a share, or the count of a population"),
-          ("n", "the denominator, or the units judged"),
+          ("n", "the denominator, or the units scored"),
           ("low", "the lower end of the 95% interval"),
           ("high", "the upper end of the 95% interval"),
           ("interval", "how the interval was made: wilson (Wilson's score interval), jeffreys (a share estimated "
@@ -229,8 +231,8 @@ TABLE4 = (("subject", "the tool asked (ensembl_rest_lookup: Ensembl REST's looku
           ("posed", "lines asked of the tool"),
           ("not_answered", "lines asked that no stored response answers, never scored"),
           ("left_out", "lines a tool answering at another release than 115 cannot be compared on: Ensembl's own "
-                       "tables give their truth otherwise at that release (the rule of equal truth)"),
-          ("kept", "lines judged"),
+                       "tables give their standard otherwise at that release (the rule of an equal standard)"),
+          ("kept", "lines scored"),
           *((f"{c}_all", f"of the kept lines, {d}, by the exact test (the tool's genes are exactly the genes "
                          "Ensembl's tables give)")
             for c, d in (("agree", "those that agree with Ensembl's tables"),
@@ -241,7 +243,7 @@ TABLE4 = (("subject", "the tool asked (ensembl_rest_lookup: Ensembl REST's looku
           ("wilson_low_all", "the lower end of its 95% Wilson interval"),
           ("wilson_high_all", "the upper end of its 95% Wilson interval"),
           ("coverage", "the share of kept lines to which the tool gives a gene"),
-          ("idtrack_n_all", "lines IDTrack is judged on, the same kept lines"),
+          ("idtrack_n_all", "lines IDTrack is scored on, the same kept lines"),
           ("idtrack_agreement_all", "IDTrack's agreement on them, every gene its answer names (its listing), exact "
                                     "test"),
           *((f"{c}_best", f"of the kept lines, {d}, by the lenient test (a non-empty part of the genes Ensembl's "
@@ -253,13 +255,13 @@ TABLE4 = (("subject", "the tool asked (ensembl_rest_lookup: Ensembl REST's looku
           ("agreement_best", "the tool's agreement, lenient test"),
           ("wilson_low_best", "the lower end of its 95% Wilson interval"),
           ("wilson_high_best", "the upper end of its 95% Wilson interval"),
-          ("idtrack_n_best", "lines IDTrack is judged on, lenient test"),
+          ("idtrack_n_best", "lines IDTrack is scored on, lenient test"),
           ("idtrack_agreement_best", "IDTrack's agreement, lenient test"),
-          ("idtrack_n_answer", "lines IDTrack's answer is judged on"),
+          ("idtrack_n_answer", "lines IDTrack's answer is scored on"),
           ("idtrack_agreement_answer", "IDTrack's answer (its best genes), exact test: the agreement set against the "
                                        "tool's agreement_all"))
 """The columns of Supplementary Table 4, in the words of family G's report (`families/g/report.py`), named for what
-they measure: agreement with Ensembl's tables of each identifier's own release, the truth of family G, from which
+they measure: agreement with Ensembl's tables of each identifier's own release, the standard of family G, from which
 IDTrack's graph is built. The columns are the published table's (`TOOLS`) in its order, renamed by `TABLE4_NAMES`."""
 TABLE4_NAMES = {"right_all": "agree_all", "wrong_all": "disagree_all", "rate_all": "agreement_all",
                 "idtrack_rate_all": "idtrack_agreement_all", "right_best": "agree_best", "wrong_best": "disagree_best",
@@ -289,7 +291,7 @@ def _experiment(file: str) -> str:
 
 def _not_stated(fmt: dict) -> str:
     if fmt.get("kind") in ("held", "word"):
-        return "not stated: the held-out half has fewer than 30 judged units, on which no rate is stated"
+        return "not stated: the held-out half has fewer than 30 scored units, on which no rate is stated"
     return "not stated: its table is not published"
 
 
@@ -338,19 +340,21 @@ def _readme() -> str:
              "rounded. Every file is written by the benchmark repository (idtrack-reproducibility, `idtrack-repro "
              "paper supplementary`) from its stored tables, and its check compares them byte for byte.",
              ""]
-    for n, title, columns in ((1, "Every stated number: the numbers fixed before the held-out half was opened", TABLE1),
+    for n, title, columns in ((1, "The prespecified numbers: the numbers fixed before the held-out half was opened",
+                               TABLE1),
                               (2, "Every accuracy on the open half, on both halves and on the held-out half", TABLE2),
                               (3, "The analyses made after the held-out half was opened", TABLE3),
-                              (4, "The comparison with other tools: how far the answers of fifteen tools and "
+                              (4, "The comparison with other tools: how far the answers of 15 tools and "
                                   "services agree with Ensembl's own tables of each identifier's release, by task and "
                                   "organism, on the lines the tool can pose; a line it cannot pose is counted, never "
                                   "scored. The measure is agreement with Ensembl's tables (its GTF, its record of "
-                                  "history and its cross-references of each release), the benchmark families' truth, "
-                                  "never a tool's own record; IDTrack's graph is built from those tables. A tool that answers at another release is compared only on lines "
-                                  "whose truth is the same there. The fifteen are the file's sixteen subjects with "
-                                  "Ensembl REST's lookup by symbol counted with Ensembl REST: nine asked over the "
+                                  "history and its cross-references of each release), the benchmark families' "
+                                  "standard, never a tool's own record; IDTrack's graph is built from those tables. "
+                                  "A tool that answers at another release is compared only on lines whose standard "
+                                  "is the same there. The 15 are the file's 16 subjects with "
+                                  "Ensembl REST's lookup by symbol counted with Ensembl REST: 9 asked over the "
                                   "network (Ensembl REST, BioMart, g:Profiler, MyGene.info, HGNC, UniProt, BridgeDb, "
-                                  "gget, Seurat) and six run here (pyensembl, EnsDb 113, org.*.eg.db, limma, "
+                                  "gget, Seurat) and 6 run here (pyensembl, EnsDb 113, org.*.eg.db, limma, "
                                   "HGNChelper, NCBI's files). The services were asked on 2026-11-24 and 25 and scored "
                                   "from their stored responses (docs/families/g.md)",
                                TABLE4)):
