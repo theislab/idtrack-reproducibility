@@ -1,4 +1,4 @@
-"""Supplementary Figure 8 of the paper: joins of two releases' gene lists in five organisms.
+"""Supplementary Figure 3 of the paper: joins of two releases' gene lists in five organisms.
 
 The figure takes the join of Figure 3b to every organism of the record experiment (docs/experiments/joins.md), on
 the pairs of releases IDTrack was asked and on the held-out half for every route (the paper's rule: a route set

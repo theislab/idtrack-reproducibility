@@ -1,4 +1,4 @@
-"""Supplementary Figure 3 of the paper: the two changes of pinned release of CELLxGENE Discover, in both organisms.
+"""Supplementary Figure 6 of the paper: the two changes of pinned release of CELLxGENE Discover, in both organisms.
 What the removed gene ids were by Ensembl's record, what every policy makes of them, and the ids that held the most
 data.
 

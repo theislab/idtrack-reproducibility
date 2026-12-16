@@ -1,4 +1,4 @@
-"""Supplementary Figure 7 of the paper: gene lists matched years after they were written, and what a symbol updater
+"""Supplementary Figure 4 of the paper: gene lists matched years after they were written, and what a symbol updater
 does to them.
 
 On the published lists of the experiment `knowledge` (docs/experiments/knowledge.md):

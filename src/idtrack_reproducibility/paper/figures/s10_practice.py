@@ -1,4 +1,4 @@
-"""Supplementary Figure 9: how published analyses that join public single-cell datasets state what they did with
+"""Supplementary Figure 10: how published analyses that join public single-cell datasets state what they did with
 genes. The survey of practice (docs/experiments/practice.md): open-access articles coded with a codebook fixed before
 any article was examined, each article coded twice by coders blind to each other.
 

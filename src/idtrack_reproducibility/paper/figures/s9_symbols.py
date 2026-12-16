@@ -1,4 +1,4 @@
-"""Supplementary Figure 2 of the paper: symbols against the nomenclature authorities’ records (HGNC for human, MGI
+"""Supplementary Figure 9 of the paper: symbols against the nomenclature authorities’ records (HGNC for human, MGI
 for mouse), by year and by class, the points by which an authority’s own table is ahead taken apart, and changed
 symbols of every kind by route.
 

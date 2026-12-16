@@ -11,7 +11,7 @@ kept id is the wrong key; from names alone IDTrack gives the gene ids back.
 - d, the genes whose id is kept while their molecules moved: the molecules a walk of both tiers and IDTrack leave on
   another gene, the human libraries pooled, each library a pale stroke (`kept`; the rows of Extended Data Fig. 4d);
 - e, expression measured twice: the genes each route joins to their own row between two tables of the same samples
-  counted at two releases (`twice`; the rows of Supplementary Fig. 6a);
+  counted at two releases (`twice`; the rows of Supplementary Fig. 2a);
 - f, a list of names alone given its gene ids back: on the census's shared references with their gene ids hidden, and
   on the held-out human deposits of names alone, each with its rows on another gene, with and without a date
   (`table_back`);
@@ -32,7 +32,7 @@ from matplotlib.transforms import ScaledTranslation
 from idtrack_reproducibility.paper import cases as C
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper import values as V
-from idtrack_reproducibility.paper.figures import blank, ed4_recount, place, s6_expression, style
+from idtrack_reproducibility.paper.figures import blank, ed4_recount, place, s2_expression, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels
 from idtrack_reproducibility.paper.figures.panels import Sources
@@ -447,7 +447,7 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
 
 TWICE = {"sym": "by name", "id": "by gene id", "recipe": "gene id, else name", "walk_tiers": WALK,
          "idtrack": "IDTrack"}
-"""The routes of panel e in its own words (the routes and their marks are `s6_expression.ROUTES`): the join by name,
+"""The routes of panel e in its own words (the routes and their marks are `s2_expression.ROUTES`): the join by name,
 by gene id, the two sources tried in turn (the gene id, else the name after HGNC's updater), the walk of both tiers
 and IDTrack given both releases."""
 OWN_ROW = (0.6, 1.0)
@@ -467,12 +467,12 @@ def twice(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.36)
     ax.set_yticks([])
     try:
-        rates = s6_expression._rates(src)
+        rates = s2_expression._rates(src)
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
     items = []
-    for route, kind, dated, _, _ in s6_expression.ROUTES:
+    for route, kind, dated, _, _ in s2_expression.ROUTES:
         row, name = rates[(route, "all", "all")], f"after.expression_twice.right.{route}"
         after = src.after(name)
         if int(row["right"]) != after.k or int(row["decided"]) != after.n:

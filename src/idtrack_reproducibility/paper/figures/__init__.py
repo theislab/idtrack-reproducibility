@@ -63,18 +63,19 @@ FIGURES = {
     "ed8_retired": Figure("ed8_retired", "extended"),
     "ed9_cells": Figure("ed9_cells", "extended"),
     "ed10_halves": Figure("ed10_halves", "extended"),
-    "s1_connected": Figure("s1_connected", "supplementary"),
-    "s2_symbols": Figure("s2_symbols", "supplementary"),
-    "s3_portal": Figure("s3_portal", "supplementary"),
-    "s4_models": Figure("s4_models", "supplementary"),
+    "s1_cost": Figure("s1_cost", "supplementary"),
+    "s2_expression": Figure("s2_expression", "supplementary"),
+    "s3_organisms": Figure("s3_organisms", "supplementary"),
+    "s4_genesets": Figure("s4_genesets", "supplementary"),
     "s5_pooling": Figure("s5_pooling", "supplementary"),
-    "s6_expression": Figure("s6_expression", "supplementary"),
-    "s7_genesets": Figure("s7_genesets", "supplementary"),
-    "s8_organisms": Figure("s8_organisms", "supplementary"),
-    "s9_practice": Figure("s9_practice", "supplementary"),
-    "s10_cost": Figure("s10_cost", "supplementary"),
+    "s6_portal": Figure("s6_portal", "supplementary"),
+    "s7_models": Figure("s7_models", "supplementary"),
+    "s8_connected": Figure("s8_connected", "supplementary"),
+    "s9_symbols": Figure("s9_symbols", "supplementary"),
+    "s10_practice": Figure("s10_practice", "supplementary"),
 }
-"""The figures, by name, in the paper's order within each kind."""
+"""The figures, by name, in the paper's order within each kind: the supplementary figures stand in the order of their
+first citation in the main text, and a sheet's name begins with its number there."""
 
 
 def place(fig, left: float, bottom: float, width: float, height: float, **kw):

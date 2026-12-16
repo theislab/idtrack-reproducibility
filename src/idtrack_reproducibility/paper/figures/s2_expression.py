@@ -1,4 +1,4 @@
-"""Supplementary Figure 6: expression measured twice. The same samples counted at two releases of the annotation give
+"""Supplementary Figure 2: expression measured twice. The same samples counted at two releases of the annotation give
 each gene of the earlier table its own row in the later one, by the expression the two rows share; that standard
 judges the routes that join the two tables, over every held-out gene, by what became of the gene's id and name, and
 by decile of expression.

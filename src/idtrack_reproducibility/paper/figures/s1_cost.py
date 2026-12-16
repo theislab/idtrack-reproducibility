@@ -1,4 +1,4 @@
-"""Supplementary Figure 10: what IDTrack costs. The time and the memory of building a graph, of loading it and of one
+"""Supplementary Figure 1: what IDTrack costs. The time and the memory of building a graph, of loading it and of one
 conversion, for each organism whose graph IDTrack releases; and the time of one call on a whole gene list, by the size
 of the list and by the releases a list is read at. Each cost is drawn as it was measured.
 

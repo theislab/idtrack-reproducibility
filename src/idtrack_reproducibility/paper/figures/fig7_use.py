@@ -13,10 +13,10 @@
 - d, CellTypist under CELLxGENE Discover's names: the absent features of its held-out models that each route gives
   a name, and beside them, one row per deposit, the cells labeled as their authors did by exact matching and by
   IDTrack given no release, each less the matching at the deposit's own release (`classifier`; the deposits'
-  differences are `s4_models.deposit_points`, which Supplementary Fig. 4c draws with their names);
+  differences are `s7_models.deposit_points`, which Supplementary Fig. 7c draws with their names);
 - e, scGPT's own perturbation tutorial: its perturbed genes, those outside its vocabulary dashed; the targets each
   route finds a token for; and the model's output per condition with the targets padded and with them found
-  (`tutorial`; the conditions are `s4_models.conditions`, which Supplementary Fig. 4d draws by seed).
+  (`tutorial`; the conditions are `s7_models.conditions`, which Supplementary Fig. 7d draws by seed).
 
 The key at the sheet's foot names the routes' marks; panel b names the fills of its bars.
 
@@ -33,7 +33,7 @@ from matplotlib.patches import Rectangle
 from idtrack_reproducibility.paper import sources
 from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
-from idtrack_reproducibility.paper.figures import s4_models
+from idtrack_reproducibility.paper.figures import s7_models
 from idtrack_reproducibility.paper.figures.panels import Columns, Sources, framed
 from idtrack_reproducibility.target import TARGET
 
@@ -68,8 +68,8 @@ UNDATED = "idtrack_inferred:undated"
 LABELS = "after.uc_models.labels.idtrack_undated.minus_reference"
 """The row of the table of analyses made after the opening under panel d: the cells labeled as their authors did by
 IDTrack given no release less the matching at the release the deposit states, else the release its list dates to, in
-points, over the deposits both label. Supplementary Figure 4c draws another call, IDTrack given the release
-(`s4_models.ONE_CALL`), and states both."""
+points, over the deposits both label. Supplementary Figure 7c draws another call, IDTrack given the release
+(`s7_models.ONE_CALL`), and states both."""
 LOWER = "after.uc_models.tutorial_conditions_lower"
 """The row of the table of analyses made after the opening under panel e's plot: the tutorial's test conditions in
 which the output with the targets found is lower than with them padded, of the conditions."""
@@ -486,13 +486,13 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     D.rows(ax, items, limits=(0, 1), axis=False, label_width=labels * 72 - 3, columns={"value": (23, "")})
 
     # ---- the cells labeled as their authors did, deposit by deposit
-    units, points, reference = s4_models.deposit_points(src, UNDATED, ("exact", UNDATED))
+    units, points, reference = s7_models.deposit_points(src, UNDATED, ("exact", UNDATED))
     level = src.after(LABELS)
     mine = [points[u][UNDATED] for u in units]
     if len(units) != level.n or abs(sum(mine) / len(mine) - level.value) > 6e-3:
         raise ValueError("the deposits under panel d are not those of IDTrack's mean difference")
     gain = src.raw("uc_models.accuracy_careful_minus_exact")
-    stated = [-points[u]["exact"] for u in units if reference[u] == s4_models.STATED and "exact" in points[u]]
+    stated = [-points[u]["exact"] for u in units if reference[u] == s7_models.STATED and "exact" in points[u]]
     if gain is not None and (abs(sum(stated) / len(stated) - 100 * float(gain[0])) > 6e-3
                              or len(stated) != int(src.raw("uc_models.accuracy_careful_deposits"))):
         raise ValueError("the deposits under panel d are not those of the title's difference")
@@ -580,7 +580,7 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     _text(tx, cx, yy, src.words("{uc_models.tutorial_restored_idtrack}"), "label", ha="right", va="center_baseline",
           fontweight="bold")
     # the model's output, condition by condition: the target padded, the target found
-    pairs = [pair for items in s4_models.conditions(src).values() for pair in items]
+    pairs = [pair for items in s7_models.conditions(src).values() for pair in items]
     lower = src.after(LOWER)
     if sum(b < a for _, a, b in pairs) != lower.k or len(pairs) != lower.n:
         raise ValueError("the conditions drawn are not those of the row of conditions with a lower output")

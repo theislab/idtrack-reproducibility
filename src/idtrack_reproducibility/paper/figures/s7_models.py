@@ -1,4 +1,4 @@
-"""Supplementary Figure 4 of the paper: CellTypist's models, scGPT's tutorial and four vocabularies keyed by symbol,
+"""Supplementary Figure 7 of the paper: CellTypist's models, scGPT's tutorial and four vocabularies keyed by symbol,
 against gene lists of another date.
 
 - a, the weight of each of CellTypist's models on the features that CELLxGENE Discover's names lack (`weights`);

@@ -1,4 +1,4 @@
-"""Supplementary Figure 1 of the paper: NCBI gene ids and UniProt accessions that Ensembl no longer attaches to a
+"""Supplementary Figure 8 of the paper: NCBI gene ids and UniProt accessions that Ensembl no longer attaches to a
 gene, by route, by the era of the identifier and by what the database's own record says.
 
 The identifiers are those that some Ensembl release attached to a gene and the last release does not
