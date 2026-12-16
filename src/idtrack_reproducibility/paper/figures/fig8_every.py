@@ -134,8 +134,8 @@ def _volumes(ax, x: float, y: float, n: int, dark: Sequence[int] = (), pitch: fl
 
 
 def _routes_key(ax, left: float, top: float, right: float) -> float:
-    """The three routes, each drawn once as the key of its mark: an identifier (the open ring) taken to a gene.
-    The usual route looks it up in today's table, the last volume of the shelf, and often finds no gene (the dashed
+    """The three routes, each drawn once as the key of its mark: a line from an identifier, which carries no mark
+    of its own (the open ring is IDTrack given no release, in the key under the drawing), to a gene. The usual route looks it up in today's table, the last volume of the shelf, and often finds no gene (the dashed
     open square); the careful route tries sources in turn, a different set for each task; IDTrack follows Ensembl's
     record through every release in one call (the ribbon of the record). Under each drawing its mark and its name,
     and under the name what the route is. Returns the height under the key."""
@@ -143,13 +143,12 @@ def _routes_key(ax, left: float, top: float, right: float) -> float:
     y = top - 0.1
     lead = style.LEAD["note"]
     for kind, x, _ in cells:
-        D.knot(ax, "read", x + 0.04, y, size=5.4, z=7)
         if kind == "usual":
             end = _volumes(ax, x + 0.22, y - 0.075, 7, dark=(6,))
-            ax.plot([x + 0.07, end + 0.16], [y, y], color=style.MUTED, linewidth=style.THREAD["context"], zorder=2)
+            ax.plot([x + 0.02, end + 0.16], [y, y], color=style.MUTED, linewidth=style.THREAD["context"], zorder=2)
             D.knot(ax, "none", end + 0.16, y, size=5.6, z=7)
         elif kind == "careful":
-            ax.plot([x + 0.07, x + 0.22], [y, y], color=style.SECONDARY, linewidth=style.THREAD["context"], zorder=2)
+            ax.plot([x + 0.02, x + 0.22], [y, y], color=style.SECONDARY, linewidth=style.THREAD["context"], zorder=2)
             end = x + 0.22
             for k in range(3):
                 end = _volumes(ax, end, y - 0.075, 2, dark=(0, 1) if k == 2 else (), apart=0.0)
@@ -162,7 +161,7 @@ def _routes_key(ax, left: float, top: float, right: float) -> float:
             D.knot(ax, "answer", end + 0.16, y, size=5.6, z=7)
         else:
             end = _volumes(ax, x + 0.22, y - 0.075, 12)
-            D.ribbon(ax, [x + 0.07, end + 0.16], [y, y], "record", "path", z=4)
+            D.ribbon(ax, [x + 0.02, end + 0.16], [y, y], "record", "path", z=4)
             D.knot(ax, "answer", end + 0.16, y, size=5.8, z=7)
     y -= 0.075 + 0.03 + lead / 2
     for kind, x, _ in cells:
