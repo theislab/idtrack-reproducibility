@@ -1217,15 +1217,32 @@ def test_the_scorecard_s_table_prints_the_design_s_words_and_the_rows_under_a_ki
     assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the id's release") and \
         "\\emph{population:} gene ids an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
     assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
-    assert rows[3].startswith("\\hspace{1em}NCBI's history file$^{\\dagger}$ & no release & 95.0\\% & "
+    assert rows[3].startswith("\\hspace{1em}NCBI's history file & no release & 95.0\\% & "
                               "\\aft{after.connected.ncbi.history_first_right}")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert rows[5].endswith("& $-$4.0 ($-$5.0--$-$3.2) & behind \\\\")
     assert not any("as above" in row for row in rows)
+    assert not any("dagger" in row for row in rows + tasks.rows(trows))  # no mark of a number made after the opening
     from idtrack_reproducibility.paper.tasks import FURTHER
 
     assert tasks.name == "tasks" and sum(bool(r["task"]) for r in trows) == 16  # the tasks, and their further rows
     assert len(tasks.rows(trows)) == 16 + len(FURTHER)
+
+
+def test_the_scorecard_s_lettered_notes_stand_in_the_order_of_its_rows():
+    """Extended Data Table 1 letters its two notes in the order of its rows, as the note under the table gives them:
+    a, the row whose halves differ in period, stands above b, the row whose scored set was fixed after its rates had
+    been read, and each letter marks one row."""
+    from pathlib import Path
+
+    from idtrack_reproducibility.paper import numbers as N
+    from idtrack_reproducibility.paper import scorecard as SC
+
+    (card, crows), _ = N.tables(Path(__file__).resolve().parents[1])
+    rows = card.rows(crows)
+    a = [i for i, row in enumerate(rows) if SC.PERIOD_MARK in row]
+    b = [i for i, row in enumerate(rows) if SC.SET_MARK in row]
+    assert len(a) == 1 and len(b) == 1 and a[0] < b[0]
 
 
 def test_the_design_s_words_are_printed_in_the_paper_s_vocabulary(monkeypatch):

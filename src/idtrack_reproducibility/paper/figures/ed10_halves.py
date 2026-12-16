@@ -69,10 +69,9 @@ DISTINCT = "after.halves.distinct"
 """The rows of the table of analyses made after the opening on the compared numbers counted once (a number that
 stands under a second key is one number): `DISTINCT` itself the distinct ones of those compared, `_differ` those of
 them whose interval excludes zero, `_one_in_twenty` a twentieth of the distinct ones."""
-COUNTED = ("the intervals of {aftk:" + DISTINCT + "_differ} of {aftn:" + DISTINCT + "_differ}† differences between "
+COUNTED = ("the intervals of {aftk:" + DISTINCT + "_differ} of {aftn:" + DISTINCT + "_differ} differences between "
            "the halves exclude zero")
-"""Panel d's title: of the distinct rows, those whose interval excludes zero. The one dagger of the sheet stands
-here."""
+"""Panel d's title: of the distinct rows, those whose interval excludes zero."""
 CHANCE = ("{aftn:" + DISTINCT + "} rows drawn, {aftk:" + DISTINCT + "} distinct (1 in 20: {aft:" + DISTINCT
           + "_one_in_twenty})")
 """Panel d's note on the count of its title: the rows drawn, the distinct ones among them, and one in twenty of the

@@ -164,11 +164,11 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     pooled = {r: src.after(f"after.integration.all_twelve.{r}.lost") for r, *_ in ROUTES}
     fewest = min(pooled, key=lambda r: pooled[r].value)
     if fewest == "idtrack" and max(lost, key=lambda r: lost[r].value) == "name":
-        title = ("a join by name loses {aft:after.integration.pairs.name.lost}† genes from a pair of datasets on "
+        title = ("a join by name loses {aft:after.integration.pairs.name.lost} genes from a pair of datasets on "
                  "average; with all {aftn:after.integration.all_twelve.name.molecules_right} pooled, IDTrack’s "
                  "harmonizer loses the fewest, {aftk:after.integration.all_twelve.idtrack.lost}")
     else:
-        title = "the genes each route loses from a pair of datasets, and its keys on 2 genes†"
+        title = "the genes each route loses from a pair of datasets, and its keys on 2 genes"
     y = _heading(fig, "a", src.words(title), left, right, top, src.words(
         "dots, the {aftn:after.integration.pairs.id.lost} pairs; mark and line, their mean and its 95% interval"))
 
@@ -253,7 +253,7 @@ def growing(fig, src: Sources, left: float, right: float, top: float, bottom: fl
             for i, k in enumerate(ks)):
         raise ValueError("the pool drawn is not that of the rows the title states")
     y = _heading(fig, "b", src.words(
-        "a join by name loses {aftk:after.integration.step_" + str(ks[0]) + ".name.lost}† genes from the first pool "
+        "a join by name loses {aftk:after.integration.step_" + str(ks[0]) + ".name.lost} genes from the first pool "
         "of " + str(ks[0]) + " datasets; the harmonizer loses the fewest from dataset "
         "{aft:after.integration.step.harmonizer_fewer_from} on"), left, right, top)
     plot_left, plot_right = left + INDENT + 0.44, right - 0.86
@@ -325,7 +325,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     row = "after.integration.classifier_harmonizer_minus_name"
     y = _heading(fig, "c", src.words(
         "each dataset held out in turn, a classifier labels its cells alike after the harmonizer and after a join "
-        "by name: {aft:" + row + "}† points"), left, right, top,
+        "by name: {aft:" + row + "} points"), left, right, top,
         "bar, cells labeled as their authors did, by name; dots, 3 seeds")
     runs = src.table(DOWNSTREAM)
     release = {r["series"]: int(r["release"]) for r in src.table(DATASETS)}

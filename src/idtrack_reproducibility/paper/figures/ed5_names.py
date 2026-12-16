@@ -24,8 +24,7 @@ one release, a search by hand) stands under its words alone.
 
 Sources: the experiments `uc_lncrna` and `uc_gwas` (docs/experiments), their held-out tables under `sealed/`; the
 open half's signatures from the published headline of `uc_lncrna`; the rows of the table of analyses made after the
-opening (`results/paper/after_opening.tsv`) where a panel prints one, marked with a dagger once at the title or at
-the label that covers them.
+opening (`results/paper/after_opening.tsv`) where a panel prints one.
 """
 from __future__ import annotations
 
@@ -123,7 +122,7 @@ PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
     ("the archive of the stated release", None, True, "stated", "record"),
     ("the archive a year before the paper", None, True, "era", "record"),
     ("the newest archive with the name", "careful", True, "newest", "record"),
-    ("by hand in the archives†", None, True, "by_hand", "record"),
+    ("by hand in the archives", None, True, "by_hand", "record"),
     ("IDTrack, given no release", "idtrack", False, "idtrack_undated", "record"),
     ("IDTrack, dated by the paper’s names", "idtrack", True, "idtrack_self_dated", "record"))
 PRIMER_MULTIPLES = (("clone-based\nnames", "primer", "kind=clone"),
@@ -144,7 +143,7 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                "archive, for every kind of name and by either standard", left, right, top)
     y = _fill_key(fig, left + INDENT, y - 0.03, right, (("record", "right, by Ensembl’s gene history"),
                                                          ("grey", "right, by a table of today"),
-                                                         ("tie", "a tie that includes it†"),
+                                                         ("tie", "a tie that includes it"),
                                                          ("harm", "another gene")))
     label_w, gap = 1.66, 0.09
     width = (right - left - label_w - gap * (len(PRIMER_MULTIPLES) - 1)) / len(PRIMER_MULTIPLES)
@@ -426,8 +425,7 @@ def kinds(fig, src: Sources, bottom: float, left: float, right: float, x0: float
           height: float) -> None:
     """The same names by kind of name, a kind a row on the axis of shares of the rows over it (from `x0`, `width`
     inches wide): the three routes' marks at their shares, the names of the kind counted and each route's share in a
-    column of its own under its mark. Every number is a row of the table of analyses made after the opening, marked
-    † once, at the block's head."""
+    column of its own under its mark. Every number is a row of the table of analyses made after the opening."""
     n = len(KINDS)
     row_h = 0.115
     base = bottom + 0.14
@@ -441,7 +439,7 @@ def kinds(fig, src: Sources, bottom: float, left: float, right: float, x0: float
     ends = [(names_w + (j + 1) * column) * 72 for j in range(len(KIND_ROUTES))]
     names_end = names_w * 72
     head_y = n + 0.55
-    _left(ax, head_y, "by kind of name†", 0.01, fontweight="bold")
+    _left(ax, head_y, "by kind of name", 0.01, fontweight="bold")
     ax.annotate("names", (1, head_y), xytext=(names_end, 0), textcoords="offset points", ha="right", va="center",
                 fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
     for (kind, dated, _), end in zip(KIND_ROUTES, ends):
@@ -530,7 +528,7 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
     ("archive of the stated release", None, True, "stated", style.HISTORY),
     ("archive a year before the paper", None, True, "era", style.HISTORY),
     ("newest archive with the name", "careful", True, "newest", style.HISTORY),
-    ("by hand in the archives†", None, True, "by_hand", style.HISTORY),
+    ("by hand in the archives", None, True, "by_hand", style.HISTORY),
     ("stated release, else by hand", None, True, "release_aware", style.HISTORY),
     ("IDTrack, given no release", "idtrack", False, "idtrack_undated", style.HISTORY),
     ("IDTrack, no inferred links", "idtrack", False, "idtrack_recorded", style.HISTORY),
@@ -669,10 +667,10 @@ HALVES_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest
 def halves(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The published signatures written with a clone-based name of both halves, one column each, aligned across the
     routes; beside them two counts, each under the glyph it counts (every gene found; the published association shown
-    again), rows of the table of analyses made after the opening, marked † once, at the title."""
+    again), rows of the table of analyses made after the opening."""
     y = _title(fig, "e", src.words(
         "IDTrack finds every gene of {aftk:after.uc_lncrna.signatures_both.idtrack_undated.whole} of "
-        "{aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole}† signatures",
+        "{aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole} signatures",
         bare="signatures written with a clone-based name, both halves"), left, right, top)
     h = y - bottom - 0.02
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
@@ -761,9 +759,9 @@ def reused(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     names: each call a bar of the names, its parts the names matched to the primers' gene, the ties that include it
     and the names matched to another gene, each part counted over it; over them why a paper's names date loosely:
     the releases they fit (the median width of the range a paper's names date to, which the title states) beside the
-    one or two releases a whole list fits, as two bars on one scale of releases. The numbers of the table of analyses
-    made after the opening are marked † once, at the title."""
-    y = _title(fig, "f", src.words("a paper’s few names fit {aft:" + BAND + "}† releases",
+    one or two releases a whole list fits, as two bars on one scale of releases. The width and the counts of ties and
+    of names matched to another gene are rows of the table of analyses made after the opening."""
+    y = _title(fig, "f", src.words("a paper’s few names fit {aft:" + BAND + "} releases",
                                    bare="a paper’s few names date loosely"), left, right, top)
     h = y - bottom - 0.01
     w = right - left

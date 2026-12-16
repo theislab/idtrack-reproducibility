@@ -59,8 +59,6 @@ HEADLINE = ("Ensembl's record judged by sequence in twelve organisms: by the sco
 W = style.WIDTH
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
-DAGGER = "\u2020"
-"""The mark of a number of an analysis made after the held-out half was opened (the legends define it)."""
 PITCH = 0.094
 """The pitch (in) of the organisms' rows of panels a to c: at least 1.2 times the type of their names (`ORGANISM`)."""
 ORGANISM = "note"
@@ -489,7 +487,7 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
         lowest[r["organism"]] = min(lowest.get(r["organism"], 1.0), float(r["sens_same"]))
     failing = [(w, o) for w, o in FURTHER + (APART,) if lowest.get(o, 1.0) < sens_bar]
     y = _head(fig, "d", f"in {_listed([w for w, _ in failing])}, one pair of releases decides that the organism is "
-                        f"not assessed{DAGGER}", left, right, top)
+                        "not assessed", left, right, top)
     width, height = right - left, y - bottom
     ax = _canvas(fig, left, bottom, width, height)
     # a small table: the organism, its lowest control's pair of releases and sensitivity, and the group of genes with
@@ -704,7 +702,7 @@ def further(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     word(a0, h1, "inferred answers", color=style.SECONDARY)
     word(a0, h2, "exactly right", color=style.SECONDARY)
     word(c_verdict, h2, "verdict", color=style.SECONDARY)
-    word(c_ties, h1, "ties" + DAGGER + " that", color=style.SECONDARY, ha="right")
+    word(c_ties, h1, "ties that", color=style.SECONDARY, ha="right")
     word(c_ties, h2, "include its gene", color=style.SECONDARY, ha="right")
     word(c_harm, h1, "another", color=style.SECONDARY, ha="right")
     word(c_harm, h2, "gene", color=style.SECONDARY, ha="right")

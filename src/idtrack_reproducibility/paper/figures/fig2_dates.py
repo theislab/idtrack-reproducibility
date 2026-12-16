@@ -27,8 +27,7 @@ Each panel is a function that takes the figure, the sources and the panel's plac
 can change without a panel's code. Sources: the census of the experiment `survey` (its analysis and its table of
 dated series) and the dated lists of the experiment `vocabularies` (docs/experiments), read by their published
 paths (`paper.sources`). The dating these panels draw is the dating by overlap, the census's instrument; no panel
-reads an outcome of IDTrack. A panel carries at most one dagger for its rows of the table of analyses made after the
-opening: at its title, or at the head of the one block that holds them.
+reads an outcome of IDTrack.
 """
 from __future__ import annotations
 
@@ -147,12 +146,12 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
 
 
 def pairs(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Two dated human series taken at random (rows of the table of analyses made after the opening, `PAIRS`; one
-    dagger, at the title): on one scale from zero, the genes that a join of the two lists loses on average over
+    """Two dated human series taken at random (rows of the table of analyses made after the opening, `PAIRS`): on one
+    scale from zero, the genes that a join of the two lists loses on average over
     every pair, by name (the usual route's open diamond; in black from zero the named protein-coding genes among
     them, labelled under the bar) and by gene id (the open triangle of a join by gene id), each with its number; and
     under them what the numbers are, with the share of such pairs that are of different releases."""
-    y = _title(fig, "b", "two random human series lose thousands of genes by name†", left, top, right)
+    y = _title(fig, "b", "two random human series lose thousands of genes by name", left, top, right)
     w, h = right - left, y - bottom
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
     name, coding, by_id = (src.after(f"{PAIRS}.expected.{part}") for part in
@@ -196,11 +195,11 @@ def stated(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     the width of the sheet: in black the series that state the release, in grey those that name a reference from
     which it follows, in light grey those that do neither (`STATED_GROUPS`). The shares are rows of the table of
     analyses made after the opening (`UNSTATED`: the census's patterns with the entries in which they found no
-    release read by hand; one dagger, at the title), each over the universe's series (`survey.universe`, the rows'
+    release read by hand), each over the universe's series (`survey.universe`, the rows'
     n); each part is named with its share, the first and the last over the bar and the second under it."""
     share = UNSTATED.format(group="no_means")
     y = D.heading(fig, "c", src.words("{aft:" + share + "} of {survey.universe} series state neither a release nor a "
-                                      "reference†", bare="most series state neither a release nor a reference"),
+                                      "reference", bare="most series state neither a release nor a reference"),
                   left, top)
     h = y - bottom
     ax = blank(fig, left, bottom, right - left, h, xlim=(0, right - left), ylim=(0, h))
@@ -322,7 +321,7 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         bx.annotate(f"{m:.0f}", (m, base + 0.46), xytext=(2.0, 0), textcoords="offset points", ha="left",
                     va="center", fontsize=style.SIZE["label"], fontweight="bold", color=style.INK,
                     annotation_clip=False)
-    D.axis_title(bx, 0, n + 0.15, "median age at\nsubmission, months" + ("†" if medians else ""), xytext=(0, 2.0),
+    D.axis_title(bx, 0, n + 0.15, "median age at\nsubmission, months", xytext=(0, 2.0),
                  textcoords="offset points", ha="left", va="bottom", annotation_clip=False, linespacing=1.05)
 
 
@@ -337,7 +336,7 @@ def contradicted(fig, src: Sources, top: float, bottom: float, left: float, righ
     a release of those references. Under the title the count of the contradicted statements, and a key of the marks:
     their area by two sizes, and the filled mark of a deposit that names a 10x Genomics reference, with the count of
     such lists whose reference is of the release the list is dated to (`ARBITER`, a row of the table of analyses made
-    after the opening: the panel's one dagger)."""
+    after the opening)."""
     record = src.json(K.CENSUS, "validation_overlap", "disagreements")
     vendor = vendor_releases(src.repository)
     y = _title(fig, "e", src.words("one stated release in {survey.contradicted_in_word} is contradicted by the "
@@ -374,7 +373,7 @@ def contradicted(fig, src: Sources, top: float, bottom: float, left: float, righ
     key.plot([x], [lines[1]], marker="o", markersize=series_mark(shown[0], biggest, scale) + 1.8, linestyle="none",
              markerfacecolor=style.MUTED, markeredgecolor=style.INK, markeredgewidth=0.35)
     _text(key, x + 0.065, lines[1], "names a 10x reference:", color=style.INK)
-    _text(key, INDENT, lines[2], src.words("{aftk:" + ARBITER + "} of {aftn:" + ARBITER + "}† such lists are dated "
+    _text(key, INDENT, lines[2], src.words("{aftk:" + ARBITER + "} of {aftn:" + ARBITER + "} such lists are dated "
                                            "to its release"), color=style.INK)
     # the series at each dated release, beside the plot
     groups: dict[tuple, set] = defaultdict(set)

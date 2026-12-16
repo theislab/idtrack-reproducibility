@@ -124,15 +124,16 @@ PRINTED_COLUMNS = ("kind", "call", "idtrack", "careful", "difference", "verdict"
 verdict; under each kind, a row across the table names its careful route and its population (`printed`)."""
 
 
-SET_MARK = "$^{\\ddagger}$"
-"""The mark of a row whose scored set was fixed after its rates had been read (`design.SCORECARD_PRINTED`,
-`set_after_rates`); the table's caption says what it means."""
+SET_MARK = "$^{\\mathrm{b}}$"
+"""The note of a row whose scored set was fixed after its rates had been read (`design.SCORECARD_PRINTED`,
+`set_after_rates`): a lettered footnote, b, the second in the table's order of rows; the note under the table says what
+it means."""
 
 
 def _after_cell(name: str, interval: bool = False, few: bool = False) -> str:
     """A number of the table of analyses made after the opening as the manuscript prints it, a difference with its
-    interval (a share's interval is in that table; the row's first cell carries the mark of such a number); on fewer
-    than `values.SMALL` judged units, a share as its count, k of n, with no interval."""
+    interval (a share's interval is in that table); on fewer than `values.SMALL` judged units, a share as its count,
+    k of n, with no interval."""
     if few:
         return f"\\aftk{{{name}}} of \\aftn{{{name}}}"
     ends = f" (\\aftlow{{{name}}}--\\afthigh{{{name}}})" if interval else ""
@@ -155,9 +156,9 @@ def _call(words: str) -> tuple[str, bool]:
     return made, recorded == "recorded"
 
 
-PERIOD_MARK = "$^{\\S}$"
-"""The mark of a row whose halves differ in period (`design.SCORECARD_PRINTED`, `period`); the table's caption says
-how."""
+PERIOD_MARK = "$^{\\mathrm{a}}$"
+"""The note of a row whose halves differ in period (`design.SCORECARD_PRINTED`, `period`): a lettered footnote, a, the
+first in the table's order of rows; the note under the table says how."""
 JUDGED = ("ahead", "within", "between", "behind")
 """The verdicts of a row judged at the margin; a row of another verdict (few, none) stands apart, last."""
 NOTHING = 0.005
@@ -230,7 +231,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     `PERIOD_MARK`. A difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its
     interval, the share of identical answers."""
     from idtrack_reproducibility.paper.tables import SPAN, latex_text
-    from idtrack_reproducibility.paper.tasks import AFTER_MARK, latex_words, made_cell
+    from idtrack_reproducibility.paper.tasks import latex_words, made_cell
     from idtrack_reproducibility.paper.words import printed as paper_words
 
     words = {p["idtrack"]: p for p in design.SCORECARD_PRINTED}
@@ -252,45 +253,37 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
             if r["comparator"]:
                 out.append({SPAN: f"\\emph{{careful route:}} {latex_text(r['comparator'])}"})
             continue
-        mark = AFTER_MARK if any(prefix.startswith("aft") for prefix, _ in _refs(p["population"])) else ""
         careful = f"{latex_words(p['careful']) or '--'}"
         if p.get("careful_after"):
             name, declared = p["careful_after"]
             careful += f" ({latex_words(declared)}: {cells['careful']})"
-            cells["careful"] = _after_cell(name, interval=not few(r), few=few(r)) + AFTER_MARK
+            cells["careful"] = _after_cell(name, interval=not few(r), few=few(r))
         if p.get("concordance") and _nothing(r):
             stem = f"after.scorecard.concordance.{p['concordance'][0]}"
             cells["difference"] = (cells["difference"].split(" (")[0]
-                                   + f" (identical answers: \\aft{{{stem}.identical}}){AFTER_MARK}")
+                                   + f" (identical answers: \\aft{{{stem}.identical}})")
         extra = (_concordance(p) if p.get("concordance") else "") + (_undated(p) if p.get("undated") else "")
         out.append({"kind": latex_text(paper_words(p["kind"])) + (SET_MARK if p.get("set_after_rates") else "")
                     + (PERIOD_MARK if p.get("period") else ""),
                     "call": made_cell(p["call"], p.get("recorded", False)), **cells,
                     "verdict": latex_text(r["verdict"])})
         out.append({SPAN: f"\\emph{{careful route:}} {careful}; \\emph{{population:}} "
-                          f"{latex_words(p['population'])}{extra}{mark or (AFTER_MARK if extra else '')}"})
+                          f"{latex_words(p['population'])}{extra}"})
         if p.get("files"):
             prefix, file = p["files"]
-            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(file))}{AFTER_MARK}",
+            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(file))}",
                         "call": made_cell(p["call"]), "idtrack": own["idtrack"],
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.idtrack_minus_history_first", True), "verdict": "--"})
-            out.append({"kind": f"\\hspace{{1em}}the file, then IDTrack{AFTER_MARK}",
+            out.append({"kind": "\\hspace{1em}the file, then IDTrack",
                         "call": made_cell(p["call"]), "idtrack": _after_cell(f"{prefix}.history_then_idtrack_right"),
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.history_then_idtrack_minus_history_first", True),
                         "verdict": "--"})
         for words_, made, idtrack, other, difference in p.get("thin", ()):
-            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(words_))}{AFTER_MARK}",
+            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(words_))}",
                         "call": made_cell(*_call(made)),
                         "idtrack": _after_cell(idtrack) if idtrack else own["idtrack"],
                         "careful": _after_cell(other) if other else own["careful"],
                         "difference": _after_cell(difference, True) if difference else "--", "verdict": "--"})
     return out
-
-
-def _refs(words: str) -> list[tuple[str, str]]:
-    """(prefix, name) of every number in braces of a design's words (`tasks.latex_words` prints them)."""
-    from idtrack_reproducibility.paper.tasks import _BRACED
-
-    return [(prefix or "val", name) for prefix, name in _BRACED.findall(words)]

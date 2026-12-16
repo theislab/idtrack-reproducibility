@@ -368,7 +368,7 @@ def identical(src: Sources, key: str) -> str:
     cell's words: the row of the table of analyses made after the opening that the printed scorecard names for the
     situation (`design.SCORECARD_PRINTED`, `concordance`), as Extended Data Table 1 prints it."""
     word = printed()[key]["concordance"][0]
-    return src.words(f"identical answers: {{aft:after.scorecard.concordance.{word}.identical}}†")
+    return src.words(f"identical answers: {{aft:after.scorecard.concordance.{word}.identical}}")
 
 
 def printed() -> dict[str, dict]:
@@ -436,8 +436,8 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     both tiers match to the right gene (`release_file`, a row of the table of analyses made after the opening); the
     names only one database used, with IDTrack's share and its interval. Then a block of the comparisons of `FILES`:
     the file's share, the share of the file followed by IDTrack, and the gain as a tick with its interval on an
-    axis of points of its own, on the scale of the differences above it. The numbers computed after the
-    held-out half was opened carry the dagger where they stand: the title's count was fixed before."""
+    axis of points of its own, on the scale of the differences above it. The title's count was fixed before the
+    held-out half was opened."""
     rows = ordered(scorecard_rows(src.repository))
     words = printed()
     margin_words = src.words("{scorecard.margin_points}", bare="")
@@ -464,14 +464,11 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         return ax.text(x, y_, text, fontsize=note if grey else tick, ha=ha, va="center_baseline",
                        color=style.SECONDARY if grey else style.INK, **kw)
 
-    def share(x_mark: float, x_right: float, y_: float, kind: str, dated: bool, text: str, after: bool = False):
-        """A share: the route's mark and its number; `after`, the dagger hung right of the number so that the
-        column's digits stay in line."""
+    def share(x_mark: float, x_right: float, y_: float, kind: str, dated: bool, text: str):
+        """A share: the route's mark and its number."""
         if text:
             D.mark(ax, x_mark, y_, kind, dated, 3.3, z=5)
             say(x_right, y_, text, ha="right")
-            if after:
-                say(x_right, y_, "†")
 
     def axis(y_: float, ticks: Sequence[float]) -> None:
         """The axis of points at height `y_`, from its first tick to its last, with its tick labels under it."""
@@ -551,7 +548,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
             D.mark(ax, m1, yc + up, "idtrack", dated, 3.3, z=5)
             say(m1 + 0.07, yc + up, src.words(f"{{valk:{key}}} of {{valn:{key}}} rows", bare=""))
             D.mark(ax, m1, yc - down, "careful", True, 3.3, z=5)
-            say(m1 + 0.07, yc - down, f"{D.count(file_right[0])}†", grey=True)
+            say(m1 + 0.07, yc - down, D.count(file_right[0]), grey=True)
             say(tx, yc - down, f"{int(float(r['units']))} deposits: too few", grey=True, ha="right")
         else:
             share(m1, s1, yc + up, "idtrack", dated, _share(src, key, _number(r["idtrack"])))
@@ -560,7 +557,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     ax.plot([LEFT, RIGHT], [yy] * 2, color=style.SECONDARY, linewidth=style.LINE, zorder=2)
     # ---- a database's own history file first, then IDTrack
     yy -= head
-    say(LEFT + 0.02, yy + head / 2 - 0.004, "a database’s own history file, then IDTrack†", fontweight="bold")
+    say(LEFT + 0.02, yy + head / 2 - 0.004, "a database’s own history file, then IDTrack", fontweight="bold")
     say(s1, yy + head / 2 - 0.004, "the file", grey=True, ha="right")
     say(s2 + 0.06, yy + head / 2 - 0.004, "+ IDTrack", grey=True, ha="right")
     say(d0, yy + head / 2 - 0.004, "gain over the file, points", grey=True)

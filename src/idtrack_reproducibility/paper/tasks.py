@@ -229,8 +229,6 @@ def missed(src, task: Task, way: Way) -> float | None:
 
 OWN_N = r"\textsuperscript{*}"
 """The mark of a route counted on its own n, another population than the task's n (the table's legend says so)."""
-AFTER_MARK = r"$^{\dagger}$"
-"""The mark of a number of the table of analyses made after the opening, as the manuscript marks it."""
 
 
 def latex_words(words: str) -> str:
@@ -253,13 +251,13 @@ def _number(ref: str) -> str:
 
 def route_cell(way: Way) -> str:
     """A route's cell: its words, then its number (the key, or k of n; not again where the words print it; a share
-    marked `counts` as its count, k of n), marked where it is counted on its own n or read from the analyses after the
-    opening; "--" where the task has no such route."""
+    marked `counts` as its count, k of n), marked where it is counted on its own n; "--" where the task has no such
+    route."""
     words = latex_words(way.words)
     key = way.counted
     if not key:
         return words or "--"
-    marks = (OWN_N if way.own_n else "") + (AFTER_MARK if AFTER in key else "")
+    marks = OWN_N if way.own_n else ""
     if any(name == key for _, name in _BRACED.findall(way.words)):  # the words print the number already
         return words + marks
     if way.counts:

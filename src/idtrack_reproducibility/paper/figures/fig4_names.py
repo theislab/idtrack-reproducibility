@@ -15,8 +15,7 @@ published result.
   again or not by the gene one of its names is matched to, and the signatures of both halves, one square each, by
   the matrix's own names, the newest archived table and IDTrack given no release (`decides`; the rows of Extended
   Data Fig. 5d, e);
-- across the foot, the key of the routes' marks (`marks_key`). A panel whose title states a number of the table of
-  analyses made after the opening carries one dagger there; a single row of that table carries its own.
+- across the foot, the key of the routes' marks (`marks_key`).
 
 `RECIPE_ROUTES`, `share_bar` and `share_ticks` also draw Extended Data Fig. 5, which shows the same names in full.
 
@@ -240,8 +239,7 @@ def _primers_after(ax, x: float, y: float, gene: str) -> None:
 def primers(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Route rows on the held-out names that papers print with their primers: the names matched to their primers'
     gene, from zero, filled by what the answers rest on, and the answers on another gene under each bar; the counts
-    printed are stated keys or, for the search by hand, a row of the table of analyses made after the opening (the
-    dagger at that row's label)."""
+    printed are stated keys or, for the search by hand, a row of the table of analyses made after the opening."""
     y = D.heading(fig, "b", _title(fig, src.words(
         "given no release, IDTrack matches {uc_lncrna.primers_idtrack_right} of {uc_lncrna.primers_names} printed "
         "names to their primers’ gene; HGNC’s table, {uc_lncrna.primers_committee_right}",
@@ -252,7 +250,7 @@ def primers(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         ("HGNC’s table", "usual", False, "hgnc", ("{uc_lncrna.primers_committee_right}", None), None),
         ("newest archive with the name", "careful", True, "newest",
          ("{uc_lncrna.primers_newest_right}", "{uc_lncrna.primers_newest_wrong}"), "record"),
-        ("by hand in the archives†", None, True, "by_hand", ("{aftk:after.uc_lncrna.by_hand_right}", None), "record"),
+        ("by hand in the archives", None, True, "by_hand", ("{aftk:after.uc_lncrna.by_hand_right}", None), "record"),
         ("IDTrack", "idtrack", False, "idtrack_undated",
          ("{uc_lncrna.primers_idtrack_right}", "{uc_lncrna.primers_idtrack_wrong}"), "record"))
     label_w, cols_w = 1.52, 0.72
@@ -525,14 +523,14 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     the association. Under, the signatures of both halves, one square each (filled: every gene found and the
     published association shown again; outlined: every gene found; small and grey: not every gene found), by the
     matrix's own names, the newest archived table and IDTrack given no release, with the count of those of which
-    every gene is found (rows of the table of analyses made after the opening: the dagger at the title covers them);
+    every gene is found (rows of the table of analyses made after the opening);
     the signature of the case is banded."""
     from idtrack_reproducibility.paper.figures import ed5_names as E
 
     whole = f"{BOTH}.idtrack_undated.whole"
     y = D.heading(fig, "d", _title(fig, src.words(
         "one name decides whether a published signature shows its association again; IDTrack finds every gene of "
-        "{aftk:" + whole + "} of {aftn:" + whole + "}† signatures with a clone-based name"), left, right), left, top)
+        "{aftk:" + whole + "} of {aftn:" + whole + "} signatures with a clone-based name"), left, right), left, top)
     h = y - bottom - 0.04
     w = right - left
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))

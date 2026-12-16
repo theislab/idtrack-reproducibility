@@ -244,7 +244,7 @@ def weights(fig, src: Sources, top: float) -> float:
 def _reach_words(src: Sources) -> tuple[str, str]:
     title = src.words(
         "IDTrack finds the portal’s name for more absent features than the tables of every release in "
-        "{aftk:after.uc_models.reach_models_more}† of {aftn:after.uc_models.reach_models_more} human models")
+        "{aftk:after.uc_models.reach_models_more} of {aftn:after.uc_models.reach_models_more} human models")
     note = src.words(
         "fewer in {aftk:after.uc_models.reach_models_fewer}, as many in {aftk:after.uc_models.reach_models_level}")
     return title, note
@@ -317,7 +317,7 @@ def deposit_points(src: Sources, call: str, routes: tuple[str, ...]):
 
 
 def _labels_words(src: Sources) -> tuple[str, str]:
-    return ("given the deposit’s release or none, IDTrack labels cells as well as matching at that release†",
+    return ("given the deposit’s release or none, IDTrack labels cells as well as matching at that release",
             src.words(
                 f"IDTrack minus the line: given the release {{aft:{GIVEN}}} ({{aftlow:{GIVEN}}} to "
                 f"{{afthigh:{GIVEN}}}), given no release {{aft:{UNDATED}}} ({{aftlow:{UNDATED}}} to "
@@ -416,7 +416,7 @@ def tutorial(fig, src: Sources, top: float, left: float, right: float) -> float:
         raise ValueError(f"{drawn_lower} conditions drawn lower, the after-opening row {lower.k} of {lower.n}")
     y = _heading(fig, "d", src.words(
         "with its padded targets found by IDTrack, scGPT’s output is lower in "
-        "{aftk:after.uc_models.tutorial_conditions_lower}† of {aftn:after.uc_models.tutorial_conditions_lower} "
+        "{aftk:after.uc_models.tutorial_conditions_lower} of {aftn:after.uc_models.tutorial_conditions_lower} "
         "conditions"), left, right, top,
         "output: the correlation of the predicted change of the most changed genes")
     seeds = sorted(pairs)

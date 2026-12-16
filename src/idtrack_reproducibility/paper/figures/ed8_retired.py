@@ -42,8 +42,6 @@ HEADLINE = ("Retired gene ids in full: both forms of the judged set, the routes 
 W = style.WIDTH
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
-DAGGER = "\u2020"
-"""The mark of a number of an analysis made after the held-out half was opened (the legends define it)."""
 NOTE = "small"
 """The size of the panels' notes: the smallest type, as in Figure 6."""
 
@@ -330,7 +328,7 @@ def weighted(fig, src: Sources, left: float, right: float, top: float, bottom: f
     right as a bar from zero with its interval, its share right, and IDTrack less the service followed in points."""
     y = _head(fig, "b", src.words(
         "weighted to every retired human gene id,\nIDTrack is right for {aft:after.tools.weighted.idtrack_right} "
-        f"of the questions{DAGGER}"), left, right, top)
+        "of the questions"), left, right, top)
     width = right - left
     height = y - bottom
     ax = _canvas(fig, left, bottom, width, height)
@@ -403,7 +401,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     y = _head(fig, "c", src.words(
         f"where the gene history names a successor, IDTrack and the service followed are {level}; where it does "
         "not, IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene} questions, "
-        f"{most} through the successor by transcripts{DAGGER}"), left, right, top)
+        f"{most} through the successor by transcripts"), left, right, top)
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
     try:
@@ -560,8 +558,8 @@ def default(fig, src: Sources, top: float, bottom: float) -> None:
     left, right = EDGE, W - style.MARGIN
     y = _head(fig, "g", src.words(
         "with inferred links, its default, IDTrack answers {aftk:after.tools.default.beyond_record} questions "
-        "beyond Ensembl’s gene history; judged by that history, it is right for {aft:after.tools.default.right}"
-        + DAGGER), left, right, top, "the gene history cannot credit an inferred link; Fig. 6d judges them by sequence")
+        "beyond Ensembl’s gene history; judged by that history, it is right for {aft:after.tools.default.right}"),
+        left, right, top, "the gene history cannot credit an inferred link; Fig. 6d judges them by sequence")
     height = y - bottom - 0.04
     ax = _canvas(fig, 0.0, bottom, W, height)
     try:

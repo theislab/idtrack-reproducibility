@@ -590,8 +590,8 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
     table that is ahead is in ink and one within the margin grey; a table that is neither is in ink with its 95%
     interval, which shows why, and is named under its kind with its difference (a row of the table of analyses made
     after the opening). In each kind the table furthest ahead beyond the margin is named beside its mark, so that a
-    gain is read as a loss is. The title's count (`LEVEL`, with the panel's one dagger) stands only where it is the
-    count of the tables drawn as ahead or within."""
+    gain is read as a loss is. The title's count (`LEVEL`) stands only where it is the count of the tables drawn as
+    ahead or within."""
     margin = float(src.raw("scorecard.margin_points") or 2)
     try:
         tabs = paired_tables(src)
@@ -605,7 +605,7 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
     held = sum(v in ("ahead", "within") for v in verdicts)
     if level is not None and level.k == held and level.n == sum(v != "few" for v in verdicts):
         title = src.words(f"IDTrack is within the margin or ahead on {{aftk:{LEVEL}}} of the {{aftn:{LEVEL}}} tables "
-                          "with a verdict†")
+                          "with a verdict")
     else:
         title = "IDTrack against the careful route, table by table"
     y = D.heading(fig, "c", D.wrap(fig, title, RIGHT - LEFT - 0.17, "title", True, vector=True), LEFT, top)

@@ -130,7 +130,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     is IDTrack given no release). The portal's case is a gene id that the gene history merges into a gene of the new
     release, with the values and datasets it had; the classifier's, the genes of its default model without a name
     of the portal; the model's, the perturbed gene of its own tutorial with most cells among those it pads."""
-    y = _heading(fig, "a", "a fixed gene list loses identifiers of another date; IDTrack brings them back†", LEFT,
+    y = _heading(fig, "a", "a fixed gene list loses identifiers of another date; IDTrack brings them back", LEFT,
                  RIGHT, top)
     height = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, height, xlim=(0, style.WIDTH), ylim=(0, height))
@@ -263,7 +263,7 @@ def portal(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     show its hatch, so its count stands in words under the route's name). The answers on another gene are a column
     of counts, a nought where a route has none."""
     y = _heading(fig, "b", src.words(
-        "the portal’s change of release removed gene ids with {aft:after.portal.removed_nonzero.all}† values; "
+        "the portal’s change of release removed gene ids with {aft:after.portal.removed_nonzero.all} values; "
         "IDTrack restores {portal.idtrack_restored} of {portal.judged}"), left, right, top)
     # the removed ids by what the record says of them (both halves): a bar of the ids, a bar of their values
     classes = src.table(CLASSES, **PORTAL, half="both")
@@ -371,11 +371,11 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     their two datasets: for each route the mean of the genes a pair loses at each distance (the rows
     `after.integration.span_<distance>.<route>.lost`, checked against the pairs' table), on a linear axis of
     releases and a logarithmic axis of genes whose zero stands apart under a break; and one line of the means over
-    every pair. Every number is an analysis after the opening: one dagger, in the title."""
+    every pair. Every number is an analysis after the opening."""
     lost = "after.integration.all_twelve.{}.lost"
     y = _heading(fig, "c", src.words(
         "pooled by name, {aftn:after.integration.all_twelve.name.molecules_right} public datasets of human blood "
-        "lose {aftk:" + lost.format("name") + "}† of {aftn:" + lost.format("name") + "} genes; by gene id {aftk:"
+        "lose {aftk:" + lost.format("name") + "} of {aftn:" + lost.format("name") + "} genes; by gene id {aftk:"
         + lost.format("id") + "}, with IDTrack {aftk:" + lost.format("idtrack") + "}"), left, right, top)
     x0 = left + INDENT
     width = right - x0
@@ -458,7 +458,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     y = _heading(fig, "d", src.words(
         "{uc_models.classifier_absent} of " + CLASSIFIER_NAME + "’s {uc_models.classifier_genes} genes have no "
         + PORTAL_NAME + " name; matched at the deposit’s release, it labels "
-        "{valc:uc_models.accuracy_careful_minus_exact} points more cells as their authors did†"), left, right, top)
+        "{valc:uc_models.accuracy_careful_minus_exact} points more cells as their authors did"), left, right, top)
     x0 = left + INDENT
     split = x0 + 1.56
     pooled = {r["route"]: r for r in src.table(POOLED, organism="homo_sapiens", fold="sealed")}
@@ -546,7 +546,7 @@ def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: f
     (`LOWER`, a row of the table of analyses made after the opening)."""
     y = _heading(fig, "e", src.words(
         MODEL_NAME + "’s own tutorial pads {uc_models.tutorial_padded} of its {uc_models.tutorial_targets} "
-        "perturbed genes; IDTrack finds {uc_models.tutorial_restored_idtrack} in its vocabulary†"), left, right, top)
+        "perturbed genes; IDTrack finds {uc_models.tutorial_restored_idtrack} in its vocabulary"), left, right, top)
     x0 = left + INDENT
     width = right - x0 - 0.02
     targets = src.table(TARGETS, fold="open")

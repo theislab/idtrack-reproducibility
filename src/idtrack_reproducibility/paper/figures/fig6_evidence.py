@@ -483,12 +483,12 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
     block's ids. With `silent`, under the axis, the ids whose old sequence lies in no gene of today as two bars of
     their count: the walk names a gene for every one of them (orange, a gene where none lies), IDTrack for a few
     (orange), and gives no gene for the rest (a dashed open box). Every number is a row of the table of analyses
-    made after the opening, under the one dagger of the title. `letter` is the panel's letter, `note` a grey line
+    made after the opening. `letter` is the panel's letter, `note` a grey line
     under its title, `size` the size of its words, `inset` how far right of the letter its drawing begins. The key
     of the two marks says what the plain walk is."""
     y = _head(fig, letter, src.words(
         f"where IDTrack answers, it is right for {{aft:{WALK}answered_idtrack_right{HUMAN}}} of ids and the plain "
-        f"walk for {{aft:{WALK}answered_walk_right{HUMAN}}}†"), left, right, top, note, "small")
+        f"walk for {{aft:{WALK}answered_walk_right{HUMAN}}}"), left, right, top, note, "small")
     x0 = left + inset
     width, height = right - x0, y - bottom
     ax = _canvas(fig, x0, bottom, width, height)
@@ -568,9 +568,9 @@ def plain_walk(fig, src: Sources, left: float, right: float, top: float, bottom:
 # ---- d: where the record ends ------------------------------------------------------------------------------------------
 
 
-LINKS = (("by a shared identifier†", "after.sequence.shared_identifier_exact.homo_sapiens",
+LINKS = (("by a shared identifier", "after.sequence.shared_identifier_exact.homo_sapiens",
           "{{aft:{0}}} of {{aftn:{0}}}"),
-         ("by the identical place†", "after.sequence.place_exact.homo_sapiens", "{{aftk:{0}}} of {{aftn:{0}}}"))
+         ("by the identical place", "after.sequence.place_exact.homo_sapiens", "{{aftk:{0}}} of {{aftn:{0}}}"))
 """The two inferred links of panel d's human row, each judged apart by the sequence (rows of the table of analyses
 made after the opening): its words, its row and how the row is printed."""
 
@@ -585,7 +585,7 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
     answers with another gene. Of its inferred answers: the share that agrees with that gene (a circle with its
     interval on an axis from 50%, and its value). Of the ids whose old sequence lies in no gene: the share for which
     it gives no gene. Under the human row, the two inferred links that the sequence judges apart (analyses after the
-    opening, each with its dagger). The title is what the panel draws for human."""
+    opening). The title is what the panel draws for human."""
     y = _head(fig, "d", src.words(
         "where Ensembl’s record ends, {valc:sequence.inferred_right_human_share}% of IDTrack’s inferred human "
         "answers agree with the sequence",
@@ -680,19 +680,19 @@ def ends(fig, src: Sources, left: float, right: float, top: float, bottom: float
 
 def service(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Retired human gene ids, the held-out questions of the comparison with other tools, judged by Ensembl's gene
-    history and split by whether it names a successor (an analysis after the opening, under the title's one
-    dagger): Ensembl's service followed to its end (the careful route's square), the service asked once (the usual
-    route's diamond) and IDTrack without inferred links (its circle, the last row, in bold), the rows named once at
-    the left, in two blocks side by side on one scale, so that a question is as long in one as in the other. Where
-    the gene history names a successor: the questions each route is right for, as a bar in the blue of Ensembl's
-    record over the pale length of all those questions, and their count. Where it names none: each route's bar of
-    all those questions, filled for the questions it answers with a gene and an open dashed box for those it gives
-    no answer, the count of the latter in the column; the count the title names is written under IDTrack's filled
-    part, outside the dashed box, at the end of a line that leads to it. The title is the agreement where the gene
+    history and split by whether it names a successor (an analysis after the opening): Ensembl's service followed to its
+    end (the careful route's square), the service asked once (the usual route's diamond) and IDTrack without inferred
+    links (its circle, the last row, in bold), the rows named once at the left, in two blocks side by side on one scale,
+    so that a question is as long in one as in the other. Where the gene history names a successor: the questions each
+    route is right for, as a bar in the blue of Ensembl's record over the pale length of all those questions, and their
+    count. Where it names none: each route's bar of all those questions, filled for the questions it answers with a gene
+    and an open dashed box for those it gives no answer, the count of the latter in the column; the count the title
+    names is written under IDTrack's filled part, outside the dashed box, at the end of a line that leads to it. The
+    title is the agreement where the gene
     history names a successor and what IDTrack adds where it names none."""
     y = _head(fig, "e", src.words(
         "IDTrack and Ensembl’s service agree where the gene history names a successor; where it does not, "
-        "IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene} questions†"), left, right,
+        "IDTrack names a gene for {aftk:after.tools.no_successor.idtrack_names_gene} questions"), left, right,
         top)
     width = right - left
     height = y - bottom

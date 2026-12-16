@@ -236,7 +236,7 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     y = _head(fig, "a", src.words(
         f"in the two situations IDTrack answers where the gene history names no successor, {{aftk:{cells}holds}} of the "
         f"{{aftn:{cells}holds}} groups of answers meet the threshold fixed beforehand, {{aftk:{cells}short}} are "
-        f"inconclusive and {{aftk:{cells}fails}} falls below it†",
+        f"inconclusive and {{aftk:{cells}fails}} falls below it",
         bare="the two situations IDTrack answers where the gene history names no successor, group by group, against "
              "the threshold fixed beforehand"), left, right, top,
               f"a point with its 95% interval and a verdict where a group has {_JUDGED} scored answers, else its "
@@ -369,7 +369,7 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     y = _head(fig, "b", src.words(
         "walked plainly, Ensembl’s transcript events name the gene of the old sequence for "
         f"{{aftk:{_T2}walk_right{_H}}} of {{aftn:{_T2}walk_right{_H}}} human ids; IDTrack answers "
-        f"{{aftk:{_T2}walk_idtrack_answers{_H}}} of them†"), left, right, top,
+        f"{{aftk:{_T2}walk_idtrack_answers{_H}}} of them"), left, right, top,
         "human ids retired across a change of assembly for which the gene history names no successor and "
         "Ensembl’s transcript events name one")
     width, height = right - left, y - bottom - 0.02

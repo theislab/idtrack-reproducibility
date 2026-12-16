@@ -21,8 +21,7 @@ the same call elsewhere.
 Each panel is a function that takes the figure, the sources and its place in inches; `draw` places them from the top
 down. Every identifier, name, release and year drawn is read from the stored cases (`paper.cases`) or from the
 survey's records (the two samples); every number printed is a stated key read through the registry or a row of the
-table of analyses made after the opening. A panel carries at most one dagger for those rows: at its title where
-several of its numbers are such rows (d), at the number where it is one (c).
+table of analyses made after the opening.
 """
 from __future__ import annotations
 
@@ -795,7 +794,7 @@ SAMPLES = (
 """The rows of the older sample that pair with their own gene's row in the newer, of `SAMPLES_OF`, by three routes:
 a join by name, IDTrack given the names alone, and a join by the gene ids that both lists carry. Each with its
 words, the kind of its mark (`style.MARKS`), whether the mark is filled, and its count as the figures' words write
-it: a stated number, or a row of the table of analyses made after the opening, which carries the dagger."""
+it: a stated number, or a row of the table of analyses made after the opening."""
 SAMPLES_OF = "{uc_lists.instance_names_alone_rows}"
 """The rows of the older sample that `SAMPLES` counts in."""
 
@@ -833,8 +832,6 @@ def repaired(fig, src: Sources, top: float, left: float, right: float) -> float:
                                facecolor=style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind], zorder=2))
         _t(ax, value_x, yy, _say(src, count), "label", style.INK, ha="right",
            fontweight="bold" if kind == "idtrack" else "normal")
-        if count.startswith("{aft"):
-            _t(ax, value_x + 0.005, yy + 0.012, "†", color=style.INK)
     _t(ax, edge, tall - 0.34 - len(SAMPLES) * 0.135 - 0.005,
        _say(src, "rows paired with their own gene, of " + SAMPLES_OF))
     return y - tall
@@ -881,10 +878,9 @@ sheet keys them with (`draw.CALLED`, `draw.TRIANGLE`)."""
 def elsewhere(fig, src: Sources, top: float, left: float, right: float) -> float:
     """Panel d: four pairs of numbers (`PAIRS`), each on two lines: its words, and in grey the route of its first
     number with what the numbers count in; at the right its two numbers, each after its mark, the second (IDTrack)
-    in large bold numerals. The one dagger at the title stands for the rows of the table of analyses made after the
-    opening among them. Returns the panel's foot."""
+    in large bold numerals. Returns the panel's foot."""
     edge = left + INDENT
-    y = D.heading(fig, "d", "the same call, elsewhere†", left, top)
+    y = D.heading(fig, "d", "the same call, elsewhere", left, top)
     pitch, tall = 0.265, 0.04 + 0.265 * len(PAIRS)
     ax = blank(fig, 0.0, y - tall, style.WIDTH, tall, xlim=(0, style.WIDTH), ylim=(0, tall))
     second = right - 0.03

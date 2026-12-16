@@ -27,8 +27,8 @@ the older release of each pair; the best any relabeling can reach a dashed line 
 a molecule, a gene or an id on another gene. The sheet is set in the sizes of print (`style.printed`).
 
 Source: the experiment `recount` (the standard: the same reads counted at both releases; docs/experiments/recount.md),
-the stored case of the locus (`cases_fig2.json`) and the table of analyses made after the held-out half was opened
-(one dagger at a panel's title covers its numbers of that table). Every share is the held-out half's; the comparators'
+the stored case of the locus (`cases_fig2.json`) and the table of analyses made after the held-out half was opened.
+Every share is the held-out half's; the comparators'
 rows are in the published intervals, IDTrack's in their sealed twins.
 """
 from __future__ import annotations
@@ -408,13 +408,12 @@ def kept_cases(fig, src: Sources, top: float, bottom: float) -> None:
     join by gene id puts on another gene, by what the walk of both tiers and IDTrack return for them; over the nine
     human libraries, IDTrack's answers for every detected gene of the class (a kept id whose molecules moved); and
     under them, over every gene of the class, detected or not, IDTrack's ties and how many include the molecules'
-    gene. The numbers of the right block are analyses after the held-out half was opened: the dagger at the
-    title."""
+    gene. The numbers of the right block are analyses after the held-out half was opened."""
     left = style.MARGIN + 0.02
     nine = "after.recount.libraries_kept_id"
     every = "after.recount.libraries_kept_id_every_gene"
     y = _title(fig, "e", src.words(
-        "IDTrack marks {aftk:" + nine + ".idtrack.tie_with_gene}† of {aftn:" + nine +
+        "IDTrack marks {aftk:" + nine + ".idtrack.tie_with_gene} of {aftn:" + nine +
         ".idtrack.tie_with_gene} detected genes of a kept id whose molecules moved",
         bare="IDTrack marks with a tie the genes of a kept id whose molecules moved"), left, style.WIDTH - 0.04, top)
     height = y - GAP - bottom
@@ -719,7 +718,7 @@ def draw(repository: Path, data: Path | None = None):
                  "join by gene id", left, split - 0.05, top_cd)
     y_d = _title(fig, "d", src.words(
         "human kept ids whose molecules moved: " + D.TIERS[1] + " misplace {aft:" + after +
-        ".record_molecules_another_gene}, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}†",
+        ".record_molecules_another_gene}, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}",
         bare="kept ids whose molecules moved: " + D.TIERS[1] + " misplace more of them than IDTrack"),
         split + 0.08, right, top_cd)
     rows_top = min(y_c - HEADS - 0.02, y_d - 0.13) + HEADS

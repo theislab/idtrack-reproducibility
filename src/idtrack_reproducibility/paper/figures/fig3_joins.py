@@ -19,8 +19,7 @@ kept id is the wrong key; from names alone IDTrack gives the gene ids back.
 
 Sources: the experiments `record` (joins of every pair of human releases), `recount` (the standard: the same reads
 counted again), `expression_twice` (the standard: the expression two tables share) and `uc_lists` (the standard: the
-row's own gene id), docs/experiments; and the table of analyses made after the held-out half was opened: a panel whose
-numbers are of that table carries one dagger at its title, a single such number its own.
+row's own gene id), docs/experiments; and the table of analyses made after the held-out half was opened.
 """
 from __future__ import annotations
 
@@ -232,7 +231,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     """The share of protein-coding genes a join keeps, on one axis that starts above zero (broken): on one assembly,
     five and ten years apart, each route a line with its marks, the two shares of the title over their marks; and,
     set apart at the right, across the change of assembly on the held-out lineages (rows of the table of analyses
-    made after the opening, marked † once under their place), each route's mark with its share and its name, which
+    made after the opening), each route's mark with its share and its name, which
     name the marks of the whole panel. The genes a join by name puts in a wrong row five years apart are one line of
     words beside the orange of another gene."""
     try:
@@ -271,7 +270,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.set_xticklabels([str(year) for year in years])
     D.axis_title(fig, x_in + plot_w * (0.4 + (len(years) - 1) / 2) / 2.7, plot_bottom - 0.14,
                  "years apart,\none assembly", linespacing=1.0, transform=fig.dpi_scale_trans)
-    D.axis_title(fig, x_in + plot_w * (0.4 + across_x) / 2.7 + 0.12, plot_bottom - 0.035, "across\nassemblies†",
+    D.axis_title(fig, x_in + plot_w * (0.4 + across_x) / 2.7 + 0.12, plot_bottom - 0.035, "across\nassemblies",
                  linespacing=1.0, transform=fig.dpi_scale_trans, ha="left")
     # on one assembly: each route a line through its years
     for route, kind, dated, aside in SERIES:
@@ -391,15 +390,14 @@ KEPT_ROUTES = (("release_aware_tiers", WALK, "careful", "record"), ("idtrack", "
 
 
 def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """Where an id is kept while its molecules moved: the share of such molecules each route leaves on another gene
-    (the kept id), over the human libraries pooled: a bar in the orange of another gene on its track, the route's mark
-    at its end and the share beside it (a row of the table of analyses made after the opening; the dagger at the
-    title covers both), and each library a pale stroke across the bar (the rows of Extended Data Fig. 4d, which
-    prints them with mouse)."""
+    """Where an id is kept while its molecules moved: the share of such molecules each route leaves on another gene (the
+    kept id), over the human libraries pooled: a bar in the orange of another gene on its track, the route's mark at its
+    end and the share beside it (a row of the table of analyses made after the opening), and each library a pale stroke
+    across the bar (the rows of Extended Data Fig. 4d, which prints them with mouse)."""
     names = {route: f"{KEPT_ID}.{name}_molecules_another_gene" for route, _, _, name in KEPT_ROUTES}
     y = D.heading(fig, "d", _title(fig, src.words(
         "where an id is kept but its molecules moved, both tiers misplace {aft:" + names["release_aware_tiers"] +
-        "}, IDTrack {aft:" + names["idtrack"] + "}†"),
+        "}, IDTrack {aft:" + names["idtrack"] + "}"),
         left, right), left, top)
     x0, plot_bottom = left + INDENT, bottom + 0.42
     ax = place(fig, x0, plot_bottom, right - x0 - 0.03, min(0.56, y - plot_bottom - 0.06))
@@ -459,10 +457,10 @@ def twice(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     """Expression measured twice: the samples of one consortium counted at two releases give each gene of the earlier
     table its own row in the later one by the expression they share. Each route's mark at the share of genes it joins
     to their own row, on an axis that starts above zero (broken), with the share printed beside it; every number is a
-    row of the table of analyses made after the opening (the dagger at the title covers them)."""
+    row of the table of analyses made after the opening."""
     y = D.heading(fig, "e", _title(fig, src.words(
         "GTEx, counted at two releases: names join {aft:after.expression_twice.right.sym} of genes to their own row, "
-        "IDTrack {aft:after.expression_twice.right.idtrack}†"), left, right), left, top)
+        "IDTrack {aft:after.expression_twice.right.idtrack}"), left, right), left, top)
     label_w, columns_w = 1.14, 0.42
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.36)
     ax.set_yticks([])
@@ -504,11 +502,11 @@ DEPOSITS = (("updater_target", "HGNC-based updater", "usual", False, None, "uc_l
             ("idtrack_selfdated", "IDTrack", "idtrack", True, "record", "uc_lists.unread_idtrack_share",
              "{uc_lists.idtrack_another_human}"),
             ("idtrack_undated", "given no release", "idtrack", False, "record", None,
-             "{aftk:after.uc_lists.rows.human.idtrack_undated.wrong}†"))
+             "{aftk:after.uc_lists.rows.human.idtrack_undated.wrong}"))
 """The routes of the deposits: the route as the pooled table names it, its words, its kind, whether it is given the
 list's date, what its answers rest on, the stated key of the rows it gives their gene id, and its rows on another
-gene as the paper states them (a stated key, or a row of the table of analyses made after the opening, marked †;
-None: the count of the pooled table)."""
+gene as the paper states them (a stated key, or a row of the table of analyses made after the opening; None: the
+count of the pooled table)."""
 LISTS = "results/experiments/sealed/uc_lists/derived/scores/{label}/table_sealed.tsv"
 """The deposits of `POOLED` one by one, route by route: the panel counts the deposits and their distinct gene lists
 from it."""
@@ -572,20 +570,19 @@ def _block(fig, box, items, head: str, value_head: str, label_w: float):
 
 
 def table_back(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """A list of names alone, given its gene ids back, in two blocks side by side, each the routes as rows with the
-    rows given their own gene id as a bar from zero. Left, the census's shared references with their gene ids hidden:
-    the share of rows, each reference weighted by the series that carry it, with its interval over references, by
-    exact matching, the release's file through both tiers, IDTrack dating each list from its own names and IDTrack
-    given no release (rows of the table of analyses made after the opening: the dagger at the title covers the
-    block). Right, the held-out human deposits of names alone (the deposits and their distinct gene lists counted in
-    the block's head, `_deposits`): of the rows that exact matching misses, those each route gives their gene id (an
-    updater built on HGNC's file in the place of exact matching), and in a column of their own, among all the
-    deposits' rows, those it puts on another gene, as a bar in the orange of another gene with its count; the two
-    rows of IDTrack are joined by a bracket that says what parts them, the dating of the list (the count without a
-    date is a row of the table of analyses made after the opening, marked †)."""
+    """A list of names alone, given its gene ids back, in two blocks side by side, each the routes as rows with the rows
+    given their own gene id as a bar from zero. Left, the census's shared references with their gene ids hidden: the
+    share of rows, each reference weighted by the series that carry it, with its interval over references, by exact
+    matching, the release's file through both tiers, IDTrack dating each list from its own names and IDTrack given no
+    release (rows of the table of analyses made after the opening). Right, the held-out human deposits of names alone
+    (the deposits and their distinct gene lists counted in the block's head, `_deposits`): of the rows that exact
+    matching misses, those each route gives their gene id (an updater built on HGNC's file in the place of exact
+    matching), and in a column of their own, among all the deposits' rows, those it puts on another gene, as a bar in
+    the orange of another gene with its count; the two rows of IDTrack are joined by a bracket that says what parts
+    them, the dating of the list (the count without a date is a row of the table of analyses made after the opening)."""
     y = D.heading(fig, "f", _title(fig, src.words(
         "names alone: IDTrack gives {aft:" + SHARED + ".all.idtrack_selfdated.right_weighted} of rows their gene "
-        "id, exact matching {aft:" + SHARED + ".all.exact_target.right_weighted}†"), left, right), left, top)
+        "id, exact matching {aft:" + SHARED + ".all.exact_target.right_weighted}"), left, right), left, top)
     label_w, label_w2, value_w = 0.97, 1.08, 0.46  # the room of each block's labels: the second names an updater
     bar_w, bar_w2 = 0.5, 0.4
     plot_bottom, rows_h = bottom + 0.02, 4 * 0.125

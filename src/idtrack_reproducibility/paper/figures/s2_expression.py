@@ -16,8 +16,7 @@ The sheet is set in the sizes of print (`style.printed`). Sources: the experimen
 (docs/experiments/expression_twice.md): `rates.tsv` (the routes that take no answer of IDTrack, on every half) and its
 held-out twin `rates_sealed.tsv` (IDTrack and the two sources tried in turn on the held-out half), and
 `instrument.tsv` (the standard's controls, both halves). The shares panel a prints are rows of the table of analyses
-made after the held-out half was opened (`results/paper/after_opening.tsv`, part 5.8, row 8.7), marked by one dagger
-at the panel's title.
+made after the held-out half was opened (`results/paper/after_opening.tsv`, part 5.8, row 8.7).
 """
 from __future__ import annotations
 
@@ -198,11 +197,10 @@ def measured_twice(fig, src: Sources, left: float, right: float, top: float, bot
 
 
 def routes(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """Panel a: its heading, and the routes as rows (`measured_twice`). The dagger at the title's first share covers
-    every share the panel prints."""
+    """Panel a: its heading, and the routes as rows (`measured_twice`)."""
     _rates(src)  # where the rates are awaited, the panel says so before it draws a word
     y = _heading(fig, "a", src.words(
-        "IDTrack joins {aft:after.expression_twice.right.idtrack}† of genes measured twice to their own row; a join by "
+        "IDTrack joins {aft:after.expression_twice.right.idtrack} of genes measured twice to their own row; a join by "
         "name, {aft:after.expression_twice.right.sym}"), left, right, top, src.words(
         "GTEx samples counted at two releases; IDTrack minus the sources tried in turn, "
         "{aft:after.expression_twice.idtrack_minus_recipe} points ({aftlow:after.expression_twice.idtrack_minus_recipe}"

@@ -21,8 +21,7 @@ axis does not start at zero and is marked as broken). The share on another gene 
 
 IDTrack is given no release (an open circle); the careful route is the table of the identifier's last release, then
 Ensembl's gene history (a square). Every printed number is a stated key, a row of the table of analyses made after
-the opening or a cell of a stored table the panel draws; a panel that prints a row of that table carries one dagger,
-at its title.
+the opening or a cell of a stored table the panel draws.
 """
 from __future__ import annotations
 
@@ -245,8 +244,8 @@ def routes(fig, src: Sources, top: float, bottom: float) -> None:
                and src.after(f"after.{a}.history_then_idtrack_right").value
                > src.values.values[f"{k}.idtrack_inferred_share"].raw[0] for _, _, a, k in KINDS)
     title = ("a database’s own history file, then IDTrack where the file gives no gene, is right for the most "
-             "identifiers that Ensembl no longer attaches to a gene†" if ahead and most
-             else "every route, with the database’s own history file first†")
+             "identifiers that Ensembl no longer attaches to a gene" if ahead and most
+             else "every route, with the database’s own history file first")
     y = _heading(fig, "a", title, LEFT, RIGHT, top,
                  "open circle, IDTrack given no release; the careful route: the table of the identifier’s last "
                  "release, then Ensembl’s gene history; files (human): NCBI’s gene_history, UniProt’s sec_ac.txt; "
@@ -476,7 +475,7 @@ def declared(fig, src: Sources, top: float, bottom: float, right: float) -> floa
     both routes' answers rest on (the gene the identifier's last release attached, followed along the record), the
     route told by its mark; human and mouse; IDTrack's shares in human are rows of the table of analyses made
     after the opening. Returns the height under its axis."""
-    y = _heading(fig, "d", "IDTrack answers a withdrawn or deleted identifier with the gene last attached†", LEFT,
+    y = _heading(fig, "d", "IDTrack answers a withdrawn or deleted identifier with the gene last attached", LEFT,
                  right, top)
     h = y - bottom
     ax = blank(fig, 0.0, bottom, right, h, xlim=(0, right), ylim=(0, h))

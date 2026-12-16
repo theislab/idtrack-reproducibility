@@ -20,10 +20,10 @@ column `half`); both are drawn on the held-out half.
 - d, changed symbols of every kind by route, with the files tried in turn and IDTrack after them (`changed`; rows
   of the table of analyses made after the opening).
 
-The routes’ marks are keyed once, in panel a. Every printed number is a stated key, a row of the table of analyses
-made after the opening or a cell of a stored table the panel draws; a panel that prints a row of that table carries
-one dagger, at its title. The task `retired` (`summary_retired_*`) is not drawn: there the authority’s current file is
-the standard, so its table is not compared, and the retired gene ids are judged in Figure 6.
+The routes’ marks are keyed once, in panel a. Every printed number is a stated key, a row of the table of analyses made
+after the opening or a cell of a stored table the panel draws. The task `retired` (`summary_retired_*`) is not drawn:
+there the authority’s current file is the standard, so its table is not compared, and the retired gene ids are judged in
+Figure 6.
 """
 from __future__ import annotations
 
@@ -191,7 +191,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
                       bare="changed symbols their authority knows: IDTrack beside the authority’s own table")
     if points[1] > 0 and 0.4 <= ties / points[0] <= 0.6:
         title += "; about half of the gap to the authority’s table is ties that include its gene"
-    y = _heading(fig, "a", title + "†", top)
+    y = _heading(fig, "a", title + "", top)
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
     label_x = LEFT + INDENT
@@ -431,7 +431,7 @@ def changed(fig, src: Sources, top: float, bottom: float) -> None:
         raise ValueError("the files in turn, then IDTrack, are right for fewer than the files in turn")
     over = src.after("after.authority_record.changed.files_then_idtrack_minus_files")
     most = max(shares, key=shares.get) == "files_then_idtrack" and over.low is not None and over.low > 0
-    lines = "{aftn:after.authority_record.changed.idtrack_right}†"
+    lines = "{aftn:after.authority_record.changed.idtrack_right}"
     title = (f"of all {lines} changed symbols, the files in turn, then IDTrack where they give no gene, are right for "
              "the most: {aft:after.authority_record.changed.files_then_idtrack_right}"
              if most else f"all {lines} changed symbols, by route")

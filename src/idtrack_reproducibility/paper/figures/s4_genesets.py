@@ -30,8 +30,7 @@ made after the opening on both halves.
 Every bar carries its value, from the experiment's published tables: a share of entries, sets or tumors as a whole
 percentage ("<1%" for a share under half a percent), a count of entries in panel c, a count of sets in panel d.
 Where a row of the table of analyses made after the opening holds a number (`CENSUS_AFTER`, `SECOND_RECORD`, `REST`,
-`SETS_AFTER`), the panel prints the row's and checks that the row counts what the bar draws; a dagger marks them once:
-at panel c's title, and at the one such row of panel d.
+`SETS_AFTER`), the panel prints the row's and checks that the row counts what the bar draws.
 """
 from __future__ import annotations
 
@@ -474,7 +473,7 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
     counted, helper, call, pale = (CENSUS_AFTER[UPDATER[0]], CENSUS_AFTER[THIRD[0]], CENSUS_AFTER[CALL[0]],
                                    SECOND_RECORD[CALL[0]])
     title = ("of the {aftn:" + counted + "} approved symbols that every route decides, Seurat’s UpdateSymbolList "
-             "turns {aftk:" + counted + "}† into another gene’s symbol and HGNChelper {aftk:" + helper + "}; IDTrack, "
+             "turns {aftk:" + counted + "} into another gene’s symbol and HGNChelper {aftk:" + helper + "}; IDTrack, "
              "given no release, returns another gene id for {aftk:" + call + "}, {aftk:" + pale + "} of them under "
              "the symbol asked")
     y = _title(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
@@ -551,7 +550,7 @@ def genesets(fig, src: Sources, top: float, bottom: float, left: float, right: f
     """Panel d: the gene sets of a collection of 2017 that each route does not match whole, as rows: a bar of the
     share of sets, its value in a column beside it; under the bar in orange the sets that gain another gene, their
     count in a second column. A route whose numbers are rows of the table of analyses made after the opening
-    (`SETS_AFTER`) carries a dagger at its label."""
+    (`SETS_AFTER`) prints those rows."""
     try:
         rows = sets_rows(src)
     except sources.Awaited:
@@ -563,7 +562,7 @@ def genesets(fig, src: Sources, top: float, bottom: float, left: float, right: f
     title = ("gene sets unchanged since 2017 lose members to exact matching and gain other genes from Seurat’s "
              "updater" if holds else "gene sets of 2017, matched in 2026")
     y = _title(fig, "d", title, left, right, top)
-    routes = tuple((r[0], r[1] + ("†" if r[0] in SETS_AFTER else ""), *r[2:]) for r in SETS)
+    routes = SETS
     label_w, share_w, sets_w = 1.42, 0.3, 0.42
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - share_w - sets_w, y - 0.27 - bottom - 0.3)
     _axis(ax, (0, 1.0), (0, 1.0), words=("0", "100%"))

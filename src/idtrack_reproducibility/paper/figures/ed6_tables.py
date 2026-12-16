@@ -52,8 +52,6 @@ HEADLINE = ("Every table of nine kinds: IDTrack minus the sources in turn for ea
 EDGE = 0.045
 """The least margin (in) of the sheet's ink on every side: a panel's letter and its last column stand this far in."""
 LEFT = EDGE
-DAGGER = "\u2020"
-"""The mark of a number of an analysis made after the held-out half was opened (the legends define it)."""
 
 BREAKDOWN = f"{SEALED}/mutations/breakdown_sealed.tsv"
 
@@ -248,7 +246,7 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     if level is not None and (level.k, level.n) == (sum(v in ("ahead", "within") for v in verdicts),
                                                     sum(v != "few" for v in verdicts)):
         title = src.words(f"across nine kinds of table, IDTrack is within the margin or ahead on {{aftk:{LEVEL}}} "
-                          f"of the {{aftn:{LEVEL}}} with a verdict{DAGGER}")
+                          f"of the {{aftn:{LEVEL}}} with a verdict")
     else:
         title = "across nine kinds of table, IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "a", title, LEFT, top)
@@ -306,7 +304,7 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
                    for r, n in v.items()} for k, v in names.items()}
     s, n = printed["symbol_only"], printed["ncbi_id"]
     if None not in (*s.values(), *n.values()) and s["idtrack"] > s["coalesced"] and n["idtrack"] < n["coalesced"]:
-        title = f"mutation tables: IDTrack matches more of the\nrows that carry a name only to their gene{DAGGER}"
+        title = "mutation tables: IDTrack matches more of the\nrows that carry a name only to their gene"
     else:
         title = "mutation tables, study by study and by\nwhat a row carries"
     y = D.heading(fig, "b", title, left, top)

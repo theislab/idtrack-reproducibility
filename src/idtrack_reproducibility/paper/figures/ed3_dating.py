@@ -30,8 +30,7 @@ Seven panels on one sheet:
 The dating checked is the census's dating by overlap and, in panel e, IDTrack's own dating on the held-out lists (the
 sealed twin of the census's analysis, published since the held-out half was opened). What is shown is agreement with
 statements, never an accuracy: one stated release in five is contradicted by the series' own list. Every table read
-is in the repository. A panel carries at most one dagger for its rows of the table of analyses made after the
-opening, at its title.
+is in the repository.
 """
 from __future__ import annotations
 
@@ -397,7 +396,7 @@ def once(fig, src: Sources, top: float, bottom: float, left: float, right: float
     in nested grades: no stated release in the range of any of its lists (black); besides them, a list that
     includes none of its stated releases (dark grey); besides both, a stated release outside the range of one of its
     lists (grey); the rest, every stated release in the range of every list (the track). Rows of the table of
-    analyses made after the opening (one dagger, at the title); the three grades must nest over one set of series.
+    analyses made after the opening; the three grades must nest over one set of series.
     Under the bar each grade is named with its count, the grades it adds to before it."""
     every = src.after("after.survey.series_contradicted_by_every_list")
     none_ = src.after("after.survey.series_with_a_list_holding_none")
@@ -406,7 +405,7 @@ def once(fig, src: Sources, top: float, bottom: float, left: float, right: float
         raise ValueError("the three counts of contradicted series are not nested over one set of series")
     y = D.heading(fig, "d", src.words(
         "{aftk:after.survey.series_contradicted} of {aftn:after.survey.series_contradicted} series that state a "
-        "release are contradicted by a list of their own†"), left, top)
+        "release are contradicted by a list of their own"), left, top)
     h = y - bottom
     w = right - left
     ax = blank(fig, left, bottom, w, h, xlim=(0, w), ylim=(0, h))
@@ -500,7 +499,7 @@ def estimators(fig, src: Sources, top: float, bottom: float, left: float, right:
     releases each route's answer spans: its median with the 10th to 90th percentile, on a logarithmic axis of
     releases. The title gives the pair of IDTrack's dating and genevintage at any width, as the text cites it; the
     pair at most `WITHIN` releases wide stands in its column. IDTrack's own dating of the same lists (`OWN`, rows of
-    the table of analyses made after the opening: the panel's one dagger, at the title): where its two counts are
+    the table of analyses made after the opening): where its two counts are
     those of the dating by overlap, that row is named for both and carries both marks; where they differ, IDTrack's
     dating has a row of its own, without a width."""
     common = src.json(K.CENSUS, "guessers_common_by_half", "both", "all_organisms", "common", "all")
@@ -518,7 +517,7 @@ def estimators(fig, src: Sources, top: float, bottom: float, left: float, right:
     which = "IDTrack’s dating" if same else "the dating by overlap"
     y = _title(fig, "f", f"{which} includes {D.count(any_width['overlap']['k'])} of "
                          f"{D.count(any_width['overlap']['n'])} stated releases; genevintage, "
-                         f"{D.count(any_width['genevintage']['k'])}†", left, top, right,
+                         f"{D.count(any_width['genevintage']['k'])}", left, top, right,
                f"by the answer’s width: at most {WITHIN} releases (dark), any (pale)")
     label_w, side_w, gap, cols = 1.08, 0.32, 0.08, 0.66
     ax_left, foot = left + INDENT + label_w, bottom + 0.3
