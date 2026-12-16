@@ -719,7 +719,7 @@ def draw(repository: Path, data: Path | None = None):
                  "join by gene id", left, split - 0.05, top_cd)
     y_d = _title(fig, "d", src.words(
         "human kept ids whose molecules moved: " + D.TIERS[1] + " misplace {aft:" + after +
-        ".record_molecules_another_gene}†, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}",
+        ".record_molecules_another_gene}, IDTrack {aft:" + after + ".idtrack_molecules_another_gene}†",
         bare="kept ids whose molecules moved: " + D.TIERS[1] + " misplace more of them than IDTrack"),
         split + 0.08, right, top_cd)
     rows_top = min(y_c - HEADS - 0.02, y_d - 0.13) + HEADS
