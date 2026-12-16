@@ -57,14 +57,12 @@ INDENT = 0.16
 """A panel's title and its drawing stand this far right of its letter (inches)."""
 SERIES_TABLE = numbers.published("survey", "records/census/figure1_series.tsv")
 """Every series dated by overlap, one row per series and organism: its first public date, its release, its band."""
-NAMED = {"gf_v1": 0, "gnomad_v2": 0, "gtex_v8": 1, "msigdb_7.0": -1, "celltypist_immune_low": -1,
-         "tenx_grch38_2020a": -1, "scgpt_vocab": -1, "cxg_pin_5.0_hs": -1, "hpa_v23": -1}
-"""The lists of panel f that are named beside their rows: resources, a reference, gene sets, a classifier and model
-vocabularies that many analyses join data to, spread over the panel's years; each with the side of its row its name
-stands on (1: the right, where the rows under it leave room; -1: the left; 0: over the rows, for the oldest)."""
-SHORT = {"gf_v1": "Geneformer V1", "panglaodb": "PanglaoDB markers", "celltypist_immune_low": "CellTypist",
-         "gnomad_v2": "gnomAD v2.1.1", "tenx_grch38_2020a": "10x GRCh38-2020-A", "hpa_v23": "Human Protein Atlas v23",
-         "cxg_pin_5.0_hs": "CELLxGENE schema 5.0"}
+NAMED = {"gf_v1": 0, "gtex_v8": 1, "celltypist_immune_low": -1, "scgpt_vocab": 1, "cxg_pin_5.0_hs": -1, "hpa_v23": -1}
+"""The lists of panel f that are named beside their rows: a resource, a classifier, model vocabularies and a pinned
+reference that many analyses join data to, spread over the panel's years; each with the side of its row its name
+stands on (1: the right; -1: the left; 0: over the row, for the first)."""
+SHORT = {"gf_v1": "Geneformer V1", "celltypist_immune_low": "CellTypist", "scgpt_vocab": "scGPT",
+         "hpa_v23": "Human Protein Atlas v23", "cxg_pin_5.0_hs": "CELLxGENE schema 5.0"}
 """Panel f's names where they are shorter than Extended Data Fig. 3a's (`ed3_dating.LABELS`): every word of each is
 a word of the list's name in the table (checked when drawn)."""
 MIXED_KEY = "vocabularies.mixed_ids"
@@ -359,8 +357,8 @@ def contradicted(fig, src: Sources, top: float, bottom: float, left: float, righ
     ax.set_ylabel("release the list is dated to", labelpad=1.5)
     low, high = ax.get_xlim()
     floor = ax.get_ylim()[0]
-    ax.text(floor + 11.5, floor + 5.0, "agree", ha="left", va="center", fontsize=style.SIZE["small"],
-            color=style.SECONDARY)
+    ax.text(floor + 0.8, floor + 12.5, "agree", ha="left", va="center", fontsize=style.SIZE["small"],
+            color=style.SECONDARY)  # over the line's foot, clear of every mark and of the references' hairlines
     ax.annotate("releases of 10x references", ((sum(vendor) / len(vendor) - low) / (high - low), 1.0),
                 xycoords="axes fraction", xytext=(0, 1.5), textcoords="offset points", ha="center", va="bottom",
                 fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
@@ -423,9 +421,10 @@ def _name(row: dict) -> str:
 def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The lists that data are joined to, one row a list in order of date (the newest release its identifiers fit,
     then the oldest): each as the range of releases its identifiers fit; the lists written 6 or more years before the
-    current release in black, the others in grey, 6 years before it a dashed line beside them. The lists of `NAMED`
-    are named beside their rows, each with a hairline to its row, at the side of its range that `NAMED` gives (the
-    oldest on one line over the rows), the names moved apart where they would touch. The vocabulary whose identifiers fit no single
+    current release in black, the others in grey; 6 years before it is a dashed line from over the rows down to the
+    last of the older lists, named at its top. The lists of `NAMED` are named beside their own rows, at the side
+    `NAMED` gives, in room that no other row, name or line takes, with a short leader only where a name does not
+    stand level with its row and close to it (the first row's name stands over it). The vocabulary whose identifiers fit no single
     release is drawn at its best range and at the release that, with it, holds nearly all its ids, joined by a
     hairline. On the row of a list whose makers publish its release (or pin a version from which it follows, or name
     an assembly) that release is an open box, as Extended Data Figure 3 draws it list by list
@@ -456,7 +455,7 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax = place(fig, ax_left, foot, ax_w, ax_h)
     ax.set_axis_off()
     n = len(table)
-    head = n + 6.0  # the room over the first row, for the names of the oldest lists
+    head = n + 6.0  # the room over the first row, for its name and the dashed line's
     ax.set_ylim(-0.7, head)
     scale = D.ground(ax, first, last, y=-0.7, organism=None, labels="none", years=False)
     for r in (r for r in scale.shown if r % 10 == 0):  # every tenth release, as the shelf is labelled
@@ -467,7 +466,6 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                  xytext=(-8, -D.SPINE - 1.6), textcoords="offset points", ha="right", annotation_clip=False)
     rows = [(n - 0.5 - k, r) for k, r in enumerate(table)]
     ends: dict[float, tuple[float, float]] = {}  # a row's first and last drawn release
-    firsts: dict[float, float] = {}  # the end of a row's range (and of the box on it)
     for here, r in rows:
         color = style.INK if float(r["years_from_target"]) >= 6 else style.MUTED
         D.span(ax, scale, r["low"], r["high"], here, color=color, weight=1.0)
@@ -483,54 +481,77 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                                        linewidth=0.3, zorder=5, clip_on=False))
                 lo, hi = min(lo, xa), max(hi, xb)
         ends[here] = (lo, hi)
-        boxes = runs(stated_releases(r["stated"], first)[0]) if r["stated_in_range"] in ("yes", "no") else []
-        firsts[here] = max([scale.x(r["high"]) + 0.17] + [scale.x(g[-1]) + 0.4 for g in boxes])
-    # 6 years before the current release: a dashed line beside the rows it parts
+    # 6 years before the current release: a dashed line from over the rows down to the last list older than that,
+    # named at its top, where nothing else is drawn
     dates = _release_dates()
     six = max(r for r, d in dates.items() if (dates[last].year - d.year) * 12 + dates[last].month - d.month >= 72)
     edge = scale.x(six) + 0.5
-    ax.plot([edge, edge], [-0.7, head], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6), zorder=1)
-    ax.annotate("6 years ago", (edge, 1.6), xytext=(-2.5, 0), textcoords="offset points", ha="right",
-                va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
-    # the named lists: an older one named at the right of its range, a newer one at the left
+    old = [here for here, r in rows if float(r["years_from_target"]) >= 6]
+    line_foot = min(old) - 0.5 if old else -0.7
+    ax.plot([edge, edge], [line_foot, head], color=style.SECONDARY, linewidth=style.LINE, dashes=(2.0, 1.6),
+            zorder=1)
+    ax.annotate("6 years ago", (edge, head), xytext=(3.0, -1.0), textcoords="offset points", ha="left", va="top",
+                fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
+    # the named lists, each beside its own row in room that nothing else takes
     per_inch = (head + 0.7) / ax_h                           # rows in an inch
-    line = style.LEAD["small"] * per_inch                    # a line of the names, in rows
     wide = (scale.span[1] - scale.span[0]) / ax_w            # releases in an inch
+    clear = 0.055 * per_inch                                 # from a name's middle to the nearest row it keeps off
     named = [(here, r) for here, r in rows if r["list_id"] in NAMED]
     if len(named) != len(NAMED):
         raise ValueError("panel f: a list to name is not among the dated lists")
-    def room(at: float, r: dict, here: float, side: int) -> float | None:
-        """Where a name starts (right of its row) or ends (left of it) at the height `at`, clear of every row within
-        half a line of it; None where the axis has no room for it there."""
-        reach = [ends[h] for h, _ in rows if abs(h - at) <= line / 2 + 0.6] + [ends[here]]
-        long = D.measure(fig, _name(r), "small", vector=True) * wide
-        x = max(hi for _, hi in reach) + 1.6 if side == 1 else min(lo for lo, _ in reach) - 1.6
-        return x if (x + long <= scale.span[1] if side == 1 else x - long >= scale.span[0]) else None
+    taken: list[tuple[float, float, float]] = []  # the names placed: first release, last release, height
 
-    x = scale.span[0] + 0.3  # the oldest lists, named on one line over the rows, each over a hairline to its row
-    for here, r in [row for row in named if NAMED[row[1]["list_id"]] == 0]:
-        at = head - line / 2
-        ax.text(x, at, _name(r), fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK, zorder=5)
-        if here < n - 0.5:  # the first row's name stands over it; another's is led to the end of its range
-            ax.plot([x - 0.4, firsts[here] + 0.4], [at - 0.3 * line, here], color=style.SECONDARY, linewidth=0.3,
-                    zorder=2)
-        x += D.measure(fig, _name(r), "small", vector=True) * wide + 3.0
-    for side in (1, -1):  # a name at the right moves up from its row until it has room, one at the left down
-        mine = [(here, r) for here, r in named if NAMED[r["list_id"]] == side]
-        before = None
-        for here, r in (reversed(mine) if side == 1 else mine):
-            at = here if before is None else (max(here, before + line) if side == 1 else min(here, before - line))
-            while room(at, r, here, side) is None:
-                at += 0.5 * side
-                if not 0.3 * line <= at <= head - line / 2:
-                    raise ValueError(f"panel f: no room beside the rows for the name {_name(r)!r}")
-            before, x = at, room(at, r, here, side)
-            if side == 1:
-                ax.plot([ends[here][1] + 0.3, x - 0.5], [here, at], color=style.SECONDARY, linewidth=0.3, zorder=2)
-            else:
-                ax.plot([x + 0.5, ends[here][0] - 0.3], [at, here], color=style.SECONDARY, linewidth=0.3, zorder=2)
-            ax.text(x, at, _name(r), fontsize=style.SIZE["small"], ha="left" if side == 1 else "right", va="center",
-                    color=style.INK, zorder=5)
+    def crossed(x0: float, y0: float, x1: float, y1: float, own: float) -> bool:
+        """Whether a leader from (x0, y0) to (x1, y1) meets the range or the box of a row that is not its own."""
+        for k in range(21):
+            x, y = x0 + (x1 - x0) * k / 20, y0 + (y1 - y0) * k / 20
+            if any(h != own and abs(h - y) < 0.6 and lo - 0.2 <= x <= hi + 0.2 for h, (lo, hi) in ends.items()):
+                return True
+        return False
+
+    def beside(here: float, r: dict, side: int) -> tuple[float, float] | None:
+        """Where a name stands beside its row: its near end (the start of a name at the right, the end of one at the
+        left) and its height, the nearest to the row's own of those at which the name keeps `clear` off every other
+        row, off the dashed line and off the names placed, stays on the axis, and is led to its row by a leader of
+        at most 5 releases that meets no other row; None where there is none within two rows."""
+        long = D.measure(fig, _name(r), "small", vector=True) * wide
+        for step in (0.0, 0.5, 1.0, 1.5, 2.0):
+            for at in ((here,) if not step else (here - side * step, here + side * step)):
+                # a name's capitals stand higher over its middle than its foot stands under it
+                reach = [ends[h] for h, _ in rows if 0.3 - clear <= h - at <= clear + 0.4] + [ends[here]]
+                x = max(hi for _, hi in reach) + 1.2 if side == 1 else min(lo for lo, _ in reach) - 1.2
+                a, b = (x, x + long) if side == 1 else (x - long, x)
+                if a < scale.span[0] + 0.3 or b > scale.span[1] - 0.3:
+                    continue
+                if at + clear > line_foot and a - 0.8 < edge < b + 0.8:
+                    continue
+                if any(a < tb + 1.0 and ta < b + 1.0 and abs(at - th) < 2 * clear for ta, tb, th in taken):
+                    continue
+                bar = ends[here][1] + 0.3 if side == 1 else ends[here][0] - 0.3
+                if abs(x - bar) > 5.0 or crossed(bar, here, x - 0.4 * side, at, here):
+                    continue
+                taken.append((a, b, at))
+                return x, at
+        return None
+
+    for here, r in named:
+        side = NAMED[r["list_id"]]
+        if side == 0:  # the first row's name stands over it, with no leader
+            if here != rows[0][0]:
+                raise ValueError("panel f: only the first row is named over itself")
+            x, at = scale.span[0] + 0.3, here + clear + 0.4
+            taken.append((x, x + D.measure(fig, _name(r), "small", vector=True) * wide, at))
+            ax.text(x, at, _name(r), fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK, zorder=5)
+            continue
+        found = beside(here, r, side)
+        if found is None:
+            raise ValueError(f"panel f: no room beside its row for the name {_name(r)!r}")
+        x, at = found
+        bar = ends[here][1] + 0.3 if side == 1 else ends[here][0] - 0.3
+        if at != here or abs(x - bar) > 2.0:  # a name level with its row and close to it needs no leader
+            ax.plot([bar, x - 0.4 * side], [here, at], color=style.SECONDARY, linewidth=0.3, zorder=2)
+        ax.text(x, at, _name(r), fontsize=style.SIZE["small"], ha="left" if side == 1 else "right", va="center",
+                color=style.INK, zorder=5)
 
 
 # ---- the sheet -------------------------------------------------------------------------------------------------
