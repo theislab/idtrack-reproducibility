@@ -5,10 +5,13 @@ the pairs of releases IDTrack was asked and on the held-out half for every route
 beside one call is read on the same held-out units, docs/fold.md, "Which half each stated number reads"):
 
 - a, within one assembly: the genes each key does not keep, by the years between the two releases (`within`);
-- b, the same across a change of assembly (`across`);
+- b, the same across a change of assembly, on the same two scales (`across`);
 - c, the genes each key puts in a wrong row by the record, within one assembly and across a change of it (`wrong`);
-- d, across a change of assembly, the genes IDTrack keeps beyond a join by gene id, by what carries them
-  (`beyond`).
+  the row of an organism for which the updater has no table says so;
+- d, across a change of assembly, the genes IDTrack keeps beyond a join by gene id, by the kind of evidence that
+  carries them (`beyond`).
+
+Panel a's key names the marks of panels a and b; panel c's key names its own four, and panel d's its three fills.
 
 Panels a and b read IDTrack's margins pair by pair (`facts_<label>_joins_margin_sealed.tsv`: one call and every
 other route on the same genes of each pair) with the release dates of the record's table of events; panels c and d
@@ -30,7 +33,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "across", "beyond", "draw", "within", "wrong"]
 
-HEIGHT = 5.58
+HEIGHT = 6.3
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 4
 """The number of lettered panels (a to d)."""
@@ -52,9 +55,9 @@ GENES = "protein_coding"
 # the join by symbol the usual route's open diamond, the join by gene id the open triangle of a join by gene id,
 # IDTrack a filled circle (it reads each list from its older release); the symbol after an updater, a usual route
 # too, the open diamond with a dot (`UPDATED_MARK`).
-SYMBOL = ("symbol", "by name", "usual", False, False)
-UPDATED = ("upd_limma", "updated by limma", "updated", False, False)
-GENE_ID = ("id", "by gene id", "other", False, False)
+SYMBOL = ("symbol", "a join by name", "usual", False, False)
+UPDATED = ("upd_limma", "by name, updated with limma", "updated", False, False)
+GENE_ID = ("id", "a join by gene id", "other", False, False)
 CALL = ("idtrack", "IDTrack", "idtrack", True, True)
 UPDATED_MARK = "updated"
 """The mark of the symbol after an updater: the usual route's open diamond with a dot at its centre, so that it is
@@ -64,50 +67,56 @@ STEP = 3
 """Panels a and b pool the pairs of releases in bins of this many years apart."""
 FEWEST = 5
 """A bin of panels a and b is drawn where it holds at least this many pairs of releases."""
-YEARS = {False: 12, True: 18}
-"""The x axis of panels a (within one assembly, where no bin lies past twelve years) and b, in years apart."""
-TOP = {False: 0.45, True: 0.6}
-"""The y axis of panels a and b: genes not kept, from zero; panel a's plots are as much shorter as its axis, so that
-a share takes the same height in both."""
+YEARS = 18
+"""The x axis of panels a and b, in years apart: one scale for both."""
+TOP = 0.6
+"""The y axis of panels a and b: genes not kept, from zero; one scale for both."""
+LEFT, RIGHT = 0.045, style.WIDTH - 0.05
+"""The sheet's edges of type."""
+INDENT = 0.16
+"""Where a panel's title stands right of its letter (`draw.heading`)."""
+NAMES = 0.7
+"""The room (in) of the organisms' names left of the rows of panels c and d."""
 
 
 def _table(src: Sources, path: str, organism: str, **where) -> list[dict[str, str]]:
     return src.table(path.format(organism=organism), **where)
 
 
-def _one(src: Sources, path: str, organism: str, **where) -> dict[str, str]:
-    """The one row of an organism's stored table that holds `where`."""
-    found = _table(src, path, organism, **where)
-    if len(found) != 1:
-        raise ValueError(f"{path} ({organism}): {len(found)} rows hold {where}")
-    return found[0]
+def _heading(fig, letter: str, title: str, left: float, right: float, top: float) -> float:
+    """A panel's heading (`draw.heading`) with its title broken to the panel's width."""
+    return D.heading(fig, letter, D.wrap(fig, title, right - left - INDENT, "title", bold=True, vector=True), left,
+                     top, indent=INDENT)
 
 
-def _width(fig, text) -> float:
-    """The width of a drawn text in inches."""
-    return text.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-
-
-def _key(fig, ax, x: float, y: float, entries, right: float, pitch: float = 0.105) -> float:
-    """A key on a blank axis in inches, from (x, y), wrapped before `right`: each entry a route's mark (or a short
-    line of a colour, for an entry whose kind is a colour) and its words, bold for IDTrack."""
-    at = x
+def _key(fig, left: float, right: float, top: float, entries) -> float:
+    """A key in lines from (`left`, `top`) inches, a new line where the next entry would pass `right`: each entry a
+    route's mark (or a swatch of a bar's fill, for an entry whose kind is a fill of `_part`) and its words, bold for
+    IDTrack. Returns the height under its last line."""
+    pitch = style.LEAD["small"] + 0.012
+    lines, line, at = [], [], left
     for _, words, kind, dated, bold in entries:
-        probe = ax.text(0, -10, words, fontsize=style.SIZE["small"], fontweight="bold" if bold else "normal")
-        wide = _width(fig, probe)
-        probe.remove()
-        if at > x and at + 0.08 + wide > right:
-            at, y = x, y - pitch
-        if kind == UPDATED_MARK:
-            _updated(ax, at + 0.03, y, 3.0)
-        elif kind in style.MARKS:
-            D.mark(ax, at + 0.03, y, kind, dated, 3.0)
-        else:
-            _part(ax, at, y - 0.024, 0.06, 0.048, kind)
-        ax.text(at + 0.085, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK,
-                fontweight="bold" if bold else "normal")
-        at += 0.085 + wide + 0.12
-    return y
+        wide = 0.1 + D.measure(fig, words, "small", bold, vector=True)
+        if line and at + wide > right:
+            lines.append(line)
+            line, at = [], left
+        line.append((at, words, kind, dated, bold))
+        at += wide + 0.13
+    lines.append(line)
+    tall = pitch * len(lines)
+    ax = blank(fig, 0.0, top - tall, style.WIDTH, tall, xlim=(0, style.WIDTH), ylim=(top - tall, top))
+    for k, line in enumerate(lines):
+        y = top - (k + 0.5) * pitch
+        for at, words, kind, dated, bold in line:
+            if kind == UPDATED_MARK:
+                _updated(ax, at + 0.035, y, 3.2)
+            elif kind in style.MARKS:
+                D.mark(ax, at + 0.035, y, kind, dated, 3.2)
+            else:
+                _part(ax, at, y - 0.028, 0.075, 0.056, kind)
+            ax.text(at + 0.1, y, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
+                    color=style.INK, fontweight="bold" if bold else "normal")
+    return top - tall
 
 
 def _updated(ax, x: float, y: float, size: float) -> None:
@@ -175,30 +184,29 @@ def _by_years(src: Sources, organism: str) -> dict[bool, dict[str, list[tuple[fl
     return out
 
 
-def _small(fig, src: Sources, top: float, bottom: float, left: float, right: float, changed: bool, read) -> None:
-    """A row of five small axes, one per organism: each key's genes not kept by years apart."""
+def _small(fig, top: float, bottom: float, left: float, right: float, changed: bool, read) -> None:
+    """A row of five small axes, one per organism, on the scales `YEARS` and `TOP`: each key's genes not kept by
+    years apart, within one assembly or (`changed`) across a change of it. The organism's name stands over each."""
     gap = 0.1
-    y_room = 0.36
+    y_room = 0.4
     width = (right - left - y_room - 4 * gap) / 5
     for k, (organism, words) in enumerate(ORGANISMS):
-        ax = place(fig, left + y_room + k * (width + gap), bottom + 0.3, width, top - bottom - 0.3)
+        ax = place(fig, left + y_room + k * (width + gap), bottom + 0.34, width, top - bottom - 0.34)
         style.quiet(ax)
-        ax.set_xlim(0, YEARS[changed])
-        ax.set_ylim(0, TOP[changed])
-        ax.set_xticks([t for t in (0, 5, 10, 15) if t <= YEARS[changed]])
-        _percent_axis(ax.yaxis, [t for t in (0, 0.2, 0.4, 0.6) if t <= TOP[changed]], labels=k == 0)
+        ax.set_xlim(0, YEARS)
+        ax.set_ylim(0, TOP)
+        ax.set_xticks([0, 5, 10, 15])
+        _percent_axis(ax.yaxis, (0, 0.2, 0.4, 0.6), labels=k == 0)
         if k == 0:
             ax.set_ylabel("genes not kept", labelpad=1.5)
         else:
             ax.tick_params(axis="y", labelleft=False)
         if k == 2:
-            ax.set_xlabel("years apart", labelpad=1.5)
-        if changed:
-            D.tinted(ax, 0, 0, YEARS[changed], TOP[changed], "assembly", "across a change of assembly", z=0)
-        ax.text(0.0, TOP[changed] * 1.03, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left",
+            ax.set_xlabel("years between the 2 releases", labelpad=1.5)
+        ax.text(0.0, TOP * 1.03, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left",
                 va="bottom", clip_on=False)
         if read is None:
-            D.awaiting(ax, "the joins’ margins")
+            D.awaiting(ax, "the joins’\nmargins")
             continue
         series = read[organism][changed]
         for route, _, kind, dated, _ in (SYMBOL, GENE_ID, CALL):
@@ -216,28 +224,35 @@ def _read_years(src: Sources):
 
 # ---- a: within one assembly -------------------------------------------------------------------------------------
 
-def within(fig, src: Sources, top: float, bottom: float, left: float, right: float, read=None) -> None:
+ROW = 1.52
+"""The height (in) of a row of small axes of panels a and b, with its names over it and its axis under it."""
+
+
+def within(fig, src: Sources, top: float, left: float, right: float, read=None) -> float:
+    """Panel a, with the key of the three marks of panels a and b under its title. Returns the height under it."""
     holds = read is not None and all(
         dict(read[o][False][GENE_ID[0]])[x] < dict(read[o][False][SYMBOL[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][False][GENE_ID[0]])
-    title = ("within one assembly, a join by gene id loses fewer genes than a join by name\nat every distance, "
-             "in all five organisms" if holds else "within one assembly: genes not kept, by years apart")
-    y = D.heading(fig, "a", title, left, top)
-    key_ax = blank(fig, left, y - 0.13, right - left, 0.13, xlim=(0, right - left), ylim=(0, 0.13))
-    _key(fig, key_ax, 0.36, 0.065, (SYMBOL, GENE_ID, CALL), right - left)
-    _small(fig, src, y - 0.27, bottom, left, right, False, read)
+    title = (f"within one assembly, a join by gene id loses fewer genes than a join by name at every distance, in "
+             f"all {len(ORGANISMS)} organisms" if holds else "within one assembly: genes not kept, by years apart")
+    y = _heading(fig, "a", title, left, right, top)
+    y = _key(fig, left + INDENT, right, y - 0.03, (SYMBOL, GENE_ID, CALL))
+    _small(fig, y - 0.16, y - 0.16 - ROW + 0.16, left, right, False, read)
+    return y - ROW
 
 
 # ---- b: across a change of assembly -----------------------------------------------------------------------------
 
-def across(fig, src: Sources, top: float, bottom: float, left: float, right: float, read=None) -> None:
+def across(fig, src: Sources, top: float, left: float, right: float, read=None) -> float:
+    """Panel b, on panel a's scales and with its marks. Returns the height under it."""
     holds = read is not None and all(
         dict(read[o][True][CALL[0]])[x] < dict(read[o][True][GENE_ID[0]])[x]
         for o, _ in ORGANISMS for x, _ in read[o][True][CALL[0]])
-    title = ("across a change of assembly, a join by gene id loses genes in every organism;\nIDTrack keeps more of "
+    title = ("across a change of assembly, a join by gene id loses genes in every organism; IDTrack keeps more of "
              "them at every distance" if holds else "across a change of assembly: genes not kept, by years apart")
-    y = D.heading(fig, "b", title, left, top, None)
-    _small(fig, src, y - 0.15, bottom, left, right, True, read)
+    y = _heading(fig, "b", title, left, right, top)
+    _small(fig, y - 0.19, y - 0.19 - ROW + 0.16, left, right, True, read)
+    return y - 0.03 - ROW
 
 
 # ---- c: genes in a wrong row, by key ----------------------------------------------------------------------------
@@ -251,6 +266,9 @@ def _joins(src: Sources, organism: str, changed: bool) -> dict[str, dict[str, st
 
 
 def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """Panel c: for each organism one row in each of two plots (within one assembly; across a change of it, its
+    head with the glyph of a change of assembly), each key's mark at the share of genes it puts in a wrong row. An
+    organism for which the updater has no table carries the words in its row instead of the updater's mark."""
     keys = (SYMBOL, UPDATED, GENE_ID, CALL)
     try:
         table = {(o, c): _joins(src, o, c) for o, _ in ORGANISMS for c in (False, True)}
@@ -265,60 +283,74 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         share(o, c, SYMBOL[0]) > share(o, c, CALL[0])
         and (share(o, c, UPDATED[0]) is None or share(o, c, UPDATED[0]) > share(o, c, SYMBOL[0]))
         for o, _ in ORGANISMS for c in (False, True))
-    title = ("a join by name puts genes in a\nwrong row; an updated name puts\nmore there, IDTrack fewer" if holds
+    title = ("a join by name puts genes in a wrong row; an updated name puts more there, IDTrack fewer" if holds
              else "genes in a wrong row, by key")
-    y = D.heading(fig, "c", title, left, top)
-    key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
-    _key(fig, key_ax, 0.02, 0.17, keys, right - left - 0.02)
-    label_w, gap = 0.62, 0.1
-    width = (right - left - label_w - gap) / 2
-    plot_top, plot_bottom = y - 0.26, bottom + 0.3
+    y = _heading(fig, "c", title, left, right, top)
+    y = _key(fig, left + INDENT, right, y - 0.03, keys)
+    gap = 0.12
+    width = (right - 0.04 - left - NAMES - gap) / 2
+    plot_top, plot_bottom = y - 0.33, bottom + 0.34
     limit = 0.025
-    for b, (changed, words) in enumerate(((False, "within one assembly"), (True, "across a change"))):
-        ax = place(fig, left + label_w + b * (width + gap), plot_bottom, width, plot_top - plot_bottom)
+    for b, (changed, words) in enumerate(((False, "within one\nassembly"), (True, "across a\nchange"))):
+        ax = place(fig, left + NAMES + b * (width + gap), plot_bottom, width, plot_top - plot_bottom)
         ax.set_xlim(0, limit)
         _percent_axis(ax.xaxis, (0, 0.01, 0.02))
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", left=False, labelleft=False)
         style.quiet(ax)
-        ax.set_ylim(len(ORGANISMS) - 0.5, -0.8)
-        if changed:
-            D.tinted(ax, 0, -0.8, limit, len(ORGANISMS) + 0.3, "assembly", "across a change", z=0)
-        ax.text(0.0, -0.75, words, fontsize=style.SIZE["note"], color=style.SECONDARY, ha="left", va="bottom")
-        if b == 0:
-            ax.set_xlabel("in a wrong row", labelpad=1.5,
-                          loc="left")
+        ax.set_ylim(len(ORGANISMS) - 0.5, -0.5)
+        at = 0.0
+        if changed:  # the glyph of a change of assembly before the head's words, at the height of their lower line
+            to_px, lift = ax.transData.transform, 6.6 * fig.dpi / 72
+            x_, y_ = ax.transData.inverted().transform(to_px((0.0, -0.5)) + (3.0 * fig.dpi / 72, lift))
+            D.knot(ax, "assembly", x_, y_, size=4.6)
+            at = 8.0
+        ax.annotate(words, (0.0, -0.5), xytext=(at, 3.0), textcoords="offset points", fontsize=style.SIZE["note"],
+                    color=style.SECONDARY, ha="left", va="bottom", linespacing=1.05, annotation_clip=False)
         if table is None:
-            D.awaiting(ax, "the table of joins")
+            D.awaiting(ax, "the table\nof joins")
             continue
         t = ax.get_yaxis_transform()
         for k, (organism, name) in enumerate(ORGANISMS):
             values = [(share(organism, changed, r[0]), r) for r in keys]
+            absent = [r for v, r in values if v is None]
             values = [(v, r) for v, r in values if v is not None]
-            ax.plot([0, max(v for v, _ in values)], [k, k], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
+            most = max(v for v, _ in values)
+            ax.plot([0, most], [k, k], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
             for v, (_, _, kind, dated, _) in values:
                 if kind == UPDATED_MARK:
                     _updated(ax, v, k, 3.3)
                 else:
                     D.mark(ax, v, k, kind, dated, 3.3 if kind == "usual" else 3.0)
+            if absent == [UPDATED]:  # no table of the updater for this organism: said in its row, not left a gap
+                ax.annotate("no limma table", (most, k), xytext=(6, 0), textcoords="offset points", ha="left",
+                            va="center_baseline", fontsize=style.SIZE["small"], color=style.SECONDARY,
+                            annotation_clip=False)
+            elif absent:
+                raise ValueError(f"{organism}: no row of {[r[0] for r in absent]} in the table of joins")
             if b == 0:
-                ax.annotate(name, (0, k), xycoords=t, xytext=(-4, 0),
-                            textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["note"],
-                            color=style.INK, annotation_clip=False, linespacing=0.95)
+                ax.annotate(name, (0, k), xycoords=t, xytext=(-5, 0),
+                            textcoords="offset points", ha="right", va="center_baseline",
+                            fontsize=style.SIZE["note"], color=style.INK, annotation_clip=False)
+    w, h = fig.get_size_inches()
+    fig.text((left + NAMES + width + gap / 2) / w, (plot_bottom - 0.17) / h, "genes in a wrong row",
+             fontsize=style.SIZE[style.AXIS_TITLE], color=style.SECONDARY, ha="center", va="top")
 
 
 # ---- d: what IDTrack keeps beyond a join by gene id --------------------------------------------------------------
 
-CARRIED = (("gene", "the gene history", "record"),
+CARRIED = (("gene", D.STATEMENTS["record"][0], "record"),
            ("kept_transcript_record_share", D.STATEMENTS["content"][0], "transcripts"),
            ("matched_without_record_same_place_share", D.STATEMENTS["place"][0], "inferred"))
-"""What carries a gene IDTrack keeps and a join by gene id does not, with its fill (`_part`): the gene-level record
-walked past the id a join by gene id reads (IDTrack's genes kept by the gene-level record beyond the join's), the
-successor by transcripts from the transcript- and translation-level record (the second tier: pale blue with a blue
-edge), and the gene's place where no record names a partner (an inferred link: hatched green)."""
+"""The kind of evidence that carries a gene IDTrack keeps and a join by gene id does not, with its fill (`_part`):
+Ensembl's gene history walked past the id a join by gene id uses (IDTrack's genes kept by the gene history beyond
+the join's), the successor by transcripts (pale blue with a blue edge), and the identical place where the record
+names no partner (an inferred link: hatched green)."""
 
 
 def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
+    """Panel d: for each organism one bar of the genes IDTrack keeps and a join by gene id does not, across a change
+    of assembly, its parts by the kind of evidence that carries them (`CARRIED`), keyed under the title."""
     try:
         table = {o: _joins(src, o, True) for o, _ in ORGANISMS}
     except sources.Awaited:
@@ -330,22 +362,20 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         return [gene] + [float(call[c]) for c, _, _ in CARRIED[1:]]
 
     holds = table is not None and all(min(parts(o)) >= 0 and sum(parts(o)) > 0 for o, _ in ORGANISMS)
-    title = ("across a change of assembly, IDTrack\nkeeps genes a join by gene id loses,\nin all five organisms"
-             if holds else "across a change of assembly: what\nIDTrack keeps beyond a join by gene id")
-    y = D.heading(fig, "d", title, left, top)
-    key_ax = blank(fig, left, y - 0.24, right - left, 0.24, xlim=(0, right - left), ylim=(0, 0.24))
-    _key(fig, key_ax, 0.02, 0.17, [(None, words, colour, None, False) for _, words, colour in CARRIED],
-         right - left - 0.02)
-    label_w = 0.62
-    plot_top, plot_bottom = y - 0.26, bottom + 0.3
-    ax = place(fig, left + label_w, plot_bottom, right - left - label_w - 0.1, plot_top - plot_bottom)
+    title = (f"across a change of assembly, IDTrack keeps genes that a join by gene id loses, in all "
+             f"{len(ORGANISMS)} organisms" if holds
+             else "across a change of assembly: genes IDTrack keeps beyond a join by gene id")
+    y = _heading(fig, "d", title, left, right, top)
+    y = _key(fig, left + INDENT, right, y - 0.03, [(None, words, fill, None, False) for _, words, fill in CARRIED])
+    plot_top, plot_bottom = y - 0.1, bottom + 0.34
+    ax = place(fig, left + NAMES, plot_bottom, right - left - NAMES - 0.12, plot_top - plot_bottom)
     limit = 0.1
     ax.set_xlim(0, limit)
     _percent_axis(ax.xaxis, (0, 0.05, 0.1))
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", left=False, labelleft=False)
     style.quiet(ax)
-    ax.set_ylim(len(ORGANISMS) - 0.5, -0.8)
+    ax.set_ylim(len(ORGANISMS) - 0.5, -0.5)
     ax.set_xlabel("genes kept beyond a join by gene id", labelpad=1.5)
     if table is None or not holds:
         D.awaiting(ax, "the table of joins")
@@ -357,19 +387,21 @@ def beyond(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             if value > 0:
                 _part(ax, at, k - 0.22, value, 0.44, rests)
             at += value
-        ax.annotate(name, (0, k), xycoords=t, xytext=(-4, 0),
-                    textcoords="offset points", ha="right", va="center", fontsize=style.SIZE["note"],
-                    color=style.INK, annotation_clip=False, linespacing=0.95)
+        ax.annotate(name, (0, k), xycoords=t, xytext=(-5, 0),
+                    textcoords="offset points", ha="right", va="center_baseline", fontsize=style.SIZE["note"],
+                    color=style.INK, annotation_clip=False)
 
 
 def draw(repository: Path, data: Path | None = None):
-    """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
+    """The figure, its panels placed by hand (inches from the sheet's lower left corner): a and b across the sheet,
+    one under the other on the same scales; c and d side by side under them."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
-    left, right, middle = 0.045, style.WIDTH - 0.05, 2.5
+    fig.canvas.draw()  # a renderer, for the widths of words
+    middle = 2.56
     read = _read_years(src)
-    within(fig, src, top=HEIGHT - 0.06, bottom=HEIGHT - 1.48, left=left, right=right, read=read)
-    across(fig, src, top=HEIGHT - 1.58, bottom=HEIGHT - 3.13, left=left, right=right, read=read)
-    wrong(fig, src, top=HEIGHT - 3.23, bottom=0.0, left=left, right=middle - 0.06)
-    beyond(fig, src, top=HEIGHT - 3.23, bottom=0.0, left=middle + 0.04, right=right)
+    y = within(fig, src, HEIGHT - 0.06, LEFT, RIGHT, read=read)
+    y = across(fig, src, y - 0.12, LEFT, RIGHT, read=read)
+    wrong(fig, src, top=y - 0.14, bottom=0.05, left=LEFT, right=middle - 0.08)
+    beyond(fig, src, top=y - 0.14, bottom=0.05, left=middle + 0.06, right=RIGHT)
     return fig
