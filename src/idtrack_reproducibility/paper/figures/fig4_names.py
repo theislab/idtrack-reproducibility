@@ -448,7 +448,7 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_ylim(0, 1.0)
     ax.set_yticks([0, 0.5, 1.0])
     ax.set_yticklabels([D.percent(t) for t in (0, 0.5, 1.0)])
-    ax.set_ylabel("matched near the lead variant", labelpad=1.5)
+    ax.set_ylabel("matched near its lead variant", labelpad=1.5)
     style.quiet(ax)
     try:
         for route, kind, dated, _ in LINES:
