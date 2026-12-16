@@ -126,7 +126,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     """Three fixed gene lists on one shelf of releases, which ends at the target release of every figure, the volume
     of each list's release drawn out and numbered; for each, on two lines, what the usual route makes of one real
     case (a grey thread to a dashed open square, with its word) and what IDTrack makes of it (the ribbon of Ensembl's
-    record to the answer). The portal's case is a gene id that the gene history merges into a gene of the new
+    record to the answer; it begins without a mark at the list's release, which each call is given: the open ring
+    is IDTrack given no release). The portal's case is a gene id that the gene history merges into a gene of the new
     release, with the values and datasets it had; the classifier's, the genes of its default model without a name
     of the portal; the model's, the perturbed gene of its own tutorial with most cells among those it pads."""
     y = _heading(fig, "a", "a fixed gene list loses identifiers of another date; IDTrack brings them back†", LEFT,
@@ -197,7 +198,6 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     usual(start, at(new_pin), upper, "removed")
     D.lane(ax, start - half, at.end(new_pin), lower)
     D.ribbon(ax, [start, at(new_pin)], [lower] * 2, "record", "path", z=4)
-    D.knot(ax, "read", start, lower, size=6.0, z=9)
     _merged(ax, at.step(last + 1), lower)
     _text(ax, start - half - 0.05, lower, f"{symbol}, merged", "tick", ha="right",
           bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.6})
@@ -212,7 +212,6 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
         "{uc_models.classifier_absent} of {uc_models.classifier_genes} genes not found", bare="not found"))
     D.lane(ax, at(features_at) - half, at.end(new_pin), lower, born=True)
     D.ribbon(ax, [at(features_at), at(new_pin)], [lower] * 2, "record", "path", z=4)
-    D.knot(ax, "read", at(features_at), lower, size=6.0, z=9)
     called(at(new_pin), lower, "the portal’s name")
     pin(features_at, lower + 0.045)
 
@@ -225,7 +224,6 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     D.lane(ax, start, at.end(vocabulary_at), lower)
     D.ribbon(ax, [start + 0.125, at(vocabulary_at)], [lower] * 2, "record", "path", z=4)
     D.break_mark(ax, start + 0.04, lower, lw=0.6, rise=0.03)
-    D.knot(ax, "read", start + 0.125, lower, size=6.0, z=9)
     _text(ax, start - 0.05, lower, target["target"], "tick", ha="right")
     called(at(vocabulary_at), lower, target["read"])
     pin(vocabulary_at, upper + 0.035)
