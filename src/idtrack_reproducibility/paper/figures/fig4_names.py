@@ -419,8 +419,10 @@ def recipe_rows(fig, src: Sources, box: tuple[float, float, float, float], label
                                fig.dpi_scale_trans)))
 
 
-LINES = (("committee", "usual", False, "HGNC’s table"), ("composite", "careful", True, "5 sources in turn"),
-         ("idtrack_date", "idtrack", True, "IDTrack"))
+SOURCES = sum(1 for step, *_ in RECIPE_ROUTES if step)
+"""How many sources the careful route of the association names tries in turn."""
+LINES = (("committee", "usual", False, "HGNC’s table"),
+         ("composite", "careful", True, f"{SOURCES} sources in turn"), ("idtrack_date", "idtrack", True, "IDTrack"))
 """The routes of panel c's lines by year: the route as the experiment names it, its kind, its fill, and the words
 set beside its line."""
 
@@ -432,9 +434,10 @@ def places(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     five tried in turn and by IDTrack, with the names each matches to a gene far from the variant counted
     (`recipe_rows`)."""
     y = D.heading(fig, "c", _title(fig, src.words(
-        "IDTrack is level with 5 sources tried in turn ({valc:uc_gwas.idtrack_share}%, "
+        f"IDTrack is level with {SOURCES} sources tried in turn " + "({valc:uc_gwas.idtrack_share}%, "
         "{valc:uc_gwas.recipe_share}%); HGNC’s table falls by year",
-        bare="IDTrack is level with 5 sources tried in turn; HGNC’s table falls by year"), left, right), left, top)
+        bare=f"IDTrack is level with {SOURCES} sources tried in turn; HGNC’s table falls by year"), left, right),
+        left, top)
     rows_h, strip_h, clear = 7 * 0.128, 0.11, 0.06
     plot_left = left + 0.44
     width = right - plot_left - 0.04

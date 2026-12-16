@@ -235,10 +235,20 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     made after the opening, marked † once under their place), each route's mark with its share and its name, which
     name the marks of the whole panel. The genes a join by name puts in a wrong row five years apart are one line of
     words beside the orange of another gene."""
+    try:
+        rows = {}
+        for route, _, _, _ in SERIES:
+            found = src.table(SAFETY_HELD if route == "idtrack" else SAFETY, gene_set="protein_coding", fold="both",
+                              route=route)
+            rows[route] = sorted(found, key=lambda r: int(r["years"]))
+        awaited = None
+    except sources.Awaited as e:
+        awaited = e.what
+    first = f"{int(rows['symbol'][0]['years'])} years" if awaited is None else "some years"  # the title's distance
     y = D.heading(fig, "b", _title(fig, src.words(
-        "five years apart, gene ids keep {joins.id_kept_share} of protein-coding genes, names "
+        first + " apart, gene ids keep {joins.id_kept_share} of protein-coding genes, names "
         "{joins.symbol_kept_share}",
-        bare="five years apart, gene ids keep more protein-coding genes than names"), left, right), left, top)
+        bare=first + " apart, gene ids keep more protein-coding genes than names"), left, right), left, top)
     x_in, plot_w = left + 0.42, 0.76
     plot_bottom, plot_top = bottom + 0.36, y - 0.14
     ax = place(fig, x_in, plot_bottom, plot_w, plot_top - plot_bottom)
@@ -250,15 +260,9 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     ax.set_ylabel("genes kept", labelpad=1.5)
     ax.spines["bottom"].set_bounds(-0.4, 1.4)
     D.break_mark(ax, -0.4, KEPT[0] + 0.004)
-    try:
-        rows = {}
-        for route, _, _, _ in SERIES:
-            found = src.table(SAFETY_HELD if route == "idtrack" else SAFETY, gene_set="protein_coding", fold="both",
-                              route=route)
-            rows[route] = sorted(found, key=lambda r: int(r["years"]))
-    except sources.Awaited as e:
+    if awaited is not None:
         ax.set_xticks([])
-        D.awaiting(ax, e.what)
+        D.awaiting(ax, awaited)
         return
     years = [int(r["years"]) for r in rows["symbol"]]
     at_x = {year: float(k) for k, year in enumerate(years)}
