@@ -359,7 +359,7 @@ The palette is checked for colour-vision deficiency (`style.cvd_distances`: the 
 
 | glyph | what happens | hue | kind |
 | --- | --- | --- | --- |
-| an open ring | the identifier asked, where a reading starts | ink | `read` |
+| an open ring | an identifier asked of IDTrack given no release, where IDTrack reads it: the ring is the open circle of that call on every sheet (Fig. 4a, Fig. 5a), and a call that is given a release, or another route, begins its line without a mark or, for a name read at its list's date, with the open green square on the name's band (Fig. 1b) | ink | `read` |
 | a tick across the lane | a new version; a replacement | blue | `version`, `replacement` |
 | a disc | a split or a merge: the identifier meets other genes | orange | `split`, `merge` |
 | a bar, longer and heavier than a tick | a retirement: the identifier leaves Ensembl | blue | `retirement` |

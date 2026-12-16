@@ -31,7 +31,7 @@ release axis, in a key):
 
 | glyph | what happens | hue |
 | --- | --- | --- |
-| an open ring | the identifier asked, at the release it is read at | ink |
+| an open ring | an identifier asked of IDTrack given no release, where IDTrack reads it | ink |
 | a tick | a new version; a replacement | history |
 | a disc | a split or a merge, its one mark on every sheet: the identifier meets other genes | event |
 | a bar, longer and heavier than a tick | a retirement: the identifier leaves Ensembl | history |
@@ -88,7 +88,7 @@ YEAR_ROOM = 16.0
 """The least distance (pt) between the centres of two years under the release axis; a year that would stand
 closer to the one before it is left out (the next year shown says where time has got to)."""
 GLYPHS = {
-    "read": ("the identifier asked", "ink"),
+    "read": ("an identifier asked of IDTrack given no release", "ink"),
     "version": ("a new version", "history"),
     "replacement": ("a replacement", "history"),
     "split": ("a split: other genes", "event"),
