@@ -3,7 +3,8 @@
 Sizes. A figure is drawn at the size it is printed: as wide as the journal's text (`WIDTH`, the class's 372 pt
 `\\textwidth`) or narrower, at most `HEIGHT["main"]` tall in the main text and `HEIGHT["extended"]` in the Extended
 Data, so that its legend fits on its page. Type is set from 5.2 to 7 pt in one sans-serif face (`face()`), embedded as
-TrueType text (`pdf.fonttype` 42); panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
+TrueType text (`pdf.fonttype` 42), and a sheet drawn within `printed` from 6.5 to 8 pt (`PRINT`), the sizes of a sheet
+read at its printed width; panel letters are 8 pt bold lower case; axes 0.5 pt, without top or right spines,
 without grids but one hairline reference, legends without frames; the title of an axis is set in the smallest size
 and the secondary grey, in every figure (`AXIS_TITLE`: the defaults of `use`, and `draw.axis_title` for an axis drawn
 by hand). Every figure is written as a vector PDF (what the paper includes) and a PNG of 300 dpi beside it (`save`).
@@ -79,7 +80,6 @@ deuteranopia.
 """
 from __future__ import annotations
 
-import contextlib
 import itertools
 import math
 import os
@@ -93,10 +93,11 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
-           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
-           "AXIS_TITLE", "PRINT", "PRINT_LEAD", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD",
-           "TINTS", "TINT_FLOOR", "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground",
-           "letter", "lightness", "printed", "quiet", "save", "tint", "use"]
+           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RESTS", "RIBBON",
+           "ROUTE_GREY", "printed",
+           "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
+           "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
+           "quiet", "save", "tint", "use"]
 
 POINTS_PER_INCH = 72.27
 """TeX's points per inch: the class states its lengths in TeX points (pt), matplotlib in PostScript points (bp)."""
@@ -187,6 +188,9 @@ route, chance and any other route in the muted grey; a gene list in the secondar
 
 SIZE = {"title": 7.0, "label": 6.5, "tick": 6.0, "note": 5.6, "small": 5.2}
 """Type sizes (pt): a panel's title, axes' labels and direct labels, tick labels, notes, the smallest annotations."""
+PRINT = {"title": 8.0, "label": 7.0, "tick": 6.5, "note": 6.5, "small": 6.5}
+"""The type sizes (pt) of a sheet set for reading at the printed width (`printed`; `WIDTH`, 131 mm), by the names
+of `SIZE`: a panel's title 8 pt, a row's or a direct label 7 pt, and nothing under 6.5 pt."""
 SMALLEST = min(SIZE.values())
 LETTER = 8.0
 """A panel letter (bold, lower case)."""
@@ -199,33 +203,10 @@ AXIS_TITLE = "small"
 axis labels take it from `use`, an axis drawn by hand from `draw.axis_title`. No figure sets its own."""
 LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.088}
 """The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
+PRINT_LEAD = {"title": 0.134, "label": 0.118, "tick": 0.108, "note": 0.108, "small": 0.108}
+"""The pitch of a line of each size of `PRINT` (in), as `LEAD` gives it for `SIZE`."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
-PRINT = {"title": 8.0, "label": 7.0, "tick": 6.5, "note": 6.5, "small": 6.5}
-"""The type sizes (pt) of a sheet set for reading at the printed width (`printed`): a panel's title as large as its
-letter, the labels of rows a step over the rest, and nothing under 6.5 pt."""
-PRINT_LEAD = {"title": 0.134, "label": 0.118, "tick": 0.11, "note": 0.11, "small": 0.11}
-"""The pitch of a line of type of each size of `PRINT` (in)."""
-
-
-@contextlib.contextmanager
-def printed():
-    """Draw with the sizes of `PRINT`: within the block `SIZE` and `LEAD` hold `PRINT` and `PRINT_LEAD`, so that every
-    form of `draw` and `panels` that reads a size when it is called sets its type at them, and matplotlib's defaults
-    are set again (`use`); on leaving, the sizes are what they were. A figure's `draw` wraps its whole drawing in it:
-
-        with style.printed():
-            fig = style.figure(HEIGHT)
-            ...
-    """
-    before = dict(SIZE), dict(LEAD)
-    SIZE.update(PRINT)
-    LEAD.update(PRINT_LEAD)
-    try:
-        yield
-    finally:
-        SIZE.update(before[0])
-        LEAD.update(before[1])
 
 FACES = ("Nimbus Sans", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans")
 """The sans-serif faces, in the order the first installed one is taken."""
@@ -324,6 +305,43 @@ def use() -> None:
         "mathtext.bf": f"{family}:bold", "mathtext.sf": family, "mathtext.default": "regular",
         "pdf.compression": 6, "hatch.linewidth": 0.5,
     })
+
+
+class _Printed:
+    """The sizes of `PRINT` for the length of a block or of a call (`printed`)."""
+
+    def __enter__(self):
+        self._kept = dict(SIZE), dict(LEAD)
+        SIZE.update(PRINT)
+        LEAD.update(PRINT_LEAD)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        SIZE.update(self._kept[0])
+        LEAD.update(self._kept[1])
+
+
+def printed(draw=None):
+    """Draw with the sizes of `PRINT`: while a sheet is drawn `SIZE` and `LEAD` hold `PRINT` and `PRINT_LEAD`, so that
+    every form of `draw` and `panels` that takes a size when it is called sets its type at them, and matplotlib's
+    defaults follow (`figure` sets them); afterwards the sizes are what they were, and a figure drawn next is set as
+    before. Either a decorator of a figure module's `draw` (`@style.printed`), or, called without a function, a block
+    around the whole drawing:
+
+        with style.printed():
+            fig = style.figure(HEIGHT)
+            ...
+    """
+    if draw is None:
+        return _Printed()
+    import functools
+
+    @functools.wraps(draw)
+    def sized(*args, **kwargs):
+        with _Printed():
+            return draw(*args, **kwargs)
+
+    return sized
 
 
 def figure(height: float, width: float = WIDTH):
