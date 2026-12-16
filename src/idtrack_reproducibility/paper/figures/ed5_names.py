@@ -370,10 +370,11 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
     ("IDTrack at the release stated", "idtrack", True, "idtrack_given", style.HISTORY))
 
 
-def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
+def counter_case(units: list[str], rows: dict) -> tuple[str, str, str | None, str | None, str | None] | None:
     """The held-out signature of which IDTrack finds every gene both without a release and dated from the paper's own
-    names, and whose published association only the dated reading finds again; with the term the two readings read
-    as different genes: (unit, words)."""
+    names, and whose published association only the dated reading finds again: (unit, its cohort, the one name the two
+    readings give to different genes, the gene given no release, the gene at the date of the paper's names); the last
+    three None where the two readings differ in no single name."""
     for unit in units:
         undated, dated = rows.get((unit, "idtrack_undated")), rows.get((unit, "idtrack_self_dated"))
         if not (undated and dated and _state(undated) == "whole" and _state(dated) == "again"):
@@ -384,13 +385,23 @@ def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
         if terms and len(terms) == len(a) == len(b):
             moved = [(t, x, y) for t, x, y in zip(terms, a, b) if x != y]
             if len(moved) == 1:
-                term, x, y = moved[0]
-                return unit, (f"banded ({dated['project']}): given no release, IDTrack reads {term} as {x}; "
-                              f"read at the\ndate of the paper’s names, or in the archives, it is {y}, and the "
-                              f"association is found again")
-        return unit, (f"banded ({dated['project']}): its association is found again only where its names are\n"
-                      f"read at the date of the paper’s names")
+                return unit, dated["project"], *moved[0]
+        return unit, dated["project"], None, None, None
     return None
+
+
+def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
+    """`counter_case` in the words written under the matrix: (unit, words)."""
+    case = counter_case(units, rows)
+    if case is None:
+        return None
+    unit, project, term, x, y = case
+    if term:
+        return unit, (f"banded ({project}): given no release, IDTrack reads {term} as {x}; "
+                      f"read at the\ndate of the paper’s names, or in the archives, it is {y}, and the "
+                      f"association is found again")
+    return unit, (f"banded ({project}): its association is found again only where its names are\n"
+                  f"read at the date of the paper’s names")
 
 
 def signatures(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:

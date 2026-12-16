@@ -92,7 +92,8 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
-           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "RESTS", "RIBBON", "ROUTE_GREY",
+           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RESTS", "RIBBON",
+           "ROUTE_GREY", "printed",
            "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
            "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
            "quiet", "save", "tint", "use"]
@@ -198,6 +199,11 @@ AXIS_TITLE = "small"
 axis labels take it from `use`, an axis drawn by hand from `draw.axis_title`. No figure sets its own."""
 LEAD = {"title": 0.118, "label": 0.108, "tick": 0.1, "note": 0.094, "small": 0.088}
 """The pitch of a line of type of each size (in): what a heading or a note of several lines advances by."""
+PRINT = {"title": 8.0, "label": 7.0, "tick": 6.5, "note": 6.5, "small": 6.5}
+"""The type sizes (pt) of a sheet set for print at the text's width (`printed`): a panel's title 8 pt, a row's or a
+direct label 7 pt, and nothing under 6.5 pt, the smallest type that reads at the printed width of 131 mm."""
+PRINT_LEAD = {"title": 0.134, "label": 0.118, "tick": 0.108, "note": 0.108, "small": 0.108}
+"""The pitch of a line of each size of `PRINT` (in), as `LEAD` gives it for `SIZE`."""
 THREAD = {"context": 0.6, "focus": 0.9, "path": 1.6}
 """The three weights of an identifier's thread (pt): one of the context, one in focus, the path followed."""
 
@@ -304,6 +310,26 @@ def figure(height: float, width: float = WIDTH):
     """A figure of the text width, `height` inches tall, in the paper's style."""
     use()
     return plt.figure(figsize=(width, height))
+
+
+def printed(draw):
+    """A figure's `draw` set in the sizes of print: while it draws, `SIZE` and `LEAD` hold `PRINT` and `PRINT_LEAD`,
+    so that every shared form (a heading, rows, a key, an axis) sets its type at those sizes; they are restored when
+    it returns, and a figure drawn after it is set as before. Use as a decorator of a figure module's `draw`."""
+    import functools
+
+    @functools.wraps(draw)
+    def sized(*args, **kwargs):
+        kept = dict(SIZE), dict(LEAD)
+        SIZE.update(PRINT)
+        LEAD.update(PRINT_LEAD)
+        try:
+            return draw(*args, **kwargs)
+        finally:
+            SIZE.update(kept[0])
+            LEAD.update(kept[1])
+
+    return sized
 
 
 def letter(fig, text: str, x: float, y: float) -> None:
