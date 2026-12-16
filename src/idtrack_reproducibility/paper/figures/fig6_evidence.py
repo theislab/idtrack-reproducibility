@@ -375,7 +375,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     lane_a, lane_b = y_id - lead - 0.3, y_id - lead - 0.66
     ax.plot([stem, stem], [y_id - 0.045, lane_b], color=style.SECONDARY, linewidth=style.THREAD["context"],
             zorder=3)
-    x_lane, x_stop = stem + 0.07, xc + 0.5
+    x_lane, x_stop = stem + 0.07, xc + 0.42
     # the gene history's line leaves the old gene and ends on no gene
     _t(ax, x_lane, lane_a + 0.115, D.STATEMENTS["record"][0], "note", va="center_baseline")
     ax.plot([stem, x_stop], [lane_a, lane_a], color=style.INK, linewidth=style.THREAD["focus"], zorder=4,
