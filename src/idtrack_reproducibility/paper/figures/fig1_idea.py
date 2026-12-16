@@ -872,9 +872,10 @@ rows of the held-out human deposits of names alone put on another gene (IDTrack 
 each list by itself); names that papers print with primers, matched to the gene the primers amplify (HGNC's table;
 IDTrack given no release); gene ids that a portal's change of release removed, restored to the right gene (the
 portal's own rule; IDTrack given the portal's release)."""
-KEY = (("usual", False, "the usual route"), ("idtrack", True, "IDTrack, list dated"),
-       ("idtrack", False, "IDTrack, given no release"), ("other", False, "a join by gene id"))
-"""The marks of panels c and d, keyed on one line under them."""
+KEY = (("usual", False, "the usual route"), ("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False]),
+       ("other", False, D.TRIANGLE[False]))
+"""The marks of panels c and d, keyed on one line under them, IDTrack's circle and the triangle in the words every
+sheet keys them with (`draw.CALLED`, `draw.TRIANGLE`)."""
 
 
 def elsewhere(fig, src: Sources, top: float, left: float, right: float) -> float:
@@ -910,7 +911,7 @@ def _marks_key(fig, bottom: float, left: float) -> None:
     for kind, filled, words in KEY:
         D.mark(ax, x, tall / 2, kind, filled, 3.6 if kind != "other" else 3.3)
         said = _t(ax, x + 0.07, tall / 2, words, color=style.INK)
-        x += 0.07 + D.text_width(said) + 0.17
+        x += 0.07 + D.text_width(said) + 0.13
 
 
 # ---- the sheet ----------------------------------------------------------------------------------------------------
