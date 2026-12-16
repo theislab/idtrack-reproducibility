@@ -602,13 +602,14 @@ def guessers(fig, src: Sources, top: float, bottom: float, left: float, right: f
 
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner)."""
-    src = Sources(repository, data)
-    fig = style.figure(HEIGHT)
-    middle = 2.56
-    published(fig, src, top=HEIGHT - 0.045, bottom=4.28, left=LEFT, right=RIGHT)
-    widths(fig, src, top=4.17, bottom=2.36, left=LEFT, right=middle - 0.08)
-    contradictions(fig, src, top=4.17, bottom=2.36, left=middle, right=RIGHT)
-    once(fig, src, top=2.28, bottom=1.74, left=LEFT, right=RIGHT)
-    own_dating(fig, src, top=1.66, bottom=0.02, left=LEFT, right=middle - 0.08)
-    guessers(fig, src, top=1.66, bottom=0.02, left=middle, right=RIGHT)
-    return fig
+    with style.printed():
+        src = Sources(repository, data)
+        fig = style.figure(HEIGHT)
+        middle = 2.56
+        published(fig, src, top=HEIGHT - 0.045, bottom=4.28, left=LEFT, right=RIGHT)
+        widths(fig, src, top=4.17, bottom=2.36, left=LEFT, right=middle - 0.08)
+        contradictions(fig, src, top=4.17, bottom=2.36, left=middle, right=RIGHT)
+        once(fig, src, top=2.28, bottom=1.74, left=LEFT, right=RIGHT)
+        own_dating(fig, src, top=1.66, bottom=0.02, left=LEFT, right=middle - 0.08)
+        guessers(fig, src, top=1.66, bottom=0.02, left=middle, right=RIGHT)
+        return fig

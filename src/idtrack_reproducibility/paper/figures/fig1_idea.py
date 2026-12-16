@@ -38,8 +38,8 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
-__all__ = ["HEADLINE", "HEIGHT", "card", "dating_profile", "draw", "elsewhere", "graph", "idea", "joined", "pages",
-           "plain_axis", "problem", "ranking", "repaired", "steps"]
+__all__ = ["DRAWN", "EVERY", "HEADLINE", "HEIGHT", "STEPS", "card", "dating_profile", "draw", "elsewhere", "graph",
+           "idea", "joined", "lanes_key", "pages", "plain_axis", "problem", "ranking", "repaired", "steps"]
 
 HEIGHT = 6.22
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -295,12 +295,12 @@ def ranking(ax, record: dict, left: float, right: float) -> None:
     _t(ax, x0 - 0.05, ty, D.count(tick), ha="right")
     # the key: the two hues of a bar and the arc, over the right-hand bars
     ky = high + g["bar"] - 0.03
-    said = _t(ax, right, ky, "the two names of one gene", color=style.INK, ha="right")
+    said = _t(ax, right, ky, "one gene’s two names", color=style.INK, ha="right")
     x = right - D.text_width(said) - 0.035
     ax.add_patch(Arc((x - 0.05, ky + 0.025), 0.1, 0.09, theta1=180, theta2=360, edgecolor=style.INK, linewidth=0.5,
                      zorder=2))
     x -= 0.2
-    for hue, words in ((style.MUTED, "another gene"), (style.EXTERNAL, "a renamed gene")):
+    for hue, words in ((style.MUTED, "other"), (style.EXTERNAL, "renamed")):
         said = _t(ax, x, ky, words, color=style.INK, ha="right")
         x -= D.text_width(said) + 0.035
         ax.add_patch(Rectangle((x - 0.06, ky - 0.03), 0.06, 0.06, facecolor=hue, edgecolor="none", zorder=3))
@@ -333,14 +333,14 @@ def problem(fig, src: Sources, top: float) -> float:
 
 # ---- b: the idea ------------------------------------------------------------------------------------------------
 
-GEOMETRY = {"foot": 0.03, "key": 0.0, "band": 0.118, "band_tall": 0.1, "inner": 0.05, "gap": 0.085, "over": 0.075,
+GEOMETRY = {"foot": 0.03, "key": 0.26, "band": 0.118, "band_tall": 0.1, "inner": 0.05, "gap": 0.085, "over": 0.075,
             "strip": 0.105, "strip_gap": 0.04, "labels": 0.3, "names": 0.13}
-"""The drawing's measures (inches), from its foot up: the room under the lowest lane (and of a line of key under it,
-which this sheet does not draw: the card keys the lanes' two hues); how high over its lane the band of a name lies and how tall it is; the room
-between a lane and the band of a second lane under it; the room between two groups of lanes; the room between the
-highest band and the lowest dating strip; the height of a list's dating strip and the room between the two lists';
-the room of the axis's labels (the releases named, the years) between the upper strip and the axis's rule; and the
-room of the assemblies' names over the rule."""
+"""The drawing's measures (inches), from its foot up: the room under the lowest lane, and of the two lines of key
+under it where the drawing has one (`graph`, `key`); how high over its lane the band of a name lies and how tall it
+is; the room between a lane and the band of a second lane under it; the room between two groups of lanes; the room
+between the highest band and the lowest dating strip; the height of a list's dating strip and the room between the
+two lists'; the room of the axis's labels (the releases named, the years) between the upper strip and the axis's
+rule; and the room of the assemblies' names over the rule."""
 SHELF_X = (1.15, 3.3)
 """The release axis's left and right ends on the sheet (inches): left of it the words of each row, right of it the
 answers and the card."""
@@ -348,8 +348,11 @@ ANSWERS = 3.47
 """The left edge of the answers and of the card (inches)."""
 DRAWN = ("two_names", "two_genes")
 """The groups of the stored cases that panel b draws, each one thing that happens to a row (one gene under two
-names; one name on two genes); with them, the first identifier of another database (`crossings`). The stored cases
-hold two more (a new id under the same name, an id that ends), which Extended Data Fig. 1a draws as a schematic."""
+names; one name on two genes); with them, the first identifier of another database (`crossings`)."""
+EVERY = ("two_names", "two_genes", "by_name", "ends")
+"""Every group of the stored cases, in their order: `DRAWN` and two more (a new id under the same name, which is
+followed by an inferred link; an id that ends, which has no gene to answer with). Extended Data Fig. 1a draws them
+all with this module's drawing (`graph`)."""
 
 
 def plain_axis(ax, x0: float, x1: float, y: float, first: int, last: int, years: dict[int, int],
@@ -359,7 +362,7 @@ def plain_axis(ax, x0: float, x1: float, y: float, first: int, last: int, years:
     under it one small volume per release, the volumes of one year in one grey (`style.SPINES`); the volumes of
     `raised` (the releases a list is dated to) and of `asked` (the target release) stand out of the row in black;
     under the volumes the releases of `named` (each a first and a last release, written "a–b" or "a") and the target
-    release, and under those every `every`-th year in full; a change of genome assembly is the open diamond on the
+    release, and under those every `every`-th year in full (none where `every` is 0); a change of genome assembly is the open diamond on the
     rule, with the two assemblies' names at its sides. Returns the columns (`panels.Columns`) on which lanes and
     dating strips are drawn."""
     shown = list(range(first, last + 1))
@@ -383,7 +386,7 @@ def plain_axis(ax, x0: float, x1: float, y: float, first: int, last: int, years:
         _t(ax, (at(a) + at(b)) / 2, y - tall - 0.035, words, color=style.INK, ha="center", va="top",
            fontweight="bold" if a == asked else "normal")
     before = None
-    for year in order:  # every `every`-th year, where it keeps clear of the year named before it
+    for year in order if every else ():  # every `every`-th year, where it keeps clear of the year named before it
         mine = [r for r in shown if years[r] == year]
         x = (at(mine[0]) + at(mine[-1])) / 2
         if year % every == 0 and (before is None or x - before >= 0.3):
@@ -423,19 +426,24 @@ def dating_profile(ax, at: P.Columns, releases: list[int], missing: list[int], b
                                    facecolor=style.INK if r in ink else style.MUTED))
 
 
-def _heights(c: dict) -> dict:
-    """The drawing's heights from its foot up (`GEOMETRY`): the height of each lane (the two lanes of one name on
-    two genes one under the other), the top of the lanes, the bases of the two lists' dating strips, the axis's rule
-    and the drawing's whole height."""
+def _heights(c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> dict:
+    """The drawing's heights from its foot up (`GEOMETRY`): the height of the lane of each group of `drawn` and of
+    the identifier of another database under them (the two lanes of one name on two genes one under the other), the
+    top of the lanes, the bases of the two lists' dating strips, the axis's rule and the drawing's whole height.
+    With `key`, the lines of the key lie under the lowest lane."""
     g = GEOMETRY
-    slot = 0.03 + g["band"] + g["band_tall"] / 2
-    y = g["foot"] + g["key"] + 0.03
-    lanes = {"crossing": y}
-    y += slot - 0.03 + g["gap"] + 0.03
-    lanes["two_genes"] = (y + slot + g["inner"] - 0.03 + 0.03, y)  # the upper lane and the lower
-    y = lanes["two_genes"][0] + slot - 0.03 + g["gap"] + 0.03
-    lanes["two_names"] = y
-    lanes_top = y + g["band"] + g["band_tall"] / 2 + 0.012
+    over = g["band"] + g["band_tall"] / 2  # from a lane to the top of the band over it
+    kinds = [grp["kind"] for grp in c["groups"] if grp["kind"] in drawn] + ["crossing"]
+    lanes: dict = {}
+    top = g["foot"] + (g["key"] if key else 0.0)
+    for kind in reversed(kinds):
+        y = top + (g["gap"] if lanes else 0.0) + 0.03
+        if kind == "two_genes":
+            upper = y + over + g["inner"] + 0.03
+            lanes[kind], top = (upper, y), upper + over
+        else:
+            lanes[kind], top = y, y + over
+    lanes_top = top + 0.012
     strips = [lanes_top + g["over"] + g["strip"] + g["strip_gap"], lanes_top + g["over"]]
     rule = strips[0] + g["strip"] + g["labels"]
     return {"lanes": lanes, "lanes_top": lanes_top, "strips": strips, "rule": rule, "height": rule + g["names"]}
@@ -473,17 +481,73 @@ def _entry(ax, at: P.Columns, release: int, y: float, band_y: float, kind: str =
     D.knot(ax, kind, x, band_y, size=4.8, z=8)
 
 
-def _answer(ax, x: float, y: float, name: str, words: str | None = None, tied: bool = False) -> None:
+def _answer(ax, x: float, y: float, name: str | None, words: str | None = None, tied: bool = False) -> None:
     """An answer at the target release, at the end of its lane: its mark at (x, y) (the square of an answer, the
-    mark of a tie) and, at the left edge of the answers (`ANSWERS`), the gene's name in bold, then in grey what the
-    answer is (`words`)."""
+    mark of a tie, the dashed square of no gene) and, at the left edge of the answers (`ANSWERS`), the gene's name
+    in bold ("no gene" in grey where there is none), then in grey what the answer is (`words`)."""
     if tied:
         _tie(ax, x, y)
     else:
-        D.knot(ax, "answer", x, y, size=6.4, z=7)
+        D.knot(ax, "answer" if name else "none", x, y, size=6.4, z=7)
+    if name is None:
+        _t(ax, ANSWERS, y, "no gene")
+        return
     label = _t(ax, ANSWERS, y, name, color=style.INK, fontweight="bold")
     if words:
         _t(ax, ANSWERS + D.text_width(label) + 0.05, y, words)
+
+
+def lanes_key(ax, x: float, y: float, right: float) -> None:
+    """The key of the lanes' marks, from (x, y) on lines `style.LEAD["small"]` apart, broken where an entry would
+    pass `right`: each mark drawn as the lanes draw it, then its words."""
+    def band(at: float) -> float:
+        D.tinted(ax, at, y_ - 0.045, 0.2, 0.09, "external", "a name or another database’s id", z=3)
+        D.knot(ax, "inferred", at + 0.1, y_, size=4.8, z=8)
+        return 0.2
+
+    def record(at: float) -> float:
+        D.ribbon(ax, [at, at + 0.2], [y_, y_], "record", "path", z=4)
+        return 0.2
+
+    def version(at: float) -> float:
+        D.ribbon(ax, [at, at + 0.12], [y_, y_], "record", "path", z=4)
+        D.knot(ax, "version", at + 0.06, y_, size=6.6, z=7)
+        return 0.12
+
+    def ends(at: float) -> float:
+        D.ribbon(ax, [at, at + 0.12], [y_, y_], "record", "path", z=4)
+        D.knot(ax, "retirement", at + 0.12, y_, size=7.0, z=7)
+        return 0.13
+
+    def inferred(at: float) -> float:
+        D.ribbon(ax, [at + 0.03, at + 0.21], [y_, y_], "inferred", "path", z=5)
+        for end in (at + 0.03, at + 0.21):
+            D.knot(ax, "inferred", end, y_, size=4.8, z=8)
+        return 0.24
+
+    def gene(at: float) -> float:
+        D.knot(ax, "answer", at + 0.03, y_, size=6.4, z=7)
+        return 0.06
+
+    def tie(at: float) -> float:
+        _tie(ax, at + 0.035, y_)
+        return 0.07
+
+    def none(at: float) -> float:
+        D.knot(ax, "none", at + 0.035, y_, size=6.4, z=7)
+        return 0.07
+
+    items = ((band, "a name or another database’s id, read at its list’s date"), (record, "Ensembl’s record"),
+             (version, "a new version"), (ends, "the id ends"), (inferred, "an inferred link"), (gene, "a gene"),
+             (tie, "a tie"), (none, "no gene"))
+    at, y_ = x, y
+    for mark, words in items:
+        long = D.measure(ax.figure, words, "small") + 0.32
+        if at > x and at + long > right:
+            at, y_ = x, y_ - style.LEAD["small"] - 0.015
+        wide = mark(at)
+        said = _t(ax, at + wide + 0.045, y_, words, color=style.INK)
+        at += wide + 0.045 + D.text_width(said) + 0.15
 
 
 def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
@@ -517,18 +581,22 @@ def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
         _t(ax, lx + 0.24, yy, words, color=style.INK)
 
 
-def graph(ax, c: dict) -> None:
+def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> None:
     """The idea as one drawing, on a blank axis in inches: a plain axis of Ensembl's releases (`plain_axis`) with the
     releases of the two lists drawn out of it and named, and the target release; under it the two lists dating
     themselves (`dating_profile`, each on its own logarithmic scale); under that the lanes of the gene ids followed,
-    each lane with the band of a name (or of another database's identifier) over the releases at which Ensembl
-    attached it to the gene. A row is read where its list's date (a dotted line down from its strip) meets the band,
-    and followed along Ensembl's record to the target release. One gene under two names runs into the card of its
-    answer (`card`); one name on two genes ends, for the older list's row, in a tie of the lane's own gene and the
-    gene that holds its transcripts (the ribbon passes into that gene's lane, and the one mark of the tie stands at
-    the end of the row's own lane); an identifier of another database is read at the last release that attaches it.
-    The four numerals stand on the things the line over the drawing names (`steps`); the card's two lines of
-    evidence key the lanes' two hues and the tick of a new version."""
+    one group of `drawn` for each thing that happens to a row, each lane with the band of a name (or of another
+    database's identifier) over the releases at which Ensembl attached it to the gene. A row is read where its
+    list's date (a dotted line down from its strip) meets the band, and followed along Ensembl's record to the
+    target release. One gene under two names runs into the card of its answer (`card`); one name on two genes ends,
+    for the older list's row, in a tie of the lane's own gene and the gene that holds its transcripts (the ribbon
+    passes into that gene's lane, and the one mark of the tie stands at the end of the row's own lane); an id that
+    ends where a new id takes its name is followed by an inferred link, which leaves the lane within the id's last
+    release for the name's band and comes down on the lane of the gene that carries the name there; an id that ends
+    without a successor has no gene; an identifier of another database is read at the last release that attaches
+    it. The four numerals stand on the things the line over the drawing names (`steps`); the card's lines of
+    evidence key the lanes' two hues and the tick of a new version, and with `key` every mark of the lanes is named
+    in two lines at the drawing's foot (`lanes_key`)."""
     g = GEOMETRY
     page = c["page"]
     older, newer = page["lists"]
@@ -536,12 +604,13 @@ def graph(ax, c: dict) -> None:
     years = {int(r): ym[0] for r, ym in c["years"].items()}
     assemblies = {int(r): name for r, name in c["assemblies"].items()}
     threads = c["threads"]
-    groups = {grp["kind"]: grp for grp in c["groups"]}
-    if c["groups"][0]["kind"] != "two_names" or any(kind not in groups for kind in DRAWN):
-        raise ValueError("the stored cases do not hold the rows panel b draws, the opening row first")
-    h = _heights(c)
+    groups = [grp for grp in c["groups"] if grp["kind"] in drawn]
+    if c["groups"][0]["kind"] != "two_names" or len(groups) != len(drawn):
+        raise ValueError("the stored cases do not hold the rows the drawing follows, the opening row first")
+    h = _heights(c, drawn, key)
     rule = h["rule"]
     shelf = (first, last)
+    lanes = h["lanes"]
 
     def name_at(gene: str, release: int) -> str:
         return [nm for nm, a_, b_ in threads[gene]["names"] if a_ <= release <= b_][0]
@@ -563,53 +632,96 @@ def graph(ax, c: dict) -> None:
         _t(ax, EDGE, base + g["strip"] / 2, words, "label", style.INK)
     D.numeral(ax, at(older["low"]) - at.half - 0.07, h["strips"][0] + g["strip"] / 2, 1)
 
-    # ---- one gene under two names: one gene id, the band of each of its names; each list reads it by its name
-    lanes = h["lanes"]
     read_ys: dict[int, list[float]] = {0: [], 1: []}
-    grp, y = groups["two_names"], lanes["two_names"]
-    gene, band_y = grp["lanes"][0], lanes["two_names"] + g["band"]
-    reads = grp["reads"]
-    _t(ax, EDGE, (band_y + y) / 2, grp["words"], "label", style.INK)
-    P.lane_of(ax, at, threads[gene], y, first, last)
-    for nm, a_, b_ in threads[gene]["names"]:
-        if nm:
-            _band(ax, at, shelf, a_, b_, band_y, nm, True, tuple(r["read_at"] for r in reads if r["name"] == nm))
-    D.ribbon(ax, [at(min(r["read_at"] for r in reads)), x_end], [y, y], "record", "lead", z=4)
-    _versions(ax, at, reads[0]["steps"], y, True)
-    for r in reads:
-        _entry(ax, at, r["read_at"], y, band_y)
-        read_ys[r["list"]].append(y)
-    D.knot(ax, "answer", x_end, y, size=7.0, z=7)
-    D.numeral(ax, at(reads[0]["read_at"]), y, 2, dx=-9.5)
-    D.numeral(ax, at(reads[1]["read_at"] + 11), y, 3)
-    lead_y = y
-
-    # ---- one name on two genes: each list reads it on the gene that carried it then; the older row ends in a tie
-    grp = groups["two_genes"]
-    ys = dict(zip(grp["lanes"], lanes["two_genes"]))
-    reads = grp["reads"]
-    asked = reads[0]["name"]
-    _t(ax, EDGE, (lanes["two_genes"][0] + g["band"] + lanes["two_genes"][1]) / 2, grp["words"], "label", style.INK)
-    for gene, ly in ys.items():
-        P.lane_of(ax, at, threads[gene], ly, first, last)
-        for nm, a_, b_ in threads[gene]["names"]:
-            if nm == asked:
-                _band(ax, at, shelf, a_, b_, ly + g["band"], nm,
-                      reads=tuple(r["read_at"] for r in reads if r["gene"] == gene))
-    for r in reads:
-        ly = ys[r["gene"]]
-        D.ribbon(ax, [at(r["read_at"]), x_end], [ly, ly], "record", "path", z=4)
-        _versions(ax, at, r["steps"], ly)
-        _entry(ax, at, r["read_at"], ly, ly + g["band"])
-        read_ys[r["list"]].append(ly)
-        others = [P.base_id(s["to"]) for s in r["steps"] if s["kind"] not in ("entry", "history")
-                  and P.base_id(s["to"]) in ys and P.base_id(s["to"]) != r["gene"]]
-        if r["status"] == "tie":  # the lane's own gene and the gene that holds its transcripts: one mark, one line
-            for other in others:
-                D.bend(ax, x_end - 0.4, ly, x_end - 0.13, ys[other], "record", "path", z=4.3)
-            _answer(ax, x_end, ly, ", ".join(name_at(t, last) for t in [r["gene"], *others]), "a tie", tied=True)
+    lead_y = lanes["two_names"]
+    for grp in groups:
+        kind, reads = grp["kind"], grp["reads"]
+        if kind == "two_names":  # one gene id, the band of each of its names; each list reads it by its name
+            y = lanes[kind]
+            gene, band_y = grp["lanes"][0], y + g["band"]
+            _t(ax, EDGE, (band_y + y) / 2, grp["words"], "label", style.INK)
+            P.lane_of(ax, at, threads[gene], y, first, last)
+            for nm, a_, b_ in threads[gene]["names"]:
+                if nm:
+                    _band(ax, at, shelf, a_, b_, band_y, nm, True,
+                          tuple(r["read_at"] for r in reads if r["name"] == nm))
+            D.ribbon(ax, [at(min(r["read_at"] for r in reads)), x_end], [y, y], "record", "lead", z=4)
+            _versions(ax, at, reads[0]["steps"], y, True)
+            for r in reads:
+                _entry(ax, at, r["read_at"], y, band_y)
+                read_ys[r["list"]].append(y)
+            D.knot(ax, "answer", x_end, y, size=7.0, z=7)
+            D.numeral(ax, at(reads[0]["read_at"]), y, 2, dx=-9.5)
+            D.numeral(ax, at(reads[1]["read_at"] + 11), y, 3)
+        elif kind == "two_genes":  # each list reads the name on the gene that carried it then; the older ends in a tie
+            ys = dict(zip(grp["lanes"], lanes[kind]))
+            asked = reads[0]["name"]
+            _t(ax, EDGE, (lanes[kind][0] + g["band"] + lanes[kind][1]) / 2, grp["words"], "label", style.INK)
+            for gene, ly in ys.items():
+                P.lane_of(ax, at, threads[gene], ly, first, last)
+                for nm, a_, b_ in threads[gene]["names"]:
+                    if nm == asked:
+                        _band(ax, at, shelf, a_, b_, ly + g["band"], nm,
+                              reads=tuple(r["read_at"] for r in reads if r["gene"] == gene))
+            for r in reads:
+                ly = ys[r["gene"]]
+                D.ribbon(ax, [at(r["read_at"]), x_end], [ly, ly], "record", "path", z=4)
+                _versions(ax, at, r["steps"], ly)
+                _entry(ax, at, r["read_at"], ly, ly + g["band"])
+                read_ys[r["list"]].append(ly)
+                others = [P.base_id(s["to"]) for s in r["steps"] if s["kind"] not in ("entry", "history")
+                          and P.base_id(s["to"]) in ys and P.base_id(s["to"]) != r["gene"]]
+                if r["status"] == "tie":  # the lane's own gene and the gene that holds its transcripts: one mark
+                    for other in others:
+                        D.bend(ax, x_end - 0.4, ly, x_end - 0.13, ys[other], "record", "path", z=4.3)
+                    _answer(ax, x_end, ly, ", ".join(name_at(t, last) for t in [r["gene"], *others]), "a tie",
+                            tied=True)
+                else:
+                    _answer(ax, x_end, ly, name_at(r["gene"], last))
+        elif kind == "by_name":  # the id ends; the name it shared is carried by a new id: an inferred link
+            y = lanes[kind]
+            band_y, old = y + g["band"], grp["lanes"][0]
+            _t(ax, EDGE, (band_y + y) / 2, grp["words"], "label", style.INK)
+            out = [s for s in reads[0]["steps"] if W.step_reason(s["reason"]) == "shared_identifier_out"][0]
+            into = [s for s in reads[0]["steps"] if W.step_reason(s["reason"]) == "shared_identifier_in"][0]
+            new = P.base_id(into["to"])
+            if out["release"] != threads[old]["versions"][-1][2]:
+                raise ValueError(f"{old}: the inferred link does not leave at the id's last release")
+            P.lane_of(ax, at, threads[old], y, first, last)
+            P.lane_of(ax, at, threads[new], y, first, last)
+            a_ = min(a for gene in (old, new) for nm, a, b in threads[gene]["names"] if nm == out["to"])
+            b_ = max(b for gene in (old, new) for nm, a, b in threads[gene]["names"] if nm == out["to"])
+            _band(ax, at, shelf, a_, b_, band_y, out["to"], reads=tuple(r["read_at"] for r in reads))
+            stop, x_in = at.end(out["release"]), min(at(into["release"]), x_end - 0.03)
+            x_out = stop - 0.05  # the link leaves within the id's last release, clear of the bar of its end
+            D.ribbon(ax, [at(min(r["read_at"] for r in reads)), stop], [y, y], "record", "path", z=4)
+            D.knot(ax, "retirement", stop, y, size=7.0, z=7)
+            D.ribbon(ax, [x_out, x_out, x_in, x_in], [y + 0.03, band_y, band_y, y + 0.03], "inferred", "path", z=5)
+            for x in (x_out, x_in):
+                D.knot(ax, "inferred", x, band_y, size=4.8, z=8)
+            for r in reads:
+                _entry(ax, at, r["read_at"], y, band_y)
+                read_ys[r["list"]].append(y)
+            _answer(ax, x_end, y, name_at(new, last), "by an inferred link")
+        elif kind == "ends":  # the id ends and the record names no successor: no gene
+            y = lanes[kind]
+            gene, band_y = grp["lanes"][0], y + g["band"]
+            _t(ax, EDGE, (band_y + y) / 2, grp["words"], "label", style.INK)
+            P.lane_of(ax, at, threads[gene], y, first, last)
+            for nm, a_, b_ in threads[gene]["names"]:
+                if nm:
+                    _band(ax, at, shelf, a_, b_, band_y, nm, reads=tuple(r["read_at"] for r in reads))
+            stop = at.end(threads[gene]["versions"][-1][2])
+            D.ribbon(ax, [at(min(r["read_at"] for r in reads)), stop], [y, y], "record", "path", z=4)
+            D.knot(ax, "retirement", stop, y, size=7.0, z=7)
+            for r in reads:
+                _entry(ax, at, r["read_at"], y, band_y)
+                read_ys[r["list"]].append(y)
+            ax.plot([stop + 0.05, x_end - 0.06], [y, y], color=style.MUTED, linewidth=0.5, dashes=(0.8, 2.4),
+                    zorder=3)
+            _answer(ax, x_end, y, None)
         else:
-            _answer(ax, x_end, ly, name_at(r["gene"], last))
+            raise ValueError(f"{kind}: a group of the stored cases that the drawing has no lane for")
 
     # ---- an identifier of another database: its band over the releases at which Ensembl attached it to the gene
     cross, y = c["crossings"][0], lanes["crossing"]
@@ -630,12 +742,14 @@ def graph(ax, c: dict) -> None:
         ax.plot([x, x], [min(read_ys[k]), h["strips"][k]], color=style.SECONDARY, linewidth=style.LINE,
                 dashes=(1.0, 1.6), zorder=1.6)
 
-    # ---- the card of the first answer, into which its lane runs
-    bottom = lanes["two_genes"][0] + 0.085
+    # ---- the card of the first answer, into which its lane runs; the key, where the drawing has one
+    bottom = lead_y - 0.2
     top = h["strips"][0] + g["strip"] + 0.2
     card(ax, c, ANSWERS, bottom, RIGHT - 0.01 - ANSWERS, top - bottom)
     _arrow(ax, x_end + 0.05, lead_y, ANSWERS - 0.008, lead_y)
     D.numeral(ax, RIGHT - 0.01 - 0.1, top - 0.1, 4)
+    if key:
+        lanes_key(ax, EDGE, g["foot"] + style.LEAD["small"] + 0.07, RIGHT)
 
 
 def steps(fig, left: float, top: float, words: tuple[str, ...] = STEPS) -> float:

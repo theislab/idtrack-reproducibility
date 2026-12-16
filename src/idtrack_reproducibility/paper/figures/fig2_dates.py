@@ -123,7 +123,8 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     ax.plot([at(0), at(end)], [axis_y, axis_y], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
     for m in range(0, end + 1, 12):
         ax.plot([at(m), at(m)], [axis_y, axis_y - 0.025], color=style.SECONDARY, linewidth=style.LINE, zorder=3)
-        _text(ax, at(m), axis_y - 0.04, str(m), ha="center", va="top")
+        if m % 24 == 0:
+            _text(ax, at(m), axis_y - 0.04, str(m), ha="center", va="top")
     _text(ax, at(end) + 0.1, axis_y - 0.04, "months since the release", va="top")
     rows = ((to_sub, 2.8, style.INK, "to submission", src.words("{valc:survey.age_median_months}")),
             (to_public, 2.8, style.MUTED, "to the public release", src.words("{survey.age_public_months}")),
@@ -242,9 +243,7 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     y = D.heading(fig, "d", src.words(
         "gene lists grow {valc:survey.age_growth_months} months older with every year of deposit",
         bare="gene lists grow older with every year of deposit"), left, top)
-    y = D.note(fig, src.words("{survey.series_dated} dated series; black on the axis, the releases of 10x "
-                              "references",
-                              bare="series with a dated whole list"), left + INDENT, y - 0.012)
+    y = D.note(fig, "black on the axis: the releases of 10x references", left + INDENT, y - 0.012)
     rows = src.table(SERIES_TABLE, reads=("pdat", "release", "release_mixed"))
     by_year: dict[int, Counter] = defaultdict(Counter)
     for r in rows:
@@ -256,13 +255,13 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     last = TARGET
     bars_w = 1.0
     ax_left, ax_right = left + 0.47, right - bars_w - 0.2
-    axis_bottom = bottom + 0.3
+    axis_bottom = bottom + 0.2
     ax = place(fig, ax_left, axis_bottom, ax_right - ax_left, y - 0.19 - axis_bottom)
     ax.set_axis_off()
     n = len(years)
     ax.set_ylim(0, n + 0.15)
     vendor = {r: "dated" for r in vendor_releases(src.repository) if first <= r <= last}
-    scale = D.ground(ax, first, last, y=0.0, organism=None, labels="fives", marked=vendor)
+    scale = D.ground(ax, first, last, y=0.0, organism=None, labels="fives", years=False, marked=vendor)
     dates = _release_dates()
     newest = {yr: max(r for r, d in dates.items() if d.year <= yr and first <= r <= last) for yr in years}
     step_x, step_y = [], []
@@ -288,7 +287,7 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     over = {"xytext": (0, 2.0), "textcoords": "offset points", "va": "bottom", "fontsize": style.SIZE["small"],
             "color": style.SECONDARY, "annotation_clip": False}
     ax.annotate("public in", (scale.span[0], n + 0.15), ha="right", **{**over, "xytext": (-4, 2.0)})
-    ax.annotate("share of the year’s lists at each release", (scale.span[0], n + 0.15), ha="left",
+    ax.annotate("the year’s lists, by release", (scale.span[0], n + 0.15), ha="left",
                 **{**over, "xytext": (3, 2.0)})
     ax.annotate("the newest release", (step_x[0], n + 0.15), ha="left", **{**over, "xytext": (-2, 2.0)})
     # the age of one row, shown once on the first row: from the release most of its lists date to, to its step
@@ -350,7 +349,7 @@ def contradicted(fig, src: Sources, top: float, bottom: float, left: float, righ
     key = blank(fig, left, y - key_h, w, key_h, xlim=(0, w), ylim=(0, key_h))
     lines = [key_h - 0.065 - k * style.LEAD["small"] for k in range(3)]
     _text(key, INDENT, lines[0], src.words("{survey.contradicted_series} of {survey.contradicted_stated} stated "
-                                           "releases, each a mark:"), color=style.INK)
+                                           "releases"), color=style.INK)
     side_w = 0.42
     ax_left, foot = left + 0.47, bottom + 0.3
     scale = 0.85
@@ -372,13 +371,13 @@ def contradicted(fig, src: Sources, top: float, bottom: float, left: float, righ
         key.plot([x], [lines[1]], marker="o", markersize=series_mark(n, biggest, scale), linestyle="none",
                  markerfacecolor=style.PAPER, markeredgecolor=style.INK, markeredgewidth=0.4)
         x += 0.1
-    t = _text(key, x - 0.02, lines[1], " and ".join(D.count(n) for n in shown) + " series;", color=style.INK)
+    t = _text(key, x - 0.02, lines[1], ", ".join(D.count(n) for n in shown) + " series", color=style.INK)
     x += D.text_width(t) + 0.08
     key.plot([x], [lines[1]], marker="o", markersize=series_mark(shown[0], biggest, scale) + 1.8, linestyle="none",
              markerfacecolor=style.MUTED, markeredgecolor=style.INK, markeredgewidth=0.35)
-    _text(key, x + 0.065, lines[1], "the deposit names a 10x reference,", color=style.INK)
-    _text(key, INDENT, lines[2], src.words("to whose release {aftk:" + ARBITER + "} of {aftn:" + ARBITER + "}† such "
-                                           "lists are dated"), color=style.INK)
+    _text(key, x + 0.065, lines[1], "names a 10x reference:", color=style.INK)
+    _text(key, INDENT, lines[2], src.words("{aftk:" + ARBITER + "} of {aftn:" + ARBITER + "}† such lists are dated "
+                                           "to its release"), color=style.INK)
     # the series at each dated release, beside the plot
     groups: dict[tuple, set] = defaultdict(set)
     for r in record:
