@@ -423,7 +423,7 @@ def recipe_rows(fig, src: Sources, box: tuple[float, float, float, float], label
 
 HEADS = ("near\nshare", "far\nnames")
 """The heads of `recipe_rows`' two columns, each what it counts over its unit: the share of the names matched within a
-megabase of the lead variant, and the count of the names matched farther."""
+megabase of the paper's lead variant, and the count of the names matched farther."""
 SOURCES = sum(1 for step, *_ in RECIPE_ROUTES if step)
 """How many sources the careful route of the association names tries in turn."""
 LINES = (("committee", "usual", False, "HGNC’s table"),
