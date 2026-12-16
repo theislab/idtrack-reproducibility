@@ -170,11 +170,13 @@ def _pct(src: Sources, key: str) -> str:
 
 
 def _card(ax, x: float, bottom: float, width: float, top: float, name: str, answer: bool) -> float:
-    """A gene at one release as a card (`draw.entry`): its name in bold after the mark of the identifier asked (an
-    open ring) or of the answer (a filled square). Returns the height of the rule under the card's head."""
+    """A gene at one release as a card (`draw.entry`): its name in bold, after the filled square of the answer on
+    the card of the gene that answers; the card of the old gene carries no mark (the open ring is IDTrack given no
+    release, and this call is given one). Returns the height of the rule under the card's head."""
     D.entry(ax, x, bottom, width, top - bottom, z=3, shadow=False)
-    D.knot(ax, "answer" if answer else "read", x + 0.07, top - 0.06, size=4.6, z=6)
-    _t(ax, x + 0.13, top - 0.06, name, "tick", bold=True)
+    if answer:
+        D.knot(ax, "answer", x + 0.07, top - 0.06, size=4.6, z=6)
+    _t(ax, x + (0.13 if answer else INSET), top - 0.06, name, "tick", bold=True)
     ax.plot([x + 0.04, x + width - 0.04], [top - 0.115] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=5)
     return top - 0.115
 
@@ -366,15 +368,15 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, xc, y0, "where the gene history", "note", bold=True, va="center_baseline")
     _t(ax, xc, y0 - lead, "names no successor", "note", bold=True, va="center_baseline")
     y_id = y0 - lead - 0.19
-    D.knot(ax, "read", xc + 0.05, y_id, size=4.8, z=6)
     _t(ax, xc + 0.12, y_id, case["old_name"] or case["gene_id"], "label", bold=True, va="center_baseline")
     if last != st["a"]:  # the releases are the cards' own: named again only where they differ
         _t(ax, xr, y_id, f"release {last}", "note", style.SECONDARY, ha="right", va="center_baseline")
     _t(ax, xc + 0.12, y_id - lead, case["gene_id"], "note", style.SECONDARY, va="center_baseline")
     stem = xc + 0.05
     lane_a, lane_b = y_id - lead - 0.3, y_id - lead - 0.66
-    ax.plot([stem, stem], [y_id - 0.045, lane_b], color=style.SECONDARY, linewidth=style.THREAD["context"],
-            zorder=3)
+    # the two lines leave the old id without a mark of their own: a stem from beside its name
+    ax.plot([stem, stem], [y_id, lane_b], color=style.SECONDARY, linewidth=style.THREAD["context"], zorder=3,
+            solid_capstyle="butt")
     x_lane, x_stop = stem + 0.07, xc + 0.42
     # the gene history's line leaves the old gene and ends on no gene
     _t(ax, x_lane, lane_a + 0.115, D.STATEMENTS["record"][0], "note", va="center_baseline")
