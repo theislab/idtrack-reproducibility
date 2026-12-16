@@ -173,7 +173,7 @@ def _card(ax, x: float, bottom: float, width: float, top: float, name: str, answ
     """A gene at one release as a card (`draw.entry`): its name in bold, after the filled square of the answer on
     the card of the gene that answers; the card of the old gene carries no mark (the open ring is IDTrack given no
     release, and this call is given one). Returns the height of the rule under the card's head."""
-    D.entry(ax, x, bottom, width, top - bottom, z=3, shadow=False)
+    D.entry(ax, x, bottom, width, top - bottom, z=3)
     if answer:
         D.knot(ax, "answer", x + 0.07, top - 0.06, size=4.6, z=6)
     _t(ax, x + (0.13 if answer else INSET), top - 0.06, name, "tick", bold=True)

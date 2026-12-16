@@ -24,8 +24,8 @@ one meaning, on warm greys for ink, secondary text, muted marks and hairlines:
   table, an updater), other tools, chance and anything unlinked.
 
 Text is never coloured: what a mark means is told by the mark beside its words. Things are objects and histories
-are ribbons: a gene list is a page, a release a volume on the shelf, a date a stamp, an answer an open record; an
-identifier's history is a ribbon on a lane (`RIBBON`, `LANE`), in the hue of what carries it (`RESTS`). On a thread
+are ribbons: a gene list is a page, a release a volume on the shelf, a gene at one release a card; an identifier's
+history is a ribbon on a lane (`RIBBON`, `LANE`), in the hue of what carries it. On a thread
 of the context hue stays at the knots; on the path followed the ribbon itself takes the hue (the web app keeps hue
 at the knots throughout: the paper differs in this).
 
@@ -93,9 +93,9 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 __all__ = ["BAND", "EVENT", "EXTERNAL", "HAIRLINE", "HANDOFF", "HARM", "HEIGHT", "HISTORY", "HUES", "INK", "LANE",
-           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RESTS", "RIBBON",
+           "LEAD", "LETTER", "LINE", "MARGIN", "MARKS", "MUTED", "PAPER", "PRINT", "PRINT_LEAD", "RIBBON",
            "ROUTE_GREY", "printed",
-           "AXIS_TITLE", "SECONDARY", "SHADOW", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
+           "AXIS_TITLE", "SECONDARY", "SHEET", "SIZE", "SPINES", "SUCCESSOR", "THREAD", "TINTS", "TINT_FLOOR",
            "TINT_STRENGTH", "WIDTH", "cvd_distances", "face", "figure", "from_paper", "ground", "letter", "lightness",
            "quiet", "save", "tint", "use"]
 
@@ -156,15 +156,9 @@ SPINES = (tint(MUTED, 0.22), tint(MUTED, 0.46))
 alternate with the years, so that the years are seen without a second axis."""
 LANE = tint(MUTED, 0.3)
 """The grey of a lane (a gene id through the releases, `draw.lane`) and of the track a bar lies on (`draw.rows`)."""
-SHADOW = tint(MUTED, 0.46)
-"""The grey of the shadow of a page, a card or an open record."""
 RIBBON = {"lane": 3.4, "path": 3.4, "lead": 4.6}
 """The weights (pt) of a lane, of a path followed on it, and of the one path a picture leads with: a ribbon covers
 its lane's bed, so that its hue stands against the paper and not against the bed's grey."""
-RESTS = {"record": HISTORY, "inferred": EXTERNAL, "assembly": HANDOFF, "another": EVENT}
-"""What a stretch of a path, a part of a bar or a row's ground rests on, to its hue: Ensembl's record; a link
-inferred through a name or another database's identifier (dashed or hatched); a change of genome assembly; another
-gene."""
 SUCCESSOR = {"facecolor": TINTS["history"], "edgecolor": HISTORY, "linewidth": 0.5}
 """The one fill of the successor by transcripts (the gene that holds an old gene's transcripts, which IDTrack
 derives from Ensembl's recorded events of transcripts): the pale tint of the record's blue with a blue outline,
@@ -429,9 +423,10 @@ def from_paper(color: str) -> float:
 
 
 def ground(meaning: str) -> str:
-    """The tint of a ground: the light tint of the hue of `meaning` (a key of `HUES`, of `RESTS`, or "grey"), which
-    stands at `TINT_FLOOR` or more from the paper's white. A ground keeps its hue's meaning and is never alone:
-    draw it with `draw.tinted`, which takes the word or mark that says the same."""
+    """The tint of a ground: the light tint of the hue of `meaning` (a key of `HUES`; what a stretch of a path rests
+    on, "record", "inferred", "assembly" or "another"; or "grey"), which stands at `TINT_FLOOR` or more from the
+    paper's white. A ground keeps its hue's meaning and is never alone: draw it with `draw.tinted`, which takes the
+    word or mark that says the same."""
     alias = {"record": "history", "inferred": "external", "assembly": "handoff", "another": "event", "harm": "event"}
     name = alias.get(meaning, meaning)
     if name not in TINTS:

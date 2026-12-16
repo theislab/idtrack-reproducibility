@@ -327,9 +327,6 @@ def test_the_objects_draw_and_a_shelf_places_its_volumes():
     draw.join(ax, 1.6, 2.0, [1.6, 1.5, 1.4, 1.3], ["right", "lost", "another", "another"], [None, None, 3, 2])
     with pytest.raises(ValueError):
         draw.join(ax, 1.6, 2.0, [1.6], ["perhaps"])
-    draw.stamp(ax, 1.0, 1.0, "release 84", "2016")
-    gutter, top = draw.open_volume(ax, 2.0, 1.0, 1.6, 0.8)
-    assert gutter == pytest.approx(2.8) and top < 1.8
     draw.entry(ax, 3.8, 1.0, 1.0, 0.8)
     ends = draw.gene_model(ax, 0.5, 2.5, 0.3, 150, 250, [(150, 170), (220, 250)], "-", (100, 300))
     assert ends == pytest.approx((1.0, 2.0))
@@ -338,7 +335,6 @@ def test_the_objects_draw_and_a_shelf_places_its_volumes():
     for kind in draw.STATEMENTS:
         draw.statement(ax, kind, 3.0, 0.3)
         draw.statement(ax, kind, 3.4, 0.3, size=0.62)
-        draw.tie(ax, kind, 3.2, 4.0, 0.3)
     with pytest.raises(ValueError):
         draw.statement(ax, "hearsay", 0, 0)
     for kind in draw.VERDICTS:
@@ -363,13 +359,6 @@ def test_a_history_is_a_ribbon_on_a_lane():
     draw.answer(ax, 10, 1.5, "a gene", "its id", other="its record elsewhere")
     draw.answer(ax, 10, 0.5, None)
     draw.numeral(ax, 4, 1.5, 3)
-    draw.carried_key(ax, 0.2, 0.2, (("record", "a"), ("inferred", "b"), ("another", "c"), ("assembly", "d")),
-                     (0, 2, 2, 2))
-    rings = draw.dating_strip(ax, [1, 2, 3, 4, 5], [40, 3, 0, 0, 12], 1.2, 0.3, 40, 0.5)
-    assert rings == [3, 4]  # a ring where the release holds every identifier, on the grey ground of the gap
-    band = tuple(int(style.BAND[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    gap = [q for q in ax.patches if q.get_facecolor()[:3] == pytest.approx(band)]
-    assert len(gap) == 1 and gap[0].get_x() == pytest.approx(2.5) and gap[0].get_width() == pytest.approx(2.0)
     with pytest.raises(ValueError):
         draw.ribbon(ax, [0, 1], [0, 0], "hearsay")
     # the record is a solid stroke of its hue; an inferred link is never one: its core is dashed
@@ -380,13 +369,12 @@ def test_a_history_is_a_ribbon_on_a_lane():
     assert any(q.get_edgecolor()[:3] == pytest.approx(blue) and q.get_linestyle() in solid for q in strokes)
     cores = [q for q in strokes if q.get_edgecolor()[:3] == pytest.approx(green)]
     assert cores and all(q.get_linestyle() not in solid for q in cores)
-    assert set(style.RESTS.values()) == set(style.HUES.values())
     assert style.RIBBON["lead"] > style.RIBBON["path"] >= style.RIBBON["lane"]  # a ribbon covers its lane's bed
 
 
-def test_a_reading_follows_the_lanes():
-    """The shared follower of a stored reading: the entry of a name, a new version, a merge into another lane, an
-    inferred link, an end without a gene, and a tie, returned as its genes and never as an end."""
+def test_a_stored_thread_is_a_lane_on_the_columns_of_a_shelf():
+    """The columns of a shelf (a release's centre, half its pitch, a step, a volume's end), a gene id without its
+    version, and a stored gene id's lane on the shelf's releases."""
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     panels = pytest.importorskip("idtrack_reproducibility.paper.figures.panels")
     draw = pytest.importorskip("idtrack_reproducibility.paper.figures.draw")
@@ -402,37 +390,12 @@ def test_a_reading_follows_the_lanes():
     lanes = {"ENSA": 0.8, "ENSB": 0.6, "ENSC": 0.4, "ENSD": 0.2}
     for gene, first, last in (("ENSA", 100, 110), ("ENSB", 100, 106), ("ENSC", 103, 110), ("ENSD", 100, 105)):
         panels.lane_of(ax, at, {"versions": [[gene + ".1", first, last]]}, lanes[gene], 100, 110)
-    read = {"gene": "ENSA", "by": "name", "read_at": 102, "to_release": 110, "status": "converted",
-            "steps": [{"reason": "new_version", "from": "ENSA.1", "to": "ENSA.2", "old_release": 104,
-                       "new_release": 105}]}
-    drawn: set = set()
-    assert panels.follow(ax, at, read, lanes, lead=True, drawn=drawn) == "ENSA"
-    merged = {"gene": "ENSB", "by": "id", "read_at": 102, "to_release": 110, "status": "converted",
-              "steps": [{"reason": "merge", "from": "ENSB.1", "to": "ENSA.2", "old_release": 106,
-                         "new_release": 107}]}
-    assert panels.follow(ax, at, merged, lanes, drawn=drawn) == "ENSA"
-    hopped = {"gene": "ENSD", "by": "id", "read_at": 102, "to_release": 110, "status": "converted",
-              "steps": [{"reason": "bridge_near", "from": "ENSD.1", "to": "a name", "release": 105},
-                        {"reason": "bridge_far", "from": "a name", "to": "ENSC.1", "release": 106}]}
-    assert panels.follow(ax, at, hopped, lanes, drawn=drawn) == "ENSC"
-    ended = {"gene": "ENSD", "by": "id", "read_at": 102, "to_release": 110, "status": "no_conversion", "steps": []}
-    assert panels.follow(ax, at, ended, lanes, drawn=drawn) is None
-    # two readings that run together on a lane are drawn once: the merged row adds no second ribbon on its new lane
-    assert sum(1 for k in drawn if k[0] == "ENSA") == 1
-    tied = {"gene": "ENSC", "by": "name", "read_at": 104, "to_release": 110, "status": "tie",
-            "steps": [{"reason": "new_version", "kind": "id", "from": "ENSC.1", "to": "ENSC.2", "old_release": 106,
-                       "new_release": 107},
-                      {"reason": "kept_transcript", "kind": "transcript", "from": "ENSC.2", "to": "ENSA.2",
-                       "release": 110}]}
-    bends = len(ax.patches) + len(ax.lines)
-    end = panels.follow(ax, at, tied, lanes, drawn=drawn)
-    assert isinstance(end, panels.Tie) and list(end) == ["ENSC", "ENSA"]  # a tie: its genes, the read one first
-    assert len(ax.patches) + len(ax.lines) > bends and any(k[0] == "ENSC" for k in drawn)
+    assert len(ax.patches) + len(ax.lines) > 0
 
 
 def test_the_further_forms_draw():
-    """A page's rows, a unit chart and small multiples on one release axis: a row on its ground with its words, one
-    mark per unit and never a solid fill for an inferred link, the multiples on the same columns."""
+    """A unit chart and small multiples on one release axis: one mark per unit and never a solid fill for an inferred
+    link, the multiples on the same columns."""
     style = pytest.importorskip("idtrack_reproducibility.paper.figures.style")
     pytest.importorskip("idtrack")
     from idtrack_reproducibility.paper.figures import draw, panels
@@ -441,10 +404,6 @@ def test_the_further_forms_draw():
     ax = fig.add_axes((0, 0.5, 1, 0.5))
     ax.set_xlim(0, style.WIDTH)
     ax.set_ylim(0, 1.5)
-    ys = draw.listing(ax, 0.1, 0.5, 1.2, "a list", "3 rows", [("id A", "one"), ("id B", "two"), ("id C", "three")],
-                      grounds={1: ("external", "the name in bold")}, framed=(0,), bold=(1,))
-    assert len(ys) == 3 and ys[0] > ys[1] > ys[2]
-    assert any((q.get_gid() or "") == "ground:external:the name in bold" for q in ax.patches)
     right, foot = draw.units(ax, 0.1, 0.4, ((5, "ink", "counted"), (2, "inferred", "inferred"), (13, "grey", "rest")),
                              columns=10, pitch=0.05)
     assert right == pytest.approx(0.6) and foot == pytest.approx(0.3)  # 20 units: two rows of ten

@@ -175,7 +175,7 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     p_top = height - 0.1
     yr = p_top - 0.56
     p_bottom = yr - 0.11
-    D.page(ax, px, p_bottom, pw, p_top - p_bottom, z=3, shadow=False)
+    D.page(ax, px, p_bottom, pw, p_top - p_bottom, z=3)
     _t(ax, px + 0.05, p_top - 0.1, "a legacy tumor matrix", fontweight="bold", va="center_baseline")
     _t(ax, px + 0.05, p_top - 0.1 - lead, src.words("{crossmodal.legacy_rows} rows, {crossmodal.legacy_tumors} "
                                                      "tumors"), color=style.SECONDARY, va="center_baseline")

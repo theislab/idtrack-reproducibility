@@ -11,18 +11,16 @@ The objects, each drawn by one function on a blank axis whose units are inches (
 
 | object | what it is | drawn by |
 | --- | --- | --- |
-| a page | a gene list, with its rows, as a person or a pipeline wrote it | `page`, `listing`; its rows joined to another page's: `join` |
-| a stamp | the release a list is dated to | `stamp` |
+| a page | a gene list as a person or a pipeline wrote it | `page`; the rows of two lists joined: `join` |
 | a volume, the shelf | one Ensembl release; the releases in a row, with their years and the plate between two genome assemblies | `volume`, `shelf` |
-| the open record | an answer: the gene at the release asked, with what the answer rests on | `open_volume`; a gene at one release as a card: `entry` |
+| a card | a gene at one release, written on by the figure | `entry` |
 | a lane | one gene id through the releases | `lane` |
-| a ribbon | the path a reading follows on the lanes, in the hue of what carries it (`style.RESTS`) | `ribbon`, `bend`, `hop`, `answer`, `numeral`, `carried_key` |
+| a ribbon | the path a reading follows on the lanes, in the hue of what carries it | `ribbon`, `bend`, `hop`, `answer`, `numeral` |
 | a gene model | a gene's exons on its span, to scale | `gene_model` |
 | a molecule | one molecule counted on a gene (a pile of them: `molecules`) | `molecules` |
-| a statement | one of the four kinds of statement an answer can rest on | `statement`, `tie` |
+| a statement | one of the four kinds of statement an answer can rest on | `statement` |
 | a verdict | what a route makes of a case: right, lost, on another gene; a tie that holds the right gene beside another | `verdict`, `tied` |
 | a ground | the tint of a hue under the thing its event happened to, with the words that say the same | `tinted` |
-| the dating strip | a list's identifiers that each release does not hold, hung under the shelf | `dating_strip` |
 | a list as a drawing | a sheet with a folded corner and a few lines, the rows a panel speaks of in ink | `sheet` |
 
 Each thing that can happen to an identifier has its own glyph in the hue of its meaning (`GLYPHS`, `style`), drawn
@@ -52,7 +50,6 @@ The forms a panel may take, each with its function (docs/paper.md, "The forms of
 | a series | a route's values along an axis, its mark at every point, labelled at its end | `series`, `mark`, `direct_labels`, `apart` |
 | a unit chart | one mark per unit, filled row by row, each group named once with its count | `units` |
 | the join column | the rows of two pages joined: met, lost, on another gene | `join` |
-| the dating strip | a list dating itself: one bar per release, a ring where nothing is missing | `dating_strip` |
 | the verdict matrix | routes by cases, one verdict each, a count that was not judged written so (`NOT_JUDGED`) | `verdict`, `tied` |
 | a drawing | the objects above and the glyphs, drawn in the same code and returning as labels | `knot`, `sheet`, `when`, `statement` |
 | an awaited panel | the frame, the axes and the title of a panel whose table does not exist yet | `awaiting` |
@@ -72,13 +69,12 @@ from matplotlib.transforms import Affine2D, ScaledTranslation
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import style
 
-__all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE", "TWO_TIERS",
-           "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key",
-           "break_mark", "listing", "measure", "text_width", "tied", "units", "wrap", "awaiting", "bend",
-           "carried_key", "dating_strip", "direct_labels", "entry", "fills", "gene_model", "ground", "heading", "hop",
-           "join", "knot", "lane", "mark", "molecules", "note", "numeral", "open_volume", "page", "percent",
-           "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span", "stamp",
-           "statement", "successor", "tie", "tinted", "verdict", "volume", "when", "words", "axis_title"]
+__all__ = ["BAR_PARTS", "CALLED", "GLYPHS", "KNOT", "NOT_JUDGED", "Releases", "Row", "STATEMENTS", "TIERS", "TRIANGLE",
+           "TWO_TIERS", "UNITS", "VERDICTS", "answer", "apart", "bar_parts", "marks_key", "break_mark", "measure",
+           "text_width", "tied", "units", "wrap", "awaiting", "bend", "direct_labels", "entry", "fills", "gene_model",
+           "ground", "heading", "hop", "join", "knot", "lane", "mark", "molecules", "note", "numeral", "page",
+           "percent", "release_axis", "release_context", "ribbon", "rows", "series", "sheet", "shelf", "span",
+           "statement", "successor", "tinted", "verdict", "volume", "when", "words", "axis_title"]
 
 KNOT = 5.0
 """The height of a knot on a thread (pt)."""
@@ -915,7 +911,7 @@ def _row_mark(ax, x: float, y: float, kind: str, dated: bool | None) -> None:
             markeredgewidth=0.7 if dated is False else 0.0)
 
 
-# ---- the objects: volumes on a shelf, pages, stamps, the open record ---------------------------------------------
+# ---- the objects: volumes on a shelf, pages, cards --------------------------------------------------------------
 #
 # Drawn on a blank axis whose data units are inches (`figures.blank`), so that every object keeps its proportions.
 
@@ -1029,14 +1025,11 @@ def shelf(ax, left: float, right: float, y: float, first: int, last: int, years:
 
 
 def page(ax, x: float, y: float, width: float, height: float, corner: float = 0.085, edge: str = style.SECONDARY,
-         z: float = 3, shadow: bool = True) -> None:
-    """A page with a folded corner and its shadow (without `shadow`, the page alone), its lower left corner at
-    (x, y): a gene list, written by a person or a pipeline at one release."""
+         z: float = 3) -> None:
+    """A page with a folded corner, its lower left corner at (x, y): a gene list, written by a person or a
+    pipeline at one release."""
     outline = [(x, y), (x + width, y), (x + width, y + height - corner), (x + width - corner, y + height),
                (x, y + height)]
-    if shadow:
-        ax.add_patch(Polygon([(px + 0.022, py - 0.022) for px, py in outline], closed=True, facecolor=style.SHADOW,
-                             edgecolor="none", zorder=z - 0.2))
     ax.add_patch(Polygon(outline, closed=True, facecolor=style.PAPER, edgecolor=edge, linewidth=0.6, zorder=z,
                          joinstyle="round"))
     ax.add_patch(Polygon([(x + width - corner, y + height), (x + width - corner, y + height - corner),
@@ -1067,78 +1060,9 @@ def join(ax, xa: float, xb: float, ys: Sequence[float], how: Sequence[str],
             raise ValueError(f"no join {kind!r}")
 
 
-def stamp(ax, x: float, y: float, text: str, sub: str | None = None, width: float = 0.5, height: float = 0.2,
-          angle: float = -7.0, z: float = 6) -> None:
-    """A stamp centred on (x, y): the release a page is dated to (and under it, in grey, its years), in a double
-    frame set at a slant."""
-    turn = Affine2D().rotate_deg_around(x, y, angle) + ax.transData
-    for pad, weight in ((0.0, 0.9), (-0.018, 0.35)):
-        ax.add_patch(FancyBboxPatch((x - width / 2 - pad, y - height / 2 - pad), width + 2 * pad, height + 2 * pad,
-                                    boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.03),
-                                    facecolor=style.PAPER if pad == 0.0 else "none", edgecolor=style.INK,
-                                    linewidth=weight, zorder=z, transform=turn))
-    dx, dy = _turned(0.0, 0.03 if sub else 0.0, angle)
-    ax.text(x + dx, y + dy, text, rotation=angle, rotation_mode="anchor", ha="center", va="center",
-            fontsize=style.SIZE["label"], fontweight="bold", color=style.INK, zorder=z + 0.1)
-    if sub:
-        dx, dy = _turned(0.0, -0.05, angle)
-        ax.text(x + dx, y + dy, sub, rotation=angle, rotation_mode="anchor", ha="center", va="center",
-                fontsize=style.SIZE["small"], color=style.SECONDARY, zorder=z + 0.1)
-
-
-def _turned(dx: float, dy: float, angle: float) -> tuple[float, float]:
-    import math
-
-    a = math.radians(angle)
-    return dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)
-
-
-def open_volume(ax, x: float, y: float, width: float, height: float, z: float = 3) -> tuple[float, float]:
-    """The open record: a volume lying open, its lower left corner at (x, y): two pages that rise to the gutter,
-    the block of pages under them, the cover under that and its shadow. Returns the gutter's x and the height of
-    the pages' top at their outer edge, for what is written on them."""
-    cx, sag, block = x + width / 2, 0.035, 0.035
-    cover = [(x - 0.03, y - 0.016), (x + width + 0.03, y - 0.016), (x + width + 0.03, y + height - sag - 0.008),
-             (x - 0.03, y + height - sag - 0.008)]
-    ax.add_patch(Polygon([(px + 0.024, py - 0.024) for px, py in cover], closed=True, facecolor=style.SHADOW,
-                         edgecolor="none", zorder=z - 0.5))
-    ax.add_patch(Polygon(cover, closed=True, facecolor=style.SECONDARY, edgecolor=style.INK, linewidth=0.5,
-                         zorder=z - 0.3, joinstyle="round"))
-    for k in (3, 2, 1):  # the block of pages under the open ones
-        d = k * block / 3
-        for side in (-1, 1):
-            edge_x = cx + side * (width / 2 - 0.004 * k)
-            path = Path([(cx, y + d - block), (cx + side * 0.3 * width, y + d - block - 0.012),
-                         (edge_x, y + d - block + 0.012), (edge_x, y + d - block + 0.02)],
-                        [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4])
-            ax.add_patch(PathPatch(path, facecolor="none", edgecolor=style.SPINES[0], linewidth=0.5, zorder=z - 0.1))
-    for side in (-1, 1):
-        ex = cx + side * width / 2
-        verts = [(cx, y + height), (cx + side * 0.18 * width, y + height + 0.012),
-                 (cx + side * 0.36 * width, y + height - sag), (ex, y + height - sag),
-                 (ex, y + 0.03 - sag + 0.02),
-                 (cx + side * 0.36 * width, y + 0.03 - sag + 0.02), (cx + side * 0.18 * width, y + 0.03 + 0.012),
-                 (cx, y + 0.03), (cx, y + height)]
-        codes = [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4, Path.LINETO, Path.CURVE4, Path.CURVE4,
-                 Path.CURVE4, Path.CLOSEPOLY]
-        ax.add_patch(PathPatch(Path(verts, codes), facecolor=style.PAPER, edgecolor=style.SECONDARY, linewidth=0.6,
-                               zorder=z, joinstyle="round"))
-        # the shade of the fold: the page darkens towards the gutter
-        for k, f in enumerate((0.012, 0.028, 0.048)):
-            ax.plot([cx + side * f] * 2, [y + 0.045, y + height - 0.012], color=style.SPINES[0],
-                    linewidth=1.5 - 0.4 * k, zorder=z + 0.05, solid_capstyle="butt", alpha=1.0)
-    ax.plot([cx, cx], [y + 0.03, y + height], color=style.SECONDARY, linewidth=0.6, zorder=z + 0.1)
-    return cx, y + height - sag
-
-
-def entry(ax, x: float, y: float, width: float, height: float, z: float = 3, shadow: bool = True) -> None:
-    """A gene at one release, as a card with its lower left corner at (x, y) (with its shadow, or without `shadow`
-    the card alone): what the release holds of the gene (its id, its transcripts, its place, its records in other
-    databases), written on it by the figure."""
-    if shadow:
-        ax.add_patch(FancyBboxPatch((x + 0.02, y - 0.02), width, height, boxstyle=BoxStyle("Round", pad=0.0,
-                                                                                       rounding_size=0.03),
-                                    facecolor=style.SHADOW, edgecolor="none", zorder=z - 0.2))
+def entry(ax, x: float, y: float, width: float, height: float, z: float = 3) -> None:
+    """A gene at one release, as a card with its lower left corner at (x, y): what the release holds of the gene
+    (its id, its transcripts, its place, its records in other databases), written on it by the figure."""
     ax.add_patch(FancyBboxPatch((x, y), width, height, boxstyle=BoxStyle("Round", pad=0.0, rounding_size=0.03),
                                 facecolor=style.PAPER, edgecolor=style.SECONDARY, linewidth=0.6, zorder=z))
 
@@ -1206,7 +1130,7 @@ def _ribbon(ax, path: Path, rests: str, width: float, z: float, cased: bool) -> 
 def ribbon(ax, xs: Sequence[float], ys: Sequence[float], rests: str = "record", weight: str = "path",
            z: float = 4, cased: bool = False) -> None:
     """A stretch of the path a reading follows, laid on its lane, `style.RIBBON[weight]` points thick, in the hue
-    of what carries it (`style.RESTS`): Ensembl's record a solid blue ribbon; a link through a name or another
+    of what carries it (`rests`): Ensembl's record a solid blue ribbon; a link through a name or another
     database's identifier a pale green ribbon with a dashed green core. `cased` lays a wider stroke of paper under
     it, so that it passes over what it crosses."""
     path = Path(list(zip(xs, ys)), [Path.MOVETO] + [Path.LINETO] * (len(xs) - 1))
@@ -1273,71 +1197,6 @@ def numeral(ax, x: float, y: float, n: int, dx: float = 0.0, dy: float = 0.0, z:
     ax.annotate(str(n), (x, y), xytext=(dx, dy - 0.2), textcoords="offset points", ha="center",
                 va="center_baseline", fontsize=style.SIZE["tick"], fontweight="bold", color=style.PAPER,
                 zorder=z + 1, annotation_clip=False)
-
-
-def carried_key(ax, x: float, y: float, items: Sequence[tuple[str, str]], gaps: Sequence[float],
-                head: str | None = None) -> None:
-    """The key of the ribbons, drawn as the ribbons themselves, in one line from (x, y) (inches): for each (kind,
-    words) of `items` its drawing and its words, each `gaps` further right than the one before. Kinds: "record"
-    (the blue ribbon with the tick of a new version), "inferred" (the dashed green ribbon between its open
-    squares), "another" (the knot and the arrow of another gene), "assembly" (the plate and the diamond)."""
-    if head:
-        ax.text(x, y, head, fontsize=style.SIZE["note"], fontweight="bold", ha="left", va="center", color=style.INK)
-    at = x
-    for (kind, text), gap in zip(items, gaps):
-        at += gap
-        if kind == "record":
-            ribbon(ax, [at, at + 0.26], [y, y], "record", "path", z=5)
-            knot(ax, "version", at + 0.13, y, size=6.2, z=7)
-        elif kind == "inferred":
-            ribbon(ax, [at + 0.02, at + 0.24], [y, y], "inferred", "path", z=5)
-            for px in (at + 0.02, at + 0.24):
-                knot(ax, "inferred", px, y, size=4.4, z=7)
-        elif kind == "another":
-            knot(ax, "merge", at + 0.04, y, size=6.0, z=7)
-            ax.plot([at + 0.11, at + 0.21], [y, y], color=style.EVENT, linewidth=1.1, zorder=5,
-                    solid_capstyle="butt")
-            _arrow_head(ax, _points(ax, at + 0.26, y), 0, 0, 0, style.EVENT, 3.6, 6)
-        elif kind == "assembly":
-            ax.plot([at, at + 0.26], [y, y], color=style.LANE, linewidth=style.RIBBON["lane"], zorder=4,
-                    solid_capstyle="butt")
-            ax.plot([at + 0.13] * 2, [y - 0.05, y + 0.05], color=style.HANDOFF, linewidth=style.LINE, zorder=5,
-                    dashes=(2.0, 1.6))
-            knot(ax, "assembly", at + 0.13, y, size=4.6, z=7)
-        else:
-            raise ValueError(f"no ribbon {kind!r}")
-        ax.text(at + 0.31, y, text, fontsize=style.SIZE["tick"], ha="left", va="center", color=style.INK,
-                linespacing=1.05)
-
-
-def dating_strip(ax, xs: Sequence[float], values: Sequence[float], base: float, height: float, most: float,
-                 width: float, least: float | None = None, ring: float = 4.4) -> list[float]:
-    """A list dating itself, standing on a rule at height `base`: at each column of `xs` a bar whose height is the
-    logarithm of the list's identifiers that the release does not hold (`values`): `height` for `most`, and the
-    shortest bar for `least` (default: the smallest count that is not zero), so that the profile is a valley and
-    not a comb. Where a release holds every identifier no bar stands: the gap is the list's date, on a grey ground
-    the height of the strip, with an open ring on the rule for each such release. The scale is logarithmic
-    because the bars beside the gap are a hundredth of the tallest; a strip's label says so. Returns the columns
-    of the rings."""
-    import math
-
-    some = [v for v in values if v]
-    floor = math.log10(least if least else min(some)) - 0.35 if some else 0.0
-    top = math.log10(most) - floor if some else 1.0
-    rings = [x for x, v in zip(xs, values) if not v]
-    pitch = (xs[-1] - xs[0]) / (len(xs) - 1) if len(xs) > 1 else width
-    if rings:
-        ax.add_patch(Rectangle((min(rings) - pitch / 2, base), max(rings) - min(rings) + pitch, height,
-                               facecolor=style.BAND, edgecolor="none", zorder=1))
-    ax.plot([xs[0] - pitch / 2, xs[-1] + pitch / 2], [base, base], color=style.SECONDARY, linewidth=0.4, zorder=3)
-    for x, v in zip(xs, values):
-        if v:
-            tall = height * max(math.log10(v) - floor, 0.08 * top) / top
-            ax.add_patch(Rectangle((x - width / 2, base), width, tall, facecolor=style.MUTED, edgecolor="none",
-                                   zorder=2))
-        else:
-            knot(ax, "read", x, base + 0.42 * ring / 72, size=ring, z=4)
-    return rings
 
 
 # ---- gene models and molecules -----------------------------------------------------------------------------------
@@ -1475,28 +1334,6 @@ def successor(ax, x: float, y: float, width: float, height: float, z: float = 3.
     return patch
 
 
-def tie(ax, kind: str, x0: float, x1: float, y: float) -> None:
-    """The tie of one kind of statement (`STATEMENTS`) between a gene at an old release and the gene of the release
-    asked, from x0 to x1 at height y: Ensembl's gene history a stroke with the tick of a recorded link; the
-    successor by transcripts a thin bar in its one fill (`style.SUCCESSOR`: pale blue with a blue outline); the place
-    a dotted stroke in ink; another database's record a dashed stroke in the external hue between the open squares of
-    an external identifier."""
-    if kind not in STATEMENTS:
-        raise ValueError(f"no statement {kind!r}")
-    if kind == "record":
-        ax.plot([x0, x1], [y, y], color=style.INK, linewidth=style.THREAD["path"], zorder=4, solid_capstyle="butt")
-        knot(ax, "version", x1 - 0.3, y, size=7.0)
-    elif kind == "content":
-        successor(ax, x0, y - 0.016, x1 - x0, 0.032, z=4)
-    elif kind == "place":
-        ax.plot([x0, x1], [y, y], color=style.INK, linewidth=style.THREAD["focus"], zorder=4, dashes=(1.0, 1.4))
-    else:
-        ax.plot([x0 + 0.03, x1 - 0.03], [y, y], color=style.EXTERNAL, linewidth=style.THREAD["focus"], zorder=4,
-                dashes=(2.2, 1.4))
-        knot(ax, "inferred", x0 + 0.03, y)
-        knot(ax, "inferred", x1 - 0.03, y)
-
-
 VERDICTS = {"right": "on the right gene", "lost": "lost", "another": "on another gene"}
 """What a route makes of a case, and its words: the answer (a filled square in ink), no gene to answer with (a
 dashed open square), an answer on another gene (a filled square in the hue of another gene)."""
@@ -1540,41 +1377,6 @@ def fills(fig, left: float, top: float, items: Sequence[tuple[str, str]], pitch:
 
 
 # ---- further forms: a page's rows, a unit chart -----------------------------------------------------------------
-
-
-def listing(ax, x: float, y: float, width: float, head: str, sub: str | None, rows: Sequence[tuple[str, str]], *,
-            pitch: float = 0.069, top: float = 0.17, foot: float = 0.045, split: float = 0.63,
-            grounds: Mapping[int, tuple[str, str]] | None = None, framed: Sequence[int] = (),
-            bold: Sequence[int] = (), z: float = 3) -> list[float]:
-    """A gene list as a page with its rows written on it, its lower left corner at (x, y) (inches): `head` in bold
-    and `sub` in grey over a rule, then each of `rows` (identifier, name) on a line `pitch` apart, the identifier
-    in grey and the name `split` inches from the page's edge (in ink and bold for the rows of `bold`). `grounds`
-    gives a row its ground (row to (meaning, the words on the picture that say the same): `tinted`), `framed` a
-    frame in ink (the row a picture leads with). Returns the rows' heights, for a join beside the page
-    (`join`)."""
-    height = top + len(rows) * pitch + foot
-    page(ax, x, y, width, height, z=z)
-    ax.text(x + 0.045, y + height - 0.025, head, fontsize=style.SIZE["tick"], fontweight="bold", va="top",
-            ha="left", color=style.INK, zorder=z + 2)
-    if sub:
-        ax.text(x + 0.045, y + height - 0.1, sub, fontsize=style.SIZE["small"], va="top", ha="left",
-                color=style.SECONDARY, zorder=z + 2)
-    ax.plot([x + 0.04, x + width - 0.04], [y + height - top + 0.008] * 2, color=style.HAIRLINE,
-            linewidth=style.LINE, zorder=z + 2)
-    ys = [y + height - top - (k + 0.5) * pitch for k in range(len(rows))]
-    for k, (identifier, name) in enumerate(rows):
-        if grounds and k in grounds:
-            tinted(ax, x + 0.012, ys[k] - pitch / 2, width - 0.024, pitch, grounds[k][0], grounds[k][1], z=z + 1)
-        if k in framed:
-            ax.add_patch(Rectangle((x + 0.012, ys[k] - pitch / 2), width - 0.024, pitch, facecolor="none",
-                                   edgecolor=style.INK, linewidth=0.8, zorder=z + 3))
-        strong = k in bold
-        ax.text(x + 0.045, ys[k], identifier, fontsize=style.SIZE["small"], va="center_baseline", ha="left",
-                color=style.SECONDARY, zorder=z + 2)
-        ax.text(x + split, ys[k], name, fontsize=style.SIZE["small"], va="center_baseline", ha="left",
-                color=style.INK if strong else style.SECONDARY, zorder=z + 2,
-                fontweight="bold" if strong else "normal")
-    return ys
 
 
 NOT_JUDGED = "not judged"
