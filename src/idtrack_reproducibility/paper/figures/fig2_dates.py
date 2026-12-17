@@ -286,7 +286,8 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.annotate("the year’s lists, by release", (scale.span[0], n + 0.15), ha="left",
                 **{**over, "xytext": (3, 2.0)})
     ax.annotate("the newest release", (step_x[0], n + 0.15), ha="left", **{**over, "xytext": (-2, 2.0)})
-    # the age of one row, shown once on the first row: from the release most of its lists date to, to its step
+    # the age of one row by the end of its public year, shown once on the first row: from the release most of its
+    # lists date to, to its step (the newest release by that year’s end)
     first_year = years[0]
     mode = by_year[first_year].most_common(1)[0][0]
     a, b, yy = scale.x(mode) + 0.45, scale.x(newest[first_year]) + 0.5, n - 0.5
@@ -294,8 +295,9 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
         ax.plot([a, b], [yy, yy], color=style.INK, linewidth=style.LINE, zorder=5, solid_capstyle="butt")
         for x in (a, b):
             ax.plot([x, x], [yy - 0.18, yy + 0.18], color=style.INK, linewidth=style.LINE, zorder=5)
-        ax.annotate("age", ((a + b) / 2, yy), xytext=(0, 1.5), textcoords="offset points", ha="center", va="bottom",
-                    fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
+        ax.annotate("age by the year’s end", (scale.x(mode) - 0.5, yy), xytext=(-1.5, 0), textcoords="offset points",
+                    ha="right", va="center_baseline", fontsize=style.SIZE["small"], color=style.INK,
+                    annotation_clip=False, bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.3})
     # the grey ground, named once, on the row under the first
     if n > 1 and scale.span[1] - (scale.x(newest[years[1]]) + 0.5) > 8:
         ax.annotate("not yet published", (scale.x(newest[years[1]]) + 0.5, n - 1.5), xytext=(3, 0),
