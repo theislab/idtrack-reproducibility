@@ -461,7 +461,8 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
         rows = None
     counted, helper, call, pale = (CENSUS_AFTER[UPDATER[0]], CENSUS_AFTER[THIRD[0]], CENSUS_AFTER[CALL[0]],
                                    SECOND_RECORD[CALL[0]])
-    title = ("of the {aftn:" + counted + "} approved symbols that every route decides, Seurat’s UpdateSymbolList "
+    title = ("of the {aftn:" + counted + "} approved symbols that the standard decides for every route, Seurat’s "
+             "UpdateSymbolList "
              "turns {aftk:" + counted + "} into another gene’s symbol and HGNChelper {aftk:" + helper + "}; IDTrack, "
              "given no release, returns another gene ID for {aftk:" + call + "}, {aftk:" + pale + "} of them under "
              "the symbol queried")
