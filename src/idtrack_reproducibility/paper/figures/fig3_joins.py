@@ -300,7 +300,7 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
                     markerfacecolor=style.PAPER, markeredgecolor="none", transform=at)
             D.mark(ax, x, share, kind, dated, 3.3, transform=at)
     for route, key_, dy, va in (("id", "joins.id_kept_share", -4.0, "top"), ("symbol", "joins.symbol_kept_share",
-                                                                             -4.5, "top")):
+                                                                             -7.5, "top")):
         five = rows[route][0]  # each share the title names, under its own mark
         ax.annotate(src.words("{" + key_ + "}", bare=""), (at_x[int(five["years"])], float(five["kept_median"])),
                     xytext=(-5.0, dy), textcoords="offset points", ha="left", va=va, fontsize=style.SIZE["small"],
@@ -316,7 +316,9 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     per_point = 72 * (plot_top - plot_bottom) / (KEPT[1] - KEPT[0])  # points of the page to one share of the axis
     shares = [float(src.after(f"{ACROSS_ROWS}.{route}").value) for route, *_ in ACROSS]
     heights = D.apart([share * per_point for share in shares], 7.6)
-    D.knot(ax, "assembly", across_x, KEPT[0], size=4.4)
+    # the knot of the change of assembly beside the first line of the words that name the population, under the
+    # lowest mark
+    D.knot(ax, "assembly", across_x, KEPT[0] - 6.0 / per_point, size=4.4)
     for (route, kind, dated, words, aside), share, at in zip(ACROSS, shares, heights):
         D.mark(ax, across_x, share, kind, dated, 3.4 if kind != "careful" else 3.1,
                transform=ax.transData + ScaledTranslation(aside / 72, 0, fig.dpi_scale_trans))
@@ -336,8 +338,9 @@ def _recount_row(src: Sources, path: str, library: str, a: str, route: str) -> d
                 route=route)
 
 
-RIGHT_GENE = (0.966, 0.994)
-"""The ends of panel c's axis of the molecules on the right gene: it starts above zero, and says so with a break."""
+RIGHT_GENE = (0.957, 0.996)
+"""The ends of panel c's axis of the molecules on the right gene: it starts above zero, and says so with a break; it
+holds every row's interval whole."""
 
 
 def counted(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -387,7 +390,8 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    ys = D.rows(ax, items, limits=RIGHT_GENE, ticks=(0.97, 0.98, 0.99), zero=False, label_width=label_w * 72 - 2,
+    ys = D.rows(ax, items, limits=RIGHT_GENE, ticks=(0.96, 0.97, 0.98, 0.99), zero=False, head_at=0.42,
+                label_width=label_w * 72 - 2,
                 columns={"value": (30.0, "the right\ngene"), "harm": (61.0, "another\ngene")},
                 xlabel="molecules on the right gene")
     ax.xaxis.labelpad = 1.5
@@ -475,7 +479,7 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
 # ---- e: expression measured twice --------------------------------------------------------------------------------
 
 TWICE = (("sym", "by name", "usual", False), ("id", "by gene ID", "other", False),
-         ("recipe", "gene ID, else name", "other", True), ("walk_tiers", WALK, "careful", True),
+         ("recipe", "gene ID, else updater", "other", True), ("walk_tiers", WALK, "careful", True),
          ("idtrack", "IDTrack", "idtrack", True))
 """The routes of panel e (the experiment's names, as the rows `after.expression_twice.right.<route>` of the table of
 analyses made after the opening name them), their words, kinds and fills: the join by name the usual route's open
