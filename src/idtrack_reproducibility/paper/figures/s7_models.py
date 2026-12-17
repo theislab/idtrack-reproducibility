@@ -7,7 +7,8 @@ against gene lists of another date.
 - c, per deposit, the share of cells the classifier labels as their authors did, each route less the matching at the
   release the deposit states; the call of IDTrack drawn is the one given that release, and the note states beside
   its difference that of the call given no release, which Figure 7d draws, each difference with the deposits it
-  rests on (`labels`; the deposits' differences are `deposit_points`);
+  rests on, sorted populations and GEO series (`labels`; the deposits' differences are `deposit_points`, their
+  kinds `_label_units`);
 - d, across the sheet, scGPT's own perturbation tutorial: its perturbed genes, those exact matching pads dashed, and
   the targets the careful route and IDTrack find a token for (`targets`);
 - e, the tutorial's three seeds and each condition whose target exact matching pads: the model's output with the
@@ -329,14 +330,28 @@ def deposit_points(src: Sources, call: str, routes: tuple[str, ...]):
     return units, points, reference
 
 
+def _label_units(src: Sources) -> tuple[int, int]:
+    """The deposits panel c draws, as (sorted populations of 10x Genomics, GEO series): the populations are the
+    deposits the careful route's stated difference rests on, so their count must be that key's."""
+    drawn, _, _ = deposit_points(src, ONE_CALL, (ONE_CALL,))
+    series = sum(u.startswith("GSE") for u in drawn)
+    populations = len(drawn) - series
+    if populations != int(src.raw("uc_models.accuracy_careful_deposits")):
+        raise ValueError(f"{populations} populations drawn, the careful route's difference rests on "
+                         f"{src.raw('uc_models.accuracy_careful_deposits')}")
+    return populations, series
+
+
 def _labels_words(src: Sources) -> tuple[str, str]:
-    return ("given the deposit’s release or none, IDTrack labels cells as well as matching at that release",
+    populations, series = _label_units(src)
+    return ("with IDTrack’s matches, CellTypist labels cells as well as with matching at the deposit’s release",
             src.words(
                 f"IDTrack minus the line: given the release {{aft:{GIVEN}}} ({{aftlow:{GIVEN}}} to "
                 f"{{afthigh:{GIVEN}}}), given no release {{aft:{UNDATED}}} ({{aftlow:{UNDATED}}} to "
-                f"{{afthigh:{UNDATED}}}); {{aftn:{GIVEN}}} deposits. The line minus exact matching: "
-                "{valc:uc_models.accuracy_careful_minus_exact} ({vallow:uc_models.accuracy_careful_minus_exact} to "
-                "{valhigh:uc_models.accuracy_careful_minus_exact}); {uc_models.accuracy_careful_deposits} deposits"))
+                f"{{afthigh:{UNDATED}}}); {populations} sorted populations and {series} GEO series. The line minus "
+                "exact matching: {valc:uc_models.accuracy_careful_minus_exact} "
+                "({vallow:uc_models.accuracy_careful_minus_exact} to {valhigh:uc_models.accuracy_careful_minus_exact})"
+                f"; the {populations} populations"))
 
 
 def labels(fig, src: Sources, top: float, left: float, right: float, start: float) -> float:
