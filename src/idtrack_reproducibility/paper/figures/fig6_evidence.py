@@ -330,7 +330,9 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
             _cell(ax, x + INSET, yy, lines, "note")
     bases = st["place"]["bases_of_old"]
     relation, placed = _place(st["place"]["old"], st["place"]["new"], covered)
-    heads = dict(STATEMENTS, place=placed)
+    # the fourth row is the identifiers of other databases that both genes carry, evidence that bears the answer
+    # out; "a shared identifier" names the kind of evidence that is tried only where the other three name no gene
+    heads = dict(STATEMENTS, place=placed, keys="other databases’ IDs")
     facts = {"record": f"replaced at {replaced[0]['new_release']}, score {replaced[0]['score']:g}" if replaced
              else "the same ID",
              "content": None,
