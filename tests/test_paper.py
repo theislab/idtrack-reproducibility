@@ -1882,21 +1882,29 @@ def test_the_after_table_rule_refuses_what_it_names():
 
 def test_the_comparison_with_other_tools_is_summed_up_by_its_rule():
     """Part 5.17 counts the comparisons of the form best by the tool's standing beside IDTrack's answer, by both tests
-    and beside the listing, takes each task's medians on names and other databases' IDs, and counts the tools by the
-    largest group of their reading, the first of two equal groups counting."""
+    and beside the listing, and by the exact test with each side's undecided lines counted as not right (on old gene
+    IDs, those where the tool is ahead; on names and other databases' IDs, those where it is behind), takes each task's
+    medians on names and other databases' IDs, and counts the rows of the reading by their largest group, the first of
+    two equal groups counting. The agreement it computes from the counts, the undecided lines set aside, is the table's
+    own rate of each side, so that the standing it gives is the stored rates'."""
     from idtrack_reproducibility.paper.after import part17_comparison as P
     from idtrack_reproducibility.paper.supplementary import READING_GROUPS
 
     head = ("subject\tform\torganism\ttask\tkept\tright_all\twrong_all\terror_all\trate_all\trate_best\t"
-            "idtrack_rate_answer\tidtrack_rate_best\tidtrack_rate_all")
+            "idtrack_rate_answer\tidtrack_rate_best\tidtrack_rate_all\tundetermined_all\tidtrack_right_answer\t"
+            "idtrack_wrong_answer\tidtrack_undetermined_answer\tidtrack_error_answer")
     lines = [head,
-             "t1\tbest\th\tb\t10\t10\t0\t0\t1.0\t1.0\t1.0\t1.0\t0.99",
-             "t1\tbest\th\tc\t10\t6\t4\t0\t0.6\t0.7\t0.9\t0.95\t0.8",
-             "t2\tbest\th\tc\t10\t8\t1\t1\t0.8\t0.8\t1.0\t1.0\t1.0",
-             "t2\tbest\th\td\t10\t5\t5\t0\t0.5\t0.5\t1.0\t1.0\t1.0",
-             "t2\tbest\th\te\t10\t7\t3\t0\t0.7\t0.7\t0.9\t0.9\t0.9",
-             "t3\tstated\th\tc\t10\t10\t0\t0\t1.0\t1.0\t0.9\t0.9\t0.9",
-             "t3\tbest\th\tc\t0\t0\t0\t0\t\t\t\t\t"]
+             "t1\tbest\th\tb\t10\t10\t0\t0\t1.0\t1.0\t1.0\t1.0\t0.99\t0\t10\t0\t0\t0",
+             "t1\tbest\th\tc\t10\t6\t4\t0\t0.6\t0.7\t0.9\t0.95\t0.8\t0\t9\t1\t0\t0",
+             "t2\tbest\th\tc\t10\t8\t1\t1\t0.8\t0.8\t1.0\t1.0\t1.0\t0\t8\t0\t2\t0",
+             "t2\tbest\th\td\t10\t5\t5\t0\t0.5\t0.5\t1.0\t1.0\t1.0\t0\t10\t0\t0\t0",
+             "t2\tbest\th\te\t10\t7\t3\t0\t0.7\t0.7\t0.9\t0.9\t0.9\t0\t9\t1\t0\t0",
+             "t3\tstated\th\tc\t10\t10\t0\t0\t1.0\t1.0\t0.9\t0.9\t0.9\t0\t9\t1\t0\t0",
+             "t3\tbest\th\tc\t0\t0\t0\t0\t\t\t\t\t\t0\t0\t0\t0\t0",
+             # old gene IDs: behind by the stored rates; with the undecided lines not right, t4 is ahead (0.75 to
+             # 0.6667) and t5 still behind
+             "t4\tbest\th\ta\t12\t9\t1\t0\t0.9\t0.9\t1.0\t1.0\t1.0\t2\t8\t0\t4\t0",
+             "t5\tbest\th\ta\t10\t5\t5\t0\t0.5\t0.5\t1.0\t1.0\t1.0\t0\t10\t0\t0\t0"]
     reading = ["subject\ttask\tidtrack_wrong_sampled\tidtrack_known_limitation\ttool_wrong_sampled\t"
                + "\t".join(READING_GROUPS),
                "t1\tc\t0\t\t4\t0.5\t0\t0.5\t0", "t2\tc\t1\t1\t3\t0.2\t0\t0.8\t0",
@@ -1904,9 +1912,19 @@ def test_the_comparison_with_other_tools_is_summed_up_by_its_rule():
                "t9\tc\t0\t\t0\t\t\t\t"]
     got = {r.name: r for r in P.summarize("\n".join(lines) + "\n", "\n".join(reading) + "\n", "t.tsv", "r.tsv",
                                           READING_GROUPS)}
-    assert got["after.g.answers_judged"].value == "50"
+    assert got["after.g.answers_judged"].value == "70"
     assert [(got[f"after.g.comparisons.{w}"].k, got[f"after.g.comparisons.{w}"].n)
-            for w in ("behind", "level", "ahead")] == [("4", "5"), ("1", "5"), ("0", "5")]
+            for w in ("behind", "level", "ahead")] == [("6", "7"), ("1", "7"), ("0", "7")]
+    one = got["after.g.task_a.undecided_not_right.tool_ahead"]
+    assert (one.k, one.n) == ("1", "2") and "counted as not right" in one.definition
+    names = got["after.g.names_ids.undecided_not_right.behind"]  # t2's c level (0.8 each), the others behind
+    assert (names.k, names.n) == ("3", "4")
+    rows_ = P.comparisons("\n".join(lines) + "\n")
+    assert [(P.agreement(r, "tool"), P.agreement(r, "idtrack")) for r in rows_] == [
+        (float(r["rate_all"]), float(r["idtrack_rate_answer"])) for r in rows_]
+    assert P._standing(rows_, lambda r: (P.agreement(r, "tool"), P.agreement(r, "idtrack"))) == P._standing(
+        rows_, "rate_all", "idtrack_rate_answer") == (6, 1, 0)
+    assert [P._undecided_not_right(r) for r in rows_ if r["task"] == "a"] == [(0.75, 0.6667), (0.5, 1.0)]
     assert (got["after.g.comparisons.level_current"].k, got["after.g.comparisons.level_current"].n) == ("1", "1")
     assert got["after.g.comparisons.ahead_listing"].k == "1"
     assert abs(float(got["after.g.comparisons.ahead_listing_points"].value) - 1.0) < 1e-9

@@ -451,8 +451,9 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
     "5.17": {
         "17.1": ("after.g.answers_judged",) + tuple(f"after.g.comparisons.{w}" for w in (
             "behind", "level", "ahead", "level_current", "behind_lenient", "ahead_lenient", "ahead_listing",
-            "ahead_listing_points")),
-        "17.2": tuple(f"after.g.names_ids.{w}" for w in ("behind", "behind_lenient", "behind_listing"))
+            "ahead_listing_points")) + ("after.g.task_a.undecided_not_right.tool_ahead",),
+        "17.2": tuple(f"after.g.names_ids.{w}" for w in ("behind", "behind_lenient", "behind_listing",
+                                                          "undecided_not_right.behind"))
         + tuple(f"after.g.task_{t}.{w}" for t in "cde" for w in ("tool_median", "idtrack_median", "points_median",
                                                                  "points_least")),
         "17.3": tuple(f"after.g.reading_{t}.{g}_{w}" for t in "cde" for g in ("not_claimed", "truly_wrong")
