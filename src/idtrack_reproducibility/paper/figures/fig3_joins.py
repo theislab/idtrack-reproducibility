@@ -17,8 +17,8 @@ kept id is the wrong key; from names alone IDTrack gives the gene ids back.
   samples counted at two releases, on a logarithmic axis, with the share joined printed beside (`twice`; the rows
   and the axis of Supplementary Fig. 2a);
 - f, a list of names alone given its gene ids back: on the census's shared references with their gene ids hidden, and
-  on the held-out human deposits of names alone, each with its rows on another gene, with and without a date
-  (`table_back`);
+  on the held-out human deposits of names alone, each with its rows on another gene, with and without a date; the
+  reference's file read through both tiers with the filled triangle of a route beside the careful one (`table_back`);
 - across the foot, what "both tiers" means (`GLOSS`), and the key of the routes' marks, of IDTrack's two circles and
   of the orange of an answer on another gene, on two lines (`marks_key`).
 
@@ -542,13 +542,15 @@ gene ids hidden: `<SHARED>.all.<route>.right_weighted`, the share of rows given 
 weighted by the series that carry it, with its interval over references; `<SHARED>.all.<route>.another_gene`, the
 route's rows put on another gene, among every scored row of the references (its n)."""
 REFERENCES = (("exact_target", "exact matching", "usual", False, None),
-              ("table_right_tiers", "reference’s file", "careful", True, "record"),
+              ("table_right_tiers", "reference’s file", "other", True, "record"),
               ("idtrack_selfdated", "IDTrack", "idtrack", True, "record"),
               ("idtrack_undated", "given no release", "idtrack", False, "record"))
 """The routes of the shared references: the route as the rows name it, its words, its kind, whether it is given the
-list's date (IDTrack: dates the list from its own names), and what its answers rest on."""
+list's date (IDTrack: dates the list from its own names), and what its answers rest on. The reference's file read
+through both tiers has the filled triangle of a route beside the careful one: the careful route the experiment fixed
+beforehand reads the file through the gene history alone (`design.SCORECARD`, `uc_lists.table_archive_share`)."""
 DEPOSITS = (("updater_target", "HGNC-based updater", "usual", False, None, "uc_lists.unread_updater_share", None),
-            ("table_right_tiers", "reference’s file", "careful", True, "record",
+            ("table_right_tiers", "reference’s file", "other", True, "record",
              "uc_lists.unread_release_file_share", "{uc_lists.release_file_another_human}"),
             ("idtrack_selfdated", "IDTrack", "idtrack", True, "record", "uc_lists.unread_idtrack_share",
              "{uc_lists.idtrack_another_human}"),
@@ -557,7 +559,7 @@ DEPOSITS = (("updater_target", "HGNC-based updater", "usual", False, None, "uc_l
 """The routes of the deposits: the route as the pooled table names it, its words, its kind, whether it is given the
 list's date, what its answers rest on, the stated key of the rows it gives their gene id, and its rows on another
 gene as the paper states them (a stated key, or a row of the table of analyses made after the opening; None: the
-count of the pooled table)."""
+count of the pooled table). The reference's file through both tiers is marked as in `REFERENCES`."""
 LISTS = "results/experiments/sealed/uc_lists/derived/scores/{label}/table_sealed.tsv"
 """The deposits of `POOLED` one by one, route by route: the panel counts the deposits and their distinct gene lists
 from it."""
