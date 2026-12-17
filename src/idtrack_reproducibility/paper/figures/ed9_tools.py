@@ -60,7 +60,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources
 __all__ = ["HEADLINE", "HEIGHT", "PANELS", "asked", "comparisons", "design", "differences", "draw", "name", "pairs",
            "reasons", "served", "shares_asked", "subjects", "tools"]
 
-HEIGHT = 6.65
+HEIGHT = 6.36
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 PANELS = 5
 """The lettered panels, a to e."""
@@ -90,7 +90,7 @@ NAMES_IDS = ("c", "d", "e")
 SHORT = {"a": "earlier gene IDs", "b": "current gene IDs", "c": "symbols and names",
          "d": "previous symbols, aliases", "e": "other databases’ IDs"}
 """A task in the few words the sheet has room for; the legend gives `supplementary.TASK_WORDS`."""
-TIERS = (("web", "over the network"), ("local", "run here"))
+TIERS = (("web", "over the network"), ("local", "run locally"))
 """The two kinds of subject by the table's column `tier`, in the order their rows stand, with their words."""
 GROUPS = {"truly wrong": {"facecolor": style.SECONDARY, "edgecolor": "none", "linewidth": 0.0},
           "right under another reading": {"facecolor": style.MUTED, "edgecolor": "none", "linewidth": 0.0},
@@ -238,7 +238,7 @@ def design(fig, ax, src: Sources, top: float) -> float:
     every = tools([name(s) for s, _ in kinds])
     by_tier = {t: tools([name(s) for s, k in kinds if k == t]) for t, _ in TIERS}
     lead = style.LEAD["small"]
-    y = _heading(fig, "a", f"the same lines go to IDTrack and to {len(every)} tools and services, and every answer is "
+    y = _heading(fig, "a", f"the benchmark’s lines go to IDTrack and to {len(every)} tools and services, and every answer is "
                  "judged against Ensembl’s tables of the line’s own release", EDGE, RIGHT, top)
     # the lines: a page of the five tasks
     x0 = EDGE + INDENT
@@ -254,7 +254,7 @@ def design(fig, ax, src: Sources, top: float) -> float:
     feet = [ptop - ph - 0.035 - lead]
     _t(ax, x0, ptop - ph - 0.035, f"in {_spelled(len(ORGANISMS))} organisms", color=style.SECONDARY, va="top")
     # the standard, set first at the right: the tables of the line's release R, carried along Ensembl's record
-    standard = D.wrap(fig, f"the standard: Ensembl’s tables of the line’s release R, carried to {sets.TARGET}", 1.02,
+    standard = D.wrap(fig, "the standard: Ensembl’s tables of the line’s release R", 1.02,
                       "small", vector=True)
     tx = RIGHT - 1.02
     vw, vh = 0.085, 0.3
@@ -302,9 +302,11 @@ def design(fig, ax, src: Sources, top: float) -> float:
     _arrow(ax, (ends[1] + 0.05, yl), (bx - 0.05, yc - 0.05), rad=0.15)
     # the rule of an equal standard and the extent
     extent = src.words(
-        "a tool is judged only where the standard reads alike at its release; "
-        f"{len(by_tier['web'])} tools over the network were sent the first {D.count(sets.N_WEB)} lines of each set, "
-        f"{len(by_tier['local'])} run here the first {D.count(sets.N_LOCAL)}; "
+        "the standard is carried to the target release; a tool is judged only where the standard reads alike at "
+        "its release. "
+        f"{len(by_tier['web'])} tools over the network were sent {D.count(sets.N_WEB)} lines of each of an organism’s "
+        "four sets, "
+        f"{len(by_tier['local'])} run locally {D.count(sets.N_LOCAL)}: "
         "{aft:after.g.answers_judged} answers judged in {aftn:after.g.comparisons.behind} comparisons")
     extent = D.wrap(fig, extent, RIGHT - x0, "small", vector=True)
     fy = min(feet) - 0.07
@@ -316,10 +318,10 @@ def design(fig, ax, src: Sources, top: float) -> float:
 
 
 def _title_b(src: Sources) -> str:
-    more = "more often in none" if not int(src.after("after.g.comparisons.ahead").k or 0) else \
-        "more often in {aftk:after.g.comparisons.ahead}"
+    more = "" if not int(src.after("after.g.comparisons.ahead").k or 0) else \
+        ", more often in {aftk:after.g.comparisons.ahead}"
     return src.words("the tool agrees less often than IDTrack’s answer in {aftk:after.g.comparisons.behind} of "
-                     "{aftn:after.g.comparisons.behind} comparisons, as often in {aftk:after.g.comparisons.level}, "
+                     "{aftn:after.g.comparisons.behind} comparisons, as often in {aftk:after.g.comparisons.level}"
                      + more)
 
 
@@ -377,7 +379,8 @@ def _title_c(src: Sources) -> str:
     if every.k != every.n:
         raise ValueError("the title of c no longer holds: a tool agrees as often as IDTrack's answer, or more often, "
                          "in a comparison of names or other databases' identifiers")
-    return src.words("on names and other databases’ IDs, IDTrack’s answer agrees more often, by a median of "
+    return src.words("on names and other databases’ IDs, IDTrack’s answer is ahead in all "
+                     "{aftn:after.g.names_ids.behind}, by medians of "
                      f"{{aft:after.g.task_{medians[0]}.points_median}} to "
                      f"{{aft:after.g.task_{medians[-1]}.points_median}} points")
 
@@ -616,7 +619,7 @@ def draw(repository: Path, data: Path | None = None):
     top = foot - GAP
     body = top - max(_heading_height(fig, _title_b(src), EDGE, split - 0.1),
                      _heading_height(fig, _title_c(src), split + 0.06, RIGHT)) - 0.04
-    bottom = body - 1.6
+    bottom = body - 1.22
     pairs(fig, ax, src, rows, EDGE, split - 0.1, top, body, bottom)
     differences(fig, ax, src, rows, split + 0.06, RIGHT, top, body, bottom)
     foot = tools_band(fig, ax, src, bottom - GAP)
