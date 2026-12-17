@@ -213,8 +213,9 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
                right: float) -> None:
     """One organism's pooled libraries, every counted release joined to the target, as three strips on one release
     axis, each named inside its upper right corner: the molecules not on the right gene (the routes and the best
-    relabeling), those on another gene (orange), and IDTrack minus the walk of both tiers in points with its
-    interval."""
+    relabeling), those on another gene (orange), and IDTrack minus the walk of both tiers in points of the
+    molecules on the right gene, with its interval (named so, since the strips over it count the molecules not on
+    it)."""
     human = organism == "homo_sapiens"
     if human:
         title = "human: the older the release, the more molecules leave their gene"
@@ -274,7 +275,8 @@ def by_release(fig, src: Sources, letter: str, organism: str, top: float, bottom
         _series(ax, xs, [at(float(rows[(route, a)]["another_gene_share"])) for a in releases], kind, dated,
                 color=style.HARM, z={"other": 6.15, "careful": 6.0, "idtrack": 6.3}[kind])
     # IDTrack minus the walk of both tiers, on the right gene, with its interval
-    at = strip(f"IDTrack minus {D.TIERS[1]}, points", 0.02, 0.22, (-0.001, 0, 0.002), hi=0.003, shown=(0, 0.002))
+    at = strip(f"IDTrack minus {D.TIERS[1]}, points on the right gene", 0.02, 0.22, (-0.001, 0, 0.002), hi=0.003,
+               shown=(0, 0.002))
     for a in releases:
         r = paired[a]
         x = scale.x(a)
