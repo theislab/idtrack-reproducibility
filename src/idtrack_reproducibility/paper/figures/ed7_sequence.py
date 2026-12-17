@@ -409,8 +409,8 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
               and lowest[o][1] >= spec_bar for o in lowest}
     every0 = all(int(r["retired_no_successor"]) >= floor for r in gate0.values())
     below = [w for w, o in FURTHER + (APART,) if lowest[o][0] < sens_bar]
-    title = ((f"every organism has at least {D.count(floor)} retired IDs with no recorded successor; " if every0
-              else "")
+    title = ((f"every organism has at least {D.count(floor)} retired IDs with no successor in either tier; "
+              if every0 else "")
              + (f"the sensitivity of the test on its controls falls below {D.percent(sens_bar, 0)} in "
                 f"{_listed(below)}" if below else "the test’s controls pass in every organism"))
     y = _head(fig, "c", title, left, right, top,
@@ -427,7 +427,7 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
     px = _scale(p0, p1, 0.975, 1.0)
     pitch, gap = PITCH, 0.035
     head = height - 0.05
-    _t(ax, (g0 + g1) / 2, head, "IDs with no recorded successor", color=style.SECONDARY, ha="center")
+    _t(ax, (g0 + g1) / 2, head, "no successor in either tier", color=style.SECONDARY, ha="center")
     _t(ax, gx(floor), head - 0.09, f"at least {D.count(floor)}", color=style.SECONDARY, ha="center")
     _t(ax, sx(sens_bar), head - 0.09, f"at least {D.percent(sens_bar, 0)}", color=style.SECONDARY, ha="center")
     _t(ax, px(spec_bar) - 0.03, head - 0.09, f"at least {D.percent(spec_bar, 0)}", color=style.SECONDARY)
@@ -612,7 +612,8 @@ WITHIN = {"human": "first", "mouse": "second", "pig": "third"}
 def named(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Where Ensembl's gene history names possible replacements, judged by the sequence of the old gene, in the five
     organisms development read: through a change of assembly, the share of retired ids whose possible replacements
-    include the gene of the old sequence and the share whose every possible replacement is that gene, each a solid
+    include the gene of the old sequence and the share whose every possible replacement is that gene or holds part
+    of the old sequence (the wider verdict: a fifth of the aligned bases or of its own exon bases), each a solid
     blue bar with its interval and its value; within one assembly, the first share as a column of values, for the
     organisms whose record has such ids."""
     y = _head(fig, "f", src.words(
@@ -628,7 +629,7 @@ def named(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         return
     label, long, value = 0.62, 0.30, 0.25  # the middle column's values end clear of the last column's words
     columns = ((0.68, "across", "include", "include the\nright gene", "sequence.contains_across_{}_share", None),
-               (1.30, "across", "every", "all are the\nright gene", "sequence.only_across_{}_share", None))
+               (1.30, "across", "every", "all hold part of\nthe old sequence", "sequence.only_across_{}_share", None))
     within = width - 0.02  # the right edge of the column of values within one assembly
     h1 = height - 0.03
     h2 = h1 - 1.5 * style.LEAD[NOTE] - 0.03  # the centre of the two lines of a column's head
