@@ -61,6 +61,7 @@ FIGURES = {
     "ed6_tables": Figure("ed6_tables", "extended"),
     "ed7_sequence": Figure("ed7_sequence", "extended"),
     "ed8_retired": Figure("ed8_retired", "extended"),
+    "ed9_tools": Figure("ed9_tools", "extended"),
     "ed10_cells": Figure("ed10_cells", "extended"),
     "ed11_software": Figure("ed11_software", "extended"),
     "ed12_halves": Figure("ed12_halves", "extended"),

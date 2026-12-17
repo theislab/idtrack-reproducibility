@@ -869,6 +869,69 @@ def test_every_figure_draws_from_a_data_root_that_lacks_its_tables(tmp_path):
         assert figures.render(name, tmp_path, ROOT, data).exists()
 
 
+def test_the_sheet_of_the_tools_prints_only_rows_of_the_after_table_and_counts_of_its_tables(tmp_path, monkeypatch):
+    """Extended Data Fig. 9 (`ed9_tools`) on G's published tables: its comparisons are part 5.17's, its medians of
+    the differences on names and other databases' identifiers are that part's, the 15 tools are its subjects but an
+    endpoint, the share a tool can be asked is (lines - not_supported) / lines (the column lines counts no withdrawn
+    line), the reading's groups of a tool fill its bar; every number the sheet prints is a row of the table of
+    analyses made after the opening, a constant of the design or a count of the tables, and it never says accuracy.
+    The figure reads no stated number, so it draws on an empty registry."""
+    pytest.importorskip("idtrack")
+    figures = pytest.importorskip("idtrack_reproducibility.paper.figures")
+    pymupdf = pytest.importorskip("pymupdf")
+    import csv as _csv
+    import statistics
+
+    from idtrack_reproducibility.families.g import sets
+    from idtrack_reproducibility.paper import numbers
+    from idtrack_reproducibility.paper import supplementary as SU
+    from idtrack_reproducibility.paper.after.printed import stored
+    from idtrack_reproducibility.paper.cli import ROOT
+    from idtrack_reproducibility.paper.figures import draw
+    from idtrack_reproducibility.paper.figures import ed9_tools as E
+
+    after = stored(ROOT)
+    rows = E.comparisons(ROOT)
+    assert len(rows) == int(after["after.g.comparisons.behind"].n)
+    for task in E.NAMES_IDS:
+        diffs = [100 * (float(r["idtrack_rate_answer"]) - float(r["rate_all"])) for r in rows if r["task"] == task]
+        assert statistics.median(diffs) == pytest.approx(float(after[f"after.g.task_{task}.points_median"].value))
+    names = [E.name(s) for s, _ in E.subjects(ROOT)]
+    assert len(E.tools(names)) == 15 and "Ensembl REST lookup/symbol" not in E.tools(names)
+    with open(ROOT / SU.TOOLS, newline="") as fh:
+        table = [r for r in _csv.DictReader(fh, delimiter="\t") if r["form"] == "best"]
+    for r in table:  # the lines a tool cannot pose, those posed and those not answered make up the column lines
+        assert int(r["not_supported"]) + int(r["posed"]) + int(r["not_answered"]) == int(r["lines"])
+    shares = E.shares_asked(ROOT)
+    assert all(0.0 <= v <= 1.0 for v in shares.values()) and shares[("ensembl_rest", "a")] == 1.0
+    with open(ROOT / SU.READING, newline="") as fh:
+        for r in _csv.DictReader(fh, delimiter="\t"):
+            if int(r["tool_wrong_sampled"]):
+                assert sum(float(r[g] or 0) for g in SU.READING_GROUPS) == pytest.approx(1.0, abs=0.002)
+
+    monkeypatch.setattr(numbers, "registry", lambda repository, data: types.SimpleNamespace(values={}))
+    page = pymupdf.open(figures.render("ed9_tools", tmp_path, ROOT, None))[0]
+    text = " ".join(s["text"] for b in page.get_text("dict")["blocks"] for line in b.get("lines", [])
+                    for s in line["spans"])
+    assert "accura" not in text.lower() and "correct" not in text.lower()
+
+    def part(which: str, name: str) -> str | None:
+        try:
+            return draw.words("{" + which + ":" + name + "}", {}, after=after)
+        except KeyError:  # a part the row does not hold
+            return None
+
+    printed = {t for name in after if name.startswith("after.g.") for which in ("aft", "aftk", "aftn")
+               if (t := part(which, name))}
+    by_tier = [len(E.tools([E.name(s) for s, k in E.subjects(ROOT) if k == t])) for t, _ in E.TIERS]
+    counts = {draw.count(n) for n in [*by_tier, sum(by_tier)] + [sum(r["task"] == t for r in rows) for t in E.TASKS]}
+    design = {draw.count(sets.N_WEB), draw.count(sets.N_LOCAL), str(sets.TARGET)}
+    ticks = {"0", "25", "50", "75", "100", "100%"}
+    in_names = {d for n in names for d in re.findall(r"\d+", n)}  # EnsDb 113
+    found = set(re.findall(r"\d(?:[\d,]*\d)?(?:\.\d+)?%?", text))  # a comma between digits only
+    assert found and found <= printed | counts | design | ticks | in_names, sorted(found - printed - counts - design)
+
+
 def test_a_field_a_stored_file_does_not_hold_yet_is_awaited(tmp_path):
     """A stored summary written before a field was (the age from a band's newest release) registers nothing for it,
     so the figure prints the sentence without the number; once the field is there, it is read. The repository is one
