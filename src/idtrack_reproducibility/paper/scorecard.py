@@ -131,13 +131,10 @@ SET_MARK = "$^{\\mathrm{b}}$"
 it means."""
 
 
-def _after_cell(name: str, interval: bool = False, few: bool = False, share: bool = False) -> str:
+def _after_cell(name: str, interval: bool = False) -> str:
     """A number of the table of analyses made after the opening as the manuscript prints it, a difference with its
-    interval, its ends joined by "to" as every difference of the table is (`TO`; a share's interval, joined by a dash,
-    where `share`); on fewer than `values.SMALL` judged units, a share as its count, k of n, with no interval."""
-    if few:
-        return f"\\aftk{{{name}}} of \\aftn{{{name}}}"
-    ends = f" (\\aftlow{{{name}}}{'--' if share else TO}\\afthigh{{{name}}})" if interval else ""
+    interval, its ends joined by "to" as every difference of the table is (`TO`)."""
+    ends = f" (\\aftlow{{{name}}}{TO}\\afthigh{{{name}}})" if interval else ""
     return f"\\aft{{{name}}}{ends}"
 
 
@@ -238,10 +235,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     Under a kind with further rows of that table (`thin`), one row each: its words, how IDTrack was called, the two
     shares (the kind's own, without its interval, where the design names none; the file's first row prints IDTrack's
     so) and their difference with its interval where that table holds one. A row on fewer than `values.SMALL` judged
-    units (`few`) prints its shares as counts, k of n, with no interval (the cells of `numbers`, and here the careful
-    route scored after the opening). A kind with a stronger careful route scored after the opening (`careful_after`)
-    prints that route's share in the careful column, with its interval where the row's units allow one, and the row
-    across the table gives, beside that route's words, the route the scorecard names with its share; a kind whose
+    units (`few`) prints its shares as counts, k of n, with no interval (the cells of `numbers`). A kind whose
     scored set was fixed after its rates had been read carries `SET_MARK`, a kind whose halves differ in period
     `PERIOD_MARK`. A difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its
     interval, the share of identical answers."""
@@ -271,10 +265,6 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                 out.append({SPAN: f"\\emph{{careful route:}} {latex_text(r['comparator'])}"})
             continue
         careful = f"{latex_words(p['careful']) or '--'}"
-        if p.get("careful_after"):
-            name, declared = p["careful_after"]
-            careful += f" ({latex_words(declared)}: {cells['careful']})"
-            cells["careful"] = _after_cell(name, interval=not few(r), few=few(r), share=True)
         if p.get("concordance") and _nothing(r):
             stem = f"after.scorecard.concordance.{p['concordance'][0]}"
             cells["difference"] = (cells["difference"].split(" (")[0]

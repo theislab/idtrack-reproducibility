@@ -130,11 +130,13 @@ SCORECARD_PRINTED = (
                    "{aftn:after.uc_lists.distinct_lists.idtrack_selfdated.right} rows "
                    "({aftk:after.uc_lists.distinct_lists.idtrack_selfdated.at_issue_right} of the "
                    "{aftn:after.uc_lists.distinct_lists.idtrack_selfdated.at_issue_right} exact matching does not "
-                   "read), the careful route {aftk:after.uc_lists.distinct_lists.table_right_tiers.right} "
+                   "read), both tiers {aftk:after.uc_lists.distinct_lists.table_right_tiers.right} "
                    "({aftk:after.uc_lists.distinct_lists.table_right_tiers.at_issue_right})",
      "judge": "data", "undated": ("uc_lists.table_idtrack_undated_share", ""),
-     "call": "self", "careful": "the annotation file of the deposit's reference release, through both tiers",
-     "careful_after": ("after.uc_lists.rows.human.table_right_tiers.right", "gene history alone, as fixed")},
+     "call": "self", "careful": "the annotation file of the deposit's reference release, through Ensembl's gene "
+                               "history (through both tiers, post hoc: "
+                               "{aftk:after.uc_lists.rows.human.table_right_tiers.right} of "
+                               "{aftn:after.uc_lists.rows.human.table_right_tiers.right})"},
     {"idtrack": "table1.ncbi.idtrack_inferred_share", "kind": "NCBI gene ids",
      "population": "gene ids an earlier Ensembl release attached to a human gene and the last attaches to none; "
                    "truth: NCBI's history and pairing, else the sequence or the place; scored where it names a gene: "
@@ -151,11 +153,9 @@ analyses made after the opening, and the file's name), two rows stand under the 
 the file followed by IDTrack where it is silent. `thin` gives further rows of that table under the kind's own,
 each (its words, how IDTrack was called: a key of `CALLS`, with "recorded" where inferred links were off, IDTrack's
 share, the share of the route it is set against, their paired difference): a row's name, or the empty word where the
-cell is the kind's own ("as above") or no such row exists ("--"). Where a stronger careful route was scored after the
-opening (`careful_after`: the row of that table that gives its share, and the words of the route `SCORECARD` names),
-the careful column prints the stronger route's share, `careful` gives its words, and the row across the table gives
-the route `SCORECARD` names beside them, with its share. `set_after_rates` marks a row whose scored set was fixed after
-its rates had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated numbers.
+cell is the kind's own ("as above") or no such row exists ("--"). `set_after_rates` marks a row whose scored set was
+fixed after its rates had been read (the table's caption says so). `SCORECARD` itself is fixed on the list of stated
+numbers.
 `judge` says what judges the row's answers: `data` (recounted reads, the place of a variant, the gene that printed
 primers amplify, the gene id a deposit's reference gives a row) or `record` (a database's own record of its
 identifiers: Ensembl's gene history, HGNC's, NCBI's, UniProt's); the table and Fig. 8c group the rows by it
