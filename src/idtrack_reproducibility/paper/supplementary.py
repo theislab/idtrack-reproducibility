@@ -74,7 +74,7 @@ PART_ASKS = {
            "arbiter in more detail; how often two series differ in release and what joining them loses",
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
            "what symbol updaters change and why",
-    "5.3": "retired gene IDs compared with Ensembl's own services: where IDTrack and the services differ",
+    "5.3": "retired gene IDs compared with Ensembl's REST service: where IDTrack and the REST service differ",
     "5.4": "the nomenclature authorities, NCBI and UniProt: what each database's own history decides, and where it "
            "gives no answer",
     "5.5": "Ensembl's record, the sequence and the organisms: how often each kind of answer agrees with the sequence, "
@@ -217,21 +217,21 @@ TASK_WORDS = {"a": "an Ensembl gene ID of an earlier release, to its gene of rel
 """What each task of the comparison asks (docs/families/g.md, "The tasks and the lines")."""
 ENDPOINTS = {"ensembl_rest_lookup": "ensembl_rest"}
 """A subject of the comparison that is another endpoint of a tool, by the tool: the summary counts tools."""
-TABLE4 = (("subject", "the tool asked (ensembl_rest_lookup: Ensembl REST's lookup by symbol; ncbi_files: NCBI's "
+TABLE4 = (("subject", "the tool queried (ensembl_rest_lookup: Ensembl REST's lookup by symbol; ncbi_files: NCBI's "
                       "gene files resolved as NCBI's README describes; orgdb, ensdb: Bioconductor's org.*.eg.db and "
                       "the EnsDb of Ensembl 113)"),
           ("form", "how the input was given: best, an identifier's version removed (none of the tools documents "
                    "versioned input), or stated, as the line states it"),
           ("organism", "the organism"),
           ("task", "what the line asks: " + "; ".join(f"{t}, {w}" for t, w in TASK_WORDS.items())),
-          ("tier", "web, the services asked over the network (at most 10,000 lines per organism and source); local, "
+          ("tier", "web, the services queried over the network (at most 10,000 lines per organism and source); local, "
                    "the packages and files run here (at most 100,000)"),
           ("lines", "the lines of the task, organism and tier"),
           ("excluded", "lines their source family has since withdrawn, scored for no tool"),
           ("not_supported", "lines the tool cannot pose (an organism, a task or a release it does not answer): not "
-                            "asked, outside the rate"),
-          ("posed", "lines asked of the tool"),
-          ("not_answered", "lines asked that no stored response answers, never scored"),
+                            "queried, outside the rate"),
+          ("posed", "lines sent to the tool"),
+          ("not_answered", "lines sent that no stored response answers, never scored"),
           ("left_out", "lines a tool answering at another release than 115 cannot be compared on: Ensembl's own "
                        "tables give their standard otherwise at that release (the rule of an equal standard)"),
           ("kept", "lines scored"),
@@ -354,11 +354,11 @@ def _readme() -> str:
                                   "standard, never a tool's own record; IDTrack's graph is built from those tables. "
                                   "A tool that answers at another release is compared only on lines whose standard "
                                   "is the same there. The 15 are the file's 16 subjects with "
-                                  "Ensembl REST's lookup by symbol counted with Ensembl REST: 9 asked over the "
+                                  "Ensembl REST's lookup by symbol counted with Ensembl REST: 9 queried over the "
                                   "network (Ensembl REST, BioMart, g:Profiler, MyGene.info, HGNC, UniProt, BridgeDb, "
                                   "gget, Seurat) and 6 run here (pyensembl, EnsDb 113, org.*.eg.db, limma, "
-                                  "HGNChelper, NCBI's files). The services were asked on 2026-11-24 and 25 and scored "
-                                  "from their stored responses (docs/families/g.md)",
+                                  "HGNChelper, NCBI's files). The services were queried on 2026-11-24 and 25 and "
+                                  "scored from their stored responses (docs/families/g.md)",
                                TABLE4)):
         lines += [f"Supplementary Table {n}: {FILES[n]}", title, ""]
         lines += [f"  {name}: {words}" for name, words in columns]

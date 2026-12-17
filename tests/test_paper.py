@@ -1313,6 +1313,10 @@ def test_the_design_s_words_are_printed_in_the_paper_s_vocabulary(monkeypatch):
                 assert not any(stands(old, cell) for old, _ in words.PRINTED), cell
     assert any("standard:" in cell for record in printed[0] for cell in record.values())
     assert any("genevintage" in record["careful"] for record in printed[1])
+    retired = next(c for record in printed[0] for c in record.values() if "concordance.retired.identical" in c)
+    assert "\\val{tools.old_ids} retired human gene IDs" in retired and "retired.identical} IDs," in retired
+    compared = {p["concordance"][0] for p in design.SCORECARD_PRINTED if p.get("concordance")}
+    assert set(words.UNITS) <= compared and words.unit("committee", "lines") == "questions"  # else the design's word
     monkeypatch.setattr(words, "_RULES", ())
     plain = tables()
     macro = re.compile(r"\\(?:val|aft)[a-z]*\{[^}]*\}")

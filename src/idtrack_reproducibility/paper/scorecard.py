@@ -191,14 +191,14 @@ def _group(r: dict[str, str], p: dict | None) -> str | None:
 
 def _concordance(p: dict) -> str:
     """The words of a row's comparison item by item (`design.SCORECARD_PRINTED`, `concordance`), its numbers rows of
-    the table of analyses made after the opening."""
+    the table of analyses made after the opening, its unit as the paper counts it (`words.unit`)."""
     from idtrack_reproducibility.paper.tables import latex_text
-    from idtrack_reproducibility.paper.words import printed as paper_words
+    from idtrack_reproducibility.paper.words import unit
 
     word, items = p["concordance"]
     stem = f"after.scorecard.concordance.{word}"
     return (f"; \\emph{{identical answers:}} \\aftk{{{stem}.identical}} of \\aftn{{{stem}.identical}} "
-            f"{latex_text(paper_words(items))}, right by IDTrack alone \\aft{{{stem}.idtrack_only}}, by the careful "
+            f"{latex_text(unit(word, items))}, right by IDTrack alone \\aft{{{stem}.idtrack_only}}, by the careful "
             f"route alone \\aft{{{stem}.careful_only}}")
 
 
