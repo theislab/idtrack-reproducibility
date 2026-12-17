@@ -600,8 +600,9 @@ less than half, several of which none has most, no gene; or the chain gives them
 NAMERS = (("place", "place", "careful"), ("sequence", "sequence", "careful"), ("idtrack", "IDTrack", "idtrack"))
 """The three that name a gene for a retired id: its place and its sequence (the careful route's two instruments,
 a bar in its grey) and IDTrack, whose answers where the record ends rest on inferred links (hatched green): the
-place of the careful route is any overlap of the old gene's exons carried onto the newer assembly, IDTrack answers
-only where an inferred link names a gene, which the panel's note says, since it is why IDTrack names fewer."""
+place of the careful route names the gene that holds at least half of the old gene's exon bases carried onto the newer
+assembly (the classes one gene and one has most; any overlap only sorts an id into its class), IDTrack answers only
+where an inferred link names a gene, which the panel's note says, since it is why IDTrack names fewer."""
 
 
 def retired(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
@@ -609,7 +610,7 @@ def retired(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     by the molecules: per class its ids, and those for which the gene at the place, the gene of the sequence and
     IDTrack name the right gene, a small bar each (orange: another gene named) with its count."""
     y = _title(fig, "g", "IDTrack finds genes of retired IDs that their old place cannot name", left, right, top,
-               "place: any overlap; IDTrack: an inferred link")
+               "place: half of the old exons; IDTrack: an inferred link")
     w, h = right - left, y - bottom
     ax = _canvas(fig, left, bottom, w, h)
     try:
