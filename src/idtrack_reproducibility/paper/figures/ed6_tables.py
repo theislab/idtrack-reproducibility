@@ -18,6 +18,7 @@ every number printed is a stated key or a row of the table of analyses made afte
 """
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -32,6 +33,8 @@ from idtrack_reproducibility.paper.figures.fig5_across import (
     SEALED,
     STUDIES,
     VERDICT_INK,
+    VERDICT_WORDS,
+    margin_line,
     open_mark,
     paired_tables,
     rates,
@@ -39,6 +42,7 @@ from idtrack_reproducibility.paper.figures.fig5_across import (
     table_label,
     table_verdict,
     table_words,
+    verdict_mark,
 )
 from idtrack_reproducibility.paper.figures.panels import Sources
 
@@ -58,12 +62,6 @@ BREAKDOWN = f"{SEALED}/mutations/breakdown_sealed.tsv"
 
 
 # ---- reading ---------------------------------------------------------------------------------------------------
-
-
-def _raw(src: Sources, key: str):
-    """A registered key's raw number (None where it is not registered)."""
-    value = src.values.values.get(key)
-    return value.raw if value is not None else None
 
 
 def _central(src: Sources, key: str) -> float | None:
@@ -176,12 +174,13 @@ def _fold(x: float) -> float:
 
 def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_left, margin) -> None:
     """One column of panel a in `box` (left, bottom, width, height of its axis, inches): per block its head (from
-    `head_left` inches) and one row per table, the tables in the order of their difference, on the grey ground of
-    the margin fixed beforehand (`margin` points either side), with dotted lines at one point; each table's mark,
-    interval and name in the ink of its verdict as Figure 5c marks it (`VERDICT_INK`: ahead, or behind or
-    inconclusive, in ink; within the margin grey); a table whose interval lies below zero (`behind`: the names of the
-    rows of the table of analyses made after the opening) with its value at the right; a table with no verdict
-    (under thirty judged units) says so."""
+    `head_left` inches) and one row per table, the tables in the order of their difference; the margin fixed
+    beforehand drawn as the scorecard's rule reads it, one-sided, a dashed line `margin` points behind
+    (`margin_line`), beside the line at zero, with dotted lines at one point either side; each table's mark (an
+    upright tick, `verdict_mark`), interval and name in the ink of its verdict as Figure 5c marks it (`VERDICT_INK`:
+    ahead, or behind or inconclusive, in black; within the margin grey); a table whose interval lies below zero
+    (`behind`: the names of the rows of the table of analyses made after the opening) with its value at the right; a
+    table with no verdict (under thirty judged units) says so (`VERDICT_WORDS`)."""
     left, bottom, width, height = box
     ax = place(fig, left, bottom, width, height)
     lo, hi = _fold(OUTER[0]), _fold(OUTER[1])
@@ -201,8 +200,8 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
         _at(ax, lo, y + 0.62, head, -(left - head_left) * 72, "note", color=style.SECONDARY)
         mine = sorted((r for r in rows if r["task"] in tasks), key=lambda r: -float(r["right_diff"]))
         siblings = [r["table"] for r in rows if r["task"] in tasks]
-        D.tinted(ax, -margin, y - len(mine), 2 * margin, len(mine), "grey", "the margin of the scorecard", z=0)
-        ax.plot([0, 0], [y - len(mine), y], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+        margin_line(ax, -margin, y - len(mine), y)
+        ax.plot([0, 0], [y - len(mine), y], color=style.SECONDARY, linewidth=0.35, zorder=1)
         for one in (-1, 1):
             ax.plot([one, one], [y - len(mine), y], color=style.SECONDARY, linewidth=0.4, zorder=1,
                     dashes=(0.8, 1.4))
@@ -217,14 +216,14 @@ def _column(fig, src: Sources, blocks, rows, words, behind, box, pitch, head_lef
             ax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.3, zorder=0.5)
             ax.plot([_fold(low), _fold(high)], [yc, yc], color=colour, linewidth=0.6, zorder=3,
                     solid_capstyle="butt")
-            D.mark(ax, _fold(est), yc, "idtrack", False, 2.6, color=colour, z=4)
+            verdict_mark(ax, _fold(est), yc, table_verdict(r), z=4)
             _at(ax, lo, yc, table_label(words, r["task"], r["table"], siblings), -4, "small", ha="right",
                 color=style.INK if ink else style.SECONDARY)
             if name in behind:
                 _at(ax, hi, yc, _decimal(float(src.after(name).value)), 3, "small",
                     color=style.INK if ink else style.SECONDARY)
             elif table_verdict(r) == "few":  # under thirty judged units: drawn, with no verdict, said in its lane
-                _at(ax, margin, yc, "no verdict", 3, "small", color=style.SECONDARY,
+                _at(ax, margin, yc, VERDICT_WORDS["few"], 3, "small", color=style.SECONDARY,
                     bbox=dict(facecolor=style.PAPER, edgecolor="none", pad=0.6))
 
 
@@ -235,8 +234,9 @@ HEAD = 1.15
 def tables(fig, src: Sources, top: float, bottom: float) -> None:
     """IDTrack less the sources tried in turn, in points of held-out rows read right, in each table of the nine
     tasks with its interval over the table's units (the experiment's own), the tables of a task in the order of their
-    difference. The band of the margin fixed beforehand is grey, one point either side dotted; each table is marked
-    by its verdict as Figure 5c marks it (`VERDICT_INK`), and the tables whose interval lies wholly below zero (the
+    difference. The margin fixed beforehand is a dashed line at its lower edge, as the scorecard's rule reads it,
+    one point either side dotted; each table is an upright tick in the ink of its verdict, as Figure 5c marks it
+    (`verdict_mark`, `VERDICT_INK`), and the tables whose interval lies wholly below zero (the
     rows 7.3 of the table of analyses made after the opening, by their names) carry their values; the axis is drawn at
     full scale from −2.5 to 3 points and compressed eightfold beyond, so that every table stands at its value. The title
     counts, of the tables with a verdict by the scorecard's rule, those within the margin or ahead (row 7.6, as Figure
@@ -255,8 +255,8 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
     else:
         title = "across nine kinds of table, IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "a", title, LEFT, top)
-    y = D.note(fig, src.words(f"grey ground: the margin, {{scorecard.margin_points}} points; dotted: one point, "
-                              f"within it {{aftk:{one}}} tables; ink: ahead, or behind or inconclusive; grey: "
+    y = D.note(fig, src.words(f"dashed: the margin, {{scorecard.margin_points}} points behind; dotted: one point, "
+                              f"within it {{aftk:{one}}} tables; black: ahead, or behind or inconclusive; grey: "
                               f"within;\nvalues: the {{aftk:{below}}} whose interval lies below zero; axis: points, "
                               f"IDTrack minus the careful route, compressed {FOLD:g} times beyond its breaks"),
                LEFT + 0.16, y - 0.012, "note")
@@ -419,7 +419,9 @@ PROTEOME_ROUTES = (("first gene name", "usual", "name_exact", False),
 def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The proteomes' held-out protein groups, pooled over the deposits: per route the share not read right, from
     zero, and in orange beneath the share on another gene; at the right IDTrack less each route, in points, on rows
-    right and on another gene (the stated paired keys). The title's number stands only where it is above zero."""
+    right and on another gene (the stated paired keys). The axis ends at its last labelled tick, the first ten
+    percent at or beyond every route's interval, so that no track runs past its scale. The title's number stands
+    only where it is above zero."""
     key = "crossmodal.paired.proteomes.name_exact.right"
     gain = _central(src, key)
     if gain is not None and gain > 0:
@@ -442,10 +444,12 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
                            harm_text=" " if mine else src.words(f"{{valc:{keys[1]}}}")))
     plot_top = y - 0.31
     ax = place(fig, left + 1.08, bottom + 0.3, right - left - 1.08 - 0.66, plot_top - bottom - 0.3)
-    D.rows(ax, items, limits=(0, 0.25), ticks=(0, 0.1, 0.2), label_width=76,
+    reach = max((1 - float(r["right_low"]) for r in got.values()), default=0.2)
+    end = max(1, math.ceil(round(10 * reach, 9))) / 10
+    D.rows(ax, items, limits=(0, end), ticks=[k / 10 for k in range(round(10 * end) + 1)], label_width=76,
            columns={"value": (24, "right"), "harm": (46, "another\ngene")})
     ax.set_xlabel("not right; orange: on another gene", labelpad=1.5)
-    ax.annotate("IDTrack minus it, points", (0.25, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
+    ax.annotate("IDTrack minus it, points", (end, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
                 ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 

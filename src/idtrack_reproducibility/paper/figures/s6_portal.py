@@ -373,10 +373,11 @@ def policies(fig, src: Sources, top: float) -> float:
             items.append((right, float(row["right_by_place_lo"]), float(row["right_by_place_hi"]), harm, parts,
                           rests, kind))
         _bars(ax, items)
-        # the ids IDTrack restores by an inferred link, printed after its whisker
+        # the ids IDTrack restores by an inferred link, printed after its whisker, clear of the whisker's cap
         inferred = float(rows["idtrack_inferred"]["right_by_place"]) - float(rows["idtrack_recorded"]["right_by_place"])
-        _text(ax, float(rows["idtrack_inferred"]["right_by_place_hi"]) + 0.03, 0.5, f"+{D.count(inferred)}", "small",
-              style.SECONDARY, va="center_baseline")
+        ax.annotate(f"+{D.count(inferred)}", (float(rows["idtrack_inferred"]["right_by_place_hi"]), 0.5),
+                    xytext=(3.0, 0), textcoords="offset points", fontsize=style.SIZE["small"],
+                    color=style.SECONDARY, ha="left", va="center_baseline", annotation_clip=False)
         _text(ax, 0, len(POLICY_ROWS) + 0.2, _change(releases, *change).replace(", ", "\n"), "small",
               style.INK, va="bottom", fontweight="bold" if c == 0 else "normal")
         if c == 0:

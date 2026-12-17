@@ -287,15 +287,16 @@ def inputs(fig, src: Sources, top: float, left: float, right: float) -> float:
     two or more lists were retrieved, those whose lists of one organism were joined (dated by IDTrack), those joined by
     name (where the lists write names), and in orange those whose join by name puts two different genes in one row
     at least once (two genes by Ensembl's gene tables, never by IDTrack). The title counts the last among the
-    articles joined by name (the table's own row). Returns the panel's foot."""
+    articles joined by name (the table's own row), and says that the join is the paper's, made on the lists as
+    deposited, not the articles' own. Returns the panel's foot."""
     rows = {r["what"]: (int(r["k"]), int(r["n"])) for r in src.table(HEADLINE_TABLE) + src.table(DATED_TABLE)}
     eligible = rows["frame v2: read articles that are eligible"][0]
     geo, reached, joined, swapped = (rows[w] for w, _ in STAGES)
     if geo[1] != eligible or reached[1] != geo[0] or joined[1] != geo[0] or joined[0] > reached[0]:
         raise ValueError("the stages of the inputs do not follow each other in the headline tables")
     by_name = swapped[1]
-    y = _heading(fig, "d", f"joined by name, the lists of {D.count(swapped[0])} of {D.count(by_name)} articles "
-                           "put 2 genes in 1 row", left, right, top,
+    y = _heading(fig, "d", f"joined by us by name, the lists of {D.count(swapped[0])} of {D.count(by_name)} "
+                           "articles put 2 genes in 1 row", left, right, top,
                  f"of {D.count(eligible)} eligible articles; lists as deposited, each dated by IDTrack; 2 "
                  "different genes by Ensembl’s gene tables")
     ax = _canvas(fig, left, right, y)

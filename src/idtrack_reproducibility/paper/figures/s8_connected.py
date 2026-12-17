@@ -20,8 +20,10 @@ axis does not start at zero and is marked as broken). The share on another gene 
 - e, a check: at the last release IDTrack returns the table’s own genes (`controls`; `controls/<label>/counts_*`).
 
 IDTrack is given no release (an open circle); the careful route is the table of the identifier's last release, then
-Ensembl's gene history (a square). Every printed number is a stated key, a row of the table of analyses made after
-the opening or a cell of a stored table the panel draws.
+Ensembl's gene history (a square); the routes through the database's own history file, scored after the opening, are
+other routes named in the panel (the filled triangle, `draw.TRIANGLE`), so that the square stays the careful route
+fixed beforehand. Every printed number is a stated key, a row of the table of analyses made after the opening or a
+cell of a stored table the panel draws.
 """
 from __future__ import annotations
 
@@ -219,7 +221,7 @@ def _route_shares(src: Sources, family: str, after: str, keys: str, organism: st
     call.other_text = src.words(f"{{aft:after.{after}.idtrack_another_gene}}")
     careful.text = src.words(f"{{valc:{keys}.release_walk_share}}%")
     return rows + [
-        ("careful", True, "its history file first", False,
+        ("other", True, "its history file first", False,
          _after_share(src, f"after.{after}.history_first_right", f"after.{after}.history_first_another_gene")),
         ("other", True, "the file, then IDTrack", False,
          _after_share(src, f"after.{after}.history_then_idtrack_right",

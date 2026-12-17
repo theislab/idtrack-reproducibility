@@ -8,7 +8,8 @@ IDTrack was called (`design.CALLS`). This module reads them as `Task` and `Way` 
 number a key of the list of stated numbers or a row of the table of analyses made after the opening, and the
 design's words in the paper's vocabulary (`words.printed`; docs/paper.md, "The real tasks"). What no figure draws of
 a task, a second outcome or the same outcome on another set, is a further row of the table under the task's own
-(`FURTHER`, `further_records`).
+(`FURTHER`, `further_records`); a task without a usual route prints in its place the share that says why
+(`NO_ROUTE`).
 """
 from __future__ import annotations
 
@@ -21,8 +22,8 @@ from idtrack_reproducibility.paper.tables import Column, Table, latex_text
 from idtrack_reproducibility.paper.values import Source
 from idtrack_reproducibility.paper.words import printed
 
-__all__ = ["FILE", "FURTHER", "MARK_ONLY", "NO_MARK", "TASKS", "Task", "Way", "further_records", "made_cell",
-           "missed", "problems", "records", "table", "written"]
+__all__ = ["FILE", "FURTHER", "MARK_ONLY", "NO_MARK", "NO_ROUTE", "TASKS", "Task", "Way", "further_records",
+           "made_cell", "missed", "problems", "records", "table", "written"]
 
 FILE = "src/idtrack_reproducibility/paper/design.py"
 """The module the tasks are read from (the source of Extended Data Table 2 in `generated/tables.json`)."""
@@ -103,6 +104,12 @@ FURTHER = (
 outcome of that task, counted on the same n, or the same outcome counted on another set, which its unit names, with
 its three routes as `design.TASK_ROUTES` writes them. Figure 8a draws the tasks of `design.TASK_ROUTES` alone."""
 
+NO_ROUTE = {"know which release a deposit used": "survey.stated_share"}
+"""A task without a usual route (its usual route `NO_MARK`) and the stated key of the share its cell prints after
+the words, in place of a route's number: the share of what a usual route would start from (the second task: the
+series that state a release by the census's fixed patterns, which the design's words give as under a tenth). Figure
+8a draws no mark for it."""
+
 
 def _further(rows=FURTHER) -> tuple[tuple[str, Task], ...]:
     """(the task it stands under, the further row read as a task without a group, a label or a noun)."""
@@ -115,8 +122,9 @@ _BRACED = re.compile(r"\{(?:(val[a-z]*|aft[a-z]*):)?([a-z0-9_.]+)\}")
 
 
 def _refs(task: Task) -> list[tuple[str, str]]:
-    """(kind, name) of every number the task names: ("key", key) or ("after", row)."""
-    out = []
+    """(kind, name) of every number the task names: ("key", key) or ("after", row); the share printed where it has
+    no usual route (`NO_ROUTE`) too."""
+    out = [("key", NO_ROUTE[task.task])] if task.task in NO_ROUTE else []
     texts = [task.n] + [w.words for w in (task.usual, task.careful, task.call)]
     for text in texts:
         for prefix, name in _BRACED.findall(text):
@@ -153,6 +161,10 @@ def problems(keys=None, rows=None, groups=design.TASKS, routes=design.TASK_ROUTE
         for way in (task.usual, task.careful, task.call):
             if way.key == MARK_ONLY and " of " not in way.place:
                 out.append(f"design.TASK_ROUTES, {task.task}: a mark only is placed from no k of n")
+        if task.task in NO_ROUTE and task.usual.key != NO_MARK:
+            out.append(f"tasks.NO_ROUTE, {task.task}: the task has a usual route")
+    for task in sorted(set(NO_ROUTE) - {t for _, t in groups}):
+        out.append(f"tasks.NO_ROUTE, {task}: not a task of design.TASKS")
     for under, row in _further():  # the further rows of Extended Data Table 2
         if under not in [t for _, t in groups]:
             out.append(f"tasks.FURTHER, {under}: not a task of design.TASKS")
@@ -249,14 +261,15 @@ def _number(ref: str) -> str:
     return "\\aftn{" + ref[len(AFTER):] + "}" if ref.startswith(AFTER) else "\\val{" + ref + "}"
 
 
-def route_cell(way: Way) -> str:
+def route_cell(way: Way, share: str = "") -> str:
     """A route's cell: its words, then its number (the key, or k of n; not again where the words print it; a share
     marked `counts` as its count, k of n), marked where it is counted on its own n; "--" where the task has no such
-    route."""
+    route. A route with no mark prints its words alone, or, given `share` (`NO_ROUTE`), its words and that key's
+    number."""
     words = latex_words(way.words)
     key = way.counted
     if not key:
-        return words or "--"
+        return f"{words}: {_number(share)}" if share else words or "--"
     marks = OWN_N if way.own_n else ""
     if any(name == key for _, name in _BRACED.findall(way.words)):  # the words print the number already
         return words + marks
@@ -285,7 +298,8 @@ def records(tasks: tuple[Task, ...] = TASKS) -> list[dict[str, str]]:
         lead = f"\\emph{{{latex_text(printed(task.group))}}}\\newline " if task.group != group else ""
         group = task.group
         out.append({"task": lead + latex_text(printed(task.task)), "unit": latex_words(task.unit),
-                    "n": latex_words(task.n), "usual": route_cell(task.usual), "careful": route_cell(task.careful),
+                    "n": latex_words(task.n), "usual": route_cell(task.usual, NO_ROUTE.get(task.task, "")),
+                    "careful": route_cell(task.careful),
                     "made": made_cell(task.made), "call": route_cell(task.call)})
     return out
 

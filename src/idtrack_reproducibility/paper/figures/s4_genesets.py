@@ -8,7 +8,7 @@ On the published lists of the experiment `knowledge` (docs/experiments/knowledge
 - b, marker entries by the year of the paper each cites (`markers`);
 - c, entries that each symbol updater, the committee's file and the careful route answer with another gene: one
   approved symbol the most used updater turns into another gene's, as two cards; the approved symbols counted on
-  those every route decides, with IDTrack's count beside them, its answers that carry the symbol asked on a second
+  those every route decides, with IDTrack's count beside them, its answers that carry the symbol queried on a second
   gene record the pale part of its bar; and four published lists, on which IDTrack is not counted in this panel
   (`rewritten`);
 - d, gene sets whose genes did not change since 2017, matched whole (`genesets`);
@@ -17,8 +17,7 @@ On the published lists of the experiment `knowledge` (docs/experiments/knowledge
 
 Marks: the usual route (exact matching, a symbol updater) an open diamond, the careful route a filled square, IDTrack
 a circle, open where it is given no release and filled where it is given the release at the entry's date; the
-committee's file, which is none of these, stands under its words alone (a tick where the routes are marks on one
-line).
+committee's file, another route named in the panel, the filled triangle (`draw.TRIANGLE`), in panels a to c alike.
 
 Every standard is one IDTrack did not write: the committee's identifier for an approved symbol, the identifier
 written beside each symbol for the other lists. The halves follow the paper's rule (docs/fold.md, "Which half each
@@ -87,7 +86,7 @@ UPDATER_SHORT = ("seurat_today", "Seurat’s updater", "usual", False, False)
 UPDATER_2019 = ("seurat_2019", "the same, its rule of 2019", "usual", False, False)
 SECOND = ("limma_table", "limma’s aliases", "usual", False, False)
 THIRD = ("hgnchelper", "HGNChelper", "usual", False, False)
-COMMITTEE = ("committee", "HGNC’s file", None, True, False)
+COMMITTEE = ("committee", "HGNC’s file", "other", True, False)
 CAREFUL = ("release_aware", "table of its date, walked", "careful", True, False)
 CALL = ("idtrack_none", "IDTrack", "idtrack", False, True)
 CALL_DATED = ("idtrack_date", "IDTrack, at its date", "idtrack", True, True)
@@ -108,9 +107,9 @@ SEEN = 0.02
 hundredth of an inch on b's narrow tracks."""
 
 
-def _grey(kind: str | None) -> str:
-    """The grey of a route's bar and mark: its kind's, and for a route without a kind that of any other route."""
-    return style.ROUTE_GREY[kind or "other"]
+def _grey(kind: str) -> str:
+    """The grey of a route's bar and mark: its kind's (`style.ROUTE_GREY`)."""
+    return style.ROUTE_GREY[kind]
 
 
 def _title(fig, letter: str, words: str, left: float, right: float, top: float) -> float:
@@ -149,15 +148,6 @@ def _rate(src: Sources, collection: str, route: str, fold: str, kind: str = "all
     return _one(src, RATES, collection=collection, route=route, fold=fold, stratum_kind=kind, stratum=stratum)
 
 
-def _route_mark(ax, x: float, y: float, kind: str | None, dated: bool, size: float = 3.3, **kw) -> None:
-    """A route's mark at (x, y); for a route without a kind, a short upright tick in the muted grey."""
-    if kind is None:
-        ax.plot([x], [y], marker="|", markersize=size + 2.4, markeredgewidth=0.9, linestyle="none", zorder=6,
-                color=style.SECONDARY, clip_on=False, **kw)
-        return
-    D.mark(ax, x, y, kind, dated, size, **kw)
-
-
 def _key(fig, ax, x: float, y: float, routes, right: float, pitch: float) -> float:
     """A key of route marks on a blank axis in inches, from (x, y), wrapped before `right`: each route its mark and
     its words, bold for IDTrack. Returns the height of its last line."""
@@ -166,7 +156,7 @@ def _key(fig, ax, x: float, y: float, routes, right: float, pitch: float) -> flo
         wide = D.measure(fig, words, "small", bold)
         if at > x and at + 0.09 + wide > right:
             at, y = x, y - pitch
-        _route_mark(ax, at + 0.03, y, kind, dated, 3.0)
+        D.mark(ax, at + 0.03, y, kind, dated, 3.0)
         ax.text(at + 0.09, y, words, fontsize=style.SIZE["small"], ha="left", va="center", color=style.INK,
                 fontweight="bold" if bold else "normal")
         at += 0.09 + wide + 0.12
@@ -185,7 +175,7 @@ def _axis(ax, limits, ticks, words=None, xlabel: str | None = None) -> None:
         ax.set_xlabel(xlabel, labelpad=1.5)
 
 
-def _bar(ax, y: float, value: float, kind: str | None, harm: float | None = None, low: float | None = None,
+def _bar(ax, y: float, value: float, kind: str, harm: float | None = None, low: float | None = None,
          high: float | None = None, track: float | None = None, tall: float = 0.44) -> None:
     """A bar from zero on its pale track at row `y` (data units), in its route's grey: what a route does not match
     rests on nothing; under it, a thin orange bar of its answers on another gene, on the same scale."""
@@ -207,15 +197,14 @@ def _bar(ax, y: float, value: float, kind: str | None, harm: float | None = None
 
 
 def _labels(fig, ax, ys, routes, *, subs=None) -> None:
-    """Row labels left of an axis: each route's words, right-aligned, its mark before the axis (none for a route
-    without a kind: its words keep their place); a grey line under a label where `subs` gives one."""
+    """Row labels left of an axis: each route's words, right-aligned, its mark before the axis; a grey line under a
+    label where `subs` gives one."""
     t = ax.get_yaxis_transform()
     for k, (y, (_, words, kind, dated, bold)) in enumerate(zip(ys, routes)):
-        if kind:
-            mark_t = offset_copy(t, fig=fig, x=-5.5, y=0, units="points")
-            ax.plot([0], [y], marker=style.MARKS[kind], markersize=3.2, linestyle="none", transform=mark_t,
-                    clip_on=False, zorder=6, markerfacecolor=style.PAPER if dated is False else _grey(kind),
-                    markeredgecolor=_grey(kind), markeredgewidth=0.7 if dated is False else 0.0)
+        mark_t = offset_copy(t, fig=fig, x=-5.5, y=0, units="points")
+        ax.plot([0], [y], marker=style.MARKS[kind], markersize=3.2, linestyle="none", transform=mark_t,
+                clip_on=False, zorder=6, markerfacecolor=style.PAPER if dated is False else _grey(kind),
+                markeredgecolor=_grey(kind), markeredgewidth=0.7 if dated is False else 0.0)
         sub = subs[k] if subs else None
         ax.annotate(words, (0, y), xycoords=t, xytext=(-11, 3.6 if sub else 0), textcoords="offset points",
                     ha="right", va="center", fontsize=style.SIZE["small"], color=style.INK,
@@ -237,7 +226,7 @@ stated number reads", point 6): a list with fewer is left out of panel a."""
 def lists(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Panel a: each published list a row, oldest first, the routes as marks at the share of its entries each does
     not match to their gene (the held-out half); under a row in orange, and in the column beside it, IDTrack's
-    answers on another gene."""
+    answers on another gene, the column's head naming IDTrack."""
     routes = (EXACT, COMMITTEE, CAREFUL, CALL)
     try:
         table = {c: {r[0]: _rate(src, c, r[0], HELD_OUT, "common") for r in routes} for c, _, _ in LISTS}
@@ -283,13 +272,13 @@ def lists(fig, src: Sources, top: float, bottom: float, left: float, right: floa
             ax.add_patch(Rectangle((0, k + 0.2), harm, 0.14, facecolor=style.HARM, edgecolor="none", zorder=2))
         _column(ax, k, _share(harm), at=column)
         for route, _, kind, dated, _ in routes:
-            _route_mark(ax, values[route], k, kind, dated, 3.6 if kind == "usual" else 3.3)
+            D.mark(ax, values[route], k, kind, dated, 3.6 if kind == "usual" else 3.3)
         ax.annotate(words, (0, k), xycoords=t, xytext=(-5, 0), textcoords="offset points", ha="right",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
         ax.annotate(year, (0, k), xycoords=t, xytext=(-label_w * 72 + 2, 0), textcoords="offset points",
                     ha="left", va="center", fontsize=style.SIZE["small"], color=style.SECONDARY,
                     annotation_clip=False)
-    _column(ax, -0.62, "another gene", head=True, at=column)
+    _column(ax, -0.62, "IDTrack, another gene", head=True, at=column)
 
 
 # ---- b: marker entries by the year of the paper each cites ------------------------------------------------------
@@ -354,14 +343,14 @@ CENSUS_AFTER = {"seurat_today": "after.knowledge.approved_another_gene.updater",
 """The rows of the table of analyses made after the opening that count the same symbols, printed at their bars."""
 SECOND_RECORD = {"idtrack_none": "after.knowledge.approved_another_gene.idtrack.same_name"}
 """The rows of the table of analyses made after the opening that count, of a route's approved symbols answered with
-another gene, those whose answer carries the symbol asked on a second gene record (the committee's gene and the
+another gene, those whose answer carries the symbol queried on a second gene record (the committee's gene and the
 answer are two gene records of the target release, and both carry the symbol as their name). The rule is one for
 every route: such an answer is drawn pale (`second_record`). The experiment's lines hold such answers for IDTrack
 alone: every other route's answers with another gene carry another symbol, so its bar is solid whole."""
 REST = {"idtrack_none": "after.knowledge.approved_another_gene.idtrack.rest.others"}
 """A row of the table of analyses made after the opening whose n is the rest of a route's approved symbols answered
-with another gene: those whose answer does not carry the symbol asked (the solid part of its bar)."""
-SAME_SYMBOL = "the symbol asked, on a second gene record"
+with another gene: those whose answer does not carry the symbol queried (the solid part of its bar)."""
+SAME_SYMBOL = "the symbol queried, on a second gene record"
 """The words of the pale part of a bar of answers with another gene."""
 SETS_AFTER = {"hgnchelper": ("after.knowledge.genesets.hgnchelper.not_whole",
                              "after.knowledge.genesets.hgnchelper.another_gene")}
@@ -391,7 +380,7 @@ def approved_count(src: Sources, route: str, row: Mapping[str, str]) -> str:
 
 def approved_second_record(src: Sources, route: str, row: Mapping[str, str]) -> int:
     """Of the approved symbols `route` answers with another gene (`row` of the experiment's rates), those whose
-    answer carries the symbol asked on a second gene record (`SECOND_RECORD`; none where no row counts any). Where
+    answer carries the symbol queried on a second gene record (`SECOND_RECORD`; none where no row counts any). Where
     the table also holds the rest (`REST`), the two must add up to the bar."""
     if route not in SECOND_RECORD:
         return 0
@@ -406,7 +395,7 @@ def approved_second_record(src: Sources, route: str, row: Mapping[str, str]) -> 
 
 def second_record(ax, x0: float, x1: float, bottom: float, height: float):
     """The pale part of a bar of answers with another gene, from `x0` to `x1` in the axis's data: the answers that
-    carry the symbol asked on a second gene record, in the tint of another gene within its hue's outline."""
+    carry the symbol queried on a second gene record, in the tint of another gene within its hue's outline."""
     return D.tinted(ax, x0, bottom, x1 - x0, height, "another", SAME_SYMBOL, z=2, edge=style.HARM)
 
 
@@ -461,7 +450,7 @@ def _case(fig, src: Sources, left: float, right: float, bottom: float, height: f
 def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Panel c: the entries each route answers with another gene, a bar of their share of the list and their count
     after it, list by list (both halves): the approved symbols every route decides, with IDTrack's row (its answers
-    that carry the symbol asked on a second gene record the pale part of its bar, counted beside the whole), and four
+    that carry the symbol queried on a second gene record the pale part of its bar, counted beside the whole), and four
     published lists, set apart, under which IDTrack's row says where its answers on them are drawn. Over the rows,
     one approved symbol the updater rewrites as another gene's (`_case`)."""
     routes = (UPDATER, UPDATER_2019, SECOND, THIRD, COMMITTEE, CAREFUL, CALL)
@@ -475,7 +464,7 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
     title = ("of the {aftn:" + counted + "} approved symbols that every route decides, Seurat’s UpdateSymbolList "
              "turns {aftk:" + counted + "} into another gene’s symbol and HGNChelper {aftk:" + helper + "}; IDTrack, "
              "given no release, returns another gene ID for {aftk:" + call + "}, {aftk:" + pale + "} of them under "
-             "the symbol asked")
+             "the symbol queried")
     y = _title(fig, "c", src.words(title, bare="symbol updaters turn approved symbols into other genes’ symbols"),
                left, right, top)
     case_h = 0.27
@@ -531,7 +520,7 @@ def rewritten(fig, src: Sources, top: float, bottom: float, left: float, right: 
                  "entries (number)", ha="right", transform=fig.dpi_scale_trans)
     kax = blank(fig, left, bottom, label_w + width, 0.14, xlim=(0, label_w + width), ylim=(0, 0.14))
     second_record(kax, INDENT, INDENT + 0.12, 0.04, 0.06)
-    kax.text(INDENT + 0.16, 0.07, "pale: the symbol asked,\non a second gene record", fontsize=style.SIZE["small"],
+    kax.text(INDENT + 0.16, 0.07, "pale: the symbol queried,\non a second gene record", fontsize=style.SIZE["small"],
              ha="left", va="center", color=style.SECONDARY, linespacing=1.0)
 
 

@@ -5,8 +5,8 @@ written with the list of prespecified numbers, which prints the tasks whole, and
 The paper's vocabulary is narrower than theirs: a standard is what an answer is scored against; a route other than
 IDTrack matches, contains or looks up, and only IDTrack reads an identifier; a resource is named. Where the design
 says otherwise, the writers of Extended Data Tables 1 and 2 (`scorecard.printed`, `tasks.records`) and Figure 8
-print its words through `printed`, which replaces each phrase of `PRINTED` by the paper's, and a verdict through
-`verdict`. The mapping changes words alone: no key in
+print its words through `printed`, which replaces each phrase of `PRINTED` by the paper's, a verdict through
+`verdict`, and the unit of a row's identical answers through `unit`. The mapping changes words alone: no key in
 braces, no number that a key gives, no row and no order (tests/test_paper.py holds that every phrase of it stands in
 the design, that no table prints one after it, and that the keys of every cell are the same with and without it).
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["PRINTED", "VERDICTS", "printed", "verdict"]
+__all__ = ["PRINTED", "UNITS", "VERDICTS", "printed", "unit", "verdict"]
 
 PRINTED = (
     # what an answer is scored against
@@ -25,15 +25,18 @@ PRINTED = (
     ("rows of the older list that meet their own gene's row", "rows of the older list that pair with their own "
                                                               "gene's row"),
     ("NCBI-era symbols unknown to HGNC's current file", "symbols of NCBI that HGNC's current file does not know"),
-    ("human gene ids of earlier releases", "questions about retired human gene IDs"),
+    ("human gene ids of earlier releases", "retired human gene IDs"),
     # the routes as they run
     ("changed symbols: its files in turn, then IDTrack", "changed symbols: HGNC's, then NCBI's files, then IDTrack"),
     ("the newest archived table", "the newest of the archived tables that list the name, followed along Ensembl's "
                                   "record"),
     ("the release's own file", "the reference's file, both tiers"),
     ("the portal's rule", "the portal's migration as run"),
-    ("under a tenth state one", "no usual route (fewer than a tenth state one, by fixed patterns)"),
+    ("under a tenth state one", "no usual route; series that state a release by fixed patterns"),
     ("stated releases", "stated lists"),
+    # a route counted on its own n, another population than the task's, says which; a resource is named
+    ("where both lists carry ids", "where both lists carry IDs, over the whole older list"),
+    ("a published guesser", "genevintage, both halves"),
     # the current release, not a day
     ("today's table", "the current table"),
     ("today's data", "current data"),
@@ -47,7 +50,7 @@ PRINTED = (
     # a range includes a release
     ("the statement held", "the stated release included"),
     # the resources by their names
-    ("a published guesser", "genevintage"),
+    ("Ensembl's history service", "Ensembl's REST service"),
     ("join a deposit to a portal's genes", "join a deposit to CELLxGENE Discover's genes"),
     ("move a portal's pinned release", "move CELLxGENE Discover's pinned release"),
     ("apply a classifier under a portal's names", "apply CellTypist under CELLxGENE Discover's names"),
@@ -62,12 +65,17 @@ PRINTED = (
     ("gene id", "gene ID"),
     ("protein ids", "protein IDs"),
     ("removed ids", "removed IDs"),
-    ("carry ids", "carry IDs"),
     ("retired id", "retired ID"),
     ("the id's release", "the ID's release"),
 )
 """(the design's phrase, the phrase printed), each replaced wherever it stands as whole words; a phrase with an
 apostrophe is written with the plain one, and matches the typographic one too."""
+
+UNITS = {"retired": "IDs"}
+"""The unit of a row's identical answers (`design.SCORECARD_PRINTED`, `concordance`: the comparison's name and the
+design's word for its unit), by the comparison's name, where the paper counts it otherwise than `printed` prints the
+design's word: a line of retired gene IDs is one ID, queried from one release (a line of symbols stays a question, a
+symbol at a date)."""
 
 VERDICTS = {"between": "inconclusive"}
 """A verdict of the scorecard (`design.SCORECARD`, `verdicts`) as the paper prints it, where its word differs from the
@@ -84,6 +92,12 @@ def printed(words: str) -> str:
     for rule, new in _RULES:
         out = rule.sub(new, out)
     return out
+
+
+def unit(name: str, word: str) -> str:
+    """The unit of the identical answers of the comparison `name`, whose design's word is `word`, as a table prints
+    it: its word in `UNITS`, else the design's word through `printed`."""
+    return UNITS.get(name) or printed(word)
 
 
 def verdict(word: str) -> str:
