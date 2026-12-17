@@ -139,7 +139,7 @@ SCORECARD_PRINTED = (
                                "{aftn:after.uc_lists.rows.human.table_right_tiers.right})"},
     {"idtrack": "table1.ncbi.idtrack_inferred_share", "kind": "NCBI gene ids",
      "population": "gene ids an earlier Ensembl release attached to a human gene and the last attaches to none; "
-                   "truth: NCBI's history and pairing, else the sequence or the place; scored where it names a gene: "
+                   "truth: NCBI's history and pairing; scored where it names a gene: "
                    "{valn:table1.ncbi.idtrack_inferred_share} of {aftn:after.connected.ncbi.withdrawn}",
      "judge": "record", "concordance": ("ncbi", "gene ids"), "call": "none",
      "careful": "the table of the id's release, then Ensembl's gene history",

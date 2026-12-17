@@ -2,11 +2,11 @@
 gene, by route, by the era of the identifier and by what the database's own record says.
 
 The identifiers are those that some Ensembl release attached to a gene and the last release does not
-(docs/experiments/connected.md), held out; the standard is the database’s own record, then the sequence (and the place
-for NCBI gene ids). A route's accuracy is drawn as what the sheet prints beside it: the share matched to the right
-gene, the route's mark on an axis of that share with its 95% interval (the shares of accessions lie near all, so an
-axis does not start at zero and is marked as broken). The share on another gene stands apart from it, as a number
-(panel a) or in orange on an axis of its own (panel b).
+(docs/experiments/connected.md), held out; the standard is the database’s own record, then a protein's sequence, and
+an NCBI gene id is judged a second time by place in panel c. A route's accuracy is drawn as what the sheet prints
+beside it: the share matched to the right gene, the route's mark on an axis of that share with its 95% interval (the
+shares of accessions lie near all, so an axis does not start at zero and is marked as broken). The share on another
+gene stands apart from it, as a number (panel a) or in orange on an axis of its own (panel b).
 
 - a, every route on the held-out identifiers, and for human the database’s own history file first and the file
   followed by IDTrack (`routes`; the scored summaries and rows of the table of analyses made after the opening);
