@@ -401,7 +401,7 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
     diff = src.after("after.tools.successor.idtrack_minus_followed")
     named = src.after("after.tools.no_successor.idtrack_names_gene")
     transcripts = src.after("after.tools.no_successor.idtrack_names_gene.transcript_tier")
-    differ = "do not differ" if diff.low <= 0 <= diff.high else "differ"
+    differ = "score alike" if diff.low <= 0 <= diff.high else "differ"
     most = "most" if 2 * transcripts.k > named.k else "some"
     y = _head(fig, "c", src.words(
         f"where the gene history records a successor, IDTrack and the REST service followed {differ}; where it "
@@ -486,10 +486,10 @@ def split(fig, src: Sources, top: float, bottom: float) -> None:
 
 def _finding(src: Sources, by: str, plain: str) -> str:
     """The title of one small multiple: a finding its own table bears out, else `plain`. Distance: the REST service
-    queried once misses the most of every mark at the farthest distance. Region: every route misses the most where
-    the id is not in its release's annotation. Tier: where only the second tier, Ensembl's events of transcripts and
-    translations, names one, the truth cannot decide more than half of IDTrack's answers (on recorded links), so that
-    most are not right."""
+    queried once misses the most of every mark at the farthest distance, so that it misses most often there. Region:
+    every route misses the most where the id is not in its release's annotation. Tier: where only the second tier,
+    Ensembl's events of transcripts and translations, names one, the truth cannot decide more than half of IDTrack's
+    answers (on recorded links), so that most are not right."""
     path, column = BY[by]
     try:
         rows = {(r[column], r["route"]): r for r in src.table(path, **SAMPLE, **(
@@ -499,11 +499,11 @@ def _finding(src: Sources, by: str, plain: str) -> str:
         if by == "distance":
             far = GROUPS[by][-1][0]
             if max(miss, key=miss.get) == (far, "rest_one"):
-                return "the REST service queried once misses most at 31 or more releases"
+                return "the REST service queried once misses most often at 31 or more releases"
         elif by == "region":
             absent = GROUPS[by][-1][0]
             if all(miss[(absent, route)] == max(miss[(g, route)] for g, _ in GROUPS[by]) for _, _, route in ROUTES):
-                return "every route misses most where the ID is not in its annotation"
+                return "every route misses most often where the ID is not in its annotation"
         elif by == "tier":
             r = rows[("transcript", RECORDED)]
             if float(r["undetermined"]) > float(r["lines"]) / 2 and miss[("transcript", RECORDED)] > 0.5:
