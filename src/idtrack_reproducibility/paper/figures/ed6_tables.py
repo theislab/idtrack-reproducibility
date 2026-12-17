@@ -379,9 +379,10 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         y -= block
         yc = y + block - 0.6
         _at(ax, lo, yc, f"rows with {words}", to_label, "small")
+        decided = names[kind]["idtrack"]  # the rows that the standard decides, as IDTrack's share counts them
         _at(ax, lo, yc - 1.05, src.words(f"{{aftk:after.crossmodal.mutations_rows.{kind}}} rows of "
                                          f"{{aftk:after.crossmodal.mutations_studies.{kind}}} studies, "
-                                         f"{{aftn:{names[kind]['idtrack']}}} decided"),
+                                         f"{{aftn:{decided}}} decided"),
             to_label, "small", color=style.SECONDARY)
         track(yc)
         row = kinds.get(value, {})

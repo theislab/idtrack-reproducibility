@@ -1275,6 +1275,7 @@ def test_the_design_s_words_are_printed_in_the_paper_s_vocabulary(monkeypatch):
 
     from idtrack_reproducibility.paper import design, scorecard, words
     from idtrack_reproducibility.paper import tasks as T
+    from idtrack_reproducibility.paper.tables import KEEP
 
     def texts(node):
         if isinstance(node, str):
@@ -1307,14 +1308,17 @@ def test_the_design_s_words_are_printed_in_the_paper_s_vocabulary(monkeypatch):
         cells = {name: (lambda r: "x") for name in ("idtrack", "careful", "difference")}
         return scorecard.printed(stored, cells), T.written(None)[1]
 
+    def cells(record):  # the printed cells of a row, without its flag that keeps it on the page of the next row
+        return [cell for name, cell in record.items() if name != KEEP]
+
     printed = tables()
     for table in printed:
         for record in table:
-            for cell in record.values():
+            for cell in cells(record):
                 assert not any(stands(old, cell) for old, _ in words.PRINTED), cell
-    assert any("standard:" in cell for record in printed[0] for cell in record.values())
+    assert any("standard:" in cell for record in printed[0] for cell in cells(record))
     assert any("genevintage" in record["careful"] for record in printed[1])
-    retired = next(c for record in printed[0] for c in record.values() if "concordance.retired.identical" in c)
+    retired = next(c for record in printed[0] for c in cells(record) if "concordance.retired.identical" in c)
     assert "\\val{tools.old_ids} retired human gene IDs" in retired and "retired.identical} IDs," in retired
     compared = {p["concordance"][0] for p in design.SCORECARD_PRINTED if p.get("concordance")}
     assert set(words.UNITS) <= compared and words.unit("committee", "lines") == "units"  # as the table's note defines it
@@ -1324,7 +1328,8 @@ def test_the_design_s_words_are_printed_in_the_paper_s_vocabulary(monkeypatch):
     for with_words, without in zip(printed, plain):
         assert len(with_words) == len(without)
         for a, b in zip(with_words, without):
-            assert list(a) == list(b) and [macro.findall(a[c]) for c in a] == [macro.findall(b[c]) for c in b]
+            assert list(a) == list(b) and a.get(KEEP) == b.get(KEEP)
+            assert [macro.findall(c) for c in cells(a)] == [macro.findall(c) for c in cells(b)]
     assert plain != printed and [(t.group, t.task) for t in T.TASKS] == list(design.TASKS)
 
 
