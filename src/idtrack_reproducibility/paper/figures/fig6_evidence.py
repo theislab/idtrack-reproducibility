@@ -705,6 +705,9 @@ NAMED_PARTS = ((".transcript_tier", "derived"), (".gene_tier", "record"), (".id_
 """The parts of `NAMED` and their fills, as Extended Data Figure 8c's strip draws them: the successor by transcripts in
 its one fill; the gene history as a walk follows it and an ID its release's annotation lacks in the blue of Ensembl's
 record, which panel e draws as one part (on its scale a part of a dozen IDs is thinner than a rule)."""
+SEAM = 0.006
+"""The hair of paper (inches) between the parts of IDTrack's bar in panel e, taken from the part before it, so that the
+narrow part in the blue of the record reads apart from the successor's blue edge."""
 
 
 def service(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
@@ -783,11 +786,12 @@ def service(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         # where it records none: the IDs answered with a gene (IDTrack's in the fills of what they rest on), and the
         # open box of those given no answer
         answered = (n0 - k0) * unit
-        if bold:  # the parts of one fill drawn as one, in the order of `NAMED_PARTS`
+        if bold:  # the parts of one fill drawn as one, in the order of `NAMED_PARTS`, a hair of paper between them
             at = b1
-            for fill in dict.fromkeys(fill for _, fill in parts):
+            fills = list(dict.fromkeys(fill for _, fill in parts))
+            for k, fill in enumerate(fills):
                 size = sum(part for part, f in parts if f == fill) * unit
-                _bar(ax, at, yy, size, tall, fill)
+                _bar(ax, at, yy, size - (SEAM if k < len(fills) - 1 else 0.0), tall, fill)
                 at += size
         else:
             _bar(ax, b1, yy, answered, tall, "grey")
