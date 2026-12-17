@@ -240,8 +240,8 @@ READING_GROUPS = ("truly wrong", "right under another reading", "not a question 
 TABLE4 = (("subject", "the tool queried (ensembl_rest_lookup: Ensembl REST's lookup by symbol; ncbi_files: NCBI's "
                       "gene files resolved as NCBI's README describes; orgdb, ensdb: Bioconductor's org.*.eg.db and "
                       "the EnsDb of Ensembl 113)"),
-          ("form", "how the input was given: best, an identifier's version removed (none of the tools documents "
-                   "versioned input), or stated, as the line states it"),
+          ("form", "how the input was given: best, an identifier's version removed (the reading a careful user gives "
+                   "a tool that takes no versions), or stated, as the line states it"),
           ("organism", "the organism"),
           ("task", "what the line asks: " + "; ".join(f"{t}, {w}" for t, w in TASK_WORDS.items())),
           ("tier", "web, the services queried over the network (at most 10,000 lines per organism and source); local, "
