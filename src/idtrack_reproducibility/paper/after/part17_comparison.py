@@ -127,8 +127,8 @@ def summarize(tool_task: str, reading: str, source: str, reading_source: str,
     for task in NAMES_IDS:
         mine = [r for r in read if r["task"] == task]
         largest = [max(groups, key=lambda g, r=r: float(r[g])) for r in mine]
-        tools_read = (f"the {len(mine)} tools with lines read where they disagree with the standard and IDTrack's "
-                      f"answer agrees, in task {task} ({WORDS[task]}), every organism together")
+        tools_read = (f"the {len(mine)} tools with lines read where their answer differs from IDTrack's and "
+                      f"disagrees with the standard, in task {task} ({WORDS[task]}), every organism together")
         for slug, group in (("not_claimed", NOT_CLAIMED), ("truly_wrong", TRULY_WRONG)):
             out.append(count(PART, "17.3", f"after.g.reading_{task}.{slug}_largest", EXPERIMENT, HALF,
                              sum(g == group for g in largest), len(mine),

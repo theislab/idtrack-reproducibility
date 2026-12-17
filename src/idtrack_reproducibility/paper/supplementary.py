@@ -454,7 +454,7 @@ def rows4(t4: str) -> list[str]:
             out.append(f"\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{name}}}}} \\\\")
             for r in mine:
                 judged = sum(int(r[c] or 0) for c in ("agree_all", "disagree_all", "error_all"))
-                askable = int(r["lines"]) - int(r["excluded"] or 0)
+                askable = int(r["lines"])  # the published table's lines leave the withdrawn ones out already
                 asked = _pct(1 - int(r["not_supported"] or 0) / askable) if askable else "--"
                 ours = [_pct(r[c]) if r[c] else "--" for c in ("idtrack_agreement_answer", "idtrack_agreement_best")]
                 lenient = _pct(r["agreement_best"]) if r["agreement_best"] else "--"
