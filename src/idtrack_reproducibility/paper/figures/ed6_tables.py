@@ -297,13 +297,14 @@ def _key(ax, x: float, y: float, items, gap: float = 0.1) -> float:
 
 
 def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
-    """The mutation tables study by study: held-out rows read right by the usual route (the row's symbol), the
-    sources tried in turn and IDTrack, on an axis from 60 % (every share lies above it), and beside it, on a scale of
-    its own, the rows each puts on another gene; under a rule the same rows by what a row carries (a symbol only or an
-    NCBI gene id), the two routes the table of analyses made after the opening compares, with their values, under
-    each group's rows and studies the rows the standard decides (the shares' denominator); IDTrack's open circle on
-    the paper's colour, so that it reads as open over the square. The title's words stand only where IDTrack is ahead on the rows with a symbol only and behind on those with an NCBI
-    gene id, as the printed values read; IDTrack's value is in bold only where it is the higher."""
+    """The mutation tables study by study: held-out rows read right by the usual route (the row's symbol), the sources
+    tried in turn and IDTrack, on an axis from 60 % (every share lies above it), and beside it, on a scale of its own,
+    the rows each puts on another gene; under a rule the same rows by what a row carries (a symbol only or an NCBI gene
+    id), the two routes the table of analyses made after the opening compares, with their values, under each group's
+    rows and studies the rows the standard decides (the shares' denominator); IDTrack's open circle on the paper's
+    colour, so that it reads as open over the square. The title's words stand only where IDTrack is ahead on the rows
+    with a symbol only and behind on those with an NCBI gene id, as the printed values read; IDTrack's value is in bold
+    only where it is the higher."""
     names = {kind: {r: f"after.crossmodal.mutations_right.{kind}.{r}" for r in ("coalesced", "idtrack")}
              for kind in ("symbol_only", "ncbi_id")}
     printed = {k: {r: float(src.words(f"{{aft:{n}}}").rstrip("%")) if _after(src, n) else None

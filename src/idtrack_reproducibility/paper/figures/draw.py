@@ -725,13 +725,13 @@ def rows(ax, items: Sequence[Row], *, limits: tuple[float, float] = (0.0, 1.0), 
     `limits` are the axis's ends in the values' own units (shares from 0 to 1 with `as_percent`), `ticks` its ticks,
     `xlabel` its label, `ceiling` a hairline at the best any route can reach, with its words.
 
-    `columns` places the aligned columns of values right of the axis: for each of "value", "harm" and "n" the
-    column's right edge in points from the axis's right end and its head (default: value at 30 "right", harm at 60
-    "another gene", n at 88 "n"; a column whose every row is empty is left out). `label_width` is the room of the
-    labels left of the axis in points: a group's head stands flush left in it, its middle `head_at` of a row over
-    the foot of the head's room of 0.72 of a row, and a row's band runs from there to the last column. Without `axis` the x axis is not drawn (short bars whose values stand beside them). A row
-    without a value prints its `text` in grey (what is awaited). Returns the rows' heights (data units of `ax`), so
-    that a figure can add to a row."""
+    `columns` places the aligned columns of values right of the axis: for each of "value", "harm" and "n" the column's
+    right edge in points from the axis's right end and its head (default: value at 30 "right", harm at 60 "another
+    gene", n at 88 "n"; a column whose every row is empty is left out). `label_width` is the room of the labels left of
+    the axis in points: a group's head stands flush left in it, its middle `head_at` of a row over the foot of the
+    head's room of 0.72 of a row, and a row's band runs from there to the last column. Without `axis` the x axis is not
+    drawn (short bars whose values stand beside them). A row without a value prints its `text` in grey (what is
+    awaited). Returns the rows' heights (data units of `ax`), so that a figure can add to a row."""
     heads_extra = sum(0.72 for r in items if r.head)
     total = len(items) + heads_extra
     ax.set_ylim(0, total)
@@ -1248,11 +1248,11 @@ def gene_model(ax, x0: float, x1: float, y: float, start: int, end: int, exons: 
 
 def molecules(ax, x: float, y: float, n: int, each: int, columns: int = 12, color: str = style.INK,
               dx: float = 3.3, dy: float = 2.6, z: float = 4) -> tuple[int, float]:
-    """Molecules counted on a gene, as a pile over the data point (x, y): one bead for each `each` molecules (the
-    count rounded to the nearest whole bead, and one bead for any count under half a bead), laid in rows of `columns` from the bottom, each row set off by half a bead
-    from the one under it, the pile centred on x. A molecule is a short solid stroke with round ends: a dash is an
-    inferred link, and a pile shows how many molecules there are, never where on the gene they lie. Returns the
-    number of beads and the pile's height in points."""
+    """Molecules counted on a gene, as a pile over the data point (x, y): one bead for each `each` molecules (the count
+    rounded to the nearest whole bead, and one bead for any count under half a bead), laid in rows of `columns` from the
+    bottom, each row set off by half a bead from the one under it, the pile centred on x. A molecule is a short solid
+    stroke with round ends: a dash is an inferred link, and a pile shows how many molecules there are, never where on
+    the gene they lie. Returns the number of beads and the pile's height in points."""
     beads = max(1, (2 * n + each) // (2 * each)) if n > 0 else 0
     t = _points(ax, x, y)
     for k in range(beads):

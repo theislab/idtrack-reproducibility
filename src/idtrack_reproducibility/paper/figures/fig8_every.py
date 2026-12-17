@@ -212,18 +212,18 @@ def _population(way) -> str:
 
 def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     """Panel a: under the drawn key of the three routes, per task one row on a logarithmic axis of what each route
-    misses: the usual route (an open diamond), the careful route (a grey square) and IDTrack (a black circle, filled
-    or open by how its call was made, `TASK_DATED`), the marks counted on the task's n joined by a line; at the right
-    the task's n in its unit. No sum
-    and no mean over tasks. The title says that wherever a usual route exists IDTrack misses less than half as many
-    items, computed from the rows: in every task that has the usual route's mark IDTrack misses under `RECOVERS` of
-    what that route misses, and the panel is not drawn where a row breaks it. A route counted on another population
-    than the task's n (`Way.own_n`: the careful routes of the first two tasks) stands off the line, that population
-    printed before the row's first mark; a careful route that walks otherwise than the same items' route elsewhere
-    has its words printed before its mark (`CAREFUL_SAID`). The task without a usual route sets IDTrack against a published tool, drawn with the
-    careful route's square and named there (`PUBLISHED_TOOL`). Where the square and the circle of a row would hide
-    each other they stand over and under the row's line; a share of zero stands apart at the left, past a break that
-    is clear of its mark. The groups' names stand in a column of their own beside their first rows."""
+    misses: the usual route (an open diamond), the careful route (a grey square) and IDTrack (a black circle, filled or
+    open by how its call was made, `TASK_DATED`), the marks counted on the task's n joined by a line; at the right the
+    task's n in its unit. No sum and no mean over tasks. The title says that wherever a usual route exists IDTrack
+    misses less than half as many items, computed from the rows: in every task that has the usual route's mark IDTrack
+    misses under `RECOVERS` of what that route misses, and the panel is not drawn where a row breaks it. A route counted
+    on another population than the task's n (`Way.own_n`: the careful routes of the first two tasks) stands off the
+    line, that population printed before the row's first mark; a careful route that walks otherwise than the same items'
+    route elsewhere has its words printed before its mark (`CAREFUL_SAID`). The task without a usual route sets IDTrack
+    against a published tool, drawn with the careful route's square and named there (`PUBLISHED_TOOL`). Where the square
+    and the circle of a row would hide each other they stand over and under the row's line; a share of zero stands apart
+    at the left, past a break that is clear of its mark. The groups' names stand in a column of their own beside their
+    first rows."""
     shares_by_task = [{name: missed(src, t, getattr(t, name)) for name in ("usual", "careful", "call")} for t in TASKS]
     pairs = [(t.call.key, v["usual"], v["call"]) for t, v in zip(TASKS, shares_by_task)
              if v["usual"] is not None and v["call"] is not None]
