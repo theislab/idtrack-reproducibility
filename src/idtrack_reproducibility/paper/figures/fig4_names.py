@@ -559,7 +559,8 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     published association reproduced; outlined: every name matched; small and grey: not every name matched), by the
     matrix's own names, the newest archived table and IDTrack given no release, with the count of those of which
     every name is matched (rows of the table of analyses made after the opening); the signature of the case is
-    banded. The squares' key draws its squares in the blue the rows draw them in."""
+    banded; a signature whose paper prints no coefficients (no score computed) has a cross under its column, keyed
+    beside the line that counts the squares. The squares' key draws its squares in the blue the rows draw them in."""
     from idtrack_reproducibility.paper.figures import ed5_names as E
 
     whole = f"{BOTH}.idtrack_undated.whole"
@@ -616,11 +617,19 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     # ---- the signatures of both halves, one square each, by three routes
     label_w, pitch, row_h = 1.08, 0.092, 0.135
     grid_x = x0 + label_w
-    ax.text(x0, chart_top, f"{len(units)} signatures, one square each", fontsize=style.SIZE["small"], ha="left",
-            va="top", color=style.SECONDARY)
+    said = ax.text(x0, chart_top, f"{len(units)} signatures, one square each", fontsize=style.SIZE["small"],
+                   ha="left", va="top", color=style.SECONDARY)
     count_x = grid_x + len(units) * pitch + 0.42
-    ax.text(count_x, chart_top, "every name", fontsize=style.SIZE["small"], ha="right", va="top",
-            color=style.SECONDARY)
+    every = ax.text(count_x, chart_top, "every name", fontsize=style.SIZE["small"], ha="right", va="top",
+                    color=style.SECONDARY)
+    unscored = [k for k, (u, rows) in enumerate(units) if (rows.get((u, "idtrack_undated")) or {}).get("unscored")]
+    if unscored:  # a signature whose paper prints no coefficients, keyed on the line of the squares' count
+        at = x0 + D.text_width(said) + 0.16
+        E._cross(ax, at, chart_top - 0.035)
+        cross = ax.text(at + 0.06, chart_top, "no coefficients", fontsize=style.SIZE["small"], ha="left",
+                        va="top", color=style.SECONDARY)
+        if at + 0.06 + D.text_width(cross) > count_x - D.text_width(every) - 0.06:
+            raise ValueError("panel d's key of the cross runs into the head of the counts")
     rows_top = chart_top - 0.16
     if case:  # the signature of the case: a band behind its column
         k = [u for u, _ in units].index(case[0])
@@ -642,6 +651,8 @@ def decides(fig, src: Sources, top: float, bottom: float, left: float, right: fl
                                  f"{len(got) - got.count('short')} of {len(got)}")
             ax.text(count_x, yc, src.words(f"{{aftk:{BOTH}.{after}.whole}} of {{aftn:{BOTH}.{after}.whole}}"),
                     fontsize=style.SIZE["tick"], ha="right", va="center", color=style.INK, fontweight=bold)
+    for k in unscored:  # every name matched, no score computed: a cross under the column
+        E._cross(ax, grid_x + (k + 0.5) * pitch, rows_top - (len(DECIDED_ROUTES) - 0.5) * row_h - 0.085)
     # the key of the squares, in the blue the rows draw them in
     ky = rows_top - len(DECIDED_ROUTES) * row_h - 0.1
     x = x0
