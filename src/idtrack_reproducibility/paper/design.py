@@ -103,7 +103,7 @@ SCORECARD_PRINTED = (
     {"idtrack": "authority_record.idtrack_share", "kind": "symbols the nomenclature authority knows",
      "population": "changed human symbols of dated files that HGNC's current file reads, "
                    "{valn:authority_record.idtrack_share} records "
-                   "({aftn:after.scorecard.concordance.committee.identical} lines); truth: HGNC's archived files from "
+                   "({aftn:after.scorecard.concordance.committee.identical} units); truth: HGNC's archived files from "
                    "July 2020, NCBI's gene table as Bioconductor packaged it before",
      "judge": "record", "concordance": ("committee", "lines"), "call": "date",
      "careful": "HGNC's table: approved, previous, alias",
