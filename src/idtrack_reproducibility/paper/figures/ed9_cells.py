@@ -369,10 +369,11 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
 
 def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The human retired ids, across a change of assembly, that the gene history leaves without a successor and for
-    which a plain walk of Ensembl's transcript events names one: what the walk names (left column), whether the call
-    answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks. The title
-    counts the call's answers first: how many of the ids it answers, and of them those exactly the old sequence's
-    gene and those on another gene."""
+    which a plain walk of Ensembl's transcript events names one: what the walk names (left column; its successors that
+    include the old sequence's gene count together, alone or in a tie, the instrument's verdict `same`), whether the
+    call answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks. The title
+    counts the call's answers first: how many of the ids it answers, and of them those exactly the old sequence's gene
+    and those on another gene."""
     y = _head(fig, "b", src.words(
         f"IDTrack answers {{aftk:{_T2}walk_idtrack_answers{_H}}} of {{aftn:{_T2}walk_idtrack_answers{_H}}} human IDs "
         "that only Ensembl’s transcript events carry on, naming exactly the old sequence’s gene for "
@@ -450,7 +451,7 @@ def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         _box(ax, xr, *right_spans[key], bw, how)
     # the words of each part, with its count from the table of analyses made after the opening
     lead = style.LEAD["small"]
-    rows = {"right": f"the gene  {{aftk:{_T2}walk_right{_H}}}",
+    rows = {"right": f"the gene or a tie with it  {{aftk:{_T2}walk_right{_H}}}",
             "part": f"part of it {{aftk:{_T2}walk_part{_H}}}, touching {{aftk:{_T2}walk_touch{_H}}}",
             "elsewhere": f"another gene  {{aftk:{_T2}walk_elsewhere{_H}}}",
             "no_gene": f"a gene where the old\nsequence lies in none  {{aftk:{_T2}walk_no_gene{_H}}}"}
