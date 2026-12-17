@@ -872,7 +872,7 @@ def test_every_figure_draws_from_a_data_root_that_lacks_its_tables(tmp_path):
 def test_the_sheet_of_the_tools_prints_only_rows_of_the_after_table_and_counts_of_its_tables(tmp_path, monkeypatch):
     """Extended Data Fig. 9 (`ed9_tools`) on G's published tables: its comparisons are part 5.17's, its medians of
     the differences on names and other databases' identifiers are that part's, the 15 tools are its subjects but an
-    endpoint, the share a tool can be asked is (lines - not_supported) / lines (the column lines counts no withdrawn
+    endpoint, the share a tool serves is (lines - not_supported) / lines (the column lines counts no withdrawn
     line), the reading's groups of a tool fill its bar; every number the sheet prints is a row of the table of
     analyses made after the opening, a constant of the design or a count of the tables, and it never says accuracy.
     The figure reads no stated number, so it draws on an empty registry."""
@@ -2117,7 +2117,7 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     assert body4 == body and head4.split("\t") == [name for name, _ in SU.TABLE4]
     assert "agree_all" in head4 and "right_all" not in head4 and "right_all" in tools
     # its printed rows: every scored row, by task, organism and tool (highest agreement first): the share of the
-    # task's lines the tool can be asked, the lines scored, the tool's agreement by both tests and IDTrack's answer on
+    # task's lines the tool serves, the lines scored, the tool's agreement by both tests and IDTrack's answer on
     # the same lines by both; a task no tool was scored on is left out
     four = (ms / "generated" / SU.SUMMARIES[4]).read_text().splitlines()[2:]
     assert four == [f"\\multicolumn{{7}}{{@{{}}l}}{{\\textbf{{b}}, {SU.TASK_WORDS['b']}}} \\\\",

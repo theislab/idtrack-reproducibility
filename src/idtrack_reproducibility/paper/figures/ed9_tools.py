@@ -4,7 +4,7 @@ tables of each identifier's own release, from which IDTrack's graph is built.
 
 - a, the design, drawn (`design`): a page of the five tasks (`TASKS`, in the few words of `SHORT`; the legend gives
   `supplementary.TASK_WORDS`) in the organisms of `supplementary.ORGANISMS`; IDTrack, which reads its graph of every
-  release, and the tools, each at the release it serves or at the line's own where it keeps one (`draw.when`);
+  release, and the tools, each at the target release where it keeps an instance of it, else at the release it serves (`draw.when`);
   every response stored and scored offline; the standard, Ensembl's tables of the line's release R carried along
   Ensembl's record to the target release (`families.g.sets.TARGET`). Under it the rule of an equal standard and the
   extent: the tools over the network and those run here (by the table's column `tier`, counted by `tools`), the
@@ -21,14 +21,14 @@ tables of each identifier's own release, from which IDTrack's graph is built.
   of the tools' agreement and of IDTrack's on the same lines (rows `after.g.task_<t>.tool_median`,
   `.idtrack_median`); the title the least and the largest of the tasks' medians of the difference
   (`.points_median`), its words checked against `after.g.names_ids.behind` (every comparison of those tasks);
-- d, what each tool can be asked (`asked`): per subject, a box for each organism, filled where the table holds a row
-  of it (`served`), then per task a bar of the share of the task's lines in those organisms that it can pose at all
+- d, what each tool serves (`asked`): per subject, a box for each organism, filled where the table holds a row
+  of it (`served`), then per task a bar of the share of the task's lines in those organisms that it serves
   (`shares_asked`); IDTrack's row whole;
 - e, why the tools disagree (`reasons`): per subject and task of `NAMES_IDS`, a bar of the sampled lines where the
-  tool's answer disagrees with Ensembl's tables and IDTrack's answer agrees (the reading of `families.g.reading`),
+  tool's answer differs from IDTrack's and disagrees with Ensembl's tables (the reading of `families.g.reading`),
   every organism together, split by what the tool did (the weighted shares of the four groups of
   `supplementary.READING_GROUPS`, filled by `GROUPS`, worded by `WORDS`), and right of it IDTrack's mark on a short
-  rule at the share of the sampled lines where IDTrack's answer disagrees and the tool's agrees that a limitation in
+  rule at the share of the sampled lines where IDTrack's answer differs from the tool's and disagrees that a limitation in
   the package's documentation states (`idtrack_known_limitation`; none where no such line was read); its title is
   checked against the rows `after.g.reading_<t>.not_claimed_median` and `.truly_wrong_median`. The key of its fills
   and of the mark runs across the sheet's foot.
@@ -65,8 +65,8 @@ HEIGHT = 6.65
 PANELS = 5
 """The lettered panels, a to e."""
 HEADLINE = ("IDTrack beside the tools and services of family G on the same lines: the design, every comparison's "
-            "agreement with Ensembl's tables beside IDTrack's answer, the size of the differences, what each tool can "
-            "be asked and why the tools disagree.")
+            "agreement with Ensembl's tables beside IDTrack's answer, the size of the differences, what each tool "
+            "serves and why the tools disagree.")
 
 W = style.WIDTH
 EDGE = 0.045
@@ -157,7 +157,7 @@ def tools(names: list[str]) -> list[str]:
 
 
 def shares_asked(repository: Path) -> dict[tuple[str, str], float]:
-    """{(subject, task): the share of the task's lines the subject can pose at all}, over the organisms it serves
+    """{(subject, task): the share of the task's lines the subject serves}, over the organisms it serves
     (the rows of the table in the form best): lines less those it cannot pose, over lines. The column `lines` holds
     no line its source family has withdrawn (`excluded`, counted apart), so the share is (lines - not_supported) /
     lines."""
@@ -228,7 +228,7 @@ def _arrow(ax, a: tuple[float, float], b: tuple[float, float], rad: float = 0.0)
 
 def design(fig, ax, src: Sources, top: float) -> float:
     """The design as a drawing, left to right: the lines of the five tasks; IDTrack, reading its graph of every
-    release, and the tools, each at the release it serves or at the line's own (`draw.when`); the store of the
+    release, and the tools, each at the target release where it keeps one, else at the release it serves (`draw.when`); the store of the
     responses; the standard, Ensembl's tables of the line's release R carried along Ensembl's record to the target.
     Under it the rule of an equal standard and the extent. Returns the height of its foot."""
     from idtrack_reproducibility.families.g import sets
@@ -294,7 +294,7 @@ def design(fig, ax, src: Sources, top: float) -> float:
     D.when(ax, "today", wx, yl)
     D.when(ax, "dated", wx + 2 * half + 0.06, yl)
     ends.append(wx + 3 * half + 0.06)
-    reads = D.wrap(fig, "each at the release it serves, some at the line’s own", sx - 0.06 - rx - 0.07, "small",
+    reads = D.wrap(fig, "each at the target release where it keeps one", sx - 0.06 - rx - 0.07, "small",
                    vector=True)
     _t(ax, rx + 0.07, yl - 0.075, reads, color=style.SECONDARY, va="top")
     feet.append(yl - 0.075 - lead * _lines(reads))
@@ -445,12 +445,12 @@ def differences(fig, ax, src: Sources, rows: list[dict[str, str]], left: float, 
                  va="center")
 
 
-# ---- d and e: each tool, what it can be asked and why it disagrees ---------------------------------------------------
+# ---- d and e: each tool, what it serves and why it disagrees ----------------------------------------------------------
 
 
 def asked(fig, ax, src: Sources, ys: dict[str, float], x0: float, head: float) -> float:
     """Per subject, five boxes for the organisms (`supplementary.ORGANISMS`), filled for those it serves, then per
-    task a bar on a pale track of the share of the task's lines it can pose at all (`shares_asked`); IDTrack's row
+    task a bar on a pale track of the share of the task's lines it serves (`shares_asked`); IDTrack's row
     whole, in ink. Returns its right edge."""
     from idtrack_reproducibility.paper.supplementary import ORGANISMS
 
@@ -480,7 +480,7 @@ def asked(fig, ax, src: Sources, ys: dict[str, float], x0: float, head: float) -
 
 
 def _title_e(src: Sources) -> str:
-    """The title of e, its statement checked against the rows of part 5.17: where only the tool disagrees, more than
+    """The title of e, its statement checked against the rows of part 5.17: where the tool disagrees, more than
     half of the median tool's lines are questions it does not claim on symbols and names and on other databases'
     identifiers (c, e), and another gene or none (the group truly wrong) on previous symbols and aliases (d)."""
     claimed = [src.after(f"after.g.reading_{t}.not_claimed_median").value for t in ("c", "e")]
@@ -488,7 +488,7 @@ def _title_e(src: Sources) -> str:
     if min(claimed) <= 0.5 or wrong <= 0.5:
         raise ValueError("the title of e no longer holds: the median shares of part 5.17 are "
                          f"{claimed} (not claimed, c and e) and {wrong} (truly wrong, d)")
-    return ("where only the tool disagrees, mostly on questions it does not claim; on aliases, mostly with another "
+    return ("where the tool disagrees, mostly on questions it does not claim; on aliases, mostly with another "
             "gene or none")
 
 
@@ -500,9 +500,9 @@ def _header(fig, task: str, cell: float) -> str:
 
 def reasons(fig, ax, src: Sources, ys: dict[str, float], left: float, right: float, head: float) -> None:
     """Per subject and task of names and other databases' identifiers, a bar of the sampled lines where the tool's
-    answer disagrees with Ensembl's tables and IDTrack's answer agrees, split by what the tool did (`GROUPS`, weighted
+    answer differs from IDTrack's and disagrees with Ensembl's tables, split by what the tool did (`GROUPS`, weighted
     shares); right of it IDTrack's mark on a short rule at the share of the sampled lines where IDTrack's answer
-    disagrees and the tool's agrees that a limitation in the package's documentation states. The columns' headings
+    differs from the tool's and disagrees that a limitation in the package's documentation states. The columns' headings
     hang from `head`."""
     from idtrack_reproducibility.paper.supplementary import READING, READING_GROUPS
 
@@ -550,8 +550,8 @@ def tools_band(fig, ax, src: Sources, top: float) -> float:
     x_org = xn + label_w + 0.08
     d_right = x_org + BOX[1] * 4 + BOX[0] + 0.08 + CELL[0] * (len(TASKS) - 1) + CELL[1]
     e_left = d_right + 0.15
-    title_d = "IDTrack is asked every line, a tool only what it can pose"
-    note_d = "the organisms it serves; per task, the share of the lines in them it can pose"
+    title_d = "IDTrack is queried with every line, a tool with the lines it serves"
+    note_d = "the organisms it serves; per task, the share of their lines that it serves"
     title_e = _title_e(src)
     h_d = _heading_height(fig, title_d, EDGE, d_right, note_d)
     h_e = _heading_height(fig, title_e, e_left, RIGHT)
@@ -593,7 +593,7 @@ def tools_band(fig, ax, src: Sources, top: float) -> float:
         raise ValueError("the key of e does not fit the sheet's width")
     ky -= lead
     D.mark(ax, EDGE + 0.05, ky, "idtrack", True, 2.7)
-    _t(ax, EDGE + 0.14, ky, "IDTrack, where only it disagrees: the share a limitation in its documentation "
+    _t(ax, EDGE + 0.14, ky, "IDTrack, where it disagrees: the share that a limitation in its documentation "
        "states, 0 to 100% along the rule", color=style.SECONDARY)
     return ky - lead / 2
 
