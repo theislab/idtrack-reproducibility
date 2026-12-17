@@ -12,12 +12,14 @@ four more tests of the same call.
   themselves; under that three things that happen to a row, each on the lane of its gene id (one gene under two
   names, which runs into the card of its answer; one name on two genes, whose older reading ends in a tie; an
   identifier of another database), each lane under the band of a name or of another database's identifier that lies
-  over the releases at which Ensembl attached it to the gene (`graph`, `card`);
-- c, the problem repaired (`repaired`): the call as one line, and the rows of the older sample paired with their own
-  gene's row in the newer by a join by name, by IDTrack from the names alone and by a join by gene id;
-- d, IDTrack in four more tests (`elsewhere`): four pairs of numbers of later figures, each the usual route (or
-  IDTrack given no release) beside IDTrack, IDTrack's in large numerals; its title says what is true of all four,
-  that the number on the right, IDTrack's, is the better.
+  over the releases at which Ensembl attached it to the gene, the successor by transcripts in the derived link's fill
+  (`graph`, `card`);
+- c, the problem repaired (`repaired`): its title the count IDTrack pairs from the names alone; the call as one line,
+  under it the two ways to run it (the Python package, the web app), and the rows of the older sample paired with
+  their own gene's row in the newer by a join by name, by IDTrack from the names alone and by a join by gene id;
+- d, IDTrack in four more tests (`elsewhere`): four rows of numbers of later figures, each the usual route beside
+  IDTrack, IDTrack's in large numerals, and in the first row, under the usual route, the join by gene ID; its title
+  says what is true of all four, that the number on the right, IDTrack's, is the better.
 
 Each panel is a function that takes the figure, the sources and its place in inches; `draw` places them from the top
 down. Every identifier, name, release and year drawn is read from the stored cases (`paper.cases`) or from the
@@ -41,7 +43,7 @@ from idtrack_reproducibility.paper.figures.panels import Sources, framed
 __all__ = ["DRAWN", "EVERY", "HEADLINE", "HEIGHT", "STEPS", "card", "dating_profile", "draw", "elsewhere", "graph",
            "idea", "joined", "lanes_key", "pages", "plain_axis", "problem", "ranking", "repaired", "steps"]
 
-HEIGHT = 6.22
+HEIGHT = 6.31
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
 HEADLINE = ("Joined by name, two gene lists of different dates turn renamed genes into differences; IDTrack dates "
             "each list from its own identifiers and follows every identifier through Ensembl's releases to the gene "
@@ -245,8 +247,9 @@ def ranking(ax, record: dict, left: float, right: float) -> None:
     the older sample as a bar over the band and in the newer sample as a bar under it, on one linear scale whose
     one tick stands at the left of the upper bars; under the bars one square per rank; under the squares an arc
     between the two names of one gene where the ranking holds both, as deep as the two stand apart, so that an arc
-    within another never meets it. A name that is one gene under two names is in the hue of names, any other in
-    grey: the two are keyed, with the arc, in the empty room over the right-hand bars."""
+    within another never meets it. A name that is one gene under two names (a renamed gene's row) is in the hue of
+    names, the row of any other gene in grey: the two are keyed, with the arc, in the empty room over the right-hand
+    bars."""
     g = COMB
     fold = record["measures"]["log2_ratio"]["top"]
     names = sorted(fold, key=lambda n: fold[n]["rank"])
@@ -300,7 +303,7 @@ def ranking(ax, record: dict, left: float, right: float) -> None:
     ax.add_patch(Arc((x - 0.05, ky + 0.025), 0.1, 0.09, theta1=180, theta2=360, edgecolor=style.INK, linewidth=0.5,
                      zorder=2))
     x -= 0.2
-    for hue, words in ((style.MUTED, "other"), (style.EXTERNAL, "renamed")):
+    for hue, words in ((style.MUTED, "other genes"), (style.EXTERNAL, "renamed genes")):
         said = _t(ax, x, ky, words, color=style.INK, ha="right")
         x -= D.text_width(said) + 0.035
         ax.add_patch(Rectangle((x - 0.06, ky - 0.03), 0.06, 0.06, facecolor=hue, edgecolor="none", zorder=3))
@@ -309,9 +312,9 @@ def ranking(ax, record: dict, left: float, right: float) -> None:
 
 def problem(fig, src: Sources, top: float) -> float:
     """Panel a: the two pages joined by name, the rows each join makes of one gene, and the ranking of the largest
-    fold differences. Returns the panel's foot."""
-    y = D.heading(fig, "a", _say(src, "{uc_lists.instance_same_gene} of the {uc_lists.instance_top} largest fold "
-                                      "differences are renamed genes"), LEFT, top)
+    fold differences; its title counts rows, of which several can be one gene's. Returns the panel's foot."""
+    y = D.heading(fig, "a", _say(src, "renamed genes account for {uc_lists.instance_same_gene} of the "
+                                      "{uc_lists.instance_top} rows with the largest fold differences"), LEFT, top)
     c = C.load("fig1")
     if c is None:
         raise sources.Awaited("the cases of the illustration (idtrack-repro paper cases)")
@@ -497,6 +500,16 @@ def _answer(ax, x: float, y: float, name: str | None, words: str | None = None, 
         _t(ax, ANSWERS + D.text_width(label) + 0.05, y, words)
 
 
+def _derived_bend(ax, x0: float, y0: float, x1: float, y1: float, z: float = 4.3) -> None:
+    """The successor by transcripts leaving one lane for another, as an S-curve from (x0, y0) to (x1, y1) as thick as
+    a path of Ensembl's record (`draw.bend`), in the derived link's one fill (`style.SUCCESSOR`: pale blue with a
+    blue outline), over a casing of paper."""
+    thick, edge = style.RIBBON["path"], style.SUCCESSOR["linewidth"]
+    D.bend(ax, x0, y0, x1, y1, z=z - 0.1, color=style.PAPER, width=thick + 1.6)
+    D.bend(ax, x0, y0, x1, y1, z=z, color=style.SUCCESSOR["edgecolor"], width=thick)
+    D.bend(ax, x0, y0, x1, y1, z=z + 0.05, color=style.SUCCESSOR["facecolor"], width=thick - 2 * edge)
+
+
 def lanes_key(ax, x: float, y: float, right: float) -> None:
     """The key of the lanes' marks, from (x, y) on lines `style.LEAD["small"]` apart, broken where an entry would
     pass `right`: each mark drawn as the lanes draw it, then its words."""
@@ -589,8 +602,9 @@ def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> Non
     database's identifier) over the releases at which Ensembl attached it to the gene. A row is read where its
     list's date (a dotted line down from its strip) meets the band, and followed along Ensembl's record to the
     target release. One gene under two names runs into the card of its answer (`card`); one name on two genes ends,
-    for the older list's row, in a tie of the lane's own gene and the gene that holds its transcripts (the ribbon
-    passes into that gene's lane, and the one mark of the tie stands at the end of the row's own lane); an id that
+    for the older list's row, in a tie of the lane's own gene and the gene that holds its transcripts (the successor
+    by transcripts passes into that gene's lane in the derived link's fill, `_derived_bend`, and the one mark of the
+    tie stands at the end of the row's own lane); an id that
     ends where a new id takes its name is followed by an inferred link, which leaves the lane within the id's last
     release for the name's band and comes down on the lane of the gene that carries the name there; an id that ends
     without a successor has no gene; an identifier of another database is read at the last release that attaches
@@ -673,7 +687,7 @@ def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> Non
                           and P.base_id(s["to"]) in ys and P.base_id(s["to"]) != r["gene"]]
                 if r["status"] == "tie":  # the lane's own gene and the gene that holds its transcripts: one mark
                     for other in others:
-                        D.bend(ax, x_end - 0.4, ly, x_end - 0.13, ys[other], "record", "path", z=4.3)
+                        _derived_bend(ax, x_end - 0.4, ly, x_end - 0.13, ys[other], z=4.3)
                     _answer(ax, x_end, ly, ", ".join(name_at(t, last) for t in [r["gene"], *others]), "a tie",
                             tied=True)
                 else:
@@ -774,7 +788,7 @@ def idea(fig, src: Sources, top: float) -> float:
     held = c["made_with"]["graph"]["releases"]
     if src.raw("cost.releases") not in (None, held[1] - held[0] + 1):
         raise ValueError("the releases a call reads against are not the releases of the stored cases' graph")
-    y = D.heading(fig, "b", "history travel: IDTrack dates each list and follows each identifier to its current gene",
+    y = D.heading(fig, "b", "history travel: IDTrack dates each list and follows each ID to the chosen release",
                   LEFT, top)
     y = steps(fig, EDGE, y - 0.015)
     needs = _heights(c)["height"]
@@ -785,8 +799,15 @@ def idea(fig, src: Sources, top: float) -> float:
 
 # ---- c: the problem repaired ---------------------------------------------------------------------------------------
 
+TITLE_C = ("IDTrack pairs {uc_lists.instance_names_alone_own_rows} of {uc_lists.instance_names_alone_rows} rows\n"
+           "with their own gene, from names alone")
+"""Panel c's title, its result: the rows of the older sample that IDTrack, given their names alone, pairs with their
+own gene's row in the newer, of the rows it reads (`SAMPLES`, `SAMPLES_OF`)."""
 CALL = 'api.convert_many(ids, from_release="infer")'
 """The call of the package's own interface that dates a whole list from its own identifiers and reads it there."""
+WAYS = "Python: `pip install idtrack` · browser: idtrack.app"
+"""The two ways to run the call, on one line under it: the package as it installs (the command, code, between
+backticks, which the sheet does not draw), and the web app's address."""
 SAMPLES = (
     ("joined by name", "usual", False, "{uc_lists.instance_names_alone_name_rows}"),
     ("IDTrack, from names alone", "idtrack", True, "{uc_lists.instance_names_alone_own_rows}"),
@@ -806,25 +827,27 @@ def _count(src: Sources, template: str) -> float:
 
 
 def repaired(fig, src: Sources, top: float, left: float, right: float) -> float:
-    """Panel c, the opening example closed: the call as the package writes it, in one line on a grey ground; under
-    it the rows of the older sample that pair with their own gene's row in the newer by three routes (`SAMPLES`),
-    each a bar on a track the length of all the rows, its mark before its words and its count after the bar; and
-    under them what the counts are of. Returns the panel's foot."""
+    """Panel c, the opening example closed: its title the result (`TITLE_C`); the call as the package writes it, in
+    one line on a grey ground, and under it the two ways to run it (`WAYS`); then the rows of the older sample that
+    pair with their own gene's row in the newer by three routes (`SAMPLES`), each a bar on a track the length of all
+    the rows, its mark before its words and its count after the bar; and under them what the counts are of. Returns
+    the panel's foot."""
     edge = left + INDENT
-    y = D.heading(fig, "c", "one call repairs the join\nfrom the names alone", left, top)
-    tall = 0.86
+    y = D.heading(fig, "c", _say(src, TITLE_C), left, top)
+    tall = 0.97
     ax = blank(fig, 0.0, y - tall, style.WIDTH, tall, xlim=(0, style.WIDTH), ylim=(0, tall))
     ax.add_patch(Rectangle((edge, tall - 0.22), right - edge, 0.17, facecolor=style.LANE, edgecolor="none",
                            zorder=1))
     call = _t(ax, (edge + right) / 2, tall - 0.135, CALL, color=style.INK, ha="center", fontweight="bold")
-    if D.text_width(call) > right - edge - 0.02:
-        raise ValueError("the call does not fit its ground")
+    ways = _t(ax, (edge + right) / 2, tall - 0.3, WAYS.replace("`", ""), color=style.INK, ha="center")
+    if max(D.text_width(call), D.text_width(ways)) > right - edge - 0.02:
+        raise ValueError("the call or the ways to run it do not fit the call's ground")
     value_x = right - 0.07
     bar1 = value_x - 0.42
     bar0 = bar1 - 0.3
     of = _count(src, SAMPLES_OF)
     for k, (words, kind, filled, count) in enumerate(SAMPLES):
-        yy = tall - 0.34 - k * 0.135
+        yy = tall - 0.45 - k * 0.135
         D.mark(ax, edge + 0.04, yy, kind, filled, 3.6 if kind != "other" else 3.3)
         _t(ax, edge + 0.11, yy, words, "label", style.INK, fontweight="bold" if kind == "idtrack" else "normal")
         ax.add_patch(Rectangle((bar0, yy - 0.03), bar1 - bar0, 0.06, facecolor=style.LANE, edgecolor="none",
@@ -833,7 +856,7 @@ def repaired(fig, src: Sources, top: float, left: float, right: float) -> float:
                                facecolor=style.HISTORY if kind == "idtrack" else style.ROUTE_GREY[kind], zorder=2))
         _t(ax, value_x, yy, _say(src, count), "label", style.INK, ha="right",
            fontweight="bold" if kind == "idtrack" else "normal")
-    _t(ax, edge, tall - 0.34 - len(SAMPLES) * 0.135 - 0.005,
+    _t(ax, edge, tall - 0.45 - len(SAMPLES) * 0.135 - 0.005,
        _say(src, "rows paired with their own gene, of " + SAMPLES_OF))
     return y - tall
 
@@ -844,32 +867,33 @@ SHARED = "after.uc_lists.shared_references"
 """The rows of the table of analyses made after the opening that hold the census's shared references read with their
 gene ids hidden: `<SHARED>.all.<route>.right_weighted`, the share of rows read to their own gene, each reference
 weighted by the series that carry it; `<SHARED>.references_tested`, the references read."""
-UNDATED = "after.uc_lists.rows.human.idtrack_undated.wrong"
-"""The row of the table of analyses made after the opening that counts the rows of the held-out human deposits of
-names alone that IDTrack, given no release, puts on another gene, among all their rows (its n)."""
 PAIRS = (
+    ("molecules on the right gene", "by name and by gene ID;\nof a possible {valc:recount.within_best}%",
+     ("usual", False, "{valc:recount.within_symbol}%"),
+     ("other", False, "{valc:recount.within_exact_id}%"),
+     ("idtrack", True, "{valc:recount.within_idtrack}%")),
     ("gene IDs from names alone", "exact matching; {aftk:" + SHARED + ".references_tested} references",
      ("usual", False, "{aft:" + SHARED + ".all.exact_target.right_weighted}"),
      ("idtrack", True, "{aft:" + SHARED + ".all.idtrack_selfdated.right_weighted}")),
-    ("rows on another gene", "IDTrack not dated; {aftn:" + UNDATED + "} rows",
-     ("idtrack", False, "{aftk:" + UNDATED + "}"),
-     ("idtrack", True, "{uc_lists.idtrack_another_human}")),
     ("names printed with primers", "HGNC’s table; {uc_lncrna.primers_names} names",
      ("usual", False, "{uc_lncrna.primers_committee_right}"),
      ("idtrack", False, "{uc_lncrna.primers_idtrack_right}")),
-    ("gene IDs CELLxGENE removed", "its own rule; {portal.judged} IDs",
+    ("IDs CELLxGENE Discover removed", "the portal’s migration; {portal.judged} IDs",
      ("usual", False, "{portal.rule_restored}"),
      ("idtrack", True, "{portal.idtrack_restored}")),
 )
-"""Four pairs of numbers of later figures: each its words; in grey the route of its first number and what the two
-numbers count in; then the two numbers, each with the kind of its mark, whether the mark is filled (IDTrack: the
-list dated, or given no release) and the number as the figures' words write it (a stated key, or a row of the table
-of analyses made after the opening). In order: the rows of the census's shared references, read with their gene ids
-hidden, that are given their own gene ID (exact matching to the current table; IDTrack dating each list by itself); the
-rows of the held-out human deposits of names alone put on another gene (IDTrack given no release; IDTrack dating
-each list by itself); names that papers print with primers, matched to the gene the primers amplify (HGNC's table;
-IDTrack given no release); gene ids that a portal's change of release removed, restored to the right gene (the
-portal's own rule; IDTrack given the portal's release)."""
+"""Four rows of numbers of later figures, in the order of the figures that show them (3c, 3f, 4b and 7b), each the
+usual route beside IDTrack: each its words; in grey the routes of the numbers before IDTrack's and what the numbers
+count in (on two lines where a row has a third number); then the numbers, each with the kind of its mark, whether
+the mark is filled (IDTrack at the list's date or release; open: given no release) and the number as the figures'
+words write it (a stated key, or a row of the table of analyses made after the opening), IDTrack's last. In order:
+the molecules of the recounted library's held-out genes placed on the right gene (exact matching by name, and by gene
+ID, the triangle of a join by gene ID: IDTrack converts the library's gene IDs; IDTrack given the library's release),
+with the most that any relabeling can place; the rows of the census's shared references, read with their gene ids
+hidden, that are given their own gene ID (exact matching to the current table; IDTrack dating each list by itself);
+names that papers print with primers, matched to the gene the primers amplify (HGNC's table; IDTrack given no
+release); gene ids that a portal's change of release removed, restored to the right gene (the portal's migration as
+run; IDTrack given the portal's release)."""
 KEY = (("usual", False, "the usual route"), ("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False]),
        ("other", False, D.TRIANGLE[False]))
 """The marks of panels c and d, keyed on one line under them, IDTrack's circle and the triangle in the words every
@@ -877,26 +901,35 @@ sheet keys them with (`draw.CALLED`, `draw.TRIANGLE`)."""
 
 
 def elsewhere(fig, src: Sources, top: float, left: float, right: float) -> float:
-    """Panel d: four pairs of numbers (`PAIRS`), each on two lines: its words, and in grey the route of its first
-    number with what the numbers count in; at the right its two numbers, each after its mark, the second (IDTrack)
-    in large bold numerals. Returns the panel's foot."""
+    """Panel d: the rows of numbers of `PAIRS`, each on two lines (three where its grey words take two): its words,
+    and in grey the routes of the numbers before IDTrack's with what the numbers count in; at the right the numbers,
+    each after its mark: IDTrack's in large bold numerals in the last column, the others in the column before it, one
+    above the other where a row has two. Returns the panel's foot."""
     edge = left + INDENT
-    y = D.heading(fig, "d", "IDTrack does better in four more tests", left, top)
-    pitch, tall = 0.265, 0.04 + 0.265 * len(PAIRS)
+    y = D.heading(fig, "d", "IDTrack does better than the usual route\nin four more tests", left, top)
+    pitch, line = 0.25, style.LEAD["small"]
+    heights = [pitch + line * sub.count("\n") for _, sub, *_ in PAIRS]
+    tall = 0.04 + sum(heights)
     ax = blank(fig, 0.0, y - tall, style.WIDTH, tall, xlim=(0, style.WIDTH), ylim=(0, tall))
     second = right - 0.03
-    first = second - 0.57
-    for k, (words, sub, before, after) in enumerate(PAIRS):
-        yy = tall - 0.085 - k * pitch
+    first = second - 0.6
+    yy = tall - 0.085
+    for k, (words, sub, *numbers) in enumerate(PAIRS):
         _t(ax, edge, yy, words, "label", style.INK)
-        _t(ax, edge, yy - 0.118, _say(src, sub))
+        for j, part in enumerate(sub.split("\n")):
+            _t(ax, edge, yy - 0.118 - j * line, _say(src, part))
         if k:
             ax.plot([edge, right], [yy + 0.085] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
-        for x, (kind, filled, number), size, bold in ((first, before, 7.5, False), (second, after, 9.5, True)):
-            said = ax.text(x, yy - 0.05, _say(src, number), fontsize=size, ha="right", va="center",
+        *before, after = numbers
+        levels = [yy - 0.05] if len(before) == 1 else [yy - j * 0.118 for j in range(len(before))]
+        placed = [(first, at, number, 7.5, False) for at, number in zip(levels, before)]
+        placed.append((second, sum(levels) / len(levels), after, 9.5, True))
+        for x, at, (kind, filled, number), size, bold in placed:
+            said = ax.text(x, at, _say(src, number), fontsize=size, ha="right", va="center",
                            color=style.INK if bold else style.SECONDARY, fontweight="bold" if bold else "normal",
                            zorder=6)
-            D.mark(ax, x - D.text_width(said) - 0.06, yy - 0.05, kind, filled, 3.8 if bold else 3.4)
+            D.mark(ax, x - D.text_width(said) - 0.06, at, kind, filled, 3.8 if bold else 3.4)
+        yy -= heights[k]
     return y - tall
 
 

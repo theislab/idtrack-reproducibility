@@ -1,0 +1,20 @@
+{
+ "idtrack": "0.2.0",
+ "code": [
+  "from idtrack import API, read_gene_list",
+  "api = API.open(\"graph_homo_sapiens_assembly38_min48_max116.npz\")",
+  "names = read_gene_list(\"GSM4134617_CY155_blood-genes.tsv.gz\").symbols",
+  "table = api.convert_many(names, from_release=\"infer\", to_database=\"HGNC Symbol\")",
+  "print(table.provenance.options[\"dating\"])",
+  "for name, row in zip(names, table):",
+  "    if name in (\"GNB2L1\", \"MEG8\", \"ATP5E\", \"C19orf43\"):",
+  "        print(f\"{name:<9} {row.status:<10} {', '.join(row.targets())}\")"
+ ],
+ "output": [
+  "written at Ensembl 84 (March 2016), GRCh38; by its symbols, 33660 of 33660 identifiers found",
+  "GNB2L1    converted  RACK1",
+  "MEG8      tie        MIR493HG, MEG8",
+  "ATP5E     converted  ATP5F1E",
+  "C19orf43  converted  TRIR"
+ ]
+}
