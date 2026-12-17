@@ -813,7 +813,7 @@ PAIRS = (
     ("molecules on the right gene", "by name and by gene ID;\nof a possible {valc:recount.within_best}%",
      ("usual", False, "{valc:recount.within_symbol}%"),
      ("other", False, "{valc:recount.within_exact_id}%"),
-     ("idtrack", True, "{valc:recount.within_idtrack}%")),
+     ("idtrack", True, "{valc:recount.within_idtrack}%", "from gene IDs")),
     ("gene IDs from names alone", "exact matching; {aftk:" + SHARED + ".references_tested} references",
      ("usual", False, "{aft:" + SHARED + ".all.exact_target.right_weighted}"),
      ("idtrack", True, "{aft:" + SHARED + ".all.idtrack_selfdated.right_weighted}")),
@@ -828,7 +828,8 @@ PAIRS = (
 usual route beside IDTrack: each its words; in grey the routes of the numbers before IDTrack's and what the numbers
 count in (on two lines where a row has a third number); then the numbers, each with the kind of its mark, whether
 the mark is filled (IDTrack at the list's date or release; open: given no release) and the number as the figures'
-words write it (a stated key, or a row of the table of analyses made after the opening), IDTrack's last. In order:
+words write it (a stated key, or a row of the table of analyses made after the opening), IDTrack's last, with what
+IDTrack reads where it is not names, in grey under its number. In order:
 the molecules of the recounted library's held-out genes placed on the right gene (exact matching by name, and by gene
 ID, the triangle of a join by gene ID: IDTrack converts the library's gene IDs; IDTrack given the library's release),
 with the most that any relabeling can place; the rows of the census's shared references, read with their gene ids
@@ -846,7 +847,8 @@ def elsewhere(fig, src: Sources, top: float, left: float, right: float) -> float
     """Panel d: the rows of numbers of `PAIRS`, each on two lines (three where its grey words take two): its words,
     and in grey the routes of the numbers before IDTrack's with what the numbers count in; at the right the numbers,
     each after its mark: IDTrack's in large bold numerals in the last column, the others in the column before it, one
-    above the other where a row has two. Returns the panel's foot."""
+    above the other where a row has two; under IDTrack's number, in grey, what it reads where it is not names.
+    Returns the panel's foot."""
     edge = left + INDENT
     y = D.heading(fig, "d", "IDTrack does better than the usual route\nin four more tests", left, top)
     pitch, line = 0.25, style.LEAD["small"]
@@ -865,7 +867,9 @@ def elsewhere(fig, src: Sources, top: float, left: float, right: float) -> float
         *before, after = numbers
         levels = [yy - 0.05] if len(before) == 1 else [yy - j * 0.118 for j in range(len(before))]
         placed = [(first, at, number, 7.5, False) for at, number in zip(levels, before)]
-        placed.append((second, sum(levels) / len(levels), after, 9.5, True))
+        placed.append((second, sum(levels) / len(levels), after[:3], 9.5, True))
+        if len(after) > 3:  # what IDTrack reads, under its number, on the line of the grey words' last
+            _t(ax, second, yy - 0.118 - (len(sub.split("\n")) - 1) * line, after[3], ha="right")
         for x, at, (kind, filled, number), size, bold in placed:
             said = ax.text(x, at, _say(src, number), fontsize=size, ha="right", va="center",
                            color=style.INK if bold else style.SECONDARY, fontweight="bold" if bold else "normal",
