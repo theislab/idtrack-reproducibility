@@ -300,8 +300,9 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
     """The mutation tables study by study: held-out rows read right by the usual route (the row's symbol), the
     sources tried in turn and IDTrack, on an axis from 60 % (every share lies above it), and beside it, on a scale of
     its own, the rows each puts on another gene; under a rule the same rows by what a row carries (a symbol only or an
-    NCBI gene id), the two routes the table of analyses made after the opening compares, with their values. The
-    title's words stand only where IDTrack is ahead on the rows with a symbol only and behind on those with an NCBI
+    NCBI gene id), the two routes the table of analyses made after the opening compares, with their values, under
+    each group's rows and studies the rows the standard decides (the shares' denominator); IDTrack's open circle on
+    the paper's colour, so that it reads as open over the square. The title's words stand only where IDTrack is ahead on the rows with a symbol only and behind on those with an NCBI
     gene id, as the printed values read; IDTrack's value is in bold only where it is the higher."""
     names = {kind: {r: f"after.crossmodal.mutations_right.{kind}.{r}" for r in ("coalesced", "idtrack")}
              for kind in ("symbol_only", "ncbi_id")}
@@ -365,8 +366,10 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             if route not in got:
                 continue
             z = 5 if kind == "idtrack" else 4
-            open_mark(ax, shares[kind], yc, kind, filled, 3.4 if kind == "usual" else 3.1, z=z)
-            open_mark(hx, float(got[route]["another_share"]), yc, kind, filled, 2.6, color=style.HARM, z=z)
+            open_mark(ax, shares[kind], yc, kind, filled, 3.4 if kind == "usual" else 3.1, z=z,
+                      ground=kind == "idtrack")
+            open_mark(hx, float(got[route]["another_share"]), yc, kind, filled, 2.6, color=style.HARM, z=z,
+                      ground=kind == "idtrack")
     # under the rule: the rows by what they carry, the two routes the after table compares
     y -= 0.4
     ax.plot([lo, hi], [y, y], color=style.SECONDARY, linewidth=0.4, zorder=2)
@@ -376,7 +379,8 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
         yc = y + block - 0.6
         _at(ax, lo, yc, f"rows with {words}", to_label, "small")
         _at(ax, lo, yc - 1.05, src.words(f"{{aftk:after.crossmodal.mutations_rows.{kind}}} rows of "
-                                         f"{{aftk:after.crossmodal.mutations_studies.{kind}}} studies"),
+                                         f"{{aftk:after.crossmodal.mutations_studies.{kind}}} studies, "
+                                         f"{{aftn:{names[kind]['idtrack']}}} decided"),
             to_label, "small", color=style.SECONDARY)
         track(yc)
         row = kinds.get(value, {})
@@ -391,9 +395,9 @@ def mutations(fig, src: Sources, top: float, bottom: float, left: float, right: 
             mine = kind_ == "idtrack"
             ax.plot([float(x["right_low"]), float(x["right_high"])], [yc, yc], color=style.ROUTE_GREY[kind_],
                     linewidth=0.9, zorder=3, solid_capstyle="butt")
-            open_mark(ax, xs[r], yc, kind_, filled, 3.1, z=5 if mine else 4)
+            open_mark(ax, xs[r], yc, kind_, filled, 3.1, z=5 if mine else 4, ground=mine)
             open_mark(hx, float(x["another"]) / float(x["units"]), yc, kind_, filled, 2.6, color=style.HARM,
-                  z=5 if mine else 4)
+                      z=5 if mine else 4, ground=mine)
             D.mark(ax, lo, yc - 2.1, kind_, filled, 2.6, z=5,
                    transform=ax.transData + ScaledTranslation((at + 3.0) / 72, 0, fig.dpi_scale_trans))
             value = _at(ax, lo, yc - 2.1, src.words(f"{{aft:{names[kind][r]}}}"), at + 8.0, "small",

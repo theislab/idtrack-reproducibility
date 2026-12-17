@@ -332,15 +332,16 @@ def outcomes(src: Sources) -> list[tuple[str, str, dict[str, list]]]:
 
 
 def open_mark(ax, x: float, y: float, kind: str, filled: bool, size: float, color: str | None = None,
-              z: float = 5) -> None:
+              z: float = 5, ground: bool = False) -> None:
     """A route's mark (`draw.mark`); an open mark is drawn as its outline alone, so that a mark it lies on (the
-    careful route's square under IDTrack's circle) shows through it."""
+    careful route's square under IDTrack's circle) shows through it; with `ground` on the paper's colour, so that it
+    reads as open over a filled mark of the same size, whose corners show around it."""
     if filled:
         D.mark(ax, x, y, kind, True, size, color=color, z=z)
         return
     grey = color or style.ROUTE_GREY[kind]
     ax.plot([x], [y], marker=style.MARKS[kind], markersize=size, linestyle="none", zorder=z, clip_on=False,
-            markerfacecolor="none", markeredgecolor=grey, markeredgewidth=0.7)
+            markerfacecolor=style.PAPER if ground else "none", markeredgecolor=grey, markeredgewidth=0.7)
 
 
 RISE = 0.27
