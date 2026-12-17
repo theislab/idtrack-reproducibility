@@ -17,7 +17,8 @@
   `paper.accessions` included;
 - `generated/supp_table1_summary.tex` to `supp_table4_summary.tex`: the rows of the printed summary of each (by
   experiment, the count of numbers; by part of the third, what the part asks, its rows and how many are of the
-  held-out half; by task of the fourth, what it asks and the tools that pose it).
+  held-out half; by task of the fourth, in human, each tool's agreement with Ensembl's tables beside IDTrack's answer
+  on the same lines).
 
 The files are tab-separated text in UTF-8 with one header row and nothing else, so that a spreadsheet, R or pandas
 opens them as they are; the columns are described in the README beside them, not in a comment line that a reader's
@@ -215,8 +216,8 @@ TASK_WORDS = {"a": "an Ensembl gene ID of an earlier release, to its gene of rel
               "d": "a previous symbol, an alias or a synonym",
               "e": "an identifier of another database (NCBI gene ID, RefSeq or UniProt accession)"}
 """What each task of the comparison asks (docs/families/g.md, "The tasks and the lines")."""
-ENDPOINTS = {"ensembl_rest_lookup": "ensembl_rest"}
-"""A subject of the comparison that is another endpoint of a tool, by the tool: the summary counts tools."""
+SHOWN = "homo_sapiens"
+"""The organism of Supplementary Table 4's printed rows; the file holds every organism."""
 TABLE4 = (("subject", "the tool queried (ensembl_rest_lookup: Ensembl REST's lookup by symbol; ncbi_files: NCBI's "
                       "gene files resolved as NCBI's README describes; orgdb, ensdb: Bioconductor's org.*.eg.db and "
                       "the EnsDb of Ensembl 113)"),
@@ -405,10 +406,36 @@ def _tool(subject: str) -> str:
     return latex_text(SUBJECT_NAMES.get(subject, subject).replace("`", "").replace("\\*", "*"))
 
 
+def _pct(share: str) -> str:
+    return f"{100 * float(share):.1f}"
+
+
+def rows4(t4: str) -> list[str]:
+    """Supplementary Table 4's printed rows: for each task, a line of what it asks, then each tool scored on it in
+    `SHOWN` (form best, at least one line kept), highest agreement first: the lines its agreement is computed on, its
+    agreement with Ensembl's tables by the exact test with its 95% Wilson interval, and IDTrack's answer on the same
+    kept lines by the exact test (`idtrack_agreement_answer`), each as a percentage; a task without such a tool is
+    left out."""
+    rows = [r for r in csv.DictReader(io.StringIO(t4), delimiter="\t")
+            if r["organism"] == SHOWN and r["form"] == "best" and r["kept"] and int(r["kept"])
+            and r["agreement_all"]]
+    out = []
+    for task in sorted({r["task"] for r in rows}):
+        mine = sorted((r for r in rows if r["task"] == task), key=lambda r: (-float(r["agreement_all"]),
+                                                                              _tool(r["subject"])))
+        out += ["\\addlinespace"] if out else []
+        out.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{task}}}, {latex_text(TASK_WORDS.get(task, ''))}}} \\\\")
+        for r in mine:
+            judged = sum(int(r[c] or 0) for c in ("agree_all", "disagree_all", "error_all"))
+            idtrack = _pct(r["idtrack_agreement_answer"]) if r["idtrack_agreement_answer"] else "--"
+            out.append(f"{_tool(r['subject'])} & {_count(judged)} & {_pct(r['agreement_all'])} "
+                       f"({_pct(r['wilson_low_all'])}--{_pct(r['wilson_high_all'])}) & {idtrack} \\\\")
+    return out
+
+
 def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4: str) -> dict[int, str]:
     """{table: its printed summary's rows}: Tables 1 and 2 by experiment (the paper's own files last), Table 3 by
-    part, Table 4 by task (the tools that pose a line of it in some organism; in each task and in all, an endpoint of
-    a tool counted with the tool, `ENDPOINTS`)."""
+    part, Table 4 by task (`rows4`)."""
     by = Counter(r[3] for r in t1)
     halves_ = {h: Counter(r[3] for r in t1 if r[2] == h) for h in ("held-out", "open", "both", "")}
     rows1 = [[latex_text(e) if e else "the paper's own files", _count(by[e]),
@@ -425,18 +452,14 @@ def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4:
     rows3 = [[p, latex_text(PART_ASKS[p]), _count(by3[p]), _count(held3[p])]
              for p in sorted(by3, key=lambda p: tuple(int(x) for x in p.split(".")))]
     rows3.append(["", "all", _count(len(t3)), _count(sum(held3.values()))])
-    rows4_ = list(csv.DictReader(io.StringIO(t4), delimiter="\t"))
-    posing = {t: sorted({ENDPOINTS.get(r["subject"], r["subject"]) for r in rows4_ if r["task"] == t
-                         and int(r["posed"])}, key=_tool)
-              for t in sorted({r["task"] for r in rows4_})}
-    rows4 = [[t, latex_text(TASK_WORDS.get(t, "")), _count(len(s)), ", ".join(_tool(x) for x in s) or "--"]
-             for t, s in posing.items()]
-    rows4.append(["", "all tasks", _count(len({ENDPOINTS.get(r["subject"], r["subject"]) for r in rows4_})), ""])
     return {1: _summary("Supplementary Table 1's summary (experiment, numbers, held-out, open, both, no half)",
                         rows1),
             2: _summary("Supplementary Table 2's summary (experiment, accuracies, differing)", rows2),
             3: _summary("Supplementary Table 3's summary (part, what it asks, rows, held-out)", rows3),
-            4: _summary("Supplementary Table 4's summary (task, what it asks, tools that pose it, the tools)", rows4)}
+            4: "\n".join(["% Generated by `idtrack-repro paper supplementary --to` (idtrack-reproducibility): the "
+                           "rows of Supplementary Table 4's summary (by task, in human: tool, lines, agreement with "
+                           "its 95% CI, IDTrack's answer on the same lines).", "% Never edited by hand.",
+                           *rows4(t4)]) + "\n"}
 
 
 def written(repository: Path, manuscript: Path) -> dict[str, str]:

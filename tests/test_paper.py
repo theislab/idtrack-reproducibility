@@ -1961,8 +1961,14 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     published = {v: k for k, v in SU.TABLE4_NAMES.items()}  # the published table names right and wrong
     columns = [published.get(name, name) for name, _ in SU.TABLE4]
     cell = {"subject": "x_tool", "form": "best", "organism": "homo_sapiens"}
-    body = "".join("\t".join({**cell, "task": t, "posed": n}.get(c, "") for c in columns) + "\n"
-                   for t, n in (("a", "0"), ("b", "9")))
+    scored = {"posed": "9", "kept": "9", "right_all": "8", "wrong_all": "1", "error_all": "0",
+              "rate_all": "0.8888888888888888", "wilson_low_all": "0.565", "wilson_high_all": "0.9801",
+              "idtrack_rate_answer": "1.0"}
+    lines4 = [{**cell, "task": "a", "posed": "0"}, {**cell, "task": "b", **scored},
+              {**cell, **scored, "subject": "y_tool", "task": "b", "right_all": "9", "wrong_all": "0",
+               "rate_all": "1.0", "wilson_low_all": "0.7", "wilson_high_all": "1.0"},
+              {**cell, **scored, "organism": "mus_musculus", "task": "c"}]
+    body = "".join("\t".join(r.get(c, "") for c in columns) + "\n" for r in lines4)
     tools = "\t".join(columns) + "\n" + body
     (repo / SU.TOOLS).parent.mkdir(parents=True)
     (repo / SU.TOOLS).write_text(tools)
@@ -1996,12 +2002,33 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     head4, _, body4 = (ms / SU.FOLDER / SU.FILES[4]).read_text().partition("\n")
     assert body4 == body and head4.split("\t") == [name for name, _ in SU.TABLE4]
     assert "agree_all" in head4 and "right_all" not in head4 and "right_all" in tools
+    # its printed rows: in human, by task, each tool scored (highest agreement first) beside IDTrack's answer; a task
+    # no tool was scored on in human, and the rows of another organism, are left out
     four = (ms / "generated" / SU.SUMMARIES[4]).read_text().splitlines()[2:]
-    assert four[0] == f"a & {SU.TASK_WORDS['a']} & 0 & -- \\\\" and four[1].endswith("& 1 & x\\_tool \\\\")
-    assert four[-1] == " & all tasks & 1 &  \\\\"
+    assert four == [f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{b}}, {SU.TASK_WORDS['b']}}} \\\\",
+                    "y\\_tool & 9 & 100.0 (70.0--100.0) & 100.0 \\\\",
+                    "x\\_tool & 9 & 88.9 (56.5--98.0) & 100.0 \\\\"]
     (ms / SU.FOLDER / SU.FILES[3]).write_text("edited")
     assert SU.check(repo, ms) == [f"{ms / SU.FOLDER / SU.FILES[3]}: not what `idtrack-repro paper supplementary --to` "
                                   "writes from the stored tables"]
+
+
+def test_no_tool_agrees_with_ensembls_tables_more_often_than_idtracks_answer():
+    """What the paper says of the comparison with other tools (the scorecard's section of the Results and the title of
+    Supplementary Table 4), read from the published table: in the form the tools are scored in (best), no tool agrees
+    with Ensembl's tables by the exact test more often than IDTrack's answer on the same kept lines, in any task or
+    organism; in human every tool agrees less often, except on current gene IDs (task b)."""
+    import csv as _csv
+    from pathlib import Path
+
+    from idtrack_reproducibility.paper import supplementary as SU
+
+    with open(Path(__file__).resolve().parents[1] / SU.TOOLS, newline="") as fh:
+        rows = [r for r in _csv.DictReader(fh, delimiter="\t")
+                if r["form"] == "best" and r["kept"] and int(r["kept"]) and r["rate_all"]]
+    assert rows and all(float(r["rate_all"]) <= float(r["idtrack_rate_answer"]) for r in rows)
+    human = [r for r in rows if r["organism"] == SU.SHOWN and r["task"] != "b"]
+    assert human and all(float(r["rate_all"]) < float(r["idtrack_rate_answer"]) for r in human)
 
 
 def test_the_accessions_are_told_by_pattern_counted_once_and_listed_where_first_named(tmp_path, monkeypatch):
