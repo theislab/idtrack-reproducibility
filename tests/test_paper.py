@@ -1351,6 +1351,11 @@ def test_the_real_tasks_are_one_constant_of_the_design_and_extended_data_table_2
     assert {r["made"] for r in rows} <= {words for words, _ in design.CALLS.values()}
     assert rows[2]["usual"].endswith("\\valk{fig3.primers.today} of \\valn{fig3.primers.today}")  # a share of none
     assert T.route_cell(T.Way("", T.NO_MARK)) == "--"
+    assert rows[1]["usual"].endswith(": \\val{survey.stated_share}")  # no usual route: the share that says why
+    assert T.route_cell(T.Way("words", T.NO_MARK), "a.b") == "words: \\val{a.b}"
+    usual = {"words": "by name", "key": "survey.stated_share"}  # a task of NO_ROUTE given a usual route
+    routed = (design.TASK_ROUTES[0], {**design.TASK_ROUTES[1], "usual": usual}) + design.TASK_ROUTES[2:]
+    assert any("tasks.NO_ROUTE" in p and "has a usual route" in p for p in T.problems(routes=routed))
     assert T.latex_words("{valc:a.b}% of {aftn:after.x.y}") == "\\valc{a.b}\\% of \\aftn{after.x.y}"
 
 

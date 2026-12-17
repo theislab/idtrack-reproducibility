@@ -292,7 +292,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                         "call": made_cell(p["call"]), "idtrack": own["idtrack"],
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.idtrack_minus_history_first", True), "verdict": "--"})
-            out.append({"kind": "\\hspace{1em}the file, then IDTrack",
+            out.append({"kind": "\\hspace{1em}the file, then IDTrack, against the file alone",
                         "call": made_cell(p["call"]), "idtrack": _after_cell(f"{prefix}.history_then_idtrack_right"),
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.history_then_idtrack_minus_history_first", True),

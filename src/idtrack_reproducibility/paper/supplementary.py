@@ -75,15 +75,16 @@ PART_ASKS = {
     "5.2": "the recounted library and the census of symbols: where each route places the molecules it misplaces, and "
            "what symbol updaters change and why",
     "5.3": "retired gene IDs compared with Ensembl's own services: where IDTrack and the services differ",
-    "5.4": "the nomenclature authorities, NCBI and UniProt: what each maker's own history decides, and where it gives "
-           "no answer",
+    "5.4": "the nomenclature authorities, NCBI and UniProt: what each database's own history decides, and where it "
+           "gives no answer",
     "5.5": "Ensembl's record, the sequence and the organisms: how often each kind of answer agrees with the sequence, "
            "by organism",
     "5.6": "names matched through time: the primers, the association papers and the signatures, by kind of name, and "
            "how often the release dated from a paper's names changes the answer; the association papers by NCBI's "
            "symbol of their date",
-    "5.7": "one call across data types: every table and task, judged as the scorecard judges, and the rows only "
-           "IDTrack answers",
+    "5.7": "one call across data types: every table and task judged as the scorecard judges; the legacy tumor "
+           "matrix, the mutation rows by the identifier they carry, and the probe sets whose NCBI gene ID was "
+           "withdrawn, route by route",
     "5.8": "gene lists, CELLxGENE Discover, CellTypist, scGPT and pooled datasets: the deposits behind the count "
            "tables route by route, the lists of 10x Genomics, the models' vocabularies, the datasets' pairs by "
            "distance in releases and CELLxGENE Discover in mouse",

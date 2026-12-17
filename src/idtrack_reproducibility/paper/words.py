@@ -32,8 +32,11 @@ PRINTED = (
                                   "record"),
     ("the release's own file", "the reference's file, both tiers"),
     ("the portal's rule", "the portal's migration as run"),
-    ("under a tenth state one", "no usual route (fewer than a tenth state one, by fixed patterns)"),
+    ("under a tenth state one", "no usual route; series that state a release by fixed patterns"),
     ("stated releases", "stated lists"),
+    # a route counted on its own n, another population than the task's, says which; a resource is named
+    ("where both lists carry ids", "where both lists carry IDs, over the whole older list"),
+    ("a published guesser", "genevintage, both halves"),
     # the current release, not a day
     ("today's table", "the current table"),
     ("today's data", "current data"),
@@ -47,7 +50,7 @@ PRINTED = (
     # a range includes a release
     ("the statement held", "the stated release included"),
     # the resources by their names
-    ("a published guesser", "genevintage"),
+    ("Ensembl's history service", "Ensembl's REST service"),
     ("join a deposit to a portal's genes", "join a deposit to CELLxGENE Discover's genes"),
     ("move a portal's pinned release", "move CELLxGENE Discover's pinned release"),
     ("apply a classifier under a portal's names", "apply CellTypist under CELLxGENE Discover's names"),
@@ -62,7 +65,6 @@ PRINTED = (
     ("gene id", "gene ID"),
     ("protein ids", "protein IDs"),
     ("removed ids", "removed IDs"),
-    ("carry ids", "carry IDs"),
     ("retired id", "retired ID"),
     ("the id's release", "the ID's release"),
 )
