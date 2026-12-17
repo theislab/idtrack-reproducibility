@@ -36,7 +36,7 @@ PARTS = {"5.1": "part1_survey", "5.2": "part2_recount_knowledge", "5.3": "part3_
          "5.7": "part7_crossmodal", "5.8": "part8_lists_portal_models", "5.9": "part9_fold_contests",
          "5.10": "part10_shared_references", "5.11": "part11_opening_tests", "5.12": "part12_statements",
          "5.13": "part13_unstated", "5.14": "part14_shared_references_cut", "5.15": "part15_opening_toolkits",
-         "5.16": "part16_populations"}
+         "5.16": "part16_populations", "5.17": "part17_comparison"}
 """Each part of the table by the module that computes it."""
 STORED = ("results/paper/after/engine_ties.tsv", "results/paper/after/tier2_reliability.tsv",
           "results/paper/after/shared_references_frame.tsv", "results/paper/after/shared_references.tsv",
@@ -447,6 +447,16 @@ DECLARED: dict[str, dict[str, tuple[str, ...]]] = {
                                                                             "idtrack_date")),
         "16.11": ("after.survey.guessers_lists.idtrack_holds", "after.survey.guessers_lists.idtrack_holds_within"),
         "16.12": ("after.crossmodal.network_both_held_out.v11_0_homo_sapiens", "after.tools.hca_rule.right"),
+    },
+    "5.17": {
+        "17.1": ("after.g.answers_judged",) + tuple(f"after.g.comparisons.{w}" for w in (
+            "behind", "level", "ahead", "level_current", "behind_lenient", "ahead_lenient", "ahead_listing",
+            "ahead_listing_points")),
+        "17.2": tuple(f"after.g.names_ids.{w}" for w in ("behind", "behind_lenient", "behind_listing"))
+        + tuple(f"after.g.task_{t}.{w}" for t in "cde" for w in ("tool_median", "idtrack_median", "points_median",
+                                                                 "points_least")),
+        "17.3": tuple(f"after.g.reading_{t}.{g}_{w}" for t in "cde" for g in ("not_claimed", "truly_wrong")
+                      for w in ("largest", "median")),
     },
 }
 """Every row the table holds, by part and by the row of the paper's note: the names each must yield."""

@@ -1817,6 +1817,52 @@ def test_the_after_table_rule_refuses_what_it_names():
     assert "after.s.one: declared in part 5.1, row 1.1, and not in the table" in got
 
 
+def test_the_comparison_with_other_tools_is_summed_up_by_its_rule():
+    """Part 5.17 counts the comparisons of the form best by the tool's standing beside IDTrack's answer, by both tests
+    and beside the listing, takes each task's medians on names and other databases' IDs, and counts the tools by the
+    largest group of their reading, the first of two equal groups counting."""
+    from idtrack_reproducibility.paper.after import part17_comparison as P
+    from idtrack_reproducibility.paper.supplementary import READING_GROUPS
+
+    head = ("subject\tform\torganism\ttask\tkept\tright_all\twrong_all\terror_all\trate_all\trate_best\t"
+            "idtrack_rate_answer\tidtrack_rate_best\tidtrack_rate_all")
+    lines = [head,
+             "t1\tbest\th\tb\t10\t10\t0\t0\t1.0\t1.0\t1.0\t1.0\t0.99",
+             "t1\tbest\th\tc\t10\t6\t4\t0\t0.6\t0.7\t0.9\t0.95\t0.8",
+             "t2\tbest\th\tc\t10\t8\t1\t1\t0.8\t0.8\t1.0\t1.0\t1.0",
+             "t2\tbest\th\td\t10\t5\t5\t0\t0.5\t0.5\t1.0\t1.0\t1.0",
+             "t2\tbest\th\te\t10\t7\t3\t0\t0.7\t0.7\t0.9\t0.9\t0.9",
+             "t3\tstated\th\tc\t10\t10\t0\t0\t1.0\t1.0\t0.9\t0.9\t0.9",
+             "t3\tbest\th\tc\t0\t0\t0\t0\t\t\t\t\t"]
+    reading = ["subject\ttask\tidtrack_wrong_sampled\tidtrack_known_limitation\ttool_wrong_sampled\t"
+               + "\t".join(READING_GROUPS),
+               "t1\tc\t0\t\t4\t0.5\t0\t0.5\t0", "t2\tc\t1\t1\t3\t0.2\t0\t0.8\t0",
+               "t2\td\t0\t\t2\t1\t0\t0\t0", "t2\te\t0\t\t2\t0\t0\t1\t0",
+               "t9\tc\t0\t\t0\t\t\t\t"]
+    got = {r.name: r for r in P.summarize("\n".join(lines) + "\n", "\n".join(reading) + "\n", "t.tsv", "r.tsv",
+                                          READING_GROUPS)}
+    assert got["after.g.answers_judged"].value == "50"
+    assert [(got[f"after.g.comparisons.{w}"].k, got[f"after.g.comparisons.{w}"].n)
+            for w in ("behind", "level", "ahead")] == [("4", "5"), ("1", "5"), ("0", "5")]
+    assert (got["after.g.comparisons.level_current"].k, got["after.g.comparisons.level_current"].n) == ("1", "1")
+    assert got["after.g.comparisons.ahead_listing"].k == "1"
+    assert abs(float(got["after.g.comparisons.ahead_listing_points"].value) - 1.0) < 1e-9
+    assert got["after.g.names_ids.behind"].k == got["after.g.names_ids.behind"].n == "4"
+    assert got["after.g.names_ids.behind_listing"].k == "4"
+    assert float(got["after.g.task_c.tool_median"].value) == 0.7
+    assert float(got["after.g.task_c.idtrack_median"].value) == 0.95
+    assert abs(float(got["after.g.task_c.points_median"].value) - 25.0) < 1e-9
+    assert abs(float(got["after.g.task_c.points_least"].value) - 20.0) < 1e-9
+    assert (got["after.g.reading_c.truly_wrong_largest"].k, got["after.g.reading_c.not_claimed_largest"].k,
+            got["after.g.reading_c.not_claimed_largest"].n) == ("1", "1", "2")
+    assert float(got["after.g.reading_c.not_claimed_median"].value) == 0.65
+    assert got["after.g.reading_d.truly_wrong_largest"].k == "1" and got["after.g.reading_e.not_claimed_largest"].k == "1"
+    assert {r.part for r in got.values()} == {"5.17"} and {r.half for r in got.values()} == {"both"}
+    from idtrack_reproducibility.paper import after as A
+
+    assert A.problems(list(got.values()), frozenset(), {"5.17": A.DECLARED["5.17"]}) == []
+
+
 def test_the_declared_rows_of_the_after_table_are_names_of_its_own():
     """Every declared name is well formed, declared once, in a declared part, and is no key of the stored list of
     stated numbers."""

@@ -115,6 +115,10 @@ PART_ASKS = {
             "IDs on one denominator; the recount's measured cost; HGNChelper's rows; every reported name; IDTrack's "
             "dating compared with genevintage and cbGenes; the network's held-out links and the Human Cell Atlas's "
             "rule",
+    "5.17": "the comparison with 15 tools and services, summed up as the text states it: the comparisons in which "
+            "a tool agrees less often than IDTrack, as often or more often, by either test and beside IDTrack's "
+            "listing; on names and other databases' IDs, each task's medians; the reading of the disagreements by "
+            "task",
 }
 """What each part of the table of analyses made after the opening asks, in a reader's words."""
 
