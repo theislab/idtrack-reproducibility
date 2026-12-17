@@ -125,6 +125,11 @@ PRINTED_COLUMNS = ("kind", "call", "idtrack", "careful", "difference", "verdict"
 verdict; under each kind, a row across the table names its careful route and its population (`printed`)."""
 
 
+SUB = "\\leftskip=1em\\relax "
+"""The start of a row under a kind's row (`printed`): its first cell stands indented by 1 em on all its lines, so
+that a cell of two lines does not read as the start of the next kind."""
+
+
 SET_MARK = "$^{\\mathrm{b}}$"
 """The note of a row whose scored set was fixed after its rates had been read (`design.SCORECARD_PRINTED`,
 `set_after_rates`): a lettered footnote, b, the second in the table's order of rows; the note under the table says what
@@ -279,17 +284,17 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
                           f"{latex_words(p['population'])}{extra}"})
         if p.get("files"):
             prefix, file = p["files"]
-            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(file))}",
+            out.append({"kind": SUB + latex_text(paper_words(file)),
                         "call": made_cell(p["call"]), "idtrack": own["idtrack"],
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.idtrack_minus_history_first", True), "verdict": "--"})
-            out.append({"kind": "\\hspace{1em}the file, then IDTrack, against the file alone",
+            out.append({"kind": SUB + "the file, then IDTrack, against the file alone",
                         "call": made_cell(p["call"]), "idtrack": _after_cell(f"{prefix}.history_then_idtrack_right"),
                         "careful": _after_cell(f"{prefix}.history_first_right"),
                         "difference": _after_cell(f"{prefix}.history_then_idtrack_minus_history_first", True),
                         "verdict": "--"})
         for words_, made, idtrack, other, difference in p.get("thin", ()):
-            out.append({"kind": f"\\hspace{{1em}}{latex_text(paper_words(words_))}",
+            out.append({"kind": SUB + latex_text(paper_words(words_)),
                         "call": made_cell(*_call(made)),
                         "idtrack": _after_cell(idtrack) if idtrack else own["idtrack"],
                         "careful": _after_cell(other) if other else own["careful"],

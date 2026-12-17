@@ -1218,7 +1218,7 @@ def test_the_scorecard_s_table_prints_the_design_s_words_and_the_rows_under_a_ki
     assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the ID's release") and \
         "\\emph{population:} gene IDs an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
     assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
-    assert rows[3].startswith("\\hspace{1em}NCBI's history file & no release & 95.0\\% & "
+    assert rows[3].startswith(SC.SUB + "NCBI's history file & no release & 95.0\\% & "
                               "\\aft{after.connected.ncbi.history_first_right}")
     assert "\\aft{after.connected.ncbi.history_first_right}" in rows[3] and rows[4].endswith("& -- \\\\")
     assert rows[5].endswith("& $-$4.0 ($-$5.0 to $-$3.2) & behind \\\\")  # a difference's ends joined by a word
