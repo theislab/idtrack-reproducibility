@@ -16,7 +16,7 @@
 - e, the signatures written with a clone-based name over both halves, aligned in columns (`halves`);
 - f, the names that named several genes, matched given no release and dated from the paper's own names, and the
   releases a paper's names fit beside those a whole list fits (`reused`);
-- across the foot, the key of the routes' marks.
+- across the foot, the key of the routes' marks, the filled triangle's among them (`draw.TRIANGLE`), on two lines.
 
 Marks: the usual route an open diamond, the careful route a filled square, IDTrack a circle, filled where it is given
 a date or a release and open where it is given none; in a, d and e another route beside the careful one (an archive of
@@ -851,8 +851,8 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     foot = D.marks_key(fig, 0.02, (("usual", False, "the usual route"), ("careful", True, "the careful route"),
-                                   ("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False])),
-                        LEFT + 0.03) + 0.03
+                                   ("other", True, D.TRIANGLE[True]), ("idtrack", True, D.CALLED[True]),
+                                   ("idtrack", False, D.CALLED[False])), LEFT + 0.03) + 0.03
     split, column = 2.38, 3.29
     primers(fig, src, top=HEIGHT - 0.04, bottom=4.93, left=LEFT, right=RIGHT)
     years(fig, src, top=4.86, bottom=2.66, left=LEFT, right=split)
