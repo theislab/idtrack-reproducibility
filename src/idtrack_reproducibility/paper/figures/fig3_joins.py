@@ -4,20 +4,23 @@ kept id is the wrong key; from names alone IDTrack gives the gene ids back.
 - a, the drawing: the reads of one library counted at two releases, and three of its genes as loci, each with what a
   join by gene id, a join by name and IDTrack make of its molecules: one renamed, one given a new id, one whose id is
   kept while its molecules moved (`opening`; the stored cases of `paper.cases`, `cases_fig2.json`);
-- b, two gene lists some years apart: the protein-coding genes each join keeps on one assembly, five and ten years
-  apart, and across the change of assembly on the held-out lineages, so named on the sheet (`apart`);
-- c, the sheet's centre: the recount. Each route's molecules on the right gene, in one library, over every human
-  library and across the change of assembly, under the most that any relabeling can place (`counted`);
+- b, two gene lists some years apart: the protein-coding genes each join keeps across the change of assembly on the
+  held-out lineages (IDTrack's share against the join by gene id's leads the title), and on one assembly, five and
+  ten years apart; under the axis, outside the plot, the genes a join by name puts in another gene's row (`apart`);
+- c, the sheet's centre: the recount. Each route's molecules on the right gene, in one library, over the human
+  libraries pooled and across the change of assembly, under the most that any relabeling can place (`counted`);
 - d, the genes whose id is kept while their molecules moved: the molecules a walk of both tiers and IDTrack leave on
-  another gene, the human libraries pooled, each library a pale tick, and the genes whose tie includes the gene
-  that received their molecules (`kept`; the rows of Extended Data Fig. 4d);
-- e, expression measured twice: the genes each route joins to their own row between two tables of the same samples
-  counted at two releases (`twice`; the rows of Supplementary Fig. 2a);
+  another gene, the human libraries pooled, each library a pale tick; under the title, that a tie puts the molecules
+  on no gene and the genes whose tie includes the gene that received their molecules (`kept`; the rows of Extended
+  Data Fig. 4d);
+- e, expression measured twice: the genes each route does not join to their own row between two tables of the same
+  samples counted at two releases, on a logarithmic axis, with the share joined printed beside (`twice`; the rows
+  and the axis of Supplementary Fig. 2a);
 - f, a list of names alone given its gene ids back: on the census's shared references with their gene ids hidden, and
   on the held-out human deposits of names alone, each with its rows on another gene, with and without a date
   (`table_back`);
-- across the foot, what "both tiers" means (`GLOSS`), and the key of the routes' marks and of the orange of an
-  answer on another gene (`marks_key`).
+- across the foot, what "both tiers" means (`GLOSS`), and the key of the routes' marks, of IDTrack's two circles and
+  of the orange of an answer on another gene, on two lines (`marks_key`).
 
 Sources: the experiments `record` (joins of every pair of human releases), `recount` (the standard: the same reads
 counted again), `expression_twice` (the standard: the expression two tables share) and `uc_lists` (the standard: the
@@ -39,8 +42,8 @@ from idtrack_reproducibility.paper.figures import panels
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["GLOSS", "HEADLINE", "HEIGHT", "ORANGE", "TIES", "apart", "counted", "draw", "gloss", "kept", "marks_key",
-           "opening", "table_back", "twice"]
+__all__ = ["GLOSS", "HEADLINE", "HEIGHT", "KEY", "ORANGE", "TIES", "apart", "counted", "draw", "gloss", "kept",
+           "marks_key", "opening", "table_back", "twice"]
 
 HEIGHT = 6.45
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -77,6 +80,11 @@ def _one(src: Sources, path: str, **where) -> dict[str, str]:
 def _title(fig, text: str, left: float, right: float) -> str:
     """A panel's title broken to the room right of its letter."""
     return D.wrap(fig, text, right - left - INDENT, "title", True, vector=True)
+
+
+def _note(fig, text: str, left: float, right: float) -> str:
+    """A panel's note under its title, broken to the same room."""
+    return D.wrap(fig, text, right - left - INDENT, "note", vector=True)
 
 
 # ---- a: the drawing ---------------------------------------------------------------------------------------------
@@ -213,29 +221,34 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
 
 # ---- b: two gene lists some years apart -------------------------------------------------------------------------
 
-SERIES = (("symbol", "usual", False, 0.0), ("id", "other", False, -1.9), ("idtrack", "idtrack", True, 1.9))
+SERIES = (("symbol", "usual", False, 0.0), ("id", "other", False, -2.5), ("idtrack", "idtrack", True, 2.5))
 """The joins of panel b on one assembly: the route as the record's tables name it, its kind, its fill and the points
 its marks stand left or right of their place: the join by name the usual route's open diamond, the join by gene id the
 open triangle, IDTrack, given the release of each list, a filled circle; the two last keep nearly the same share, so
-their marks stand side by side."""
+their marks stand side by side, apart."""
 KEPT = (0.78, 1.0)
 """The ends of panel b's axis of the genes kept: it starts above zero, and says so with a break."""
-ACROSS = (("idtrack", "idtrack", True, "IDTrack", 1.9), ("release_aware", "careful", True, "gene history", -1.9),
-          ("id", "other", False, "by gene ID", 0.0), ("symbol", "usual", False, "by name", 0.0))
+ACROSS = (("idtrack", "idtrack", True, "IDTrack", 1.9), ("release_aware", "other", True, "gene history", -2.4),
+          ("id", "other", False, "by gene ID", 1.4), ("symbol", "usual", False, "by name", 0.0))
 """Across the change of assembly, on the held-out lineages of the pairs IDTrack was asked: the route as the rows
 `after.joins.across_sealed.<route>` of the table of analyses made after the opening name it, its kind, its fill, its
-words and the points its mark stands beside its place. IDTrack's share is what it keeps by Ensembl's gene history, by
-the successor by transcripts and by the identical place."""
+words and the points its mark stands beside its place. The gene history alone, walked from the older list's release,
+is another route that the panel names (the filled triangle): the sheet's filled square is the careful route, both
+tiers, which this panel does not draw. IDTrack's share is what it keeps by Ensembl's gene history, by the successor by
+transcripts and by the identical place."""
 ACROSS_ROWS = "after.joins.across_sealed"
+WRONG_LINE = 0.118
+"""The room (inches) at the foot of panel b of its one line on the genes a join by name puts in another gene's row."""
 
 
 def apart(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The share of protein-coding genes a join keeps, on one axis that starts above zero (broken): on one assembly,
-    five and ten years apart, each route a line with its marks, the two shares of the title over their marks; and,
-    set apart at the right, across the change of assembly on the held-out lineages (rows of the table of analyses
-    made after the opening), each route's mark with its share and its name, which
-    name the marks of the whole panel, under the words that name that population. The genes a join by name puts in
-    another gene's row five years apart are three lines of words beside the orange of another gene."""
+    five and ten years apart, each route a line with its marks, the two shares of the title's last part under their
+    marks; and, set apart at the right, across the change of assembly on the held-out lineages (rows of the table of
+    analyses made after the opening), each route's mark with its share and its name, which name the marks of the
+    whole panel, under the words that name that population. The title leads with IDTrack's share across the change
+    of assembly against the join by gene id's. Under the axis's titles, outside the plot, one line gives the genes a
+    join by name puts in another gene's row on one assembly at the title's distance."""
     try:
         rows = {}
         for route, _, _, _ in SERIES:
@@ -247,11 +260,12 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         awaited = e.what
     first = f"{int(rows['symbol'][0]['years'])} years" if awaited is None else "some years"  # the title's distance
     y = D.heading(fig, "b", _title(fig, src.words(
-        first + " apart, gene IDs keep {joins.id_kept_share} of protein-coding genes, names "
-        "{joins.symbol_kept_share}",
-        bare=first + " apart, gene IDs keep more protein-coding genes than names"), left, right), left, top)
+        "across assemblies, IDTrack keeps {aft:" + ACROSS_ROWS + ".idtrack} of protein-coding genes, gene IDs "
+        "{aft:" + ACROSS_ROWS + ".id}; " + first + " apart on one, gene IDs keep {joins.id_kept_share}",
+        bare="across assemblies, IDTrack keeps more protein-coding genes than gene IDs; " + first + " apart on one, "
+        "gene IDs keep nearly all"), left, right), left, top)
     x_in, plot_w = left + 0.42, 0.76
-    plot_bottom, plot_top = bottom + 0.36, y - 0.14
+    plot_bottom, plot_top = bottom + 0.36 + WRONG_LINE, y - 0.14
     ax = place(fig, x_in, plot_bottom, plot_w, plot_top - plot_bottom)
     ax.set_ylim(*KEPT)
     ax.set_xlim(-0.4, 2.3)
@@ -291,12 +305,13 @@ def apart(fig, src: Sources, top: float, bottom: float, left: float, right: floa
         ax.annotate(src.words("{" + key_ + "}", bare=""), (at_x[int(five["years"])], float(five["kept_median"])),
                     xytext=(-5.0, dy), textcoords="offset points", ha="left", va=va, fontsize=style.SIZE["small"],
                     color=style.INK, fontweight="bold", annotation_clip=False)
-    # the genes a join by name puts in another gene's row, five years apart: the orange of another gene and its words
+    # the genes a join by name puts in another gene's row at the title's distance: one line under the axis's titles
     wrong = src.words("{joins.symbol_wrong_share}", bare="")
     if wrong:
-        D.verdict(ax, "another", -0.22, 0.832, size=4.6)
-        ax.text(-0.07, 0.832, f"{wrong} in\nanother\ngene’s row", fontsize=style.SIZE["small"], ha="left",
-                va="center", color=style.INK, linespacing=1.18)
+        said = f"names, {first} apart: {wrong} in another gene’s row"
+        if D.measure(fig, said, "note") > right - left:
+            raise ValueError("panel b's line of the genes in another gene's row does not fit the panel's width")
+        D.note(fig, said, left, bottom + WRONG_LINE)
     # across the change of assembly, on the held-out lineages: each route's mark, its share and its name
     per_point = 72 * (plot_top - plot_bottom) / (KEPT[1] - KEPT[0])  # points of the page to one share of the axis
     shares = [float(src.after(f"{ACROSS_ROWS}.{route}").value) for route, *_ in ACROSS]
@@ -329,12 +344,14 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     """The recount: each route's molecules on the right gene, its mark on an axis that starts above zero (broken)
     with its interval, the share printed in a column of its own and the molecules on another gene in a second one;
     over the rows of the one library, the most that any relabeling of the rows can place, as a dashed line. Under
-    them the careful route and IDTrack over every human library, within one assembly and across its change."""
+    them the careful route and IDTrack over the human libraries pooled (their number read from the pooled row),
+    within one assembly and across its change. The title leads with IDTrack's share against the most possible, then
+    the join by name's."""
     y = D.heading(fig, "c", _title(fig, src.words(
-        "by name, {valc:recount.within_symbol}% of molecules reach the right gene; by IDTrack, "
-        "{valc:recount.within_idtrack}% of a possible {valc:recount.within_best}%",
-        bare="joined by name, fewer molecules reach the right gene than by IDTrack, which places nearly all that "
-        "any relabeling can"), left, right), left, top)
+        "IDTrack puts {valc:recount.within_idtrack}% of molecules on the right gene, of a possible "
+        "{valc:recount.within_best}%; by name, {valc:recount.within_symbol}%",
+        bare="IDTrack puts nearly all molecules that any relabeling can place on the right gene, more than a join by "
+        "name"), left, right), left, top)
     label_w, columns_w = 1.14, 0.9
     ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.56)
     pilot = (("exact_symbol", "by name", "usual", False, "recount.within_symbol", None),
@@ -342,7 +359,7 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
              ("release_aware_tiers", WALK, "careful", True, "recount.within_record_tiers",
               "recount.within_record_another_gene"),
              (_idtrack(), "IDTrack", "idtrack", True, "recount.within_idtrack", "recount.within_another_gene"))
-    pooled = (("93", WALK, "careful", "recount.pooled.within_record_tiers", "every human library"),
+    pooled = (("93", WALK, "careful", "recount.pooled.within_record_tiers", "{libraries} human libraries, pooled"),
               ("93", "IDTrack", "idtrack", "recount.pooled.within_idtrack", None),
               ("75", WALK, "careful", "recount.pooled.across_record_tiers", "across assemblies"),
               ("75", "IDTrack", "idtrack", "recount.pooled.across_idtrack", None))
@@ -363,8 +380,10 @@ def counted(fig, src: Sources, top: float, bottom: float, left: float, right: fl
         best = _recount_row(src, INTERVALS, "pbmc_1k_v3", "93", "oracle")
         for a, words, kind, key, head in pooled:
             route = _idtrack() if kind == "idtrack" else "release_aware_tiers"
-            items.append(row_of(_recount_row(src, INTERVALS_HELD if kind == "idtrack" else INTERVALS,
-                                             "all_homo_sapiens", a, route), words, kind, True, key, head))
+            row = _recount_row(src, INTERVALS_HELD if kind == "idtrack" else INTERVALS, "all_homo_sapiens", a, route)
+            if head:  # the libraries the pooled row pools, as the row counts them
+                head = head.format(libraries=D.count(int(float(row["libraries"]))))
+            items.append(row_of(row, words, kind, True, key, head))
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
@@ -389,9 +408,10 @@ release keeps while their molecules moved to another gene: `<KEPT_ID>.record_mol
 `<KEPT_ID>.idtrack_molecules_another_gene`, the share of such molecules that the walk of both tiers and IDTrack leave
 on another gene, the libraries pooled."""
 TIES = "after.recount.libraries_kept_id.idtrack.tie_with_gene"
-"""The row of the table of analyses made after the opening that counts, of the genes of the human libraries whose ID
-is kept while their molecules moved, those that IDTrack answers with a tie that includes the gene that received the
-molecules: panel d's line under its title."""
+"""The row of the table of analyses made after the opening that counts, of the detected genes of the human libraries
+whose ID is kept while their molecules moved (one per library and gene), those that IDTrack answers with a tie that
+includes the gene that received the molecules: panel d's note under its title, after the words that say what a tie
+does with the molecules."""
 KEPT_ROUTES = (("release_aware_tiers", WALK, "careful", "record"), ("idtrack", "IDTrack", "idtrack", "idtrack"))
 """The routes of panel d: the recount's route, its words, its kind, and its name in the rows `KEPT_ID`."""
 
@@ -400,13 +420,16 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
     """Where an id is kept while its molecules moved: the share of such molecules each route leaves on another gene (the
     kept id), over the human libraries pooled: a bar in the orange of another gene on its track, the route's mark at its
     end and the share beside it (a row of the table of analyses made after the opening), and each library a pale tick
-    across the bar (the rows of Extended Data Fig. 4d, which prints them with mouse). Under the title, the genes of
-    this kind that a library detects whose tie of IDTrack includes the gene that received their molecules (`TIES`)."""
+    across the bar (the rows of Extended Data Fig. 4d, which prints them with mouse). The title names the situation
+    as panel a's third card does and leads with IDTrack's share. Under it, a note: a tie puts the molecules on no
+    gene, and the genes of this kind that a library detects whose tie of IDTrack includes the gene that received
+    their molecules (`TIES`)."""
     names = {route: f"{KEPT_ID}.{name}_molecules_another_gene" for route, _, _, name in KEPT_ROUTES}
     y = D.heading(fig, "d", _title(fig, src.words(
-        "where an ID is kept but its molecules moved, both tiers misplace {aft:" + names["release_aware_tiers"] +
-        "}, IDTrack {aft:" + names["idtrack"] + "}"),
-        left, right), left, top, src.words("{aftk:" + TIES + "} of {aftn:" + TIES + "} tied with the receiving gene"))
+        "ID kept, molecules moved: IDTrack misplaces {aft:" + names["idtrack"] + "}, both tiers {aft:" +
+        names["release_aware_tiers"] + "}"), left, right), left, top, _note(fig, src.words(
+            "a tie puts the molecules on no gene; {aftk:" + TIES + "} of {aftn:" + TIES + "} detected are tied with "
+            "the receiving gene"), left, right))
     x0, plot_bottom = left + INDENT, bottom + 0.42
     ax = place(fig, x0, plot_bottom, right - x0 - 0.03, min(0.56, y - plot_bottom - 0.06))
     ax.set_xlim(0, 1)
@@ -451,44 +474,64 @@ def kept(fig, src: Sources, top: float, bottom: float, left: float, right: float
 
 # ---- e: expression measured twice --------------------------------------------------------------------------------
 
-TWICE = {"sym": "by name", "id": "by gene ID", "recipe": "gene ID, else name", "walk_tiers": WALK,
-         "idtrack": "IDTrack"}
-"""The routes of panel e in its own words (the routes and their marks are `s2_expression.ROUTES`): the join by name,
-by gene id, the two sources tried in turn (the gene id, else the name after HGNC's updater), the walk of both tiers
-and IDTrack given both releases."""
-OWN_ROW = (0.6, 1.0)
-"""The ends of panel e's axis of the genes joined to their own row: it starts above zero, and says so with a
-break."""
+TWICE = (("sym", "by name", "usual", False), ("id", "by gene ID", "other", False),
+         ("recipe", "gene ID, else name", "other", True), ("walk_tiers", WALK, "careful", True),
+         ("idtrack", "IDTrack", "idtrack", True))
+"""The routes of panel e (the experiment's names, as the rows `after.expression_twice.right.<route>` of the table of
+analyses made after the opening name them), their words, kinds and fills: the join by name the usual route's open
+diamond, the join by gene id the open triangle, the two sources tried in turn (the gene id, else the name after HGNC's
+updater) the filled triangle of another route that the panel names, the walk of both tiers the careful route's filled
+square, and IDTrack given both releases its filled circle."""
+MISSED = (0.0008, 0.6)
+"""The ends of panel e's logarithmic axis of the genes not joined to their own row (Supplementary Fig. 2a's axis)."""
+MISSED_TICKS = (0.001, 0.01, 0.1)
+"""The ticks of panel e's axis."""
 
 
 def twice(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Expression measured twice: the samples of one consortium counted at two releases give each gene of the earlier
-    table its own row in the later one by the expression they share. Each route's mark at the share of genes it joins
-    to their own row, on an axis that starts above zero (broken), with the share printed beside it; every number is a
-    row of the table of analyses made after the opening."""
+    table its own row in the later one by the expression they share. Each route a row: its mark at the share of genes
+    it does not join to their own row, on a logarithmic axis (Supplementary Fig. 2a's), with its interval, and the
+    share it joins to their own row printed in a column headed so; every number is a row of the table of analyses
+    made after the opening, and each row's table is checked against it."""
     y = D.heading(fig, "e", _title(fig, src.words(
         "GTEx, counted at two releases: names join {aft:after.expression_twice.right.sym} of genes to their own row, "
         "IDTrack {aft:after.expression_twice.right.idtrack}"), left, right), left, top)
-    label_w, columns_w = 1.14, 0.42
-    ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - bottom - 0.36)
+    label_w, columns_w, head = 1.14, 0.42, style.LEAD["small"] + 0.02
+    ax = place(fig, left + label_w, bottom + 0.3, right - left - label_w - columns_w, y - head - bottom - 0.33)
     ax.set_yticks([])
     try:
         rates = s2_expression._rates(src)
     except sources.Awaited as e:
         D.awaiting(ax, e.what)
         return
-    items = []
-    for route, kind, dated, _, _ in s2_expression.ROUTES:
+    n, value_at = len(TWICE), columns_w * 72 - 2
+    ax.set_ylim(0, n)
+    s2_expression._share_axis(ax, *MISSED, MISSED_TICKS)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", left=False, labelleft=False)
+    style.quiet(ax)
+    ax.set_xlabel("genes not joined to their own row (log scale)", labelpad=1.5)
+    for k, (route, words, kind, dated) in enumerate(TWICE):
         row, name = rates[(route, "all", "all")], f"after.expression_twice.right.{route}"
         after = src.after(name)
         if int(row["right"]) != after.k or int(row["decided"]) != after.n:
             raise ValueError(f"{route}: the table drawn is not the one the table of analyses states")
-        items.append(D.Row(TWICE[route], kind, after.value, None, after.low, after.high, dated=dated,
-                           text=src.words("{aft:" + name + "}"), bold=kind == "idtrack"))
-    D.rows(ax, items, limits=OWN_ROW, ticks=(0.7, 0.8, 0.9, 1.0), zero=False, label_width=label_w * 72 - 2,
-           columns={"value": (value_at := columns_w * 72 - 2, "")}, xlabel="genes joined to their own row")
-    ax.xaxis.labelpad = 1.5
-    del value_at
+        yc, bold = n - k - 0.5, "bold" if kind == "idtrack" else "normal"
+        missed = 1.0 - after.value
+        ax.plot([MISSED[0], missed], [yc, yc], color=style.HAIRLINE, linewidth=style.LINE, zorder=1,
+                solid_capstyle="butt")
+        ax.plot([1.0 - after.high, 1.0 - after.low], [yc, yc], color=style.ROUTE_GREY[kind], linewidth=style.LINE,
+                zorder=3, solid_capstyle="butt")
+        D.mark(ax, missed, yc, kind, dated, 3.6)
+        D._row_mark(ax, MISSED[0], yc, kind, dated)
+        ax.annotate(words, (MISSED[0], yc), xytext=(-11.0, 0), textcoords="offset points", ha="right", va="center",
+                    fontsize=style.SIZE["label"], color=style.INK, fontweight=bold, annotation_clip=False)
+        ax.annotate(src.words("{aft:" + name + "}"), (MISSED[1], yc), xytext=(value_at, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=style.SIZE["tick"], color=style.INK, fontweight=bold,
+                    annotation_clip=False)
+    ax.annotate("joined", (MISSED[1], n), xytext=(value_at, 2.5), textcoords="offset points", ha="right",
+                va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 
 # ---- f: a list of names alone gets its gene ids back -------------------------------------------------------------
@@ -527,6 +570,8 @@ another gene counts."""
 ANOTHER = 1.02
 """The room (inches) of the deposits' rows on another gene, from the 36 points that part it from the column of values
 to the sheet's edge: the orange bar, its count, the bracket of IDTrack's two rows and its words."""
+ROW = 0.118
+"""The pitch (inches) of panel f's rows."""
 
 
 def _deposits(src: Sources) -> tuple[int, int]:
@@ -593,7 +638,7 @@ def table_back(fig, src: Sources, top: float, bottom: float, left: float, right:
         "ID, exact matching {aft:" + SHARED + ".all.exact_target.right_weighted}"), left, right), left, top)
     label_w, label_w2, value_w = 0.97, 1.08, 0.46  # the room of each block's labels: the second names an updater
     bar_w, bar_w2 = 0.5, 0.4
-    plot_bottom, rows_h = bottom + 0.02, 4 * 0.125
+    plot_bottom, rows_h = bottom + 0.01, 4 * ROW
     # ---- the census's shared references, their gene ids hidden
     references = int(src.after(SHARED + ".references_tested").value)
     items = []
@@ -683,28 +728,34 @@ def gloss(fig, bottom: float) -> float:
     return bottom + h
 
 
+KEY = ((("usual", False, "usual route"), ("careful", True, "careful route"), ("other", False, D.TRIANGLE[False]),
+        ("other", True, D.TRIANGLE[True])),
+       (("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False]), (None, None, ORANGE)))
+"""The key of the sheet's marks, line by line (kind of route, filled, words): on the first the usual route's open
+diamond, the careful route's filled square, the open triangle of a join by gene id and the filled triangle of another
+route that a panel names (the gene history alone in panel b, the two sources tried in turn in panel e); on the second
+IDTrack's circles, filled where it was given the list's release or dated the list itself and open where it was given
+no release (the words of `draw.CALLED`), and the orange of an answer on another gene (`ORANGE`)."""
+
+
 def marks_key(fig, bottom: float) -> float:
-    """The key of the sheet's marks across its foot at `bottom` (inches), on one line: the usual route's open diamond,
-    the careful route's filled square, the open triangle of a join by gene id, IDTrack's circle, filled where it was
-    given the list's release or dated the list itself ("dated") and open where it was given no release, and the orange of an
-    answer on another gene (`ORANGE`). Returns the height of its top."""
-    items = (("usual", False, "usual route"), ("careful", True, "careful route"),
-             ("other", False, "join by gene ID"), ("idtrack", True, "IDTrack, dated"),
-             ("idtrack", False, "IDTrack, given no release"), (None, None, ORANGE))
-    h = style.LEAD["note"] + 0.02
+    """The key of the sheet's marks across its foot at `bottom` (inches), its lines as `KEY` sets them, each from the
+    sheet's left edge of type. Returns the height of its top."""
+    lead = style.LEAD["note"]
+    h = lead * len(KEY) + 0.02
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
-    widths = [0.075 + D.measure(fig, words, "note") for _, _, words in items]
-    gap = (RIGHT - LEFT - 0.06 - sum(widths)) / (len(items) - 1)
-    if gap < 0.05:
-        raise ValueError("the key of the marks does not fit the sheet's width in one line")
-    x, y = LEFT + 0.03, h / 2
-    for (kind, dated, words), wide in zip(items, widths):
-        if kind is None:
-            D.verdict(ax, "another", x, y, size=4.6)
-        else:
-            D.mark(ax, x, y, kind, dated, 3.6)
-        ax.text(x + 0.075, y, words, fontsize=style.SIZE["note"], ha="left", va="center", color=style.INK)
-        x += wide + gap
+    for k, line in enumerate(KEY):
+        x, y = LEFT + 0.03, h / 2 + (len(KEY) - 1) / 2 * lead - k * lead
+        for kind, dated, words in line:
+            if kind is None:
+                D.verdict(ax, "another", x, y, size=4.6)
+            else:
+                D.mark(ax, x, y, kind, dated, 3.6)
+            said = ax.text(x + 0.075, y, words, fontsize=style.SIZE["note"], ha="left", va="center",
+                           color=style.INK)
+            x += 0.075 + D.text_width(said) + 0.11
+        if x - 0.11 > RIGHT:
+            raise ValueError("a line of the key of the marks does not fit the sheet's width")
     return bottom + h
 
 
@@ -713,15 +764,15 @@ def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner): the drawing across the
     top; under it the recount, the widest, beside the genes kept by years apart; then the kept IDs and the expression
     measured twice; the names alone across the foot, over the gloss of both tiers and the key of the routes'
-    marks."""
+    marks, whose two lines set the height of the foot."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     foot = gloss(fig, marks_key(fig, bottom=0.01)) + 0.02
-    split = 2.05
+    split, f_top = 2.15, 1.5
     opening(fig, src, top=HEIGHT - 0.03, bottom=4.88)
-    apart(fig, src, top=4.78, bottom=3.02, left=LEFT, right=split)
-    counted(fig, src, top=4.78, bottom=2.8, left=split + 0.12, right=RIGHT)
-    kept(fig, src, top=2.88, bottom=1.5, left=LEFT, right=split)
-    twice(fig, src, top=2.68, bottom=1.5, left=split + 0.12, right=RIGHT)
-    table_back(fig, src, top=1.46, bottom=foot + 0.03, left=LEFT, right=RIGHT)
+    apart(fig, src, top=4.78, bottom=2.95, left=LEFT, right=split)
+    counted(fig, src, top=4.78, bottom=2.85, left=split + 0.12, right=RIGHT)
+    kept(fig, src, top=2.88, bottom=f_top + 0.04, left=LEFT, right=split)
+    twice(fig, src, top=2.8, bottom=f_top + 0.04, left=split + 0.12, right=RIGHT)
+    table_back(fig, src, top=f_top, bottom=foot + 0.03, left=LEFT, right=RIGHT)
     return fig

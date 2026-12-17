@@ -1,23 +1,27 @@
 """Figure 8: one call against the routes an expert would assemble.
 
 - a, 16 tasks, each in its own unit, under a drawn key of the three routes (the usual route, the current table; the
-  careful route, another search for each task; IDTrack, one call on its graph of every release): for each task the
-  share that each route misses, on one logarithmic axis (`tasks`; the rows are `paper.tasks.TASKS`, from
-  `design.TASK_ROUTES`, under the short names of `SHORT`);
+  careful route, another search for each task; IDTrack, its graph of every release, its circle filled or open by how
+  the call was made): for each task the share that each route misses, on one logarithmic axis (`tasks`; the rows are
+  `paper.tasks.TASKS`, from `design.TASK_ROUTES`, under the short names of `SHORT`), a route counted on another
+  population than the task's n with that population beside its mark;
 - b, the scorecard: its title counts the situations in which IDTrack is within the margin of the careful route or
   ahead, of those with a verdict, and says so where it holds of every situation judged by data. The situations with
   a verdict stand in two groups by what judges their answers, data or a database's own record
   (`design.SCORECARD_PRINTED`, `judge`): for each IDTrack's share and the careful route's in two columns, their
-  paired difference against the margin, and the verdict. Under them, in blocks of
-  their own, the two situations without a verdict, and the comparisons made after the held-out half was opened in
-  which a database's own history file comes first and IDTrack follows where the file gives no gene, each with the
-  gain over the file alone (`scorecard`; `results/paper/scorecard.tsv`).
+  paired difference against the margin, drawn as its rule reads (a dashed line at its lower edge and the line at
+  zero, `fig5_across.margin_line`), and the verdict. Under them, in blocks of their own, the two situations without
+  a verdict, and the comparisons made after the held-out half was opened in which a database's own history file
+  comes first and IDTrack follows where the file gives no gene, each with the gain over the file alone
+  (`scorecard`; `results/paper/scorecard.tsv`).
 
 IDTrack's circle is filled where the call was given the list's release or date (by the caller, or dated by the call
 itself from the whole list) and open where it was given none (the printed scorecard's `call`, `TASK_DATED`); the
-careful route's square is always filled and the usual route's diamond always open. The marks are named once, in
-panel a's key. The two halves side by side are Extended Data Figure 10's. The design's words (a situation, its
-careful route, a task's unit) are printed as Extended Data Tables 1 and 2 print them (`paper.words.printed`).
+careful route's square is always filled and the usual route's diamond always open, each keyed in the words of
+`draw.CALLED`; a route beside the careful route that was not fixed beforehand is the filled triangle, named where it
+stands (`draw.TRIANGLE`). The marks are named once, in panel a's key. The two halves side by side are Extended Data
+Figure 11's. The design's words (a situation, its careful route, a task's unit) are printed as Extended Data Tables 1
+and 2 print them (`paper.words.printed`).
 
 Every printed number is a stated key, a row of the table of analyses made after the opening, or, for panel b's
 differences, the stored scorecard's cell as Extended Data Table 1 prints it (`table_difference`); every mark is placed
@@ -38,6 +42,7 @@ from idtrack_reproducibility.paper import scorecard as ed_table
 from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures import blank, style
+from idtrack_reproducibility.paper.figures.fig5_across import margin_line
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.tasks import NO_MARK, TASKS, missed
 
@@ -56,7 +61,8 @@ SCORECARD = "results/paper/scorecard.tsv"
 RELEASE_FILE = "after.uc_lists.rows.human.table_right_tiers.right"
 """The row of the table of analyses made after the opening with the rows of the held-out human count tables that the
 file of the deposit's release matches to the right gene when each gene is followed through both tiers: panel b
-prints it as the careful route of the count tables."""
+prints it beside the careful route of the count tables fixed beforehand (the file through the gene history alone,
+the scorecard's comparator), as another route named in the panel (the filled triangle)."""
 
 # ---- a: the 16 tasks ------------------------------------------------------------------------------------------------
 
@@ -107,7 +113,7 @@ SHORT = {
     "crossmodal.guides_idtrack_lost": "guide library",
     "crossmodal.chromatin_idtrack_lost": "chromatin scores",
     "crossmodal.network_idtrack_kept_share": "protein network",
-    "crossmodal.pqtl_idtrack_lost": "protein associations",
+    "crossmodal.pqtl_idtrack_lost": "proteomic platform",
     "portal.idtrack_restored": "portal’s change of release",
     "uc_models.classifier_idtrack_back_share": "CellTypist’s features",
     "uc_models.tutorial_restored_idtrack": "scGPT’s tutorial",
@@ -118,11 +124,12 @@ GROUPS = {"through time": "through time", "across databases and data types": "ac
           "frozen and pooled lists": "fixed and\npooled lists"}
 """The groups of the tasks (`design.TASKS`) as set beside their first rows, broken to the column's width."""
 PUBLISHED_TOOL = ("survey.guessers_held", "genevintage")
-"""The task that has no usual route and no route of an expert's making: its second mark is a published tool for
-estimating a release, named beside it (the key counts that tool's answers)."""
+"""The task that has no usual route and no route of an expert's making: its careful route is a published tool for
+estimating a release, drawn with the careful route's square as `design.TASK_ROUTES` sets it in that column, and named
+beside it (the key counts that tool's answers)."""
 RECOVERS = 0.5
-"""The title's condition: IDTrack recovers most of what a usual route misses where the share it misses is under this
-part of the usual route's."""
+"""The title's claim: wherever a task has the usual route's mark, IDTrack misses less than this part of what the usual
+route misses; the panel is not drawn where a row breaks it."""
 
 
 def _volumes(ax, x: float, y: float, n: int, dark: Sequence[int] = (), pitch: float = 0.062, tall: float = 0.15,
@@ -142,7 +149,8 @@ def _routes_key(ax, left: float, top: float, right: float) -> float:
     looks it up in the current table, the last volume of the shelf, and often finds no gene (the dashed open square);
     the careful route tries sources in turn, a different set for each task; IDTrack follows Ensembl's
     record through every release in one call (the ribbon of the record). Under each drawing its mark and its name,
-    and under the name what the route is. Returns the height under the key."""
+    and under the name what the route is; under IDTrack's, its two circles in the words of `draw.CALLED`, one line
+    each. Returns the height under the key."""
     cells = (("usual", left, 1.3), ("careful", left + 1.42, 1.5), ("idtrack", left + 3.04, right - left - 3.04))
     y = top - 0.1
     lead = style.LEAD["note"]
@@ -170,13 +178,13 @@ def _routes_key(ax, left: float, top: float, right: float) -> float:
     y -= 0.075 + 0.03 + lead / 2
     for kind, x, _ in cells:
         if kind == "idtrack":
-            _key(ax, x + 0.04, y, (("idtrack", True, "IDTrack, dated"), ("idtrack", False, "given no release")))
-            words = "one call"
-        else:
-            _key(ax, x + 0.04, y, ((kind, kind == "careful", f"{kind} route"),))
-            words = {"usual": "the current table", "careful": "another search for each task"}[kind]
-        ax.text(x + 0.11 if kind != "idtrack" else x + 0.09, y - lead, words, fontsize=style.SIZE["note"],
-                ha="left", va="center_baseline", color=style.SECONDARY)
+            for k, dated in enumerate((True, False)):
+                _key(ax, x + 0.04, y - k * lead, (("idtrack", dated, D.CALLED[dated]),))
+            continue
+        _key(ax, x + 0.04, y, ((kind, kind == "careful", f"{kind} route"),))
+        words = {"usual": "the current table", "careful": "another search for each task"}[kind]
+        ax.text(x + 0.11, y - lead, words, fontsize=style.SIZE["note"], ha="left", va="center_baseline",
+                color=style.SECONDARY)
     return y - 1.5 * lead - 0.07
 
 
@@ -191,25 +199,34 @@ def _key(ax, x: float, y: float, items, size: str = "note", gap: float = 0.14) -
     return x
 
 
+def _population(way) -> str:
+    """The population a route is counted on where it is not the task's n (`Way.own_n`), as a template of its number:
+    the n of its "<k> of <n>" (a stated key, or the n of a row of the table of analyses made after the opening)."""
+    n = way.counted.split(" of ", 1)[1]
+    return "{" + n + "}"
+
+
 def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     """Panel a: under the drawn key of the three routes, per task one row on a logarithmic axis of what each route
     misses: the usual route (an open diamond), the careful route (a grey square) and IDTrack (a black circle, filled
     or open by how its call was made, `TASK_DATED`), joined by a line; at the right the task's n in its unit. No sum
-    and no mean over tasks. The title says that IDTrack recovers most of what each usual route misses only where,
-    in every task that has the usual route's mark, IDTrack misses under `RECOVERS` of what that route misses. The
-    task without a usual route sets IDTrack against a published tool, a grey tick named beside it
-    (`PUBLISHED_TOOL`). Where the square and the circle of a row would hide each other they stand over and under
-    the row's line; a share of zero stands apart at the left, past a break that is clear of its mark. The groups'
-    names stand in a column of their own beside their first rows."""
+    and no mean over tasks. The title says that wherever a usual route exists IDTrack misses less than half as many
+    items, computed from the rows: in every task that has the usual route's mark IDTrack misses under `RECOVERS` of
+    what that route misses, and the panel is not drawn where a row breaks it. A route counted on another population
+    than the task's n (`Way.own_n`: the careful routes of the first two tasks) has that population printed before
+    the row's first mark. The task without a usual route sets IDTrack against a published tool, drawn with the
+    careful route's square and named there (`PUBLISHED_TOOL`). Where the square and the circle of a row would hide
+    each other they stand over and under the row's line; a share of zero stands apart at the left, past a break that
+    is clear of its mark. The groups' names stand in a column of their own beside their first rows."""
     shares_by_task = [{name: missed(src, t, getattr(t, name)) for name in ("usual", "careful", "call")} for t in TASKS]
-    pairs = [(v["usual"], v["call"]) for v in shares_by_task if v["usual"] is not None and v["call"] is not None]
-    most = bool(pairs) and all(call < RECOVERS * usual for usual, call in pairs)
-    fewer = all(call < usual for usual, call in pairs)
-    title = ("{scorecard.tasks} tasks, one call: IDTrack recovers most of what each usual route misses" if most
-             else "{scorecard.tasks} tasks, one call: IDTrack misses less than each usual route" if fewer
-             else "{scorecard.tasks} tasks, one call: from the usual route to IDTrack")
-    y = D.heading(fig, "a", D.wrap(fig, src.words(title, bare=title.replace("{scorecard.tasks} t", "t")),
-                                   style.WIDTH - left - 0.2, "title", True, vector=True), left, top)
+    pairs = [(t.call.key, v["usual"], v["call"]) for t, v in zip(TASKS, shares_by_task)
+             if v["usual"] is not None and v["call"] is not None]
+    broken = [key for key, usual, call in pairs if not call < RECOVERS * usual]
+    if not pairs or broken:
+        raise ValueError("Figure 8a's title says that wherever a usual route exists IDTrack misses less than half as "
+                         f"many items; the rows break it: {', '.join(broken) or 'no task has both marks'}")
+    title = "wherever a usual route exists, IDTrack misses less than half as many items"
+    y = D.heading(fig, "a", D.wrap(fig, title, style.WIDTH - left - 0.2, "title", True, vector=True), left, top)
     width = style.WIDTH - left - EDGE
     ax = blank(fig, left, bottom, width, y - bottom, xlim=(0, width), ylim=(0, y - bottom))
     height = y - bottom
@@ -252,21 +269,24 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
         if any(v is not None and v <= 0 for v in shares.values()):
             D.break_mark(ax, gap, yc, rise=0.028)
         tool = shares["usual"] is None and task.usual.key == NO_MARK and PUBLISHED_TOOL[0] in task.careful.key
+        # a route counted on another population than the task's n: that population, before the row's first mark
+        # (and the published tool's name, where the careful route is one)
+        own = [way for way in (task.usual, task.careful) if way.own_n]
+        if own:
+            n_words = src.words(_population(own[0]), bare="")
+            said = ", ".join(w for w in (PUBLISHED_TOOL[1] if tool else "",
+                                         f"on {n_words} {W.printed(task.noun)}" if n_words else "") if w)
+            if said:
+                ax.text(min(placed) - 0.08, yc, said, fontsize=style.SIZE["note"], ha="right", va="center_baseline",
+                        color=style.SECONDARY, bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
         # where the careful route's square and IDTrack's circle would hide each other, the square stands a little
         # over the row's line and the circle a little under it
-        both = shares["careful"] is not None and shares["call"] is not None and not tool
+        both = shares["careful"] is not None and shares["call"] is not None
         lift = 0.017 if both and abs(at(shares["careful"]) - at(shares["call"])) < near else 0.0
         for name, kind, dated, size, dy in (("careful", "careful", True, 3.5, lift), ("usual", "usual", False, 4.1, 0),
                                             ("call", "idtrack", TASK_DATED.get(task.call.key, True), 3.8, -lift)):
             v = shares[name]
             if v is None:
-                continue
-            if name == "careful" and tool:  # a published tool: a tick, named before the row's first mark
-                ax.plot([at(v)] * 2, [yc - 0.032, yc + 0.032], color=style.SECONDARY, linewidth=1.4, zorder=6,
-                        solid_capstyle="butt")
-                ax.text(min(placed) - 0.08, yc, f"against {PUBLISHED_TOOL[1]}", fontsize=style.SIZE["note"],
-                        ha="right", va="center_baseline", color=style.SECONDARY,
-                        bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
                 continue
             D.mark(ax, at(v), yc + dy, kind, dated, size, z=6 if name != "call" else 7)
         ax.text(x1 + 0.12, yc, f"{src.words(task.n, bare='n')} {W.printed(task.noun)}",
@@ -295,32 +315,38 @@ NO_VERDICT = ("none", "few")
 
 SITUATION = {
     "tools.idtrack_recorded_share": "retired gene IDs (IDTrack without inferred links)",
+    "table1.protein.idtrack_inferred_share": "unreviewed UniProt accessions no longer attached",
     "authority_record.idtrack_share": "symbols that HGNC knows",
     "uc_lists.table_idtrack_dated_share": "count tables deposited with names alone",
+    "table1.ncbi.idtrack_inferred_share": "NCBI gene IDs no longer attached",
 }
 """A situation's words on the sheet where they differ from the printed scorecard's (`design.SCORECARD_PRINTED`,
 `kind`), by the key of IDTrack's share: the authority by its name, the call without inferred links said in the row,
-the count tables as the text names them."""
+the identifiers of other databases as those an Ensembl release once attached and the last release no longer
+attaches, the count tables as the text names them."""
 CAREFUL = {
     "recount.pooled.within_idtrack": D.TIERS[0],
     "recount.pooled.across_idtrack": "the same walk, across the change",
-    "tools.idtrack_recorded_share": "Ensembl’s history service, followed to its end",
+    "tools.idtrack_recorded_share": "the REST service, followed to its end",
     "table1.protein.idtrack_inferred_share": "its release’s table, then Ensembl’s gene history",
     "authority_record.idtrack_share": "HGNC’s own table",
     "uc_gwas.idtrack_share": "5 sources tried in turn",
     "uc_lncrna.primers_idtrack_share": "the newest archived table",
     "authority_record.one_database_idtrack_share": "no careful route",
-    "uc_lists.table_idtrack_dated_share": f"the reference’s file, through {D.TIERS[1]}",
+    "uc_lists.table_idtrack_dated_share": "the reference’s file, through the gene history alone",
     "table1.ncbi.idtrack_inferred_share": "its release’s table, then Ensembl’s gene history",
 }
 """The careful route of each situation in the panel's words, by the key of IDTrack's share (the scorecard's
-`idtrack_key`): the printed scorecard's route (`design.SCORECARD_PRINTED`, `careful`) at the length of a row. The
-walk of both tiers is named in full in the row that first walks it (`draw.TIERS`)."""
+`idtrack_key`): the printed scorecard's route (`design.SCORECARD_PRINTED`, `careful`) at the length of a row, Ensembl's
+REST service by the name the paper gives it after its first mention. The walk of both tiers is named in full in the row
+that first walks it (`draw.TIERS`). The count tables' is the route
+fixed beforehand, the reference's file through the gene history alone (the scorecard's comparator); the same file
+through both tiers stands beside it (`RELEASE_FILE`)."""
 FILES = (
-    ("table1.protein.idtrack_inferred_share", "unreviewed UniProt accessions", "history_first_right",
+    ("table1.protein.idtrack_inferred_share", "unreviewed UniProt accessions no longer attached",
+     "history_first_right", "history_then_idtrack_right", "history_then_idtrack_minus_history_first"),
+    ("table1.ncbi.idtrack_inferred_share", "NCBI gene IDs no longer attached", "history_first_right",
      "history_then_idtrack_right", "history_then_idtrack_minus_history_first"),
-    ("table1.ncbi.idtrack_inferred_share", "NCBI gene IDs", "history_first_right", "history_then_idtrack_right",
-     "history_then_idtrack_minus_history_first"),
     ("authority_record.idtrack_share", "every changed symbol (HGNC’s, then NCBI’s files)", "files_right",
      "files_then_idtrack_right", "files_then_idtrack_minus_files"),
 )
@@ -332,8 +358,15 @@ CHANGED = {"authority_record.idtrack_share": "after.authority_record.changed"}
 """The prefix of the rows of a comparison of `FILES` whose situation's printed entry names no history file: the
 changed symbols of every kind, another population than the situation's."""
 
-DIFF = (-0.09, 0.105)
-"""The ends of the axis of differences (shares: −9 to +10.5 points)."""
+DIFF = (-0.105, 0.105)
+"""The ends of the axis of differences (shares: −10.5 to +10.5 points), which holds every interval drawn."""
+TICKS_DIFF = (-0.1, -0.05, 0.0, 0.05, 0.1)
+"""The ticks of the axis of differences under the situations with a verdict; the axis of the gains over a history
+file takes those from zero."""
+ITEMS = {"within": "gene", "across": "gene"}
+"""The item of a situation whose share of identical answers is printed (`identical`), where it is not the situation's
+unit, by the word of its row of the table of analyses made after the opening (`design.SCORECARD_PRINTED`,
+`concordance`): the recount's are genes, each weighted by its molecules."""
 NOTHING = 0.0005
 """An interval of a difference rounds to nothing where both its ends are nearer zero than half of the last printed
 place (a twentieth of a point): the cell then prints the share of identical answers, as Extended Data Table 1 does
@@ -370,9 +403,11 @@ def table_difference(r: dict[str, str]) -> str:
 def identical(src: Sources, key: str) -> str:
     """The share of a situation's items to which IDTrack and the careful route give the identical answer, in the
     cell's words: the row of the table of analyses made after the opening that the printed scorecard names for the
-    situation (`design.SCORECARD_PRINTED`, `concordance`), as Extended Data Table 1 prints it."""
+    situation (`design.SCORECARD_PRINTED`, `concordance`), as Extended Data Table 1 prints it; where the items are
+    the situation's genes (`ITEMS`), said as the agreement of the two routes by gene."""
     word = printed()[key]["concordance"][0]
-    return src.words(f"identical answers: {{aft:after.scorecard.concordance.{word}.identical}}")
+    said = f"agreement by {ITEMS[word]}" if word in ITEMS else "identical answers"
+    return src.words(f"{said}: {{aft:after.scorecard.concordance.{word}.identical}}")
 
 
 def printed() -> dict[str, dict]:
@@ -432,18 +467,21 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     under that heading). The situations with a verdict stand in two groups, by what judges their answers
     (`JUDGES`), one row each (`ordered`): the situation and under it in grey its careful route; IDTrack's share
     (circle, filled or open by how its call was made, the printed scorecard's `call`) and the careful route's (square)
-    in two columns; their paired difference with its interval on an axis of points with the margin tinted, and under
-    the verdict in words (`words.verdict`), as fixed, the difference as Extended Data Table 1 prints it
-    (`table_difference`). Where the interval of a difference rounds to nothing (`NOTHING`) that cell prints the share
-    of identical answers (`identical`).
+    in two columns; their paired difference with its interval on an axis of points (`TICKS_DIFF`) with the margin
+    drawn as the scorecard's rule reads, one-sided: a dashed line at its lower edge and the line at zero
+    (`fig5_across.margin_line`), keyed under the axis; and under the verdict in words (`words.verdict`), as fixed,
+    the difference as Extended Data Table 1 prints it (`table_difference`). Where the interval of a difference rounds
+    to nothing (`NOTHING`) that cell prints the share of identical answers (`identical`).
 
     Under them, a block of the situations without a verdict, each with what stands in place of one: the count
-    tables, judged on fewer than `values.SMALL` deposits, with the rows IDTrack and the release's own file through
-    both tiers match to the right gene (`release_file`, a row of the table of analyses made after the opening); the
-    names only one database used, with IDTrack's share and its interval. Then a block of the comparisons of `FILES`:
-    the file's share, the share of the file followed by IDTrack, and the gain as a tick with its interval on an
-    axis of points of its own, on the scale of the differences above it. The title's count was fixed before the
-    held-out half was opened; the grouping by what judges a situation was made after."""
+    tables, judged on fewer than `values.SMALL` deposits, with the rows IDTrack matches to the right gene, the rows
+    the careful route fixed beforehand matches (the release's own file through the gene history alone, the square)
+    and beside it the same file through both tiers (`release_file`, a row of the table of analyses made after the
+    opening, the filled triangle named in place); the names only one database used, with IDTrack's share and its
+    interval. Then a block of the comparisons of `FILES`: the file's share, the share of the file followed by
+    IDTrack, and the gain as a tick with its interval on an axis of points of its own, on the scale of the
+    differences above it. The title's count was fixed before the held-out half was opened; the grouping by what
+    judges a situation was made after."""
     rows = ordered(scorecard_rows(src.repository))
     words = printed()
     margin_words = src.words("{scorecard.margin_points}", bare="")
@@ -504,8 +542,7 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
     yy -= 0.07
     rule = yy
     band_foot = rule - head * len(JUDGES) - pitch * len(judged) - 0.015 * len(JUDGES)
-    D.tinted(ax, diff_x(-margin), band_foot, diff_x(margin) - diff_x(-margin), rule - band_foot, "grey",
-             f"the margin, {margin_words} points", z=0)
+    margin_line(ax, diff_x(-margin), band_foot, rule, z=1)
     # ---- the situations with a verdict
     judge = None
     for r in judged:
@@ -533,11 +570,10 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
                                    else r["verdict"]), fontweight="bold")
     ax.plot([diff_x(0)] * 2, [band_foot, rule], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
     yy -= 0.015
-    axis(yy, (-0.08, -0.04, 0.0, 0.04, 0.08))
+    axis(yy, TICKS_DIFF)
     ky = yy - 0.035 - 0.5 * note / 72
     t = say(d0 - 0.12, ky, f"the margin, {margin_words} points", grey=True, ha="right")
-    D.tinted(ax, d0 - 0.12 - D.text_width(t) - 0.2, ky - 0.03, 0.14, 0.06, "grey", "the margin, in words beside it",
-             z=0)
+    margin_line(ax, d0 - 0.12 - D.text_width(t) - 0.08, ky - 0.045, ky + 0.045, z=1)
     yy -= 0.19
     ax.plot([LEFT, RIGHT], [yy] * 2, color=style.SECONDARY, linewidth=style.LINE, zorder=2)
     # ---- the situations without a verdict
@@ -552,14 +588,21 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         say(kx, yc + up, SITUATION.get(key) or W.printed(words[key]["kind"]).replace("'", "’"))
         say(kx, yc - down, CAREFUL.get(key) or W.printed(words[key]["careful"]).replace("'", "’")
             or "no careful route", grey=True)
-        if ed_table.few(r) and file_right:  # on so few deposits no rate is printed: the rows counted, both routes
-            if D.count(file_right[1]) != src.words(f"{{valn:{key}}}", bare=D.count(file_right[1])):
-                raise ValueError(f"{RELEASE_FILE}: the reference's file and IDTrack are not counted on the same rows")
+        if ed_table.few(r) and file_right:  # on so few deposits no rate is printed: the rows counted, every route
+            fixed = r["comparator_key"]
+            for n_key in (key, fixed):
+                if D.count(file_right[1]) != src.words(f"{{valn:{n_key}}}", bare=D.count(file_right[1])):
+                    raise ValueError(f"{RELEASE_FILE}: the reference's file and {n_key} are not counted on the same "
+                                     "rows")
             D.mark(ax, m1, yc + up, "idtrack", dated, 3.3, z=5)
             say(m1 + 0.07, yc + up, src.words(f"{{valk:{key}}} of {{valn:{key}}} rows", bare=""))
+            say(tx, yc + up, f"{int(float(r['units']))} deposits: too few", grey=True, ha="right")
+            # the route fixed beforehand (the square) and, beside it, the same file through both tiers (a triangle)
             D.mark(ax, m1, yc - down, "careful", True, 3.3, z=5)
-            say(m1 + 0.07, yc - down, D.count(file_right[0]), grey=True)
-            say(tx, yc - down, f"{int(float(r['units']))} deposits: too few", grey=True, ha="right")
+            t = say(m1 + 0.07, yc - down, src.words(f"{{valk:{fixed}}}", bare=""), grey=True)
+            beside = m1 + 0.07 + D.text_width(t) + 0.17
+            D.mark(ax, beside, yc - down, "other", True, 3.6, z=5)
+            say(beside + 0.07, yc - down, f"{D.count(file_right[0])}, through {D.TIERS[1]}", grey=True)
         else:
             share(m1, s1, yc + up, "idtrack", dated, _share(src, key, _number(r["idtrack"])))
             say(s1 + 0.07, yc + up, src.words(f"({{vallow:{key}}} to {{valhigh:{key}}})", bare=""), grey=True)
@@ -587,14 +630,14 @@ def scorecard(fig, src: Sources, top: float, bottom: float) -> None:
         say(tx, yt, src.words(f"+{{aft:{prefix}.{gain_row}}} ({{aftlow:{prefix}.{gain_row}}} to "
                               f"{{afthigh:{prefix}.{gain_row}}})"), grey=True, ha="right")
     ax.plot([diff_x(0)] * 2, [yy, block_top], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
-    axis(yy - 0.02, (0.0, 0.04, 0.08))
+    axis(yy - 0.02, tuple(v for v in TICKS_DIFF if v >= 0))
 
 
 def _forest(ax, x_of, y: float, value: float, low: float | None, high: float | None, kind: str,
             dated: bool = True) -> None:
     """One row of a forest on an axis of differences (`x_of`: a difference of shares to inches): the interval as a
-    line with end ticks and the estimate as the route's mark; the axis's tinted margin is drawn once by the panel.
-    A form the shared modules lack (a forest row with a tinted margin)."""
+    line with end ticks and the estimate as the route's mark; the margin's line is drawn once by the panel. A form the
+    shared modules lack (a forest row against the margin's line)."""
     if low is not None and high is not None:
         a, b = x_of(low), x_of(high)
         ax.plot([a, b], [y, y], color=style.INK, linewidth=0.8, zorder=4, solid_capstyle="butt")

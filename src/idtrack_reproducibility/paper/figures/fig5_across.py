@@ -8,11 +8,11 @@ turn do.
   that ends on the gene it gives and on the correlation of the row with that gene across the same tumors
   (`opening`; `crossmodal/scores/{label}/cases.tsv`);
 - b, the sheet's largest panel: nine kinds of table, three routes, two outcomes side by side: the rows each route
-  leaves without their gene on a logarithmic axis, and the rows it puts on another gene (`nine_tables`), under the
-  sheet's key of the routes' marks (`marks_key`) and the direction in which both axes read better;
-- c, IDTrack less the careful route, one mark per table of the nine kinds on one axis that is compressed beyond the
-  scorecard's margin, the margin tinted, each table marked by its verdict as Extended Data Figure 6a marks it
-  (`forest`, `VERDICT_INK`);
+  gives no gene on a logarithmic axis, and the rows it puts on another gene (`nine_tables`), under the sheet's key of
+  the routes' marks (`marks_key`) and the direction in which both axes read better;
+- c, IDTrack less the careful route, one tick per table of the nine kinds on one axis that is compressed beyond the
+  scorecard's margin, the margin a dashed line at its lower edge, as its rule reads, each table's tick in the ink of
+  its verdict, as Extended Data Figure 6a marks it (`forest`, `verdict_mark`, `VERDICT_INK`, `VERDICT_WORDS`);
 - d, the rows only IDTrack answers, where no source of the careful route names a gene: how often right, by kind of
   table (`graph_only`).
 
@@ -20,13 +20,16 @@ The three panels of data share one column of their rows' names (`LABELS`, `PLOT`
 print (`style.printed`): nothing under 6.5 pt, a panel's title 8 pt.
 
 The readers of the experiment's tables and the words of its tables (`rates`, `paired_tables`, `table_verdict`,
-`table_words`, `table_label`, `open_mark`) are shared with Extended Data Figure 6, which draws every table by name
-and, as its panel e, the most used expression array against Ensembl's own mapping of its probe sets.
+`table_words`, `table_label`, `open_mark`) and a table's mark by its verdict (`verdict_mark`, `VERDICT_WORDS`) are
+shared with Extended Data Figure 6, which draws every table by name and, as its panel e, the most used expression
+array against Ensembl's own mapping of its probe sets. The scorecard's margin is drawn as one dashed line at its
+lower edge (`margin_line`) here and in Figure 8b.
 
 IDTrack's circle is open where the call is the default one, given no release (docs/experiments/crossmodal.md, "The
 default call"), and filled where the call dates the table itself (the chromatin scores, matched at the table's
-date: `idtrack_dated`, the call `keys/use.py` states for that task); the careful route's square is filled and the
-usual route's diamond open.
+date: `idtrack_dated`, the call `keys/use.py` states for that task), each keyed in the words of `draw.CALLED`; the
+careful route's square is filled and the usual route's diamond open. The open circle means IDTrack given no release
+and nothing else: a table's verdict in panel c is a tick of its own.
 
 Every mark is read from the experiment `crossmodal`'s published tables (the held-out half from their sealed twins);
 every number printed is a stated key or a row of the table of analyses made after the opening (docs/paper.md).
@@ -37,6 +40,7 @@ import math
 import re
 from pathlib import Path
 
+from matplotlib import patheffects
 from matplotlib.patches import Rectangle
 
 from idtrack_reproducibility.paper import sources
@@ -46,10 +50,10 @@ from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources
 from idtrack_reproducibility.paper.keys.use import NETWORK_TABLE, PAIRED_ROUTES
 
-__all__ = ["BETTER", "CAREFUL", "HEADLINE", "HEIGHT", "KINDS", "LABELS", "LEVEL", "PAIRED", "PLOT", "RATES",
-           "RATES_OPEN", "SEALED", "STUDIES", "VERDICT_INK", "draw", "forest", "graph_only", "marks_key", "nine_tables",
-           "open_mark", "opening", "outcomes", "paired_tables", "rates", "slug", "table_label", "table_verdict",
-           "table_words"]
+__all__ = ["BETTER", "CAREFUL", "HEADLINE", "HEIGHT", "KINDS", "LABELS", "LEVEL", "MARGIN_DASH", "PAIRED", "PLOT",
+           "RATES", "RATES_OPEN", "SEALED", "STUDIES", "TICK", "VERDICT_INK", "VERDICT_ROWS", "VERDICT_WORDS", "draw",
+           "forest", "graph_only", "margin_line", "marks_key", "nine_tables", "open_mark", "opening", "outcomes",
+           "paired_tables", "rates", "slug", "table_label", "table_verdict", "table_words", "verdict_mark"]
 
 HEIGHT = 6.45
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -288,7 +292,7 @@ mark is read from the experiment's tables."""
 
 def outcomes(src: Sources) -> list[tuple[str, str, dict[str, list]]]:
     """Per kind of table (words, task), for each route (`ROUTES`) its two outcomes as shares of the table's rows:
-    the rows left without their gene, and the rows on another gene (a pair of shares where a stated key gives a
+    the rows given no gene, and the rows on another gene (a pair of shares where a stated key gives a
     span). The network is counted in its links and the proteomic platform in its associations (`EDGES`, `CALLS`),
     every other kind in the rows of the experiment's rates; the three kinds of several tables are pooled over them."""
     edges = {r["route"]: r for path in (EDGES_OPEN, EDGES) for r in src.table(path, table=NETWORK_TABLE,
@@ -354,55 +358,61 @@ SPLIT = 3.46
 
 
 BETTER = "fewer is better"
-"""The direction in which both plots of panel b read better: fewer rows left without their gene, fewer on another."""
+"""The direction in which both plots of panel b read better: fewer rows given no gene, fewer on another."""
 
 
-def marks_key(fig, y: float, dated: bool) -> None:
-    """The sheet's key of the routes' marks, in one line centred at height `y` (inches from the sheet's bottom): the
-    usual route an open diamond, the careful route a filled square, IDTrack's circle open where given no release
-    and, with `dated`, filled where it dates the table itself."""
-    kax = blank(fig, LEFT, y - 0.06, RIGHT - LEFT, 0.12, xlim=(0, RIGHT - LEFT), ylim=(0, 0.12))
-    key = [("usual", False, "the usual route"), ("careful", True, "the careful route"),
-           ("idtrack", False, "IDTrack, given no release")]
-    if dated:
-        key.append(("idtrack", True, "IDTrack, dated"))
-    kx = 0.17
-    for kind, filled, words in key:
-        D.mark(kax, kx + 0.035, 0.06, kind, filled, 3.8)
-        text = _t(kax, kx + 0.1, 0.06, words, fontweight="bold" if kind == "idtrack" else "normal",
-                  va="center_baseline")
-        kx += 0.1 + D.text_width(text) + 0.2
+KEY_LEAD = 0.112
+"""The distance (in) between the two lines of the sheet's key of the routes' marks (`marks_key`)."""
+
+
+def marks_key(fig, y: float, dated: bool) -> float:
+    """The sheet's key of the routes' marks, the first of its lines centred at height `y` (inches from the sheet's
+    bottom): the usual route an open diamond and the careful route a filled square on the first line, IDTrack's
+    circles on the second, open where given no release and, with `dated`, filled where it dates the table itself,
+    each in the words of `draw.CALLED`. Returns the height of the second line's middle."""
+    kax = blank(fig, LEFT, y - KEY_LEAD - 0.06, RIGHT - LEFT, KEY_LEAD + 0.12, xlim=(0, RIGHT - LEFT),
+                ylim=(-KEY_LEAD - 0.06, 0.06))
+    lines = [[("usual", False, "the usual route"), ("careful", True, "the careful route")],
+             [("idtrack", False, D.CALLED[False])] + ([("idtrack", True, D.CALLED[True])] if dated else [])]
+    for k, line in enumerate(lines):
+        kx = 0.17
+        for kind, filled, words in line:
+            D.mark(kax, kx + 0.035, -k * KEY_LEAD, kind, filled, 3.8)
+            text = _t(kax, kx + 0.1, -k * KEY_LEAD, words, fontweight="bold" if kind == "idtrack" else "normal",
+                      va="center_baseline")
+            kx += 0.1 + D.text_width(text) + 0.2
+    return y - KEY_LEAD
 
 
 def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
     """Nine kinds of table, each a row on a band of its own (every second band grey, across both plots), the three
     routes on two axes side by side, each named over its plot: at the left the share of the table's rows each route
-    leaves without their gene, on a logarithmic axis whose zero stands apart (the usual route an open diamond, the
+    gives no gene, on a logarithmic axis whose zero stands apart (the usual route an open diamond, the
     careful route a filled square, IDTrack an open circle where given no release and filled where it dates the table
     itself; the first and the last joined; the three marks on the row's line, and where the square and the circle
     would stand nearer than `NEAR` the square a little over the line and the circle a little under it); at the right,
     in orange, the share each puts on another gene, from zero, the three marks of a row apart in height, since there
     three often stand at one share (for the chromatin scores' careful route, the range over the orders in which its
-    sources are tried, named in place). At the right end of the key's line, the direction in which both plots read
-    better (`BETTER`). The title's words "most of the rows the usual route loses" stand only
-    where, in every kind, IDTrack leaves fewer than half as many rows without their gene as the usual route (then it
-    gives a gene to more than half of the rows that route loses, whichever rows IDTrack itself loses)."""
+    sources are tried, named in place). Over them the sheet's key of the routes' marks, in two lines (`marks_key`),
+    and at the right end of its first line the direction in which both plots read better (`BETTER`). The title's
+    words "most of the rows the usual route loses" stand only where, in every kind, IDTrack gives no gene to fewer
+    than half as many rows as the usual route (then it gives a gene to more than half of the rows that route loses,
+    whichever rows IDTrack itself loses)."""
     try:
         rows = outcomes(src)
     except sources.Awaited as e:
-        y = D.heading(fig, "b", "nine kinds of table, three routes: the rows each leaves without their gene", LEFT,
-                      top)
+        y = D.heading(fig, "b", "nine kinds of table, three routes: the rows each gives no gene", LEFT, top)
         D.awaiting(blank(fig, LEFT, bottom, RIGHT - LEFT, y - bottom), e.what)
         return
     lost = [(cell["usual"][0], cell["idtrack"][0]) for _, _, cell in rows]
     if all(usual is not None and call is not None and 2 * call < usual for usual, call in lost):
         title = "in every kind of table IDTrack gives a gene to most rows the usual route loses"
     else:
-        title = "nine kinds of table, three routes: the rows each leaves without their gene"
+        title = "nine kinds of table, three routes: the rows each gives no gene"
     y = D.heading(fig, "b", D.wrap(fig, title, RIGHT - LEFT - 0.17, "title", True, vector=True), LEFT, top)
-    marks_key(fig, y - 0.075, any(_dated(task) for _, task, _ in rows))
+    under = marks_key(fig, y - 0.075, any(_dated(task) for _, task, _ in rows))
     n = len(rows)
-    plot_top, plot_bottom = y - 0.3, bottom + 0.16
+    plot_top, plot_bottom = under - 0.225, bottom + 0.16
     x0, x1, x2, x3 = PLOT, SPLIT, 3.78, RIGHT - 0.08
     # the direction in which both plots read better, at the right end of the key's line
     cue = blank(fig, x2, y - 0.135, x3 - x2, 0.12, xlim=(0, x3 - x2), ylim=(0, 0.12))
@@ -419,7 +429,7 @@ def nine_tables(fig, src: Sources, top: float, bottom: float) -> None:
     hx.set_xticks([0, 0.02, 0.04])
     hx.set_xticklabels(["0", "2", "4%"])
     floor = -0.12  # room under the last row, so that no mark stands on the axis
-    for a, words in ((ax, "rows left without their gene (logarithmic)"), (hx, "rows on another gene")):
+    for a, words in ((ax, "rows given no gene (logarithmic)"), (hx, "rows on another gene")):
         a.set_ylim(floor, n)
         a.spines["left"].set_visible(False)
         a.tick_params(axis="y", left=False, labelleft=False)
@@ -481,6 +491,31 @@ VERDICT_INK = {"ahead": style.INK, "within": style.MUTED, "few": style.MUTED, "b
 """The ink of a table's mark by the scorecard's verdict (`table_verdict`), one convention for panel c and Extended
 Data Figure 6a: ink where the table is ahead (its interval above zero) or behind or inconclusive (its interval
 passes the margin's lower edge), grey where it is within the margin or too small for a verdict."""
+VERDICT_WORDS = {"ahead": "ahead", "within": "within the margin", "between": "inconclusive", "behind": "behind",
+                 "few": "no verdict"}
+"""A table's verdict (`table_verdict`) in the words of panel c and Extended Data Figure 6a: the scorecard's
+*between* is printed *inconclusive*, as `words.VERDICTS` prints it in Figure 8 and Extended Data Table 1."""
+TICK = (2.6, 1.0)
+"""The length and the weight (pt) of a table's mark, an upright tick (`verdict_mark`)."""
+HALO = 0.35
+"""The paper (pt) about a table's tick, at its sides and its ends, so that a tick on the line at zero cuts it and
+is seen, and the ticks of tables at one place stand apart."""
+
+
+def verdict_mark(ax, x: float, y: float, verdict: str, size: tuple[float, float] = TICK, z: float = 5.0,
+                 ground: str = style.PAPER) -> None:
+    """A table's mark by the scorecard's verdict (`table_verdict`), one convention for panel c and Extended Data
+    Figure 6a: a short upright tick at the table's difference, in the ink of its verdict (`VERDICT_INK`: ink where
+    ahead, behind or inconclusive, grey where within the margin or without a verdict). It is no route's mark: the
+    marks of the routes keep their meanings (the open circle is IDTrack given no release and nothing else), and a
+    table's verdict is told by its tick, its ink and, where it is behind or inconclusive, its interval and its
+    word. The tick stands in a rim of its `ground` (`HALO`), the colour of what it is drawn on."""
+    ax.plot([x], [y], marker="|", markersize=size[0], markeredgewidth=size[1], linestyle="none", zorder=z,
+            clip_on=False, color=VERDICT_INK[verdict],
+            path_effects=[patheffects.withStroke(linewidth=size[1] + 2 * HALO, foreground=ground,
+                                                 capstyle="projecting")])
+
+
 LEVEL = "after.crossmodal.verdict.level_or_ahead_of_judged"
 """The row of the table of analyses after the opening that counts, of the tables with a verdict, those within the
 margin or ahead."""
@@ -564,15 +599,16 @@ def table_label(words: dict, task: str, table: str, siblings: list[str]) -> str:
 
 
 def _swarm(xs: list[float], apart: float, step: float) -> list[float]:
-    """Heights for marks at `xs` (inches along a row) so that no two stand nearer than `apart`: each mark, from the
-    left, takes the height nearest the row's middle (0, one `step` up, one down, two up ...) that is free."""
+    """Heights for upright ticks at `xs` (inches along a row) so that no two touch: two ticks nearer than `apart`
+    along the row stand at least `step` apart in height. Each tick, from the left, takes the height nearest the row's
+    middle (0, one `step` up, one down, two up ...) that is free."""
     placed: list[tuple[float, float]] = []
     out = [0.0] * len(xs)
     for i in sorted(range(len(xs)), key=lambda j: xs[j]):
         level = 0
         while True:
             dy = step * ((level + 1) // 2) * (1 if level % 2 else -1)
-            if all((xs[i] - px) ** 2 + (dy - py) ** 2 >= apart ** 2 for px, py in placed):
+            if all(abs(xs[i] - px) >= apart or abs(dy - py) >= step * 0.999 for px, py in placed):
                 break
             level += 1
         placed.append((xs[i], dy))
@@ -585,6 +621,16 @@ FOLD = 24.0
 of a point within it."""
 REACH = (-16.0, 40.0)
 """The ends of panel c's axis, in points."""
+MARGIN_DASH = (2.2, 1.6)
+"""The dashes of the margin's line, where the panels of the scorecard's verdicts draw it (panel c, Figure 8b)."""
+
+
+def margin_line(ax, x: float, y0: float, y1: float, z: float = 1.5) -> None:
+    """The scorecard's margin as its rule reads, one-sided: a dashed line at the margin's lower edge (IDTrack the
+    margin's points behind the careful route), from `y0` to `y1` on `ax`; a table or a situation is within the margin
+    where the lower end of its interval lies right of it. The line at zero is drawn beside it, solid, by the panel."""
+    ax.plot([x, x], [y0, y1], color=style.SECONDARY, linewidth=style.LINE, zorder=z, dashes=MARGIN_DASH,
+            clip_on=False)
 
 
 def _folded(margin: float, width: float):
@@ -605,16 +651,24 @@ def _folded(margin: float, width: float):
     return at
 
 
+VERDICT_ROWS = {verdict: f"after.crossmodal.verdict.{verdict}" for verdict in ("ahead", "within", "behind", "between")}
+"""The rows of the table of analyses after the opening that count the tables of each verdict, which panel c's key
+prints where they are the counts of the ticks drawn."""
+
+
 def forest(fig, src: Sources, top: float, bottom: float) -> None:
-    """IDTrack less the careful route, in points of held-out rows right: one open circle per table (IDTrack given no
-    release), the tables of a kind on one row (the kinds in panel b's order, their names in its column), a table at
-    the same place as another set beside it, on one axis for all: linear within the scorecard's margin, which is
-    tinted, and compressed beyond it (`FOLD`), each change of scale a break on the axis. By the scorecard's verdict
-    (`VERDICT_INK`, as Extended Data Figure 6a marks it) a table that is ahead is in ink and one within the margin
-    grey; a table that is behind or inconclusive is in ink with its 95% interval, which shows why, and is named under
-    its kind with its difference (a row of the table of analyses made after the opening). In each kind the table
-    furthest ahead beyond the margin is named beside its mark, so that a gain is read as a loss is. The title's count
-    (`LEVEL`) stands only where it is the count of the tables drawn as ahead or within."""
+    """IDTrack less the careful route, in points of held-out rows right: one upright tick per table, in the ink of the
+    scorecard's verdict (`verdict_mark`, as Extended Data Figure 6a marks it: ink where the table is ahead, grey where
+    it is within the margin), the tables of a kind on one row (the kinds in panel b's order, their names in its
+    column), a table at the same place as another set over or under it, on one axis for all: linear within the
+    scorecard's margin and compressed beyond it (`FOLD`), each change of scale a break on the axis. The margin is drawn
+    as the scorecard's rule reads it, one-sided: a dashed line at its lower edge (`margin_line`), with the line at
+    zero. A table that is behind or inconclusive is in ink with its 95% interval, which shows why, and its verdict in
+    words beside it (`VERDICT_WORDS`), and is named under its kind with its difference (a row of the table of analyses
+    made after the opening); a table without a verdict is named under its kind so. In each kind the table furthest
+    ahead beyond the margin is named beside its mark, so that a gain is read as a loss is. The title's count
+    (`LEVEL`) stands only where it is the count of the tables drawn as ahead or within, and the key counts the ticks
+    of each verdict (`VERDICT_ROWS`) only where every row is the count drawn."""
     margin = float(src.raw("scorecard.margin_points") or 2)
     try:
         tabs = paired_tables(src)
@@ -627,18 +681,21 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
     level = src.after(LEVEL) if LEVEL in src.after_rows else None
     held = sum(v in ("ahead", "within") for v in verdicts)
     if level is not None and level.k == held and level.n == sum(v != "few" for v in verdicts):
-        title = src.words(f"IDTrack is within the margin or ahead on {{aftk:{LEVEL}}} of the {{aftn:{LEVEL}}} tables "
+        title = src.words(f"IDTrack is within the margin or ahead on {{aftk:{LEVEL}}} of {{aftn:{LEVEL}}} tables "
                           "with a verdict")
     else:
         title = "IDTrack against the careful route, table by table"
     y = D.heading(fig, "c", D.wrap(fig, title, RIGHT - LEFT - 0.17, "title", True, vector=True), LEFT, top)
-    plot_top, plot_bottom = y - 0.16, bottom + 0.15
+    plot_top, plot_bottom = y - 0.15, bottom + 0.15
     x0, x1 = PLOT, RIGHT - 0.08
     width, height = x1 - x0, plot_top - plot_bottom
     ax = blank(fig, x0, plot_bottom, width, height, xlim=(0, width), ylim=(0, height))
     at = _folded(margin, width)
-    D.tinted(ax, at(-margin), 0, at(margin) - at(-margin), height, "grey", "the margin of the scorecard", z=0)
-    ax.plot([at(0), at(0)], [0, height], color=style.SECONDARY, linewidth=style.LINE, zorder=1)
+    margin_line(ax, at(-margin), 0, height)
+    ax.text(at(-margin) - 0.035, height, "margin", fontsize=style.SIZE["small"], color=style.SECONDARY, ha="right",
+            va="top")
+    # the line at zero, thinner than a table's tick, so that the tables at zero stand on it as beads on a thread
+    ax.plot([at(0), at(0)], [0, height], color=style.SECONDARY, linewidth=0.35, zorder=1)
     # the axis: its rule, the ticks within the margin and beyond it, and a break at each change of scale
     ax.plot([0, width], [0, 0], color=style.SECONDARY, linewidth=style.LINE, zorder=4, clip_on=False)
     for v in (-15, -margin, -1, 0, 1, margin, 10, 20, 40):
@@ -647,71 +704,95 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
                 ha="center", va="top")
     for v in (-margin, margin):
         D.break_mark(ax, at(v) + (-0.055 if v < 0 else 0.055), 0.0, rise=0.022)
-    head = height + 0.065  # the line over the plot: what the axis measures, and the marks' key
+    head = height + 0.065  # the line over the plot: what the axis measures, and the ticks' key with their counts
     D.axis_title(ax, LEFT + 0.17 - PLOT, head, "IDTrack minus the careful route, points", ha="left",
                  va="center_baseline")
+    drawn = {v: verdicts.count(v) for v in VERDICT_ROWS}
+    counted = all(row in src.after_rows and src.after(row).k == drawn[v] for v, row in VERDICT_ROWS.items())
+
+    def count(verdict: str) -> str:
+        return src.words(f"{{aftk:{VERDICT_ROWS[verdict]}}} ") if counted else ""
+
     kx = width
-    for colour, whisker, text in ((VERDICT_INK["behind"], True, "behind or inconclusive (95% CI)"),
-                                  (VERDICT_INK["within"], False, "within the margin"),
-                                  (VERDICT_INK["ahead"], False, "ahead")):
+    for verdict, whisker, text in (
+            ("behind", True, f"{count('behind')}{VERDICT_WORDS['behind']}, {count('between')}"
+                             f"{VERDICT_WORDS['between']}"),
+            ("within", False, f"{count('within')}{VERDICT_WORDS['within']}"),
+            ("ahead", False, f"{count('ahead')}{VERDICT_WORDS['ahead']}")):
         t = ax.text(kx, head, text, fontsize=style.SIZE["small"], color=style.SECONDARY, ha="right",
                     va="center_baseline")
-        kx -= D.text_width(t) + (0.13 if whisker else 0.075)
+        kx -= D.text_width(t) + (0.13 if whisker else 0.06)
         if whisker:
-            ax.plot([kx - 0.07, kx + 0.07], [head] * 2, color=colour, linewidth=0.7, zorder=5, clip_on=False)
+            ax.plot([kx - 0.07, kx + 0.07], [head] * 2, color=VERDICT_INK[verdict], linewidth=0.7, zorder=5,
+                    clip_on=False)
             for end in (kx - 0.07, kx + 0.07):
-                ax.plot([end, end], [head - 0.025, head + 0.025], color=colour, linewidth=0.7, zorder=5,
-                        clip_on=False)
-        D.mark(ax, kx, head, "idtrack", DATED, 3.0, color=colour)
-        kx -= 0.26 if whisker else 0.2
-    # each kind's tables as a swarm about the middle of its row; a row is as tall as its swarm and its names ask
-    size = 1.9
-    apart, step = 0.031, 0.031  # wider than a mark with its edge, so that the marks about zero do not chain
-    lead = style.LEAD["small"]
+                ax.plot([end, end], [head - 0.025, head + 0.025], color=VERDICT_INK[verdict], linewidth=0.7,
+                        zorder=5, clip_on=False)
+        verdict_mark(ax, kx, head, verdict)
+        kx -= 0.24 if whisker else 0.17
+    # each kind's tables as a swarm of ticks about the middle of its row; a row is as tall as its swarm and its names
+    apart, step = 0.018, 0.05  # along the row: wider than a tick; in height: longer than a tick
+    lead, least = style.LEAD["small"], 0.105  # a row is no shorter than `least`, the lead of its kind's name
     swarms = []
     for kind_words, task in KINDS:
         mine = [(r, v) for r, v in zip(tabs, verdicts) if r["task"] == task]
         offsets = _swarm([at(100 * float(r["right_diff"])) for r, _ in mine], apart, step)
-        named = [r for r, v in mine if v not in ("ahead", "within", "few")]
+        named = [(r, v) for r, v in mine if v not in ("ahead", "within")]
+        lines = 1 + sum(2 if v == "few" else 1 for _, v in named)
         # a row is no shorter than the lines of its name: its kind, and under it each table named
-        reach = max([abs(o) for o in offsets] + [(style.LEAD["label"] + lead * len(named)) / 2 - 0.022])
+        reach = max([abs(o) + step / 2 for o in offsets] + [(least + lead * (lines - 1)) / 2])
         swarms.append((kind_words, task, mine, offsets, named, reach))
-    need = sum(2 * s[-1] + 0.04 for s in swarms)
+    need = sum(2 * s[-1] for s in swarms)
     spare = (height - need) / len(swarms)
     if spare < 0:
         raise ValueError(f"the rows of the tables ask {need:.2f} in and the panel's plot is {height:.2f} in tall")
     yy = height
     for k, (kind_words, task, mine, offsets, named, reach) in enumerate(swarms):
-        tall = 2 * reach + 0.04 + spare
+        tall = 2 * reach + spare
         yc = yy - tall / 2
-        if k:
-            ax.plot([0, width], [yy, yy], color=style.PAPER, linewidth=1.0, zorder=0.6)
+        ground = style.TINTS["grey"] if k % 2 == 0 else style.PAPER  # every second row on a grey band, as in b
+        if k % 2 == 0:
+            ax.add_patch(Rectangle((0, yy - tall), width, tall, facecolor=ground, edgecolor="none", zorder=0.2))
         yy -= tall
         siblings = [r["table"] for r, _ in mine]
-        lines = [(kind_words, "label")]
-        for r in named:  # the tables that are behind or inconclusive, by name, under their kind
+        lines = [(kind_words, "label", style.INK)]
+        for r, verdict in named:  # the tables that are behind, inconclusive or without a verdict, under their kind
             name = f"after.crossmodal.behind.{task}.{slug(r['table'])}"
-            value = src.words(f" {{aft:{name}}}") if name in src.after_rows else ""
-            lines.append((table_label(words, task, r["table"], siblings) + value, "small"))
-        for j, (text, size_) in enumerate(lines):
+            value = src.words(f" {{aft:{name}}}") if name in src.after_rows and verdict != "few" else ""
+            lines.append((table_label(words, task, r["table"], siblings) + value, "small", style.INK))
+            if verdict == "few":
+                lines.append((VERDICT_WORDS["few"], "small", style.SECONDARY))
+        for j, (text, size_, colour) in enumerate(lines):
             ax.text(LABELS - PLOT, yc + lead * ((len(lines) - 1) / 2 - j), text, fontsize=style.SIZE[size_],
-                    color=style.INK, ha="right", va="center")
+                    color=colour, ha="right", va="center")
         beyond = [r for r, v in mine if 100 * float(r["right_diff"]) > margin and v == "ahead"]
         furthest = max(beyond, key=lambda r: float(r["right_diff"])) if beyond else None
-        for (r, verdict), dy in zip(mine, offsets):
-            x = at(100 * float(r["right_diff"]))
+        ticks = [(at(100 * float(r["right_diff"])), yc + dy) for (r, _), dy in zip(mine, offsets)]
+        for (r, verdict), (x, yt) in zip(mine, ticks):
             grey = VERDICT_INK[verdict] == style.MUTED
-            D.mark(ax, x, yc + dy, "idtrack", DATED, size, z=4 if grey else 6, color=VERDICT_INK[verdict])
-            if r in named:  # its interval, which passes the margin's edge
+            verdict_mark(ax, x, yt, verdict, z=4 if grey else 6, ground=ground)
+            if verdict in ("behind", "between"):  # its interval, which passes the margin's edge, and its verdict
                 ends = [at(100 * float(r["right_diff_low_unit"])), at(100 * float(r["right_diff_high_unit"]))]
-                ax.plot(ends, [yc + dy] * 2, color=style.INK, linewidth=0.7, zorder=5, solid_capstyle="butt")
+                ax.plot(ends, [yt] * 2, color=style.INK, linewidth=0.7, zorder=5, solid_capstyle="butt")
                 for end in ends:
-                    ax.plot([end, end], [yc + dy - 0.025, yc + dy + 0.025], color=style.INK, linewidth=0.7,
-                            zorder=5, solid_capstyle="butt")
+                    ax.plot([end, end], [yt - 0.025, yt + 0.025], color=style.INK, linewidth=0.7, zorder=5,
+                            solid_capstyle="butt")
+                said = VERDICT_WORDS[verdict]
+                wide = D.measure(fig, said, "small")
+                right = max(ends) + 0.05
+                # beside the interval where nothing of its row or the margin's line stands there, else over it
+                clear = all(not (right - 0.02 < tx < right + wide + 0.02) or abs(ty - yt) >= step
+                            for tx, ty in ticks) and not (right - 0.02 < at(-margin) < right + wide + 0.02)
+                if clear:
+                    ax.text(right, yt, said, fontsize=style.SIZE["small"], color=style.INK, ha="left", va="center",
+                            zorder=7)
+                else:
+                    ax.text(min(ends), yt + step / 2, said, fontsize=style.SIZE["small"], color=style.INK,
+                            ha="left", va="bottom", zorder=7)
             elif r is furthest:  # named at the right of its mark, or at its left where the plot ends
                 label = table_label(words, task, r["table"], siblings)
                 fits = x + 0.06 + D.measure(fig, label, "small") <= width
-                ax.text(x + (0.06 if fits else -0.06), yc + dy, label, fontsize=style.SIZE["small"],
+                ax.text(x + (0.06 if fits else -0.06), yt, label, fontsize=style.SIZE["small"],
                         color=style.INK, ha="left" if fits else "right", va="center", zorder=7)
 
 
@@ -786,7 +867,7 @@ def draw(repository: Path, data: Path | None = None):
     with style.printed():
         fig = style.figure(HEIGHT)
         opening(fig, src, top=HEIGHT - 0.04, bottom=5.07)
-        nine_tables(fig, src, top=5.005, bottom=3.275)
-        forest(fig, src, top=3.22, bottom=1.255)
-        graph_only(fig, src, top=1.2, bottom=EDGE)
+        nine_tables(fig, src, top=5.025, bottom=3.25)
+        forest(fig, src, top=3.21, bottom=1.235)
+        graph_only(fig, src, top=1.18, bottom=EDGE)
     return fig

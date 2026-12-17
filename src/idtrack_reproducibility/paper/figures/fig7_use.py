@@ -8,24 +8,24 @@
   the held-out IDs IDTrack restores; the removed IDs and their values as two bars by what Ensembl's record says of
   them (its gene history; its events of transcripts and translations, walked plainly, in their own fill; none), and
   the held-out IDs each route restores to the right gene (`portal`);
-- c, 12 public datasets pooled: a table of the genes the pool loses by name, by gene ID, with IDTrack and with IDTrack
-  from the names alone, of all the genes it shares and of its 2,000 variable genes, over the genes a pair of the
-  datasets loses by the releases between its two datasets, each of the first three routes a line, and one line of
-  the means over every pair (`pooling`);
-- d, CellTypist under CELLxGENE Discover's names: the title states the absent features of its held-out models that
-  IDTrack gives a name; the absent features each route gives a name, and beside them, one row per deposit, the cells
-  labeled as their authors did by exact matching and by IDTrack given no release, each less the matching at the
-  deposit's own release (`classifier`; the deposits' differences are `s7_models.deposit_points`, which
-  Supplementary Fig. 7c draws with their names);
-- e, scGPT's own perturbation tutorial: its perturbed genes, those outside its vocabulary dashed; the targets each
-  route finds a token for; and one line of the model's output with the targets found (`tutorial`; the conditions are
-  `s7_models.conditions`, which Supplementary Fig. 7d draws by seed).
+- c, 12 public datasets pooled: a table of the genes lost when all of them are pooled, by name, by gene ID, with
+  IDTrack and with IDTrack from the names alone, of all the genes they share and of their 2,000 variable genes; under
+  it the genes a pair of the datasets loses by the releases between its two datasets, each of the first three routes
+  a line, and one line of the mean genes lost across every pair (`pooling`);
+- d, across the sheet, CellTypist under CELLxGENE Discover's names: the title states the absent features of its
+  held-out models that IDTrack finds a name of the portal for; the absent features each route gives a name, and
+  beside them, one row per deposit, the GEO series above the sorted populations, the cells labeled as their authors
+  did by exact matching and by IDTrack given no release, each less the matching at the deposit's own release, which
+  the line at zero is named as (`classifier`; the deposits' differences are `s7_models.deposit_points`, which
+  Supplementary Fig. 7c draws with their names).
 
-The key at the sheet's foot names the routes' marks; panel b names the fills of its bars.
+scGPT's own tutorial, its targets and its output per condition, is Supplementary Fig. 7d and e (`s7_models.targets`,
+`s7_models.outputs`). Over the key at the sheet's foot one line says what "both tiers" means (`GLOSS`); the key names
+the routes' marks; panel b names the fills of its bars.
 
 Sources: the experiments `portal`, `integration` and `uc_models` (docs/experiments); the numbers of panel c, the
-values of panel b, IDTrack's difference in panel d, the conditions of panel e and the named case of panel a are rows
-of the table of analyses made after the opening (`results/paper/after_opening.tsv`).
+values of panel b, IDTrack's difference in panel d and the named case of panel a are rows of the table of analyses
+made after the opening (`results/paper/after_opening.tsv`).
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ from idtrack_reproducibility.paper.figures import s7_models
 from idtrack_reproducibility.paper.figures.panels import Columns, Sources, framed
 from idtrack_reproducibility.target import TARGET
 
-__all__ = ["HEADLINE", "HEIGHT", "classifier", "draw", "opening", "pooling", "portal", "tutorial"]
+__all__ = ["GLOSS", "HEADLINE", "HEIGHT", "KEY", "classifier", "draw", "opening", "pooling", "portal"]
 
 HEIGHT = 6.45
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -73,18 +73,16 @@ LABELS = "after.uc_models.labels.idtrack_undated.minus_reference"
 IDTrack given no release less the matching at the release the deposit states, else the release its list dates to, in
 points, over the deposits both label. Supplementary Figure 7c draws another call, IDTrack given the release
 (`s7_models.ONE_CALL`), and states both."""
-LOWER = "after.uc_models.tutorial_conditions_lower"
-"""The row of the table of analyses made after the opening under panel e's plot: the tutorial's test conditions in
-which the output with the targets found is lower than with them padded, of the conditions."""
-TARGETS = "results/experiments/uc_models/derived/tables/{label}/finetune_inputs_targets.tsv"
-ROUTES = "results/experiments/uc_models/derived/tables/{label}/perturb_routes.tsv"
-"""The tutorial's screen by every route: the targets each feeds the model (`targets_fed`)."""
 VOCABULARIES = "results/experiments/vocabularies/derived/scores/table.tsv"
 TUTORIAL_VOCABULARY = "scgpt_vocab_mirror"
 """The vocabulary the tutorial's model loads (its list in the vocabularies experiment)."""
-KEY = (("usual", False, "usual route"), ("careful", True, "careful route"), ("other", False, "join by gene ID"),
-       ("idtrack", True, "IDTrack, dated"), ("idtrack", False, "IDTrack, given no release"))
-"""The sheet's key: every mark of a route that the sheet draws, with its words."""
+KEY = (("usual", False, "usual route"), ("careful", True, "careful route"), ("other", False, D.TRIANGLE[False]),
+       ("other", True, D.TRIANGLE[True]), ("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False]))
+"""The sheet's key: every mark of a route that the sheet draws, with its words (IDTrack's circle by `draw.CALLED`,
+the triangle by `draw.TRIANGLE`)."""
+GLOSS = f"{D.TIERS[1]}: Ensembl’s gene history, then its events of transcripts and translations, walked by hand"
+"""The sheet's one gloss of the careful walk panel b names "both tiers by hand", on a line over the key of the marks
+(Figure 3 glosses its own in the same words)."""
 
 
 # ---- what the panels share ----------------------------------------------------------------------------------------
@@ -146,7 +144,8 @@ def opening(fig, src: Sources, top: float, bottom: float) -> None:
     model = _one(src.table(MODELS, model=DEFAULT_MODEL), DEFAULT_MODEL)
     features_at = int(model["dated_release"])
     vocabulary_at = int(_one(src.table(VOCABULARIES, list_id=TUTORIAL_VOCABULARY), TUTORIAL_VOCABULARY)["stated"])
-    padded = [r for r in src.table(TARGETS, fold="open") if r["padded_exact"] == "yes" and r["padded_read"] == "no"]
+    padded = [r for r in src.table(s7_models.TARGETS, fold="open")
+              if r["padded_exact"] == "yes" and r["padded_read"] == "no"]
     target = max(padded, key=lambda r: (int(r["cells"]), r["target"]))  # the padded target with most perturbed cells
 
     # the shelf: from a little before the earliest fixed list to the target release
@@ -373,13 +372,13 @@ FOOT = 0.25
 
 def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Pooling 12 public datasets of one tissue. The title: the genes the pool of all of them loses by name, by gene
-    ID and with IDTrack's harmonizer, of all it shares. Under it a table of the three routes and of IDTrack from the
-    names alone (`NAMES_C`) by two counts, the genes lost of all the pool shares and of its variable genes. Then the
-    pairs of the datasets by the releases between their two datasets: for each of the three routes the mean of the
-    genes a pair loses at each distance (the rows `after.integration.span_<distance>.<route>.lost`, checked against
-    the pairs' table), on a linear axis of releases and a logarithmic axis of genes whose zero stands apart under a
-    break; and the means over every pair, the names alone's among them. Every number is an analysis after the
-    opening."""
+    ID and with IDTrack's harmonizer, of all it shares. Under it a table, headed as the genes lost when all the
+    datasets are pooled, of the three routes and of IDTrack from the names alone (`NAMES_C`) by two counts, the genes
+    lost of all the pool shares and of its variable genes. Then the pairs of the datasets by the releases between
+    their two datasets: for each of the three routes the mean of the genes a pair loses at each distance (the rows
+    `after.integration.span_<distance>.<route>.lost`, checked against the pairs' table), on a linear axis of releases
+    and a logarithmic axis of genes whose zero stands apart under a break; and under it the mean genes lost across
+    every pair, the names alone's among them. Every number is an analysis after the opening."""
     lost = "after.integration.all_twelve.{}.lost"
     y = _heading(fig, "c", src.words(
         "pooled by name, {aftn:after.integration.all_twelve.name.molecules_right} public datasets of human blood "
@@ -387,18 +386,21 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         + lost.format("id") + "}, with IDTrack {aftk:" + lost.format("idtrack") + "}"), left, right, top)
     x0 = left + INDENT
     width = right - x0
-    # ---- the table: the genes the pool of all the datasets loses
-    lead = 0.125
-    tall = (2 + len(ROUTES_C)) * lead
+    # ---- the table: the genes lost when all the datasets are pooled, its head on two lines
+    lead = 0.118
+    tall = (3 + len(ROUTES_C)) * lead
     table = blank(fig, x0, y - 0.05 - tall, width, tall, xlim=(0, width), ylim=(-tall, 0))
     columns = (width - 1.08, width - 0.04)
-    _text(table, 0.0, -lead / 2, "genes lost", "note", style.SECONDARY, va="center_baseline")
+    _text(table, 0.0, -lead / 2, src.words("genes lost when pooling all "
+                                           "{aftn:after.integration.all_twelve.name.molecules_right} datasets"),
+          "note", style.SECONDARY, va="center_baseline")
     for (column, words), cx in zip(LOST, columns):
         n = src.words("{aftn:after.integration.all_twelve.name." + column + "}")
-        _text(table, cx, -lead / 2, words.format(n=n), "note", style.SECONDARY, ha="right", va="center_baseline")
-    table.plot([0, width - 0.04], [-lead + 0.012] * 2, color=style.HAIRLINE, linewidth=style.LINE)
+        _text(table, cx, -1.5 * lead, words.format(n=n), "note", style.SECONDARY, ha="right",
+              va="center_baseline")
+    table.plot([0, width - 0.04], [-2 * lead + 0.012] * 2, color=style.HAIRLINE, linewidth=style.LINE)
     for k, (route, kind, dated, words) in enumerate((*ROUTES_C, NAMES_C)):
-        yy = -(k + 1.5) * lead
+        yy = -(k + 2.5) * lead
         bold = {"fontweight": "bold"} if route == "idtrack" else {}  # IDTrack's call of the panel, not its names arm
         D.mark(table, 0.045, yy, kind, dated, 3.4)
         _text(table, 0.13, yy, words, "label", va="center_baseline", **bold)
@@ -446,9 +448,9 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         labels.append((distances[-1], means[-1], words))
     D.direct_labels(ax, labels, dx=6.0, gap=8.0, size=style.SIZE["label"])
     row = "after.integration.pairs.{}.lost"
-    D.note(fig, src.words("mean of {aftn:" + row.format("id") + "} pairs: by name {aft:" + row.format("name")
-                          + "}, by gene ID {aft:" + row.format("id") + "},\nIDTrack {aft:" + row.format("idtrack")
-                          + "}, from names {aft:" + row.format(NAMES_C[0]) + "}"), x0,
+    D.note(fig, src.words("mean genes lost across {aftn:" + row.format("id") + "} pairs: by name {aft:"
+                          + row.format("name") + "},\nby gene ID {aft:" + row.format("id") + "}, IDTrack {aft:"
+                          + row.format("idtrack") + "}, from names {aft:" + row.format(NAMES_C[0]) + "}"), x0,
            bottom + 2 * style.LEAD["note"] + 0.01, color=style.SECONDARY)
 
 
@@ -456,20 +458,23 @@ def pooling(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 
 
 def classifier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """CellTypist under CELLxGENE Discover's names. The title: the absent features of its held-out models, those
-    without a name of the portal, that IDTrack gives a name (a stated key, its count of the count). Left, the absent
-    features of the held-out models that each route gives a name of the portal, as bars filled by what the names rest
-    on. Right, one row per deposit (those not seen before the freeze that IDTrack given no release labels): the cells
-    labeled as their authors did by exact matching (the usual route's diamond) and by IDTrack given no release (the open
-    circle), each less the matching at the deposit's own release (the line at zero, the careful route's square at its
-    head), in points; under the axis IDTrack's mean difference (`LABELS`, a row of the table of analyses made after the
-    opening)."""
+    """CellTypist under CELLxGENE Discover's names, across the sheet. The title: the absent features of its held-out
+    models, those without a name of the portal, that IDTrack finds a name for (a stated key, its count of the count).
+    Left, the absent features of the held-out models that each route gives a name of the portal, as bars filled by
+    what the names rest on: an updater (the usual route's diamond), the table of the release the model dates to
+    (another route, named in the panel: the filled triangle), the tables of every release (the careful route of the
+    task: the square) and IDTrack. Right, one row per deposit (those not seen before the freeze that IDTrack given no
+    release labels), the GEO series above the sorted populations, each group named beside its rows and ordered by
+    exact matching's difference: the cells labeled as their authors did by exact matching (the usual route's
+    diamond) and by IDTrack given no release (the open circle), each less the matching at the deposit's own release,
+    in points; the line at zero is that matching, the careful route's square at its head and named beside it. Under
+    the axis the two marks, IDTrack's with its mean difference (`LABELS`, a row of the table of analyses made after
+    the opening)."""
     y = _heading(fig, "d", src.words(
-        "IDTrack names {valk:uc_models.classifier_idtrack_back_share} of the "
-        "{valn:uc_models.classifier_idtrack_back_share} features of " + CLASSIFIER_NAME + "’s models that "
-        + PORTAL_NAME + " lacks"), left, right, top)
+        "IDTrack finds portal names for {valk:uc_models.classifier_idtrack_back_share} of "
+        "{valn:uc_models.classifier_idtrack_back_share} missing " + CLASSIFIER_NAME + " features"), left, right, top)
     x0 = left + INDENT
-    split = x0 + 1.56
+    split = x0 + 2.08
     pooled = {r["route"]: r for r in src.table(POOLED, organism="homo_sapiens", fold="sealed")}
 
     def held(key: str, route: str, label: str, kind: str, **kw) -> D.Row:
@@ -480,7 +485,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     whole = float(pooled["idtrack_inferred:given"]["share"])
     items = [
         held("uc_models.classifier_updater_back_share", "updater", "an updater", "usual", dated=False),
-        held("uc_models.classifier_release_back_share", "release_dated", "its own release", "careful", dated=True,
+        held("uc_models.classifier_release_back_share", "release_dated", "its own release", "other", dated=True,
              rests="record"),
         held("uc_models.classifier_archives_back_share", "release_latest", "every release", "careful", dated=True,
              rests="record"),
@@ -506,96 +511,63 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
                              or len(stated) != int(src.raw("uc_models.accuracy_careful_deposits"))):
         raise ValueError("the deposits under panel d are not those of the stated difference")
     px0 = split + 0.12
-    D.note(fig, "cells labeled, points from\nthe deposit’s release", px0, y - 0.04, color=style.SECONDARY)
-    pitch = 0.076
-    plot_top = y - 0.04 - 2 * style.LEAD["note"] - 0.1
-    plot_bottom = plot_top - pitch * len(units)
-    pax = place(fig, px0 + 0.08, plot_bottom, right - px0 - 0.16, plot_top - plot_bottom)
+    D.note(fig, "cells labeled as their authors did, in points", px0, y - 0.04, color=style.SECONDARY)
+    # the deposits in two groups, as Supplementary Fig. 7c names them: the GEO series over the sorted populations,
+    # each from exact matching's lowest difference at its foot
+    groups = (("sorted populations", [u for u in units if not u.startswith("GSE")]),
+              ("GEO series", [u for u in units if u.startswith("GSE")]))
+    pitch, apart = 0.08, 0.6  # a row, and the room between the groups in rows
+    rows_n = len(units) + apart * (len(groups) - 1)
+    plot_top = y - 0.04 - style.LEAD["note"] - 0.17
+    plot_bottom = plot_top - pitch * rows_n
+    named = 0.82  # the groups' names, left of the plot
+    pax = place(fig, px0 + named, plot_bottom, right - px0 - named - 0.06, plot_top - plot_bottom)
     lo, hi = -8.0, 6.0
     drawn = [v for p in points.values() for v in p.values()]
     if not lo < min(drawn) <= max(drawn) < hi:
         raise ValueError("a deposit's difference stands outside panel d's axis")
     pax.set_xlim(lo, hi)
-    pax.set_ylim(0, len(units))
+    pax.set_ylim(0, rows_n)
     pax.set_xticks([-5, 0, 5])
     pax.set_xticklabels(["−5", "0", "+5"])
     pax.spines["left"].set_visible(False)
     pax.set_yticks([])
     style.quiet(pax)
-    pax.plot([0, 0], [0, len(units) + 0.75], color=style.SECONDARY, linewidth=style.LINE, zorder=1, clip_on=False)
-    D.mark(pax, 0, len(units) + 0.75, "careful", True, 3.2)
-    order = sorted(units, key=lambda u: points[u].get("exact", 0.0))
-    for k, u in enumerate(order):
-        yc = k + 0.5
-        pax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=0)
-        if "exact" in points[u]:
-            D.mark(pax, points[u]["exact"], yc, "usual", False, 3.3, z=5)
-        D.mark(pax, points[u][UNDATED], yc, "idtrack", False, 3.0, z=6)
-    # the two marks, named under the axis, and IDTrack's mean difference
+    head_at = rows_n + 0.75 * 0.076 / pitch
+    pax.plot([0, 0], [0, head_at], color=style.SECONDARY, linewidth=style.LINE, zorder=1, clip_on=False)
+    D.mark(pax, 0, head_at, "careful", True, 3.2)
+    pax.annotate("matching at the deposit’s release", (0, head_at), xytext=(-5, 0), textcoords="offset points",
+                 ha="right", va="center", fontsize=style.SIZE["note"], color=style.INK, annotation_clip=False)
+    yy = 0.0
+    for words, members in groups:
+        if not members:
+            continue
+        order = sorted(members, key=lambda u: points[u].get("exact", 0.0))
+        first = yy
+        for u in order:
+            yc = yy + 0.5
+            pax.plot([lo, hi], [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=0)
+            if "exact" in points[u]:
+                D.mark(pax, points[u]["exact"], yc, "usual", False, 3.3, z=5)
+            D.mark(pax, points[u][UNDATED], yc, "idtrack", False, 3.0, z=6)
+            yy += 1
+        # the group's bracket and its name, left of the plot
+        t = pax.get_yaxis_transform()
+        pax.plot([-0.025, -0.025], [first + 0.15, yy - 0.15], transform=t, color=style.SECONDARY,
+                 linewidth=style.LINE, clip_on=False, solid_capstyle="butt")
+        pax.text(-0.05, (first + yy) / 2, words, transform=t, ha="right", va="center", fontsize=style.SIZE["note"],
+                 color=style.SECONDARY)
+        yy += apart
+    # the two marks, named under the axis, IDTrack's with its mean difference
     lead = style.LEAD["note"]
     key_top = plot_bottom - 0.2
-    key = blank(fig, px0, key_top - 2 * lead, right - px0, 2 * lead, xlim=(0, right - px0), ylim=(-2 * lead, 0))
+    key = blank(fig, px0 + named, key_top - 2 * lead, right - px0 - named, 2 * lead,
+                xlim=(0, right - px0 - named), ylim=(-2 * lead, 0))
     D.mark(key, 0.04, -0.5 * lead, "usual", False, 3.3)
     _text(key, 0.11, -0.5 * lead, "exact matching", "note", va="center_baseline")
     D.mark(key, 0.04, -1.5 * lead, "idtrack", False, 3.0)
-    _text(key, 0.11, -1.5 * lead, src.words("IDTrack, mean {aft:" + LABELS + "}"), "note",
+    _text(key, 0.11, -1.5 * lead, src.words(D.CALLED[False] + ": mean {aft:" + LABELS + "}"), "note",
           va="center_baseline")
-
-
-# ---- e. scGPT's own tutorial --------------------------------------------------------------------------------------
-
-
-def tutorial(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """scGPT's own perturbation tutorial. The title: its perturbed genes outside its vocabulary and those IDTrack
-    finds a token for. Under it one square per perturbed gene, a padded one the dashed open square of what is lost,
-    with the perturbed cells of the padded genes in words; the targets each route finds a token for, as two counts;
-    and one line of the model's output (the correlation of the predicted change of the most changed genes): the test
-    conditions whose target the tutorial pads in which the output is lower with the target found (`LOWER`, a row of
-    the table of analyses made after the opening, checked against the conditions Supplementary Figure 7d draws)."""
-    y = _heading(fig, "e", src.words(
-        MODEL_NAME + "’s own tutorial pads {uc_models.tutorial_padded} of its {uc_models.tutorial_targets} "
-        "perturbed genes; IDTrack finds {uc_models.tutorial_restored_idtrack} in its vocabulary"), left, right, top)
-    x0 = left + INDENT
-    width = right - x0 - 0.02
-    targets = src.table(TARGETS, fold="open")
-    n_padded = sum(r["padded_exact"] == "yes" for r in targets)
-    columns = 29
-    pitch = min(0.066, width / columns)
-    tall = -(-len(targets) // columns) * pitch  # the height of the unit chart: its rows
-    ux = blank(fig, x0, y - 0.08 - tall, width, tall, xlim=(0, width), ylim=(0, tall))
-    # one square per gene: in ink, given a token; padded, the dashed open square of what is lost (`draw.units`)
-    D.units(ux, 0.0, tall, [(len(targets) - n_padded, "ink", ""), (n_padded, "lost", "")], columns=columns,
-            pitch=pitch, size=pitch * 0.72, key=None)
-    y = D.note(fig, src.words("dashed: padded; {uc_models.tutorial_cells_padded} of {uc_models.tutorial_cells} "
-                              "cells", bare="dashed: padded"), x0, y - 0.08 - tall - 0.04, color=style.SECONDARY)
-    # the targets each route finds a token for
-    fed = {r["route"]: float(r["targets_fed"]) for r in src.table(ROUTES, fold="open")}
-    if fed["idtrack_inferred:given"] != float(src.raw("uc_models.tutorial_restored_idtrack")):
-        raise ValueError("the targets IDTrack finds are not those of its stated key")
-    lead = 0.15
-    tall = 3 * lead + style.LEAD["note"]
-    tx = blank(fig, x0, y - 0.12 - tall, width, tall, xlim=(0, width), ylim=(-tall, 0))
-    _text(tx, 0.0, -lead / 2, "targets in the vocabulary", "note", style.SECONDARY, va="center_baseline")
-    cx = width - 0.02
-    D.mark(tx, 0.045, -1.5 * lead, "careful", True, 3.3)
-    _text(tx, 0.13, -1.5 * lead, "gene ID at its release,", "label", va="center_baseline")
-    _text(tx, 0.13, -1.5 * lead - style.LEAD["note"], "then an updater", "label", va="center_baseline")
-    _text(tx, cx, -1.5 * lead, src.words("{uc_models.tutorial_restored_recipe}"), "label", ha="right",
-          va="center_baseline")
-    yy = -2.5 * lead - style.LEAD["note"]
-    D.mark(tx, 0.045, yy, "idtrack", True, 3.3)
-    _text(tx, 0.13, yy, "IDTrack", "label", va="center_baseline", fontweight="bold")
-    _text(tx, cx, yy, src.words("{uc_models.tutorial_restored_idtrack}"), "label", ha="right", va="center_baseline",
-          fontweight="bold")
-    # the model's output with the targets found, in one line: the conditions in which it is lower
-    pairs = [pair for items in s7_models.conditions(src).values() for pair in items]
-    lower = src.after(LOWER)
-    if sum(b < a for _, a, b in pairs) != lower.k or len(pairs) != lower.n:
-        raise ValueError("the conditions are not those of the row of conditions with a lower output")
-    D.note(fig, D.wrap(fig, src.words(
-        "with the targets found, the model’s output, the correlation of predicted change, is lower in {aftk:"
-        + LOWER + "} of {aftn:" + LOWER + "} conditions"), width, "note", vector=True), x0, y - 0.12 - tall - 0.14,
-        color=style.SECONDARY)
 
 
 # ---- the sheet ----------------------------------------------------------------------------------------------------
@@ -618,24 +590,35 @@ def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: 
         framed(fig, left + INDENT, bottom + 0.2, right - left - INDENT - 0.05, top - bottom - 0.45, what)
 
 
+def _gloss(fig, bottom: float) -> float:
+    """`GLOSS` on one line across the sheet whose foot is `bottom` (inches), at the panels' indent. Returns the height
+    of its top."""
+    h = style.LEAD["note"]
+    ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
+    said = ax.text(LEFT + INDENT, h / 2, GLOSS, fontsize=style.SIZE["note"], ha="left", va="center",
+                   color=style.SECONDARY)
+    if D.text_width(said) > RIGHT - LEFT - INDENT:
+        raise ValueError("the gloss of both tiers does not fit the sheet's width in one line")
+    return bottom + h
+
+
 @style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand (inches from the sheet's lower left corner): a across the sheet; b and
-    c, the larger, under it; d and e over the key of the routes' marks at the sheet's foot."""
+    c, the larger, under it; d across the sheet, over the gloss of both tiers and the key of the routes' marks at the
+    sheet's foot."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
-    top, a_bottom, b_bottom, foot = HEIGHT - 0.05, 4.86, 2.38, 0.2
-    split, low_split = 2.42, 3.06
+    top, a_bottom, b_bottom = HEIGHT - 0.05, 4.86, 2.3
+    split = 2.42
     _or_awaited(fig, "a", (LEFT, RIGHT, top, a_bottom), "the cases of the fixed lists", opening, src, top,
                 a_bottom)
     _or_awaited(fig, "b", (LEFT, split, a_bottom - 0.08, b_bottom), "the portal’s removed IDs", portal, src, LEFT,
                 split, a_bottom - 0.08, b_bottom)
     _or_awaited(fig, "c", (split + 0.1, RIGHT, a_bottom - 0.08, b_bottom), "the pooled datasets", pooling, src,
                 split + 0.1, RIGHT, a_bottom - 0.08, b_bottom)
-    _or_awaited(fig, "d", (LEFT, low_split, b_bottom - 0.08, foot), "the classifier’s genes", classifier, src, LEFT,
-                low_split, b_bottom - 0.08, foot)
-    _or_awaited(fig, "e", (low_split + 0.1, RIGHT, b_bottom - 0.08, foot), "the model’s tutorial", tutorial, src,
-                low_split + 0.1, RIGHT, b_bottom - 0.08, foot)
-    D.marks_key(fig, EDGE, KEY, LEFT + INDENT + 0.03)
+    foot = _gloss(fig, D.marks_key(fig, EDGE, KEY, LEFT + INDENT + 0.03) + 0.01) + 0.02
+    _or_awaited(fig, "d", (LEFT, RIGHT, b_bottom - 0.08, foot), "the classifier’s genes", classifier, src, LEFT,
+                RIGHT, b_bottom - 0.08, foot)
     return fig

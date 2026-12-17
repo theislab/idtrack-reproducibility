@@ -70,7 +70,7 @@ MIXED_KEY = "vocabularies.mixed_ids"
 identifiers fit no single release. The figure takes the row from the key's own source, so that it names no list."""
 AFTER_YEAR = "after.survey.age_by_public_year.{year}"
 """The rows of the table of analyses made after the opening that hold, for the dated series that became public in a
-year, the median age of their list at submission: the right column of panel d, marked once at its head."""
+year, the median age of their list at submission: the right column of panel d."""
 PAIRS = "after.survey.series_pairs.human"
 """The rows of the table of analyses made after the opening on two dated human series taken at random: panel b."""
 
@@ -99,7 +99,8 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     """From a release to a deposit, drawn on one time line in months from the release: an Ensembl release as a
     volume at month zero, and from its line the census's three median ages as aligned spans, each ending in the
     sheet of a deposit with its months and its words: to the submission (black), to the first public date (grey),
-    and to the first public date for the series on the newest 10x Genomics reference of their day (thin)."""
+    and to the first public date for the series on the newest 10x Genomics reference of their day (thin), each said
+    in full."""
     y = _title(fig, "a", src.words("a gene list is a median of {valc:survey.age_median_months} months old when its "
                                    "data are submitted", bare="a gene list is years old when its data are submitted"),
                left, top, right)
@@ -123,7 +124,7 @@ def journey(fig, src: Sources, top: float, bottom: float, left: float, right: fl
     _text(ax, at(end) + 0.1, axis_y - 0.04, "months since the release", va="top")
     rows = ((to_sub, 2.8, style.INK, "to submission", src.words("{valc:survey.age_median_months}")),
             (to_public, 2.8, style.MUTED, "to the public date", src.words("{survey.age_public_months}")),
-            (newest, 1.0, style.SECONDARY, "the same, newest 10x Genomics reference",
+            (newest, 1.0, style.SECONDARY, "to the public date, newest 10x reference",
              src.words("{valc:survey.age_newest_reference_months}")))
     pitch = 0.18
     ys = [axis_y + 0.11 + (len(rows) - 1 - k) * pitch for k in range(len(rows))]
@@ -230,9 +231,9 @@ def census(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     yet published on a grey ground: the horizontal gap from a year's bars to its step is the age of its lists (the
     bars and the step are said once, over the rows, and the age once, on the first row). Beside each row the median
     age at submission as a bar from zero with its number at the bar's end, each a row of the table of analyses made
-    after the opening (`AFTER_YEAR`), whose mark stands once, at the column's head. The releases that the 10x
-    Genomics references are made from stand out of the axis in black, so that the columns the lists gather in, and
-    the year they move from one to the next, are told by their place."""
+    after the opening (`AFTER_YEAR`). The releases that the 10x Genomics references are made from stand out of the
+    axis in black, so that the columns the lists gather in, and the year they move from one to the next, are told by
+    their place."""
     stem = AFTER_YEAR.format(year="")
     medians = {int(name[len(stem):]): src.after(name).value for name in src.after_rows if name.startswith(stem)}
     y = D.heading(fig, "d", src.words(
@@ -348,11 +349,11 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     current release in black, the others in grey; 6 years before it is a dashed line from over the rows down to the
     last of the older lists, named at its top. The lists of `NAMED` are named beside their own rows, at the side
     `NAMED` gives, in room that no other row, name or line takes, with a short leader only where a name does not
-    stand level with its row and close to it (the first row's name stands over it). The vocabulary whose identifiers fit no single
-    release is drawn at its best range and at the release that, with it, holds nearly all its ids, joined by a
-    hairline. On the row of a list whose makers publish its release (or pin a version from which it follows, or name
-    an assembly) that release is an open box, as Extended Data Figure 3 draws it list by list
-    (`ed3_dating.published`). Under the title one line of key: the box, with the count of the boxes that lie in
+    stand level with its row and close to it (the first row's name stands over it). The vocabulary whose
+    identifiers fit no single release is drawn at its best range and at the release that, with it, holds nearly all
+    its ids, joined by a hairline. On the row of a list whose makers publish its release (or pin a version from
+    which it follows, or name an assembly) that release is an open box, as Extended Data Figure 3 draws it list by
+    list (`ed3_dating.published`). Under the title one line of key: the box, with the count of the boxes that lie in
     their rows' ranges."""
     y = _title(fig, "f", src.words(
         "{vocabularies.six_years_or_more} of {vocabularies.lists_dated} gene lists in use are 6 or more years old",

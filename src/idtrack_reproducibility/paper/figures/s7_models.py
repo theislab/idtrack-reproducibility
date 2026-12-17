@@ -3,23 +3,25 @@ against gene lists of another date.
 
 - a, the weight of each of CellTypist's models on the features that CELLxGENE Discover's names lack (`weights`);
 - b, per held-out human model, the absent features for which IDTrack finds a name of the portal, less the tables
-  of every release (`reach`);
+  of every release, the newest archive listing each name (`reach`);
 - c, per deposit, the share of cells the classifier labels as their authors did, each route less the matching at the
   release the deposit states; the call of IDTrack drawn is the one given that release, and the note states beside
   its difference that of the call given no release, which Figure 7d draws, each difference with the deposits it
   rests on (`labels`; the deposits' differences are `deposit_points`);
-- d, the tutorial's three seeds and each condition whose target exact matching pads: the model's output with the
+- d, across the sheet, scGPT's own perturbation tutorial: its perturbed genes, those exact matching pads dashed, and
+  the targets the careful route and IDTrack find a token for (`targets`);
+- e, the tutorial's three seeds and each condition whose target exact matching pads: the model's output with the
   target padded and with the target found, and under the seeds the differences pooled, with the interval over
-  targets and the Student's t interval over the seeds, and the control (`tutorial`; the conditions are
-  `conditions`, which Figure 7e draws on one axis);
-- e, four vocabularies keyed by symbol: the counts of three datasets that each does not receive, and the part that
+  targets and the Student's t interval over the seeds, and the control (`outputs`; the conditions are
+  `conditions`);
+- f, four vocabularies keyed by symbol: the counts of three datasets that each does not receive, and the part that
   Ensembl's record restores (`vocabularies`).
 
 Sources: the experiments `uc_models` (docs/experiments/uc_models.md), its tables of models, routes and the tutorial's
-fine-tuning, and `vocabularies`. Panel a holds no answer of IDTrack (both halves); panel b is of the held-out models;
-panels c and d draw per deposit and per condition what the rows of the table of analyses made after the opening
-summarize, and print only those rows and the stated keys `uc_models.*`; panel e prints the stated keys
-`vocabularies.*`.
+screen and fine-tuning, and `vocabularies`. Panel a holds no answer of IDTrack (both halves); panel b is of the
+held-out models; panels c and e draw per deposit and per condition what the rows of the table of analyses made after
+the opening summarize, and print only those rows and the stated keys `uc_models.*`; panel d prints the stated keys
+`uc_models.tutorial_*`; panel f prints the stated keys `vocabularies.*`.
 """
 from __future__ import annotations
 
@@ -32,15 +34,16 @@ from idtrack_reproducibility.paper.figures import blank, place, style
 from idtrack_reproducibility.paper.figures import draw as D
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
-__all__ = ["HEADLINE", "HEIGHT", "PANELS", "STATED", "conditions", "deposit_points", "draw", "vocabularies"]
+__all__ = ["HEADLINE", "HEIGHT", "PANELS", "STATED", "conditions", "deposit_points", "draw", "outputs", "targets",
+           "vocabularies"]
 
 HEIGHT = 7.0
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
-PANELS = 5
-"""The lettered panels a to e."""
+PANELS = 6
+"""The lettered panels a to f."""
 HEADLINE = ("CellTypist's models, scGPT's tutorial and four vocabularies against gene lists of another date: the "
-            "absent weight of each model, the labels per deposit and route, the tutorial's seeds and conditions, "
-            "and the counts that vocabularies keyed by symbol miss.")
+            "absent weight of each model, the labels per deposit and route, the tutorial's targets and its output "
+            "per seed and condition, and the counts that vocabularies keyed by symbol miss.")
 LEFT = style.MARGIN + 0.012
 """The sheet's left edge of type: the least margin and a little more, so that no glyph stands within 0.04 in of
 the trim."""
@@ -55,12 +58,21 @@ MODELS_HELD = SEALED + "portal_models_sealed.tsv"
 ROUTES = TABLES + "classify_routes.tsv"
 ROUTES_HELD = SEALED + "classify_routes_sealed.tsv"
 CONDITIONS = SEALED + "finetune_conditions.tsv"
+TARGETS = TABLES + "finetune_inputs_targets.tsv"
+"""The tutorial's perturbed genes, one row each, with whether exact matching, its own rule, pads it
+(`padded_exact`)."""
+SCREEN = TABLES + "perturb_routes.tsv"
+"""The tutorial's screen by every route: the targets each feeds the model (`targets_fed`)."""
+LOWER = "after.uc_models.tutorial_conditions_lower"
+"""The row of the table of analyses made after the opening that panel e's title states: the tutorial's test
+conditions in which the output with the targets found is lower than with them padded, of the conditions."""
 DEFAULT_MODEL = "Immune_All_Low"
 """The classifier's default model (the model its documentation loads first)."""
 ORGANISMS = (("homo_sapiens", "human"), ("mus_musculus", "mouse"))
 EVERY_RELEASE = "release_latest"
-"""The route of the tables of every release (the classifier's names looked up in every release's table, the latest
-naming kept): the comparison of the after-opening rows `after.uc_models.reach_models_*`."""
+"""The route of the tables of every release (each name read at the newest release whose table lists it, then walked
+to the portal's release): the careful route of the task, and the comparison of the after-opening rows
+`after.uc_models.reach_models_*`."""
 ONE_CALL = "idtrack_inferred:given"
 """The call of IDTrack that panel c draws: given the release the deposit states (else the release its list dates
 to). Its difference from the reading at that release is the row `GIVEN`; the call given no release, which Figure 7d
@@ -74,7 +86,7 @@ and an updater are both the usual route and carry its diamond, as on every sheet
 updater's is the smaller."""
 VOCABULARY_INPUTS = "results/experiments/vocabularies/derived/scores/inputs.tsv"
 DATASETS = (("2016", "tenx_hg19_110"), ("2018", "tenx_grch38_300"), ("2021", "tenx_grch38_2020a"))
-"""The 10x Genomics datasets of panel e, by the year of their list (the vocabularies experiment's roster)."""
+"""The 10x Genomics datasets of panel f, by the year of their list (the vocabularies experiment's roster)."""
 VOCABS = (("scGPT", "scgpt_vocab"), ("scFoundation", "scfoundation"), ("UCE", "uce"), ("CellFM", "cellfm"))
 """The four vocabularies keyed by symbol that the keys `vocabularies.counts_*` are of."""
 METRIC = "pearson_de_delta"
@@ -191,8 +203,8 @@ def weights(fig, src: Sources, top: float) -> float:
     gap = 3
     x0 = LEFT + INDENT + 0.3
     width = RIGHT - x0 - 0.02
-    height = 0.52
-    plot_top = y - 0.24
+    height = 0.42
+    plot_top = y - 0.22
     ax = place(fig, x0, plot_top - height, width, height)
     ax.set_xlim(-0.8, n + gap - 0.2)
     ax.set_ylim(0, 0.4)
@@ -213,7 +225,7 @@ def weights(fig, src: Sources, top: float) -> float:
             ax.add_patch(Rectangle((x - 0.36, 0), 0.72, share, facecolor=style.INK if default else style.MUTED,
                                    edgecolor="none", zorder=3))
             if default:
-                ax.annotate("the default model", (x, share), xytext=(0, 9), textcoords="offset points",
+                ax.annotate("the default model", (x, share), xytext=(0, 4), textcoords="offset points",
                             ha="center", va="bottom", fontsize=style.SIZE["small"], color=style.INK,
                             arrowprops=dict(arrowstyle="-", color=style.INK, linewidth=style.LINE,
                                             shrinkA=0, shrinkB=1), annotation_clip=False)
@@ -266,7 +278,7 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
     order = sorted(diff, key=lambda m: (diff[m], m))
     labels = 1.42
     x0 = left + INDENT + labels
-    pitch = 0.094
+    pitch = 0.09
     plot_top = y
     height = pitch * len(order)
     ax = place(fig, x0, plot_top - height, right - x0 - 0.06, height)
@@ -286,7 +298,7 @@ def reach(fig, src: Sources, top: float, left: float, right: float, start: float
         D.mark(ax, d, yc, "idtrack", True, 2.6)
         ax.annotate(_name(model), (span[0], yc), xytext=(-3, 0), textcoords="offset points", ha="right",
                     va="center", fontsize=style.SIZE["small"], color=style.INK, annotation_clip=False)
-    ax.set_xlabel("features named, IDTrack\nminus every release", labelpad=1)
+    ax.set_xlabel("features named, IDTrack minus\nthe newest archive listing each name", labelpad=1, ha="right", x=1.0)
     return plot_top - height - 0.42
 
 
@@ -379,7 +391,71 @@ def labels(fig, src: Sources, top: float, left: float, right: float, start: floa
     return plot_top - height - 0.44 - 2 * lead
 
 
-# ---- d. the tutorial: every seed and condition ---------------------------------------------------------------------
+# ---- d. the tutorial's targets ---------------------------------------------------------------------------------
+
+
+def _targets_title(src: Sources) -> str:
+    return src.words("scGPT’s tutorial pads {uc_models.tutorial_padded} of its {uc_models.tutorial_targets} "
+                     "target genes; read by IDTrack, {uc_models.tutorial_restored_idtrack} are in the vocabulary")
+
+
+TARGET_COLUMNS = 36
+"""The squares of a row of panel d's unit chart, one per perturbed gene."""
+CAREFUL_WORDS = "by gene ID, else the updater’s symbol"
+"""Panel d's words for the careful route of the tutorial's task, the two-line recipe (`two_line`): the gene ID in the
+vocabulary's table, else the updater's symbol."""
+
+
+def targets(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """Panel d, across the sheet: scGPT's own perturbation tutorial. The title: its perturbed genes that exact matching,
+    the tutorial's own rule, pads (leaves outside the vocabulary) and those inside the vocabulary once IDTrack has
+    read them. Under it, left, one square per perturbed gene, a padded one the dashed open square of what is lost
+    (`draw.units`), with the perturbed cells of the padded genes in words; right, the targets inside the vocabulary
+    after the careful route fixed for the task (the gene ID in the vocabulary's table, else the updater's symbol: the
+    two-line recipe) and after IDTrack, as two counts. Returns the height under the panel."""
+    y = _heading(fig, "d", _targets_title(src), left, right, top)
+    x0 = left + INDENT
+    genes = src.table(TARGETS, fold="open")
+    padded = sum(r["padded_exact"] == "yes" for r in genes)
+    stated = (src.raw("uc_models.tutorial_padded"), src.raw("uc_models.tutorial_targets"))
+    if None not in stated and (padded, len(genes)) != tuple(float(v) for v in stated):
+        raise ValueError("the perturbed genes drawn are not those of the stated keys")
+    pitch = 0.066
+    wide = TARGET_COLUMNS * pitch
+    tall = -(-len(genes) // TARGET_COLUMNS) * pitch  # the height of the unit chart: its rows
+    chart_top = y - 0.06
+    ux = blank(fig, x0, chart_top - tall, wide, tall, xlim=(0, wide), ylim=(0, tall))
+    # one square per gene: in ink, given a token; padded, the dashed open square of what is lost (`draw.units`)
+    D.units(ux, 0.0, tall, [(len(genes) - padded, "ink", ""), (padded, "lost", "")], columns=TARGET_COLUMNS,
+            pitch=pitch, size=pitch * 0.72, key=None)
+    under = D.note(fig, src.words("dashed: padded; {uc_models.tutorial_cells_padded} of {uc_models.tutorial_cells} "
+                                  "cells", bare="dashed: padded"), x0, chart_top - tall - 0.035, color=style.SECONDARY)
+    # the targets inside the vocabulary after each route, right of the squares
+    fed = {r["route"]: float(r["targets_fed"]) for r in src.table(SCREEN, fold="open")}
+    for route, key in (("idtrack_inferred:given", "uc_models.tutorial_restored_idtrack"),
+                       ("two_line", "uc_models.tutorial_restored_recipe")):
+        stated = src.raw(key)
+        if stated is not None and fed[route] != float(stated):
+            raise ValueError(f"the targets the route {route} finds are not those of the stated key {key}")
+    lead = style.LEAD["label"] + 0.004
+    tx0 = x0 + wide + 0.3
+    block = blank(fig, tx0, chart_top - 3 * lead, right - tx0, 3 * lead, xlim=(0, right - tx0), ylim=(-3 * lead, 0))
+    _text(block, 0.0, -lead / 2, "targets in the vocabulary", "note", style.SECONDARY)
+    cx = right - tx0 - 0.02
+    for k, (kind, words, key, bold) in enumerate(
+            (("careful", CAREFUL_WORDS, "uc_models.tutorial_restored_recipe", False),
+             ("idtrack", "IDTrack", "uc_models.tutorial_restored_idtrack", True))):
+        yy = -(k + 1.5) * lead
+        weight = {"fontweight": "bold"} if bold else {}
+        D.mark(block, 0.045, yy, kind, True, 3.3)
+        _text(block, 0.13, yy, words, "label", **weight)
+        _text(block, cx, yy, src.words("{" + key + "}"), "label", ha="right", **weight)
+    if _width(fig, CAREFUL_WORDS, "label") + 0.13 + 0.3 > right - tx0:
+        raise ValueError("the careful route's words of panel d run into its count")
+    return min(under, chart_top - 3 * lead)
+
+
+# ---- e. the tutorial: every seed and condition ---------------------------------------------------------------------
 
 
 def conditions(src: Sources) -> dict[str, list[tuple[str, float, float]]]:
@@ -404,34 +480,35 @@ def conditions(src: Sources) -> dict[str, list[tuple[str, float, float]]]:
     return out
 
 
-def tutorial(fig, src: Sources, top: float, left: float, right: float) -> float:
-    """Panel d: per seed, each condition whose target the tutorial pads, its output with the target padded and with
-    the target found by IDTrack, joined by a line and named at its end; over each seed its mean difference. Under
-    the seeds, in words, the difference pooled over these conditions with its interval over targets and the Student's
-    t interval over the seeds, and the control, the conditions whose targets both runs feed."""
+def outputs(fig, src: Sources, top: float, left: float, right: float) -> float:
+    """Panel e: per seed, each condition whose target the tutorial pads, its output with the target padded and with
+    the target found by IDTrack, joined by a line and named at its end; over each seed its mean difference. The
+    title: the conditions in which the output is lower with the target found than with it padded (`LOWER`, checked
+    against the conditions drawn). Under the seeds, in words, the difference pooled over these conditions with its
+    interval over targets and the Student's t interval over the seeds, and the control, the conditions whose targets
+    both runs feed."""
     pairs = conditions(src)
-    lower = src.after("after.uc_models.tutorial_conditions_lower")
+    lower = src.after(LOWER)
     drawn_lower = sum(b < a for items in pairs.values() for _, a, b in items)
     if drawn_lower != lower.k or sum(len(v) for v in pairs.values()) != lower.n:
         raise ValueError(f"{drawn_lower} conditions drawn lower, the after-opening row {lower.k} of {lower.n}")
-    y = _heading(fig, "d", src.words(
-        "with its padded targets found by IDTrack, scGPT’s output is lower in "
-        "{aftk:after.uc_models.tutorial_conditions_lower} of {aftn:after.uc_models.tutorial_conditions_lower} "
-        "conditions"), left, right, top,
+    y = _heading(fig, "e", src.words(
+        "scGPT’s output is lower with the targets IDTrack finds than with the padding in {aftk:" + LOWER
+        + "} of {aftn:" + LOWER + "} conditions"), left, right, top,
         "output: the correlation of the predicted change of the most changed genes")
     seeds = sorted(pairs)
     x0 = left + INDENT + 0.26
     gap = 0.08
     col_w = (right - x0 - gap * (len(seeds) - 1)) / len(seeds)
-    height = 0.86
-    plot_top = y - 0.3
+    height = 0.62
+    plot_top = y - 0.21
     bottom = plot_top - height
     lowest = min(min(a, b) for items in pairs.values() for _, a, b in items)
     if lowest < 0.7:
         raise ValueError("a condition's output falls under the axis")
     for c, seed in enumerate(seeds):
         ax = place(fig, x0 + c * (col_w + gap), bottom, col_w, height)
-        ax.set_xlim(-0.3, 2.3)
+        ax.set_xlim(-0.33, 1.97)
         ax.set_ylim(0.7, 1.0)
         ax.set_yticks([0.7, 0.8, 0.9, 1.0])
         ax.set_yticklabels(["0.7", "0.8", "0.9", "1"] if c == 0 else [])
@@ -470,26 +547,26 @@ def tutorial(fig, src: Sources, top: float, left: float, right: float) -> float:
         f"{seeds_t[0]} to {seeds_t[1]} over seeds, Student’s t\n"
         "targets fed in both runs: " + _decimals(control.value, 3) + f" ({c_ends[0]} to {c_ends[1]})"), width,
         "note")
-    return D.note(fig, words, left + INDENT, bottom - 0.2)
+    return D.note(fig, words, left + INDENT, bottom - 0.17)
 
 
-# ---- e. vocabularies keyed by symbol -------------------------------------------------------------------------------
+# ---- f. vocabularies keyed by symbol -------------------------------------------------------------------------------
 
 
 def vocabularies(fig, src: Sources, top: float, left: float, right: float) -> float:
-    """Panel e: for each of four vocabularies keyed by symbol (rows) and three 10x Genomics datasets (columns, by the
+    """Panel f: for each of four vocabularies keyed by symbol (rows) and three 10x Genomics datasets (columns, by the
     year of their list), the share of the dataset's counts that the vocabulary does not receive, as a bar from zero
     on its track, and over its start, in the blue of Ensembl's record, the part that the record restores. The bar of
     the title's share is named with it."""
-    y = _heading(fig, "e", src.words(
+    y = _heading(fig, "f", src.words(
         "vocabularies keyed by symbol miss up to {valhigh:vocabularies.counts_missed_later}% of a dataset’s counts"),
         left, right, top, "10x Genomics datasets, by the year of their list")
     x0 = left + INDENT
     labels = 0.66
     span = right - x0 - labels - 0.02
     pitch = span / len(DATASETS)
-    rows_top = y - 0.24
-    rows_bottom = rows_top - 0.21 * len(VOCABS)
+    rows_top = y - 0.22
+    rows_bottom = rows_top - 0.19 * len(VOCABS)
     most = src.raw("vocabularies.counts_missed_later")  # a span: its upper end is the share the title names
     named = 0
     for c, (year, dataset) in enumerate(DATASETS):
@@ -509,13 +586,13 @@ def vocabularies(fig, src: Sources, top: float, left: float, right: float) -> fl
             if lost > 0.16:
                 raise ValueError(f"{vocab}, {dataset}: the share of counts missed passes the axis")
             yc = len(VOCABS) - k - 0.5
-            ax.add_patch(Rectangle((0, yc - 0.24), 0.16, 0.48, facecolor=style.LANE, edgecolor="none", zorder=1))
-            ax.add_patch(Rectangle((0, yc - 0.24), lost, 0.48, facecolor=style.ROUTE_GREY["usual"], edgecolor="none",
+            ax.add_patch(Rectangle((0, yc - 0.21), 0.16, 0.42, facecolor=style.LANE, edgecolor="none", zorder=1))
+            ax.add_patch(Rectangle((0, yc - 0.21), lost, 0.42, facecolor=style.ROUTE_GREY["usual"], edgecolor="none",
                                    zorder=3))
-            ax.add_patch(Rectangle((0, yc - 0.24), back, 0.48, facecolor=style.HISTORY, edgecolor="none", zorder=4))
+            ax.add_patch(Rectangle((0, yc - 0.21), back, 0.42, facecolor=style.HISTORY, edgecolor="none", zorder=4))
             if most is not None and c and abs(lost - float(most[1])) < 5e-7:  # the bar of the title's share
                 named += 1
-                ax.annotate(src.words("{valhigh:vocabularies.counts_missed_later}%"), (0.16, yc + 0.24),
+                ax.annotate(src.words("{valhigh:vocabularies.counts_missed_later}%"), (0.16, yc + 0.21),
                             xytext=(0, 0.5), textcoords="offset points", ha="right", va="bottom",
                             fontsize=style.SIZE["small"], color=style.INK, fontweight="bold", annotation_clip=False)
             if c == 0:
@@ -523,7 +600,7 @@ def vocabularies(fig, src: Sources, top: float, left: float, right: float) -> fl
                             fontsize=style.SIZE["tick"], color=style.INK, annotation_clip=False)
     if most is not None and named != 1:
         raise ValueError(f"the share of counts the title names is the bar of {named} datasets, not of one")
-    return D.fills(fig, x0, rows_bottom - 0.24, (("none", "counts not received"),
+    return D.fills(fig, x0, rows_bottom - 0.22, (("none", "counts not received"),
                                                  ("record", "of them, restored by Ensembl’s record")))
 
 
@@ -567,21 +644,22 @@ def _or_awaited(fig, letter: str, box: tuple[float, float, float, float], what: 
         return bottom
 
 
-NOMINAL = (1.3, 3.2, 2.1)
-"""The heights the rows of panels take (a; b and c; d and e), in inches, for the frame of a panel whose table is
+NOMINAL = (1.3, 3.2, 0.6, 2.0)
+"""The heights the rows of panels take (a; b and c; d; e and f), in inches, for the frame of a panel whose table is
 awaited."""
-GAP = 0.1
+GAP = 0.08
 """The room between one panel's lowest line and the next panel's title."""
 SPLIT = 2.56
 """Where panel c starts, inches from the sheet's left edge."""
-LOW_SPLIT = 3.12
-"""Where panel e starts."""
+LOW_SPLIT = 3.0
+"""Where panel f starts."""
 
 
 @style.printed
 def draw(repository: Path, data: Path | None = None):
     """The figure, its panels placed by hand from the top (inches from the sheet's lower left corner): each row of
-    panels returns the height under its lowest line and the next stands `GAP` under it: a; b and c; d and e."""
+    panels returns the height under its lowest line and the next stands `GAP` under it: a; b and c; d, across the
+    sheet; e and f."""
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     fig.canvas.draw()  # a renderer, for the widths of words
@@ -598,10 +676,12 @@ def draw(repository: Path, data: Path | None = None):
     under_c = _or_awaited(fig, "c", (SPLIT, RIGHT, top, top - NOMINAL[1]), "the labels per deposit", labels, src,
                           top, SPLIT, RIGHT, starts[1])
     top = min(under_b, under_c) - GAP
-    under_d = _or_awaited(fig, "d", (LEFT, LOW_SPLIT - 0.1, top, top - NOMINAL[2]), "the tutorial’s seeds", tutorial,
+    top = _or_awaited(fig, "d", (LEFT, RIGHT, top, top - NOMINAL[2]), "the tutorial’s targets", targets, src, top,
+                      LEFT, RIGHT) - GAP
+    under_e = _or_awaited(fig, "e", (LEFT, LOW_SPLIT - 0.1, top, top - NOMINAL[3]), "the tutorial’s seeds", outputs,
                           src, top, LEFT, LOW_SPLIT - 0.1)
-    under_e = _or_awaited(fig, "e", (LOW_SPLIT, RIGHT, top, top - NOMINAL[2]), "the vocabularies’ counts",
+    under_f = _or_awaited(fig, "f", (LOW_SPLIT, RIGHT, top, top - NOMINAL[3]), "the vocabularies’ counts",
                           vocabularies, src, top, LOW_SPLIT, RIGHT)
-    if min(under_d, under_e) < style.MARGIN:
-        raise ValueError(f"the panels run {style.MARGIN - min(under_d, under_e):.2f} in under the sheet")
+    if min(under_e, under_f) < style.MARGIN:
+        raise ValueError(f"the panels run {style.MARGIN - min(under_e, under_f):.2f} in under the sheet")
     return fig
