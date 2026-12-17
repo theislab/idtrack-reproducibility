@@ -191,7 +191,7 @@ def reach(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     can be reached (a list of its own or inside a matrix file), with its Wilson interval."""
     least = 100
     by_year = {int(y): v for y, v in src.json(K.CENSUS, "reach", "reachable_by_year").items() if v["n"] >= least}
-    y = _title(fig, "b", "each year more series deposit a gene list that can be reached", left, top, right)
+    y = _title(fig, "b", "a growing share of series deposit a gene list that can be reached", left, top, right)
     ax = place(fig, left + 0.42, bottom + 0.17, right - left - 0.46, y - 0.07 - bottom - 0.17)
     years = sorted(by_year)
     for yr in years:
@@ -474,14 +474,14 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
     """The census, a second archive's own single-cell studies and a seeded sample of bulk series, each with its number
     of series or studies: the share that states the release by the census's fixed patterns (with its interval) and
     the age of the dated lists at the first public date (the median with its interval and the tenth to ninetieth
-    percentile; not measured for the second archive). Under the title, the census's share with its entries examined
-    by hand (the share Figure 2c draws), so that the share by fixed patterns is not read for it."""
+    percentile; not measured for the second archive). Under the title, the census's share by a sample of its entries
+    read by hand (the share Figure 2c draws), so that the share by fixed patterns is not read for it."""
     census = src.json(K.CENSUS)
     ae, bulk = census["arrayexpress"], census["bulk"]
     states = census["front"]["statements"]["states_release"]["all"]
     y = _title(fig, "g", "few series state the release in each of 3 collections", left, top, right,
-               src.words("the census: {aft:after.survey.unstated_entries.universe.states_release} with its entries "
-                         "examined by hand"))
+               src.words("the census: {aft:after.survey.unstated_entries.universe.states_release} by a sample read "
+                         "by hand"))
     rows = [("GEO, single-cell", src.words("the census, {survey.universe}", bare="the census"), states,
              census["age"]["all"]),
             ("ArrayExpress", f"{D.count(ae['stated']['n'])} single-cell", ae["stated"], None),

@@ -293,7 +293,7 @@ def published(fig, src: Sources, top: float, bottom: float, left: float, right: 
 def widths(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The stated releases of public series that lie in the range of their list and those that their list
     contradicts (a list once for each release its series states), by the width of the range the list is dated to,
-    side by side on a logarithmic count. The title says that a contradicting list is dated as narrowly as one that
+    side by side on a logarithmic count of these comparisons. The title says that a contradicting list is dated as narrowly as one that
     agrees where the share of contradicted checks whose range is at most `WITHIN` releases wide is no more than five
     points below that of the others; else it says what is drawn."""
     blind = src.json(K.CENSUS, "front", "blind_check", "all")
@@ -320,7 +320,7 @@ def widths(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     ax.set_xticks([1, 5, 10, 15, 20])
     ax.set_yticks([1, 100, 10000])
     ax.set_yticklabels(["1", "100", "10,000"])
-    ax.set_ylabel("stated releases", labelpad=1.5)
+    ax.set_ylabel("comparisons", labelpad=1.5)
     for k, (face, words) in enumerate(((style.INK, src.words("{survey.blind_held} in the list’s range")),
                                        (style.PAPER, "contradicted by the list"))):
         yy = 0.9 - k * 0.15
