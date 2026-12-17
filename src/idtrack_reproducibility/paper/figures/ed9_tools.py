@@ -380,7 +380,7 @@ def _title_c(src: Sources) -> str:
         raise ValueError("the title of c no longer holds: a tool agrees as often as IDTrack's answer, or more often, "
                          "in a comparison of names or other databases' identifiers")
     return src.words("on names and other databases’ IDs, IDTrack’s answer is ahead in all "
-                     "{aftn:after.g.names_ids.behind}, by medians of "
+                     "{aftn:after.g.names_ids.behind}, by median differences of "
                      f"{{aft:after.g.task_{medians[0]}.points_median}} to "
                      f"{{aft:after.g.task_{medians[-1]}.points_median}} points")
 

@@ -516,10 +516,10 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
     the two releases' gene models alone (grey); the last ten steps, which the title counts, on a
     band."""
     y = _head(fig, "d", src.words(
-        "rebuilt from the gene models of two releases alone, {rebuild.rebuilt_found} of {rebuild.rebuilt_recorded} "
-        "successions recorded in the last 10 human steps are found again",
-        bare="rebuilt from the gene models of two releases alone, the successions recorded in the last 10 human "
-             "steps are found again"), left, right, top,
+        "rebuilt from the gene models of two releases alone, the recorded successor of {rebuild.rebuilt_found} of "
+        "the {rebuild.rebuilt_recorded} IDs retired with one in the last 10 human steps is found again",
+        bare="rebuilt from the gene models of two releases alone, the recorded successors of the IDs retired in the "
+             "last 10 human steps are found again"), left, right, top,
         "each step: the retired human IDs the gene history carries on (blue; logarithmic axis) and "
         "those found again from the two releases’ gene models (gray)")
     width, height = right - left, y - bottom
