@@ -733,7 +733,7 @@ def forest(fig, src: Sources, top: float, bottom: float) -> None:
         kx -= 0.24 if whisker else 0.17
     # each kind's tables as a swarm of ticks about the middle of its row; a row is as tall as its swarm and its names
     apart, step = 0.018, 0.05  # along the row: wider than a tick; in height: longer than a tick
-    lead, least = style.LEAD["small"], 0.105  # a row is no shorter than `least`, the lead of its kind's name
+    lead, least = style.LEAD["small"], 0.105  # a row is no shorter than `least`, the line height of its kind's name
     swarms = []
     for kind_words, task in KINDS:
         mine = [(r, v) for r, v in zip(tabs, verdicts) if r["task"] == task]
