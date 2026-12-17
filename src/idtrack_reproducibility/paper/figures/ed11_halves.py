@@ -1,4 +1,4 @@
-"""Extended Data Figure 10 of the paper: the two halves side by side. Every share or margin that the paper states
+"""Extended Data Figure 11 of the paper: the two halves side by side. Every share or difference that the paper states
 and that has at least `values.SMALL` judged units in both halves, on the open half against the held-out half, read
 from the table of the halves (`paper.halves`, `halves.FILE`, in this repository; `panels.halves_records`). The points
 and the ordered differences are the forms of `panels.halves_scatter` and `panels.halves_differences`.
@@ -100,9 +100,9 @@ def _row1(fig, rows, top: float) -> float:
     around zero; the black points are keyed in panel a's empty corner. Returns the foot of the band."""
     pitch = AXIS + SQUARE + BETWEEN
     lefts = [LEFT + k * pitch for k in range(3)]
-    heads = (("a", "every share and margin lies near the line of equal halves"),
+    heads = (("a", "every share and difference lies near the line of equal halves"),
              ("b", "enlarged, the shares of 90% or more still lie near the line"),
-             ("c", "enlarged, so do the shares and margins from −5 to 10 (% or points)"))
+             ("c", "enlarged, so do the values from −5 to 10\n(% or points)"))
     feet = [_heading(fig, letter, title, left, left + pitch - BETWEEN, top)
             for (letter, title), left in zip(heads, lefts)]
     bottom = min(feet) - 0.1 - SQUARE
@@ -137,7 +137,7 @@ def _row2(fig, src: Sources, rows, top: float) -> float:
     ax = place(fig, left, bottom, width, height)
     halves_differences(ax, rows, REACH, cut=2.0)
     ax.set_ylabel("held-out minus\nopen, points", labelpad=2, linespacing=1.1)
-    D.axis_title(ax, 0.5, -0.07, "each share or margin, from the largest fall to the largest rise",
+    D.axis_title(ax, 0.5, -0.07, "each share or difference, from the largest fall to the largest rise",
                  transform=ax.transAxes)
     return bottom - 0.16
 
@@ -151,7 +151,7 @@ def _balanced(rows) -> bool:
 
 
 def _row3(fig, rows, top: float) -> float:
-    """e: the compared rows of each experiment, one row per experiment: its words, one square per share or margin on
+    """e: the compared rows of each experiment, one row per experiment: its words, one square per share or difference on
     one line (in black, those whose interval excludes zero, first), and each one's difference, the held-out half
     less the open half, as a point on one axis of points for all experiments (within `SWING`, a difference past it
     as an arrowhead at the strip's end; the intervals are panel d's). The squares stand `STEP` apart, or closer
@@ -159,7 +159,7 @@ def _row3(fig, rows, top: float) -> float:
     title = ("across the experiments, the held-out value is the lower about as often as the higher"
              if rows and _balanced(rows) else "the differences between the halves, by experiment")
     y = _heading(fig, "e", title, LEFT, W - EDGE, top,
-                 "1 square and 1 point per share or margin; black, the interval excludes zero (d); arrowhead, past "
+                 "1 square and 1 point per share or difference; black, the interval excludes zero (d); arrowhead, past "
                  f"±{SWING:.0f}")
     groups: dict[str, list[tuple[bool, float]]] = {}
     for r in rows:

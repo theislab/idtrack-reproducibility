@@ -1,0 +1,60 @@
+{
+ "parts": {
+  "meg8_tie": {
+   "file": "meg8_tie.png",
+   "layout": 760,
+   "scale": 2,
+   "width": 613.9,
+   "height": 54.6,
+   "least_type": 13.5
+  },
+  "meg8_path": {
+   "file": "meg8_path.png",
+   "layout": 760,
+   "scale": 2,
+   "width": 720,
+   "height": 116,
+   "least_type": 11
+  },
+  "gnb2l1_decided": {
+   "file": "gnb2l1_decided.png",
+   "layout": 820,
+   "scale": 2,
+   "width": 490.7,
+   "height": 27,
+   "least_type": 13.5
+  },
+  "gnb2l1_statements": {
+   "file": "gnb2l1_statements.png",
+   "layout": 820,
+   "scale": 2,
+   "width": 760,
+   "height": 117.3,
+   "least_type": 13.5
+  },
+  "join_readings": {
+   "file": "join_readings.png",
+   "layout": 880,
+   "scale": 2,
+   "width": 113.7,
+   "height": 50.6,
+   "least_type": 13.5
+  },
+  "join_ways": {
+   "file": "join_ways.png",
+   "layout": 880,
+   "scale": 2,
+   "width": 359,
+   "height": 190.6,
+   "least_type": 13.5
+  }
+ },
+ "versions": {
+  "api": "0.2.0",
+  "idtrack": "0.2.0",
+  "idtrack_commit": "80c550b72f9eea170ae95987d4c673098cc9d60e",
+  "graph_sha256": "9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395",
+  "graph_content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+  "graph_built_by": "7ea44181a65e1b706a25b6e181894c89a6656409"
+ }
+}
