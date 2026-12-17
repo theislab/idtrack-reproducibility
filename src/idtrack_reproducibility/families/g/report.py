@@ -14,7 +14,9 @@ and the raw index (`<families>/g/raw/`), and writes into `--out` (default `<fami
                        by the rule of equal truth, kept, right / wrong / undetermined / error under `all` and `best`,
                        the rate with its Wilson interval, coverage (kept lines with a gene), and IDTrack's rates on
                        the same kept lines: its listing and its answer as the views `all` and `best` score them, and
-                       its answer by the exact test (`answer`, `idtrack_rate_answer`; `idtrack_answer`)
+                       its answer by the exact test (`answer`, `idtrack_rate_answer`; `idtrack_answer`); after every
+                       other column, IDTrack's lines of each outcome behind those rates (`idtrack_<outcome>_<view>`,
+                       the outcomes of `OUTCOMES`, the views `all`, `best` and `answer`)
   not_supported.tsv    subject x organism x reason: the lines a subject cannot pose, counted by reason
   by_distance.tsv      A1's and A*'s lines by distance in releases to 115: n, right, rate per subject (form best,
                        view all; IDTrack's answer by the exact test)
@@ -53,6 +55,9 @@ from idtrack_reproducibility.families import report as R
 from idtrack_reproducibility.families.g import fetch as F
 
 COUNTED = ("right", "wrong", "error")
+# the outcomes `tool_task` counts in a column each, a tool's (`<outcome>_<view>`) and IDTrack's
+# (`idtrack_<outcome>_<view>`); a rate is right over COUNTED, the undetermined lines set aside
+OUTCOMES = ("right", "wrong", "undetermined", "error")
 ANSWER = "answer"  # IDTrack's answer judged by the exact test: its key beside the views' (`idtrack_answer`)
 # the tables `run` writes (their record of G's sets read: `sets_read`, `report.sets.json`)
 TABLES = ("tool_task", "not_supported", "by_distance", "forms", "speed", "failures", "disagreements",
@@ -158,10 +163,11 @@ def kept_mask(o, lines, lf):
 
 
 def idtrack_rate(idt, qids, view):
-    """(lines with an outcome, rate on decided lines) of IDTrack's outcomes `idt` under `view` on the lines `qids`."""
+    """(lines with an outcome, rate on decided lines, the lines of each outcome) of IDTrack's outcomes `idt` under
+    `view` on the lines `qids`: the rate is right / (right + wrong + error), the undetermined lines set aside."""
     ic = collections.Counter(x for x in (idt.get((q, view)) for q in qids) if x)
     iden = sum(ic[x] for x in COUNTED)
-    return sum(ic.values()), round(ic["right"] / iden, 4) if iden else None
+    return sum(ic.values()), round(ic["right"] / iden, 4) if iden else None, ic
 
 
 def run(organisms, out):
@@ -199,10 +205,12 @@ def run(organisms, out):
                 sub = o[(o.task == task)]
                 row = dict(subject=subj, form=form, organism=org, task=task, tier=tier, lines=n_lines,
                            excluded=sum(1 for q in tier_all if q["task"] == task and q.get("excluded")))
+                ours = {}  # IDTrack's lines of each outcome per view, the columns after every other
                 for view in ("all", "best", ANSWER):
                     if view == ANSWER:  # IDTrack's answer by the exact test on the lines the tool's view `all` keeps
                         if idt is not None:
-                            row[f"idtrack_n_{view}"], row[f"idtrack_rate_{view}"] = idtrack_rate(idt, k_all.qid, view)
+                            row[f"idtrack_n_{view}"], row[f"idtrack_rate_{view}"], ours[view] = idtrack_rate(
+                                idt, k_all.qid, view)
                         continue
                     v = sub[sub.view == view]
                     row["not_supported"] = int((v.outcome == "not_supported").sum())
@@ -215,7 +223,7 @@ def run(organisms, out):
                     k = posed[posed.kept]
                     row["kept"] = len(k)
                     c = k.outcome.value_counts().to_dict()
-                    for x in ("right", "wrong", "undetermined", "error"):
+                    for x in OUTCOMES:
                         row[f"{x}_{view}"] = int(c.get(x, 0))
                     den = sum(int(c.get(x, 0)) for x in COUNTED)
                     row[f"rate_{view}"] = round(c.get("right", 0) / den, 4) if den else None
@@ -225,7 +233,9 @@ def run(organisms, out):
                         row["coverage"] = round(float((k.got.fillna("") != "").mean()), 4) if len(k) else None
                         k_all = k
                     if idt is not None:
-                        row[f"idtrack_n_{view}"], row[f"idtrack_rate_{view}"] = idtrack_rate(idt, k.qid, view)
+                        row[f"idtrack_n_{view}"], row[f"idtrack_rate_{view}"], ours[view] = idtrack_rate(idt, k.qid,
+                                                                                                         view)
+                row.update({f"idtrack_{x}_{view}": int(ic[x]) for view, ic in ours.items() for x in OUTCOMES})
                 tt.append(row)
             v = o[o.view == "all"]
             for reason, n in v[v.outcome == "not_supported"].reason.value_counts().items():

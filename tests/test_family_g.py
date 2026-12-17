@@ -608,6 +608,53 @@ def test_idtrack_s_answer_is_judged_by_the_exact_test_in_g_s_tables(data_root, m
     assert RD.idtrack_outcomes(org, {q["qid"]: q for q in lines})["q3"] == ("ok", "id:exact", "", "G1,G2")
 
 
+def test_idtrack_s_lines_of_each_outcome_follow_every_other_column_of_tool_task(data_root, monkeypatch):
+    """`tool_task` gives IDTrack's lines of each outcome on the lines each of its rates is taken on (the tool's kept
+    lines: its listing and its answer as the views `all` and `best` score them, its answer by the exact test), in
+    columns after every other, which keep their names and places; each rate is right over right, wrong and error of
+    them, the undetermined lines set aside, and the four counts make up the lines IDTrack is scored on."""
+    import pandas as pd
+    from idtrack_reproducibility.families.g import fetch as GF
+    from idtrack_reproducibility.families.g import report as REP
+    org = "sus_scrofa"
+    lines = [dict(qid=f"q{i}", task="a", tier="web", to_release=115, source_family="a", from_release=100 + i,
+                  expect=[f"G{i}"]) for i in range(6)]
+    verdicts = {"all": ("right", "right", "wrong", "undetermined", "error", "right"),
+                "best": ("right", "right", "right", "undetermined", "error", "wrong")}
+    answer = ("right", "wrong", "wrong", "undetermined", "right", "right")
+    for subj, form in (("idtrack", "stated"), ("biomart", "best")):
+        d = data_root / "families" / "g" / "runs" / subj / form / org
+        d.mkdir(parents=True)
+        (d / "run.json").write_text(json.dumps(dict(g=dict(tier="web"))))
+
+    def frame(folder):  # the tool right on every line it can pose, the last line not posable
+        idtrack = folder.split(os.sep)[-3] == "idtrack"
+        return pd.DataFrame([dict(qid=q["qid"], view=v, got="G1", reason="", release=115,
+                                  outcome=verdicts[v][i] if idtrack else "not_supported" if i == 5 else "right")
+                             for i, q in enumerate(lines) for v in ("all", "best")])
+
+    monkeypatch.setattr(REP, "frame", frame)
+    monkeypatch.setattr(REP, "idtrack_answer", lambda folder, organism, ls: {
+        q["qid"]: (answer[i], "", "G1", "ok", "id:exact") for i, q in enumerate(lines)})
+    monkeypatch.setattr(GF, "g_lines", lambda organism, tier, *a, **k: [dict(q) for q in lines])
+    out = data_root / "out"
+    REP.run([org], str(out))
+    head = (out / "tool_task.tsv").read_text().split("\n", 1)[0].split("\t")
+    before = ["subject", "form", "organism", "task", "tier", "lines", "excluded", "not_supported", "posed",
+              "not_answered", "left_out", "kept", "right_all", "wrong_all", "undetermined_all", "error_all", "rate_all",
+              "wilson_low_all", "wilson_high_all", "coverage", "idtrack_n_all", "idtrack_rate_all", "right_best",
+              "wrong_best", "undetermined_best", "error_best", "rate_best", "wilson_low_best", "wilson_high_best",
+              "idtrack_n_best", "idtrack_rate_best", "idtrack_n_answer", "idtrack_rate_answer"]
+    assert head == before + [f"idtrack_{x}_{v}" for v in ("all", "best", "answer") for x in REP.OUTCOMES]
+    r = pd.read_csv(out / "tool_task.tsv", sep="\t").iloc[0]
+    assert (r.kept, r.not_supported) == (5, 1)
+    counts = {v: tuple(int(r[f"idtrack_{x}_{v}"]) for x in REP.OUTCOMES) for v in ("all", "best", "answer")}
+    assert counts == {"all": (2, 1, 1, 1), "best": (3, 0, 1, 1), "answer": (2, 2, 1, 0)}  # the kept lines q0 to q4
+    for v, (right, wrong, undetermined, error) in counts.items():
+        assert r[f"idtrack_n_{v}"] == right + wrong + undetermined + error == r.kept
+        assert r[f"idtrack_rate_{v}"] == round(right / (right + wrong + error), 4)
+
+
 def test_a_table_records_the_sets_it_read_and_one_made_before_a_revision_is_reported(data_root):
     """Every writer that reads G's sets records the sha256 of each set it read; the check reports a table with no record
     and a table whose record names other sets than G publishes now (a revision set published after it)."""
