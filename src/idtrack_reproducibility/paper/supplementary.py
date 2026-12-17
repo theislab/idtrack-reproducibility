@@ -13,13 +13,13 @@ first three, the fourth whole (docs/paper.md, "Supplementary tables").
 - `supplementary/supplementary_table_4_tool_comparison.tsv`: the comparison with other tools, each tool by task and
   organism (`results/g/v0.2.0/all/tool_task.tsv`, family G's published table), whole, every number as stored, its
   columns named for agreement with Ensembl's tables (`TABLE4_NAMES`);
-- `supplementary/README.txt`: what each file holds and what each of its columns is, the list of accessions of
-  `paper.accessions` included;
+- `supplementary/README.txt`: what each file holds and what each of its columns is, how each printed column of the
+  fourth is computed from them (`TABLE4_PRINTED`), the list of accessions of `paper.accessions` included;
 - `generated/supp_table1_summary.tex` to `supp_table4_summary.tex`: the rows of the printed summary of each (by
   experiment, the count of numbers; by part of the third, what the part asks, its rows and how many are of the
   held-out half); the fourth is printed whole in the form each tool is asked in, by task, organism and tool: the share
-  of the task's lines the tool can be asked, the lines scored, its agreement with Ensembl's tables by both tests and
-  IDTrack's answer on the same lines by both;
+  of the task's lines the tool can be asked, the lines scored, its agreement with Ensembl's tables by both tests (the
+  ends of its interval rounded outwards) and IDTrack's answer on the same lines by both;
 - `generated/supp_table4_reading.tex`: the rows of the fourth table's second part, family G's reading of its
   disagreements with IDTrack (`results/g/v0.2.0/all/reading_summary.tsv`), whole.
 
@@ -34,9 +34,11 @@ import io
 import json
 import re
 from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 
 from idtrack_reproducibility.paper import halves
+from idtrack_reproducibility.paper import values as V
 from idtrack_reproducibility.paper.stated import LIST
 from idtrack_reproducibility.paper.tables import latex_text
 
@@ -246,51 +248,99 @@ TABLE4 = (("subject", "the tool queried (ensembl_rest_lookup: Ensembl REST's loo
           ("task", "what the line asks: " + "; ".join(f"{t}, {w}" for t, w in TASK_WORDS.items())),
           ("tier", "web, the services queried over the network (at most 10,000 lines per organism and source); local, "
                    "the packages and files run here (at most 100,000)"),
-          ("lines", "the lines of the task, organism and tier"),
-          ("excluded", "lines their source family has since withdrawn, scored for no tool"),
-          ("not_supported", "lines the tool cannot pose (an organism, a task or a release it does not answer): not "
-                            "queried, outside the rate"),
-          ("posed", "lines sent to the tool"),
-          ("not_answered", "lines sent that no stored response answers, never scored"),
-          ("left_out", "lines a tool answering at another release than 115 cannot be compared on: Ensembl's own "
-                       "tables give their standard otherwise at that release (the rule of an equal standard)"),
-          ("kept", "lines scored"),
+          ("lines", "the lines of the task and organism that the tool's tier is asked (a local tool is asked the web "
+                    "tier's lines too), less those their source family has since withdrawn (excluded): not_supported "
+                    "+ posed + not_answered"),
+          ("excluded", "the lines of the task, organism and tier that their source family has since withdrawn: scored "
+                       "for no tool and not among the lines"),
+          ("not_supported", "of the lines, those the tool cannot pose (an organism, a task, a release or a kind of "
+                            "input it does not take): never queried, outside every agreement"),
+          ("posed", "of the lines, those the tool can pose that a usable stored response of the tool answers: with "
+                    "genes, with none, or with the tool's failure for that input (error)"),
+          ("not_answered", "of the lines, those the tool can pose that no usable stored response answers, never "
+                           "scored: BioMart's lines at archives that did not answer on the dates it was queried, and "
+                           "in the form stated a few of Ensembl REST's lines of task e that its pass did not ask"),
+          ("left_out", "of the posed lines, those a tool answering at another release than 115 cannot be compared on: "
+                       "a line asked at 115 whose standard Ensembl's own tables give otherwise at the tool's release "
+                       "(the rule of an equal standard); never scored"),
+          ("kept", "posed less left_out: the lines the tool is scored on (by either test, agree + disagree + "
+                   "undetermined + error)"),
           *((f"{c}_all", f"of the kept lines, {d}, by the exact test (the tool's genes are exactly the genes "
                          "Ensembl's tables give)")
-            for c, d in (("agree", "those that agree with Ensembl's tables"),
-                         ("disagree", "those that do not"),
-                         ("undetermined", "those on which Ensembl's tables cannot decide"),
-                         ("error", "those whose response failed"))),
-          ("agreement_all", "agree / (agree + disagree + error), exact test"),
-          ("wilson_low_all", "the lower end of its 95% Wilson interval"),
-          ("wilson_high_all", "the upper end of its 95% Wilson interval"),
-          ("coverage", "the share of kept lines to which the tool gives a gene"),
-          ("idtrack_n_all", "lines IDTrack is scored on, the same kept lines"),
-          ("idtrack_agreement_all", "IDTrack's agreement on them, every gene its answer names (its listing), exact "
-                                    "test"),
+            for c, d in (("agree", "those on which the tool agrees with Ensembl's tables"),
+                         ("disagree", "those on which it does not"),
+                         ("undetermined", "those on which Ensembl's tables cannot decide its answer"),
+                         ("error", "those whose answer is the tool's failure for the input"))),
+          ("agreement_all", "agree_all / (agree_all + disagree_all + error_all), the undetermined lines set aside: the "
+                            "tool's agreement by the exact test, stored rounded to four decimals"),
+          ("wilson_low_all", "the lower end of the 95% Wilson interval of agree_all in agree_all + disagree_all + "
+                             "error_all, unrounded"),
+          ("wilson_high_all", "the upper end of that interval, unrounded"),
+          ("coverage", "the share of kept lines to which the tool gives a gene, stored rounded to four decimals"),
+          ("idtrack_n_all", "the kept lines on which IDTrack's listing is scored by the exact test (every kept line), "
+                            "counted before the lines on which the standard cannot decide IDTrack's listing are set "
+                            "aside: idtrack_agree_all + idtrack_disagree_all + idtrack_undetermined_all + "
+                            "idtrack_error_all; the lines set aside need not be the tool's"),
+          ("idtrack_agreement_all", "idtrack_agree_all / (idtrack_agree_all + idtrack_disagree_all + "
+                                    "idtrack_error_all): the agreement of IDTrack's listing (every gene its answer "
+                                    "names) by the exact test, stored rounded to four decimals"),
           *((f"{c}_best", f"of the kept lines, {d}, by the lenient test (a non-empty part of the genes Ensembl's "
                           "tables give, or none where they give none)")
-            for c, d in (("agree", "those that agree with Ensembl's tables"),
-                         ("disagree", "those that do not"),
-                         ("undetermined", "those on which Ensembl's tables cannot decide"),
-                         ("error", "those whose response failed"))),
-          ("agreement_best", "the tool's agreement, lenient test"),
-          ("wilson_low_best", "the lower end of its 95% Wilson interval"),
-          ("wilson_high_best", "the upper end of its 95% Wilson interval"),
-          ("idtrack_n_best", "lines IDTrack is scored on, lenient test"),
-          ("idtrack_agreement_best", "IDTrack's agreement, lenient test"),
-          ("idtrack_n_answer", "lines IDTrack's answer is scored on"),
-          ("idtrack_agreement_answer", "IDTrack's answer (its best genes), exact test: the agreement set against the "
-                                       "tool's agreement_all"))
+            for c, d in (("agree", "those on which the tool agrees with Ensembl's tables"),
+                         ("disagree", "those on which it does not"),
+                         ("undetermined", "those on which Ensembl's tables cannot decide its answer"),
+                         ("error", "those whose answer is the tool's failure for the input"))),
+          ("agreement_best", "agree_best / (agree_best + disagree_best + error_best), the undetermined lines set "
+                             "aside: the tool's agreement by the lenient test, stored rounded to four decimals"),
+          ("wilson_low_best", "the lower end of the 95% Wilson interval of agree_best in agree_best + disagree_best "
+                              "+ error_best, unrounded"),
+          ("wilson_high_best", "the upper end of that interval, unrounded"),
+          ("idtrack_n_best", "the kept lines on which IDTrack's answer is scored by the lenient test (every kept "
+                             "line), counted before the lines on which the standard cannot decide it are set aside: "
+                             "idtrack_agree_best + idtrack_disagree_best + idtrack_undetermined_best + "
+                             "idtrack_error_best; the lines set aside need not be the tool's"),
+          ("idtrack_agreement_best", "idtrack_agree_best / (idtrack_agree_best + idtrack_disagree_best + "
+                                     "idtrack_error_best): the agreement of IDTrack's answer (its best genes) by the "
+                                     "lenient test, stored rounded to four decimals"),
+          ("idtrack_n_answer", "the kept lines on which IDTrack's answer is scored by the exact test (every kept "
+                               "line), counted before the lines on which the standard cannot decide it are set aside: "
+                               "idtrack_agree_answer + idtrack_disagree_answer + idtrack_undetermined_answer + "
+                               "idtrack_error_answer; the lines set aside need not be the tool's"),
+          ("idtrack_agreement_answer", "idtrack_agree_answer / (idtrack_agree_answer + idtrack_disagree_answer + "
+                                       "idtrack_error_answer): the agreement of IDTrack's answer (its best genes) by "
+                                       "the exact test, stored rounded to four decimals; the agreement set against "
+                                       "the tool's agreement_all"),
+          *((f"idtrack_{c}_{view}", f"of the idtrack_n_{view} lines, those on which {d}")
+            for view, what, test in (("all", "IDTrack's listing", "the exact test"),
+                                     ("best", "IDTrack's answer", "the lenient test"),
+                                     ("answer", "IDTrack's answer", "the exact test"))
+            for c, d in (("agree", f"{what} agrees with Ensembl's tables by {test}"),
+                         ("disagree", f"{what} does not agree with them by {test}"),
+                         ("undetermined", f"Ensembl's tables cannot decide {what} by {test}"),
+                         ("error", "IDTrack failed with an error"))))
 """The columns of Supplementary Table 4, in the words of family G's report (`families/g/report.py`), named for what
 they measure: agreement with Ensembl's tables of each identifier's own release, the standard of family G, from which
 IDTrack's graph is built. The columns are the published table's (`TOOLS`) in its order, renamed by `TABLE4_NAMES`."""
 TABLE4_NAMES = {"right_all": "agree_all", "wrong_all": "disagree_all", "rate_all": "agreement_all",
                 "idtrack_rate_all": "idtrack_agreement_all", "right_best": "agree_best", "wrong_best": "disagree_best",
                 "rate_best": "agreement_best", "idtrack_rate_best": "idtrack_agreement_best",
-                "idtrack_rate_answer": "idtrack_agreement_answer"}
+                "idtrack_rate_answer": "idtrack_agreement_answer",
+                **{f"idtrack_{a}_{view}": f"idtrack_{b}_{view}" for view in ("all", "best", "answer")
+                   for a, b in (("right", "agree"), ("wrong", "disagree"))}}
 """Supplementary Table 4's names of the published table's columns that it renames: the published table names them
 right and wrong in family G's words; the file names them for agreement with Ensembl's tables."""
+TABLE4_PRINTED = (
+    ("Served", "(lines - not_supported) / lines, the share of the task's lines the tool can be asked; the lines "
+               "not_answered (in the form best, BioMart's lines at archives that did not answer) count as served and "
+               "are never scored"),
+    ("Scored", "agree_all + disagree_all + error_all, the lines on which the standard decides the tool's answer by "
+               "the exact test; the lenient test decides as many or fewer (agree_best + disagree_best + error_best)"),
+    ("The tool, exact (95% CI)", "agreement_all (wilson_low_all to wilson_high_all)"),
+    ("The tool, lenient", "agreement_best"),
+    ("IDTrack, exact", "idtrack_agreement_answer, IDTrack's answer by the exact test on the tool's kept lines"),
+    ("IDTrack, lenient", "idtrack_agreement_best, IDTrack's answer by the lenient test on the tool's kept lines"))
+"""The columns of Supplementary Table 4a as printed (`rows4`), each computed from the columns of the file (the
+supplementary files' README)."""
 
 
 def _tsv(header: list[str], rows: list[list[str]]) -> str:
@@ -358,9 +408,11 @@ def _readme() -> str:
     lines = ["Supplementary Tables 1 to 4",
              "",
              "Each table is a tab-separated text file in UTF-8 with one header row; a spreadsheet opens it as it is "
-             "(choose tab as the separator if asked). The numbers are as stored, unrounded; the paper prints them "
-             "rounded. Every file is written by the benchmark repository (idtrack-reproducibility, `idtrack-repro "
-             "paper supplementary`) from its stored tables, and its check compares them byte for byte.",
+             "(choose tab as the separator if asked). Table 1 holds the texts the paper prints; the other tables hold "
+             "the numbers as stored (Table 2's rounded to six decimals, Table 3's as each analysis computed them, "
+             "Table 4's as its columns below say), which the paper prints rounded. Every file is written by the "
+             "benchmark repository (idtrack-reproducibility, `idtrack-repro paper supplementary`) from its stored "
+             "tables, and its check compares them byte for byte.",
              ""]
     for n, title, columns in ((1, "The prespecified numbers: the numbers fixed before the held-out half was opened",
                                TABLE1),
@@ -383,6 +435,14 @@ def _readme() -> str:
         lines += [f"Supplementary Table {n}: {FILES[n]}", title, ""]
         lines += [f"  {name}: {words}" for name, words in columns]
         lines.append("")
+    lines += ["Supplementary Table 4a as printed",
+              "The rows of the form best with a kept line and an agreement, by task, organism and tool, each column "
+              "computed from Table 4's: every column but Scored in per cent to one decimal, the ends of the interval "
+              "rounded outwards (the lower end down, the upper end up), so that the printed interval holds the "
+              "stored one.",
+              ""]
+    lines += [f"  {name}: {words}" for name, words in TABLE4_PRINTED]
+    lines.append("")
     from idtrack_reproducibility.paper import accessions
 
     lines += [f"The public data of each experiment: {accessions.FILE.rsplit('/', 1)[1]}",
@@ -429,13 +489,20 @@ def _pct(share: str | float) -> str:
     return f"{100 * float(share):.1f}"
 
 
+def _pct_end(share: str, bound: str) -> str:
+    """A stored end of an interval in per cent to one decimal, rounded outwards: down for the lower end (`bound`
+    "at_least"), up for the upper end ("at_most"), so that the printed interval holds the stored one."""
+    return f"{V.rounded(Decimal(share) * 100, 1, bound):f}"
+
+
 def rows4(t4: str) -> list[str]:
     """Supplementary Table 4's printed rows, every scored row of the form `best` (the reading of the input each tool
     is asked in, an identifier's version removed): by task, then organism (`ORGANISMS`), then tool, highest agreement
     first. A tool's row: the share of the task's lines it can be asked at all (those it cannot pose are counted and
     never queried), the lines its agreement is computed on, its agreement by the exact test with the 95% Wilson
     interval and by the lenient test, and the agreement of IDTrack's answer on the same kept lines by both tests, each
-    in per cent. A task, or an organism of a task, without a scored tool is left out."""
+    in per cent to one decimal, the interval's ends rounded outwards (`_pct_end`). A task, or an organism of a task,
+    without a scored tool is left out (`TABLE4_PRINTED`: the columns in words)."""
     rows = [r for r in csv.DictReader(io.StringIO(t4), delimiter="\t")
             if r["form"] == "best" and r["kept"] and int(r["kept"]) and r["agreement_all"]]
     names = dict(ORGANISMS)
@@ -459,8 +526,8 @@ def rows4(t4: str) -> list[str]:
                 ours = [_pct(r[c]) if r[c] else "--" for c in ("idtrack_agreement_answer", "idtrack_agreement_best")]
                 lenient = _pct(r["agreement_best"]) if r["agreement_best"] else "--"
                 out.append(f"\\quad {_tool(r['subject'])} & {asked} & {_count(judged)} & {_pct(r['agreement_all'])} "
-                           f"({_pct(r['wilson_low_all'])}--{_pct(r['wilson_high_all'])}) & {lenient} & {ours[0]} & "
-                           f"{ours[1]} \\\\")
+                           f"({_pct_end(r['wilson_low_all'], 'at_least')}--"
+                           f"{_pct_end(r['wilson_high_all'], 'at_most')}) & {lenient} & {ours[0]} & {ours[1]} \\\\")
     return out
 
 

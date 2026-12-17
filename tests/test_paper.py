@@ -2077,7 +2077,8 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     lines4 = [{**cell, "task": "a", "posed": "0"}, {**cell, "task": "b", **scored},
               {**cell, **scored, "subject": "y_tool", "task": "b", "right_all": "9", "wrong_all": "0",
                "rate_all": "1.0", "wilson_low_all": "0.7", "wilson_high_all": "1.0"},
-              {**cell, **scored, "organism": "mus_musculus", "task": "c"}]
+              {**cell, **scored, "organism": "mus_musculus", "task": "c", "rate_all": "0.7131",
+               "wilson_low_all": "0.6998021553216536", "wilson_high_all": "0.7265698459309826"}]
     body = "".join("\t".join(r.get(c, "") for c in columns) + "\n" for r in lines4)
     tools = "\t".join(columns) + "\n" + body
     (repo / SU.TOOLS).parent.mkdir(parents=True)
@@ -2104,6 +2105,8 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     assert [r[4] for r in t3[1:]] == ["open", "both", "both", "held-out"] and t3[1][12] == "a count"
     readme = (ms / SU.FOLDER / SU.README).read_text()
     assert all(f in readme for f in SU.FILES.values()) and "held_out_low" in readme
+    assert all(f"  {name}: " in readme for name, _ in SU.TABLE4 + SU.TABLE4_PRINTED)
+    assert "idtrack_agree_answer" in readme and "rounded outwards" in readme
     one = (ms / "generated" / SU.SUMMARIES[1]).read_text().splitlines()[2:]
     assert one == ["aa & 2 & 2 & 0 & 0 & 0 \\\\", "the paper's own files & 1 & 0 & 0 & 0 & 1 \\\\", "\\midrule",
                    "all & 3 & 2 & 0 & 0 & 1 \\\\"]
@@ -2118,16 +2121,17 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     assert "agree_all" in head4 and "right_all" not in head4 and "right_all" in tools
     # its printed rows: every scored row, by task, organism and tool (highest agreement first): the share of the
     # task's lines the tool serves, the lines scored, the tool's agreement by both tests and IDTrack's answer on
-    # the same lines by both; a task no tool was scored on is left out
+    # the same lines by both; a task no tool was scored on is left out; the interval's ends are rounded outwards, so
+    # that the printed interval holds the stored one (0.9801 prints 98.1, 0.69980 prints 69.9)
     four = (ms / "generated" / SU.SUMMARIES[4]).read_text().splitlines()[2:]
     assert four == [f"\\multicolumn{{7}}{{@{{}}l}}{{\\textbf{{b}}, {SU.TASK_WORDS['b']}}} \\\\",
                     "\\multicolumn{7}{@{}l}{\\emph{Human}} \\\\",
                     "\\quad y\\_tool & 75.0 & 9 & 100.0 (70.0--100.0) & 90.0 & 100.0 & 100.0 \\\\",
-                    "\\quad x\\_tool & 75.0 & 9 & 88.9 (56.5--98.0) & 90.0 & 100.0 & 100.0 \\\\",
+                    "\\quad x\\_tool & 75.0 & 9 & 88.9 (56.5--98.1) & 90.0 & 100.0 & 100.0 \\\\",
                     "\\addlinespace",
                     f"\\multicolumn{{7}}{{@{{}}l}}{{\\textbf{{c}}, {SU.TASK_WORDS['c']}}} \\\\",
                     "\\multicolumn{7}{@{}l}{\\emph{Mouse}} \\\\",
-                    "\\quad x\\_tool & 75.0 & 9 & 88.9 (56.5--98.0) & 90.0 & 100.0 & 100.0 \\\\"]
+                    "\\quad x\\_tool & 75.0 & 9 & 71.3 (69.9--72.7) & 90.0 & 100.0 & 100.0 \\\\"]
     # its second part, the reading of the disagreements, whole: a dash where no line was sampled
     reading = (ms / "generated" / SU.READING_SUMMARY).read_text().splitlines()[2:]
     assert reading == ["x\\_tool & b & 2 & 50 & 50 & 0 & 0 & 4 & 25 \\\\",
