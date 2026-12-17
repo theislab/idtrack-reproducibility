@@ -1,5 +1,5 @@
-"""The paper's four large tables as supplementary files, each with a printed page of summary (docs/paper.md,
-"Supplementary tables").
+"""The paper's four large tables as supplementary files, printed in the supplement: a page of summary of each of the
+first three, the fourth whole (docs/paper.md, "Supplementary tables").
 
 `paper supplementary --to <manuscript>` writes, from stored files alone (no data root):
 
@@ -17,8 +17,11 @@
   `paper.accessions` included;
 - `generated/supp_table1_summary.tex` to `supp_table4_summary.tex`: the rows of the printed summary of each (by
   experiment, the count of numbers; by part of the third, what the part asks, its rows and how many are of the
-  held-out half; by task of the fourth, in human, each tool's agreement with Ensembl's tables beside IDTrack's answer
-  on the same lines).
+  held-out half); the fourth is printed whole in the form each tool is asked in, by task, organism and tool: the share
+  of the task's lines the tool can be asked, the lines scored, its agreement with Ensembl's tables by both tests and
+  IDTrack's answer on the same lines by both;
+- `generated/supp_table4_reading.tex`: the rows of the fourth table's second part, family G's reading of its
+  disagreements with IDTrack (`results/g/v0.2.0/all/reading_summary.tsv`), whole.
 
 The files are tab-separated text in UTF-8 with one header row and nothing else, so that a spreadsheet, R or pandas
 opens them as they are; the columns are described in the README beside them, not in a comment line that a reader's
@@ -37,8 +40,9 @@ from idtrack_reproducibility.paper import halves
 from idtrack_reproducibility.paper.stated import LIST
 from idtrack_reproducibility.paper.tables import latex_text
 
-__all__ = ["CORRECTED", "FILES", "FOLDER", "LABELLED", "PART_ASKS", "README", "SUMMARIES", "TASK_WORDS", "TOOLS",
-           "WORDS", "check", "labelled", "reader", "write", "written"]
+__all__ = ["CORRECTED", "FILES", "FOLDER", "LABELLED", "ORGANISMS", "PART_ASKS", "README", "READING",
+           "READING_GROUPS", "READING_SUMMARY", "SUMMARIES", "TASK_WORDS", "TOOLS", "WORDS", "check", "labelled",
+           "reader", "rows4", "rows4_reading", "write", "written"]
 
 FOLDER = "supplementary"
 """The manuscript's folder of supplementary files."""
@@ -48,6 +52,8 @@ FILES = {1: "supplementary_table_1_stated_numbers.tsv", 2: "supplementary_table_
 README = "README.txt"
 SUMMARIES = {n: f"supp_table{n}_summary.tex" for n in FILES}
 """Each table's printed summary's rows, in the manuscript's `generated/` folder."""
+READING_SUMMARY = "supp_table4_reading.tex"
+"""The printed rows of Supplementary Table 4's second part, the reading of the disagreements (`rows4_reading`)."""
 
 HALF_WORDS = {"sealed": "held-out", "open": "open", "both": "both", "none": ""}
 """A half as a reader meets it."""
@@ -216,8 +222,17 @@ TASK_WORDS = {"a": "an Ensembl gene ID of an earlier release, to its gene of rel
               "d": "a previous symbol, an alias or a synonym",
               "e": "an identifier of another database (NCBI gene ID, RefSeq or UniProt accession)"}
 """What each task of the comparison asks (docs/families/g.md, "The tasks and the lines")."""
-SHOWN = "homo_sapiens"
-"""The organism of Supplementary Table 4's printed rows; the file holds every organism."""
+ORGANISMS = (("homo_sapiens", "Human"), ("mus_musculus", "Mouse"), ("sus_scrofa", "Pig"),
+             ("macaca_mulatta", "Rhesus macaque"), ("macaca_fascicularis", "Cynomolgus macaque"))
+"""The organisms of Supplementary Table 4's printed rows, in the order printed, with the names printed."""
+READING = "results/g/v0.2.0/all/reading_summary.tsv"
+"""Family G's reading of its disagreements with IDTrack's answer by the exact test (docs/families/g.md, "The reading
+of the disagreements"), per tool and task, every organism together: the sampled lines where the tool is wrong, with
+the weighted shares of the four groups of what it did, and the sampled lines where IDTrack is wrong, with the weighted
+share of them that a known limitation states. Supplementary Table 4's second part prints it whole."""
+READING_GROUPS = ("truly wrong", "right under another reading", "not a question the tool claims",
+                  "the service failed")
+"""The groups of what a tool did on a sampled line where it is wrong, in `READING`'s order of columns."""
 TABLE4 = (("subject", "the tool queried (ensembl_rest_lookup: Ensembl REST's lookup by symbol; ncbi_files: NCBI's "
                       "gene files resolved as NCBI's README describes; orgdb, ensdb: Bioconductor's org.*.eg.db and "
                       "the EnsDb of Ensembl 113)"),
@@ -406,36 +421,68 @@ def _tool(subject: str) -> str:
     return latex_text(SUBJECT_NAMES.get(subject, subject).replace("`", "").replace("\\*", "*"))
 
 
-def _pct(share: str) -> str:
+def _pct(share: str | float) -> str:
     return f"{100 * float(share):.1f}"
 
 
 def rows4(t4: str) -> list[str]:
-    """Supplementary Table 4's printed rows: for each task, a line of what it asks, then each tool scored on it in
-    `SHOWN` (form best, at least one line kept), highest agreement first: the lines its agreement is computed on, its
-    agreement with Ensembl's tables by the exact test with its 95% Wilson interval, and IDTrack's answer on the same
-    kept lines by the exact test (`idtrack_agreement_answer`), each as a percentage; a task without such a tool is
-    left out."""
+    """Supplementary Table 4's printed rows, every scored row of the form `best` (the reading of the input each tool
+    is asked in, an identifier's version removed): by task, then organism (`ORGANISMS`), then tool, highest agreement
+    first. A tool's row: the share of the task's lines it can be asked at all (those it cannot pose are counted and
+    never queried), the lines its agreement is computed on, its agreement by the exact test with the 95% Wilson
+    interval and by the lenient test, and the agreement of IDTrack's answer on the same kept lines by both tests, each
+    in per cent. A task, or an organism of a task, without a scored tool is left out."""
     rows = [r for r in csv.DictReader(io.StringIO(t4), delimiter="\t")
-            if r["organism"] == SHOWN and r["form"] == "best" and r["kept"] and int(r["kept"])
-            and r["agreement_all"]]
-    out = []
+            if r["form"] == "best" and r["kept"] and int(r["kept"]) and r["agreement_all"]]
+    names = dict(ORGANISMS)
+    unknown = sorted({r["organism"] for r in rows} - set(names))
+    if unknown:
+        raise ValueError(f"{TOOLS}: organisms Supplementary Table 4 does not print: {unknown}")
+    out: list[str] = []
     for task in sorted({r["task"] for r in rows}):
-        mine = sorted((r for r in rows if r["task"] == task), key=lambda r: (-float(r["agreement_all"]),
-                                                                              _tool(r["subject"])))
         out += ["\\addlinespace"] if out else []
-        out.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{task}}}, {latex_text(TASK_WORDS.get(task, ''))}}} \\\\")
-        for r in mine:
-            judged = sum(int(r[c] or 0) for c in ("agree_all", "disagree_all", "error_all"))
-            idtrack = _pct(r["idtrack_agreement_answer"]) if r["idtrack_agreement_answer"] else "--"
-            out.append(f"{_tool(r['subject'])} & {_count(judged)} & {_pct(r['agreement_all'])} "
-                       f"({_pct(r['wilson_low_all'])}--{_pct(r['wilson_high_all'])}) & {idtrack} \\\\")
+        out.append(f"\\multicolumn{{7}}{{@{{}}l}}{{\\textbf{{{task}}}, {latex_text(TASK_WORDS.get(task, ''))}}} \\\\")
+        for organism, name in ORGANISMS:
+            mine = sorted((r for r in rows if r["task"] == task and r["organism"] == organism),
+                          key=lambda r: (-float(r["agreement_all"]), _tool(r["subject"])))
+            if not mine:
+                continue
+            out.append(f"\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{name}}}}} \\\\")
+            for r in mine:
+                judged = sum(int(r[c] or 0) for c in ("agree_all", "disagree_all", "error_all"))
+                askable = int(r["lines"]) - int(r["excluded"] or 0)
+                asked = _pct(1 - int(r["not_supported"] or 0) / askable) if askable else "--"
+                ours = [_pct(r[c]) if r[c] else "--" for c in ("idtrack_agreement_answer", "idtrack_agreement_best")]
+                lenient = _pct(r["agreement_best"]) if r["agreement_best"] else "--"
+                out.append(f"\\quad {_tool(r['subject'])} & {asked} & {_count(judged)} & {_pct(r['agreement_all'])} "
+                           f"({_pct(r['wilson_low_all'])}--{_pct(r['wilson_high_all'])}) & {lenient} & {ours[0]} & "
+                           f"{ours[1]} \\\\")
+    return out
+
+
+def rows4_reading(reading: str) -> list[str]:
+    """The printed rows of Supplementary Table 4's second part, `READING` whole: per tool and task, the sampled lines
+    where the tool is wrong and the weighted shares of `READING_GROUPS`, then the sampled lines where IDTrack's answer
+    is wrong and the weighted share of them that a known limitation states, each share in whole per cent (a dash where
+    no line was sampled)."""
+    rows = list(csv.DictReader(io.StringIO(reading), delimiter="\t"))
+    if not rows or any(g not in rows[0] for g in READING_GROUPS):
+        raise ValueError(f"{READING}: not the groups Supplementary Table 4 prints")
+    def whole(x: str | None) -> str:
+        return f"{100 * float(x):.0f}" if x not in ("", None) else "--"
+
+    out = []
+    for r in sorted(rows, key=lambda r: (_tool(r["subject"]).lower(), r["subject"], r["task"])):
+        cells = [_tool(r["subject"]), r["task"], _count(int(r["tool_wrong_sampled"])),
+                 *(whole(r[g]) if int(r["tool_wrong_sampled"]) else "--" for g in READING_GROUPS),
+                 _count(int(r["idtrack_wrong_sampled"])), whole(r["idtrack_known_limitation"])]
+        out.append(" & ".join(cells) + " \\\\")
     return out
 
 
 def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4: str) -> dict[int, str]:
     """{table: its printed summary's rows}: Tables 1 and 2 by experiment (the paper's own files last), Table 3 by
-    part, Table 4 by task (`rows4`)."""
+    part, Table 4 whole in the form `best`, by task, organism and tool (`rows4`)."""
     by = Counter(r[3] for r in t1)
     halves_ = {h: Counter(r[3] for r in t1 if r[2] == h) for h in ("held-out", "open", "both", "")}
     rows1 = [[latex_text(e) if e else "the paper's own files", _count(by[e]),
@@ -457,9 +504,10 @@ def summaries(t1: list[list[str]], t2: list[list[str]], t3: list[list[str]], t4:
             2: _summary("Supplementary Table 2's summary (experiment, accuracies, differing)", rows2),
             3: _summary("Supplementary Table 3's summary (part, what it asks, rows, held-out)", rows3),
             4: "\n".join(["% Generated by `idtrack-repro paper supplementary --to` (idtrack-reproducibility): the "
-                           "rows of Supplementary Table 4's summary (by task, in human: tool, lines, agreement with "
-                           "its 95% CI, IDTrack's answer on the same lines).", "% Never edited by hand.",
-                           *rows4(t4)]) + "\n"}
+                           "rows of Supplementary Table 4 (by task, organism and tool: the share of the task's lines "
+                           "the tool can be asked, the lines scored, its agreement by the exact test with its 95% CI "
+                           "and by the lenient test, IDTrack's answer on the same lines by both).",
+                           "% Never edited by hand.", *rows4(t4)]) + "\n"}
 
 
 def written(repository: Path, manuscript: Path) -> dict[str, str]:
@@ -477,6 +525,11 @@ def written(repository: Path, manuscript: Path) -> dict[str, str]:
            f"{FOLDER}/{FILES[4]}": t4,
            f"{FOLDER}/{README}": _readme()}
     out.update({f"generated/{SUMMARIES[n]}": text for n, text in summaries(t1, t2, t3, t4).items()})
+    reading = (Path(repository) / READING).read_text(encoding="utf-8")
+    out[f"generated/{READING_SUMMARY}"] = "\n".join([
+        "% Generated by `idtrack-repro paper supplementary --to` (idtrack-reproducibility): the rows of Supplementary "
+        "Table 4's second part (family G's reading of its disagreements with IDTrack, per tool and task).",
+        "% Never edited by hand.", *rows4_reading(reading)]) + "\n"
     return out
 
 

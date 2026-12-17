@@ -1961,9 +1961,10 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     published = {v: k for k, v in SU.TABLE4_NAMES.items()}  # the published table names right and wrong
     columns = [published.get(name, name) for name, _ in SU.TABLE4]
     cell = {"subject": "x_tool", "form": "best", "organism": "homo_sapiens"}
-    scored = {"posed": "9", "kept": "9", "right_all": "8", "wrong_all": "1", "error_all": "0",
-              "rate_all": "0.8888888888888888", "wilson_low_all": "0.565", "wilson_high_all": "0.9801",
-              "idtrack_rate_answer": "1.0"}
+    scored = {"lines": "12", "excluded": "0", "not_supported": "3", "posed": "9", "kept": "9", "right_all": "8",
+              "wrong_all": "1", "error_all": "0", "rate_all": "0.8888888888888888", "wilson_low_all": "0.565",
+              "wilson_high_all": "0.9801", "rate_best": "0.9", "idtrack_rate_answer": "1.0",
+              "idtrack_rate_best": "1.0"}
     lines4 = [{**cell, "task": "a", "posed": "0"}, {**cell, "task": "b", **scored},
               {**cell, **scored, "subject": "y_tool", "task": "b", "right_all": "9", "wrong_all": "0",
                "rate_all": "1.0", "wilson_low_all": "0.7", "wilson_high_all": "1.0"},
@@ -1972,6 +1973,10 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     tools = "\t".join(columns) + "\n" + body
     (repo / SU.TOOLS).parent.mkdir(parents=True)
     (repo / SU.TOOLS).write_text(tools)
+    (repo / SU.READING).write_text(
+        "subject\ttask\tidtrack_wrong_sampled\tidtrack_known_limitation\ttool_wrong_sampled\t"
+        + "\t".join(SU.READING_GROUPS) + "\n" + "x_tool\tb\t4\t0.25\t2\t0.5\t0.5\t0.0\t0.0\n"
+        + "y_tool\tb\t0\t\t0\t\t\t\t\n")
     (ms / "generated" / "values.json").write_text(json.dumps({
         "a.share": {"plain": "93.0% (95% CI 92.0\u201394.0%)", "note": "a share, as a percentage", "root": "repository"},
         "d.bar": {"plain": "0.9", "note": "a number", "root": "repository"}}))
@@ -2002,22 +2007,34 @@ def test_the_supplementary_tables_are_written_from_the_stored_tables_with_their_
     head4, _, body4 = (ms / SU.FOLDER / SU.FILES[4]).read_text().partition("\n")
     assert body4 == body and head4.split("\t") == [name for name, _ in SU.TABLE4]
     assert "agree_all" in head4 and "right_all" not in head4 and "right_all" in tools
-    # its printed rows: in human, by task, each tool scored (highest agreement first) beside IDTrack's answer; a task
-    # no tool was scored on in human, and the rows of another organism, are left out
+    # its printed rows: every scored row, by task, organism and tool (highest agreement first): the share of the
+    # task's lines the tool can be asked, the lines scored, the tool's agreement by both tests and IDTrack's answer on
+    # the same lines by both; a task no tool was scored on is left out
     four = (ms / "generated" / SU.SUMMARIES[4]).read_text().splitlines()[2:]
-    assert four == [f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{b}}, {SU.TASK_WORDS['b']}}} \\\\",
-                    "y\\_tool & 9 & 100.0 (70.0--100.0) & 100.0 \\\\",
-                    "x\\_tool & 9 & 88.9 (56.5--98.0) & 100.0 \\\\"]
+    assert four == [f"\\multicolumn{{7}}{{@{{}}l}}{{\\textbf{{b}}, {SU.TASK_WORDS['b']}}} \\\\",
+                    "\\multicolumn{7}{@{}l}{\\emph{Human}} \\\\",
+                    "\\quad y\\_tool & 75.0 & 9 & 100.0 (70.0--100.0) & 90.0 & 100.0 & 100.0 \\\\",
+                    "\\quad x\\_tool & 75.0 & 9 & 88.9 (56.5--98.0) & 90.0 & 100.0 & 100.0 \\\\",
+                    "\\addlinespace",
+                    f"\\multicolumn{{7}}{{@{{}}l}}{{\\textbf{{c}}, {SU.TASK_WORDS['c']}}} \\\\",
+                    "\\multicolumn{7}{@{}l}{\\emph{Mouse}} \\\\",
+                    "\\quad x\\_tool & 75.0 & 9 & 88.9 (56.5--98.0) & 90.0 & 100.0 & 100.0 \\\\"]
+    # its second part, the reading of the disagreements, whole: a dash where no line was sampled
+    reading = (ms / "generated" / SU.READING_SUMMARY).read_text().splitlines()[2:]
+    assert reading == ["x\\_tool & b & 2 & 50 & 50 & 0 & 0 & 4 & 25 \\\\",
+                       "y\\_tool & b & 0 & -- & -- & -- & -- & 0 & -- \\\\"]
     (ms / SU.FOLDER / SU.FILES[3]).write_text("edited")
     assert SU.check(repo, ms) == [f"{ms / SU.FOLDER / SU.FILES[3]}: not what `idtrack-repro paper supplementary --to` "
                                   "writes from the stored tables"]
 
 
 def test_no_tool_agrees_with_ensembls_tables_more_often_than_idtracks_answer():
-    """What the paper says of the comparison with other tools (the scorecard's section of the Results and the title of
-    Supplementary Table 4), read from the published table: in the form the tools are scored in (best), no tool agrees
-    with Ensembl's tables by the exact test more often than IDTrack's answer on the same kept lines, in any task or
-    organism; in human every tool agrees less often, except on current gene IDs (task b)."""
+    """What the paper says of the comparison with other tools (the Introduction, the Results, the Discussion and the
+    title of Supplementary Table 4), read from the published table, in the form the tools are scored in (best): no
+    tool agrees with Ensembl's tables more often than IDTrack's answer on the same kept lines, in any task or organism,
+    by the exact test or the lenient one; every tool agrees less often on symbols, previous symbols and other
+    databases' identifiers (tasks c, d, e) in every organism, and in human on every task but current gene IDs (task
+    b), which most tools answer right on every line."""
     import csv as _csv
     from pathlib import Path
 
@@ -2027,8 +2044,14 @@ def test_no_tool_agrees_with_ensembls_tables_more_often_than_idtracks_answer():
         rows = [r for r in _csv.DictReader(fh, delimiter="\t")
                 if r["form"] == "best" and r["kept"] and int(r["kept"]) and r["rate_all"]]
     assert rows and all(float(r["rate_all"]) <= float(r["idtrack_rate_answer"]) for r in rows)
-    human = [r for r in rows if r["organism"] == SU.SHOWN and r["task"] != "b"]
-    assert human and all(float(r["rate_all"]) < float(r["idtrack_rate_answer"]) for r in human)
+    assert all(float(r["rate_best"]) <= float(r["idtrack_rate_best"]) for r in rows)
+    names = [r for r in rows if r["task"] in ("c", "d", "e")]
+    assert {r["organism"] for r in names} == {o for o, _ in SU.ORGANISMS}
+    assert all(float(r["rate_all"]) < float(r["idtrack_rate_answer"]) for r in names)
+    human = [r for r in rows if r["organism"] == "homo_sapiens"]
+    assert all(float(r["rate_all"]) < float(r["idtrack_rate_answer"]) for r in human if r["task"] != "b")
+    current = [float(r["rate_all"]) for r in human if r["task"] == "b"]
+    assert 2 * sum(x == 1.0 for x in current) > len(current)
 
 
 def test_the_accessions_are_told_by_pattern_counted_once_and_listed_where_first_named(tmp_path, monkeypatch):
