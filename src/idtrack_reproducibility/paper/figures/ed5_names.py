@@ -8,19 +8,20 @@
   the strips (`years`);
 - c, the same names by what each of the recipe's five sources alone, the five tried in turn and IDTrack answer (a
   gene near the variant, a tie, a gene far from it, no gene, each counted); the papers whose every clone-based name
-  is matched; and the names by kind of name, the three routes' shares on one axis with their values in columns
+  gets a gene; and the names by kind of name, the three routes' shares on one axis with their values in columns
   (`recipe`, `kinds`);
-- d, each held-out published signature by every route: every gene found, and its published association shown again,
-  the signatures aligned in columns; the signature whose association one name decides is banded and named
-  (`signatures`);
+- d, each held-out published signature by every route: every gene found, and its published association reproduced,
+  the signatures aligned in columns; the signature whose association one name decides is banded and named; a cross
+  under the column of a signature whose paper prints no coefficients (`signatures`);
 - e, the signatures written with a clone-based name over both halves, aligned in columns (`halves`);
 - f, the names that named several genes, matched given no release and dated from the paper's own names, and the
   releases a paper's names fit beside those a whole list fits (`reused`);
 - across the foot, the key of the routes' marks.
 
 Marks: the usual route an open diamond, the careful route a filled square, IDTrack a circle, filled where it is given
-a date or a release and open where it is given none; a route that is none of these (one source alone, an archive of
-one release, a search by hand) stands under its words alone.
+a date or a release and open where it is given none; in a, d and e another route beside the careful one (an archive of
+one release, a search by hand) a filled triangle, named by its words; in b and c a source alone stands under its words
+alone, as in Fig. 4. The glyphs of the signatures and their keys are drawn in the hue the rows draw them.
 
 Sources: the experiments `uc_lncrna` and `uc_gwas` (docs/experiments), their held-out tables under `sealed/`; the
 open half's signatures from the published headline of `uc_lncrna`; the rows of the table of analyses made after the
@@ -71,10 +72,11 @@ stratum (`clone`, `cited|clone`) is of a signature written with one: the classes
 the stated keys `uc_lncrna.signatures*` read together. The counts of each group are checked against the experiment's
 summary, which classes the signatures by its own rule."""
 WORSE_P = 0.05
-"""A signature's published association is shown again where its high-risk half has worse overall survival at a
+"""A signature's published association is reproduced where its high-risk half has worse overall survival at a
 log-rank p below this (the experiment's rule, `uc_lncrna.report.signature_counts`)."""
-MARKED = ("usual", "careful", "idtrack")
-"""The kinds of route that carry a mark on this sheet; a route of any other kind stands under its words alone."""
+MARKED = ("usual", "careful", "other", "idtrack")
+"""The kinds of route that carry a mark on this sheet ("other": another route beside the careful one, the filled
+triangle); a route of no kind stands under its words alone, and panel c's sources alone carry no mark (`recipe`)."""
 
 
 def _number(text: str | None) -> float:
@@ -119,10 +121,10 @@ PRIMER_ROUTES = (  # words, kind, dated, route, what its answers rest on
     ("Ensembl’s current table", "usual", False, "exact_target", None),
     ("HGNC’s table", "usual", False, "hgnc", None),
     ("NCBI’s table", "usual", False, "ncbi", None),
-    ("the archive of the stated release", None, True, "stated", "record"),
-    ("the archive a year before the paper", None, True, "era", "record"),
+    ("the archive of the stated release", "other", True, "stated", "record"),
+    ("the archive a year before the paper", "other", True, "era", "record"),
     ("the newest archived table", "careful", True, "newest", "record"),
-    ("by hand", None, True, "by_hand", "record"),
+    ("by hand", "other", True, "by_hand", "record"),
     ("IDTrack, given no release", "idtrack", False, "idtrack_undated", "record"),
     ("IDTrack, dated by the paper’s names", "idtrack", True, "idtrack_self_dated", "record"))
 PRIMER_MULTIPLES = (("clone-based\nnames", "primer", "kind=clone"),
@@ -373,7 +375,7 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
                       _number(row["right_1mb_hi"]), _number(row["far_share"]), _grey(kind), rests, h=0.4)
             bold = kind == "idtrack"
             _left(ax, yc, SOURCES[route], WORDS_C, fontweight="bold" if bold else "normal")
-            if kind in MARKED:
+            if kind in MARKED and kind != "other":  # a source alone is told by its number and words, as in Fig. 4c
                 D.mark(ax, 0, yc, kind, dated, 3.2,
                        transform=ax.transData + ScaledTranslation(-5.5 / 72, 0, fig.dpi_scale_trans))
             if step:  # the order the recipe tries the source in, a plain number in grey at the head of its row
@@ -400,8 +402,9 @@ def recipe(fig, src: Sources, top: float, bottom: float, left: float, right: flo
 
 
 def _papers(fig, src: Sources, bottom: float, left: float, right: float, height: float) -> None:
-    """The papers whose every clone-based name is matched, by IDTrack and by HGNC's table, as two lines of words with
-    the routes' marks (stated keys; the experiment's table of papers holds the same counts)."""
+    """The papers whose every clone-based name gets a gene (an answer of one gene or several, placed or not: the
+    experiment's `every_unit_answered`), by IDTrack and by HGNC's table, as two lines of words with the routes' marks
+    (stated keys; the experiment's table of papers holds the same counts)."""
     ax = blank(fig, left, bottom, right - left, height, xlim=(0, right - left), ylim=(0, height))
     try:
         papers = int(src.table(PAPERS, route="idtrack_date", scope="sealed", subset="changed_kind_clone")[0]["papers"])
@@ -415,7 +418,7 @@ def _papers(fig, src: Sources, bottom: float, left: float, right: float, height:
     if None not in stated and [int(v) for v in stated] != [papers, got["idtrack_date"], got["committee"]]:
         raise ValueError(f"the papers drawn {papers, got} are not those the stated keys count {stated}")
     lead = style.LEAD["small"]
-    ax.text(0.01, height - lead / 2, "papers with every clone-based name matched:", fontsize=style.SIZE["small"],
+    ax.text(0.01, height - lead / 2, "papers whose every clone-based name gets a gene:", fontsize=style.SIZE["small"],
             ha="left", va="center", color=style.INK, fontweight="bold")
     x, yc = WORDS_C, height - 1.5 * lead - 0.01
     for kind, dated, words in (("idtrack", True, "IDTrack, {uc_gwas.papers_all_read_idtrack} of "
@@ -481,7 +484,7 @@ def kinds(fig, src: Sources, bottom: float, left: float, right: float, x0: float
 
 def _signature(ax, x: float, y: float, state: str, color: str, size: float = 3.0) -> None:
     """One published signature as a glyph at (x, y) of a blank axis in inches, `size` points wide: "again", every
-    gene found and its published association found again (a filled square); "whole", every gene found (an outlined
+    gene found and its published association reproduced (a filled square); "whole", every gene found (an outlined
     square); "short", not every gene found (a small square of the light grey)."""
     s = size / 72
     if state == "short":
@@ -497,7 +500,7 @@ def _signature(ax, x: float, y: float, state: str, color: str, size: float = 3.0
 
 
 def _again(row: dict) -> bool:
-    """The published association found again: the high-risk half has worse overall survival (hazard ratio of the
+    """The published association reproduced: the high-risk half has worse overall survival (hazard ratio of the
     halves above 1) at a log-rank p below `WORSE_P`."""
     return row.get("hr_median") not in ("", None) and _number(row["hr_median"]) > 1 \
         and _number(row["p_logrank"]) < WORSE_P
@@ -531,11 +534,11 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
     ("the matrix’s own names", "usual", False, "exact_v36", style.ROUTE_GREY["usual"]),
     ("HGNC’s table", "usual", False, "hgnc", style.ROUTE_GREY["usual"]),
     ("HGNC’s updater", "usual", False, "two_line", style.ROUTE_GREY["usual"]),
-    ("archive of the stated release", None, True, "stated", style.HISTORY),
-    ("archive a year before the paper", None, True, "era", style.HISTORY),
+    ("archive of the stated release", "other", True, "stated", style.HISTORY),
+    ("archive a year before the paper", "other", True, "era", style.HISTORY),
     ("newest archived table", "careful", True, "newest", style.HISTORY),
-    ("by hand", None, True, "by_hand", style.HISTORY),
-    ("stated release, else by hand", None, True, "release_aware", style.HISTORY),
+    ("by hand", "other", True, "by_hand", style.HISTORY),
+    ("stated release, else by hand", "other", True, "release_aware", style.HISTORY),
     ("IDTrack, given no release", "idtrack", False, "idtrack_undated", style.HISTORY),
     ("IDTrack, no inferred links", "idtrack", False, "idtrack_recorded", style.HISTORY),
     ("IDTrack, dated by its names", "idtrack", True, "idtrack_self_dated", style.HISTORY),
@@ -544,7 +547,7 @@ SIGNATURE_ROUTES = (  # words, kind, dated, route, the hue of what its answers r
 
 def counter_case(units: list[str], rows: dict) -> tuple[str, str, str | None, str | None, str | None] | None:
     """The held-out signature of which IDTrack finds every gene both without a release and dated from the paper's own
-    names, and whose published association only the dated reading finds again: (unit, its cohort, the one name the two
+    names, and whose published association only the dated reading reproduces: (unit, its cohort, the one name the two
     readings give to different genes, the gene given no release, the gene at the date of the paper's names); the last
     three None where the two readings differ in no single name."""
     for unit in units:
@@ -570,17 +573,18 @@ def _counter_case(units: list[str], rows: dict) -> tuple[str, str] | None:
     unit, project, term, x, y = case
     if term:
         return unit, (f"banded ({project}): given no release, {term} is matched to {x}; dated by its paper’s "
-                      f"names, to {y}, and the association is shown again")
-    return unit, (f"banded ({project}): its association is shown again only where its names are\n"
+                      f"names, to {y}, and the association is reproduced")
+    return unit, (f"banded ({project}): its association is reproduced only where its names are\n"
                   f"matched at the date of the paper’s names")
 
 
 def signatures(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """A matrix of the held-out published signatures (columns, the two groups apart) by every route (rows): in each
-    cell the signature's glyph, every gene found (outlined) or with its published association shown again (filled),
+    cell the signature's glyph, every gene found (outlined) or with its published association reproduced (filled),
     in the hue of what the route's answers rest on; the signature of which IDTrack finds every gene with no release
-    given and whose association it shows again only when the paper's own names date it is banded and named under the
-    matrix."""
+    given and whose association it reproduces only when the paper's own names date it is banded and named under the
+    matrix. The key of the glyphs draws them in the hue of Ensembl's record, as most rows do; a signature whose paper
+    prints no coefficients has a cross under its column, keyed in words (never a route's mark)."""
     y = _title(fig, "d", src.words(
         "IDTrack finds every gene of {uc_lncrna.signatures_idtrack} of {uc_lncrna.signatures} signatures with a "
         "clone-based name; their own names, of {uc_lncrna.signatures_usual}",
@@ -635,17 +639,17 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
     yy = top_y - len(SIGNATURE_ROUTES) * row_h - 0.04
     unscored = [u for u in xs if chosen[u].get("unscored")]
     for u in unscored:  # a signature whose paper prints no coefficients: every gene found, no score computed
-        _ring(ax, xs[u], yy)
-    # the key of the glyphs, in the room over the routes' labels
-    key = [("whole", "every gene found"), ("again", "association shown again"),
+        _cross(ax, xs[u], yy)
+    # the key of the glyphs, in the room over the routes' labels, in the hue most rows draw them in
+    key = [("whole", "every gene found"), ("again", "association reproduced"),
            ("short", "not every gene found")]
     ky, step = h - 0.06, style.LEAD["small"]
     for k, (state, words) in enumerate(key):
-        _signature(ax, 0.03, ky - k * step, state, style.SECONDARY, size=3.9)  # the form; the hue is the rows' own
+        _signature(ax, 0.03, ky - k * step, state, style.HISTORY, size=3.9)
         ax.text(0.09, ky - k * step, words, fontsize=style.SIZE["small"], ha="left", va="center",
                 color=style.SECONDARY)
     if unscored:
-        _ring(ax, 0.03, ky - len(key) * step)
+        _cross(ax, 0.03, ky - len(key) * step)
         ax.text(0.09, ky - len(key) * step, "no coefficients printed", fontsize=style.SIZE["small"], ha="left",
                 va="center", color=style.SECONDARY)
     if case:
@@ -656,10 +660,11 @@ def signatures(fig, src: Sources, top: float, bottom: float, left: float, right:
                 linespacing=1.12)
 
 
-def _ring(ax, x: float, y: float) -> None:
-    """The mark under a signature's column whose paper prints no coefficients: a small open ring."""
-    ax.plot([x], [y], marker="o", markersize=2.4, markerfacecolor=style.PAPER, markeredgecolor=style.SECONDARY,
-            markeredgewidth=0.5, linestyle="none")
+def _cross(ax, x: float, y: float) -> None:
+    """The mark under a signature's column whose paper prints no coefficients: a small cross, a mark no route uses
+    (the open circle is IDTrack given no release)."""
+    ax.plot([x], [y], marker="x", markersize=2.6, markeredgecolor=style.SECONDARY, markeredgewidth=0.6,
+            linestyle="none")
 
 
 HALVES_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest on, the row of the table after the
@@ -672,8 +677,9 @@ HALVES_ROUTES = (  # words, kind, dated, route, the hue of what its answers rest
 
 def halves(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The published signatures written with a clone-based name of both halves, one column each, aligned across the
-    routes; beside them two counts, each under the glyph it counts (every gene found; the published association shown
-    again), rows of the table of analyses made after the opening."""
+    routes; beside them two counts, each under the glyph it counts (every gene found; the published association
+    reproduced; the glyphs in the hue most rows draw them in), rows of the table of analyses made after the
+    opening."""
     y = _title(fig, "e", src.words(
         "IDTrack finds every gene of {aftk:after.uc_lncrna.signatures_both.idtrack_undated.whole} of "
         "{aftn:after.uc_lncrna.signatures_both.idtrack_undated.whole} signatures",
@@ -706,7 +712,7 @@ def halves(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     row_h = (h - head_h - foot_h) / len(HALVES_ROUTES)
     top_y = h - head_h
     for col, state in ((col_whole, "whole"), (col_again, "again")):  # each count under the glyph it counts
-        _signature(ax, col - 0.05, top_y + 0.04, state, style.SECONDARY, size=3.9)
+        _signature(ax, col - 0.05, top_y + 0.04, state, style.HISTORY, size=3.9)
     for i, (words, kind, dated, route, color, after) in enumerate(HALVES_ROUTES):
         yc = top_y - (i + 0.5) * row_h
         bold = kind == "idtrack"
@@ -845,8 +851,8 @@ def draw(repository: Path, data: Path | None = None):
     src = Sources(repository, data)
     fig = style.figure(HEIGHT)
     foot = D.marks_key(fig, 0.02, (("usual", False, "the usual route"), ("careful", True, "the careful route"),
-                                   ("idtrack", True, "IDTrack, given a date or a release"),
-                                   ("idtrack", False, "IDTrack, given no release")), LEFT + 0.03) + 0.03
+                                   ("idtrack", True, D.CALLED[True]), ("idtrack", False, D.CALLED[False])),
+                        LEFT + 0.03) + 0.03
     split, column = 2.38, 3.29
     primers(fig, src, top=HEIGHT - 0.04, bottom=4.93, left=LEFT, right=RIGHT)
     years(fig, src, top=4.86, bottom=2.66, left=LEFT, right=split)

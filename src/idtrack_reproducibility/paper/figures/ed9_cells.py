@@ -8,12 +8,12 @@ of two releases.
 - a, the two kinds of evidence the call answers by, group by group: the successor by transcripts where the gene
   history records no successor and the identical place where the record ends, by relation of the assemblies,
   organism, class of the holder's place and standard; a point with its Wilson interval and the verdict at the
-  threshold for every group of thirty judged answers, its count for a smaller one, every class of place pooled on a
-  band; under them the human answers within one assembly that the sequence judges, by the evidence that decides them
-  (`_groups`);
+  threshold for every group of at least thirty judged answers, its count for a smaller one, every class of place
+  pooled on a band; under them the human answers within one assembly that the sequence judges, by the evidence that
+  decides them, with their answers right of those scored (`_groups`);
 - b, the human retired ids that only Ensembl's transcript events carry on across a change of assembly: what the
-  plain walk of those events names, whether the call answers or gives no answer, and what its answers are
-  (`_walked`);
+  plain walk of those events names, whether the call answers or gives no answer, and what its answers are; the title
+  counts the call's answers, those exactly the old sequence's gene and those on another gene (`_walked`);
 - c, on the same IDs, the share right where the sequence names one gene: the plain walk next to the call
   (`_judged`, which draws `fig6_evidence.plain_walk` with every block);
 - d, every human release step rebuilt from the gene models of its two releases, against the successions the gene's
@@ -222,8 +222,9 @@ _BY_KIND = "results/experiments/sealed/reliability/{label}/tables/reliability_by
 _SEQUENCE = (("content", "engine.holder", D.STATEMENTS["content"][0]),
              ("shared_identifier", "engine.record_ends.shared_identifier", D.STATEMENTS["keys"][0]))
 """The held-out human answers within one assembly that the sequence of the old gene judges (the reliability of
-answers' table by what decides an answer): what decides them, the stated key of their share right, and the name of
-that kind of evidence. They are no group of the two kinds of evidence, and so carry no verdict."""
+answers' table by what decides an answer): what decides them, the stated key of their share right (whose answers
+right of those scored the column prints, as it does for every group above), and the name of that kind of evidence.
+They are no group of the two kinds of evidence, and so carry no verdict."""
 _SITUATION = {"content_where_record_silent": "content", "identical_place": "ends"}
 """The word of each contest in the names of the rows of the table of analyses made after the opening (row 5.6)."""
 
@@ -233,8 +234,8 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
     records no successor (the successor by transcripts; the identical place), by relation, organism, class of place
     and truth: a
     point with its Wilson interval on an axis from 50 % with the bar fixed beforehand, the answers right of those
-    judged, and the verdict at the bar in words (a group of thirty judged answers); a smaller group as its count;
-    every class of place pooled on a band; under the axis, what each verdict means."""
+    judged, and the verdict at the bar in words (a group of at least thirty judged answers); a smaller group as its
+    count; every class of place pooled on a band; under the axis, what each verdict means."""
     cells = "after.contests.situations_cells_"
     y = _head(fig, "a", src.words(
         f"where the gene history records no successor, of the {{aftn:{cells}holds}} groups of answers by IDTrack’s "
@@ -242,8 +243,8 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         f"inconclusive and {{aftk:{cells}fails}} falls below it",
         bare="IDTrack’s two kinds of evidence where the gene history records no successor, group by group, against "
              "the threshold fixed beforehand"), left, right, top,
-              f"a point with its 95% interval and a verdict where a group has {_JUDGED} scored answers, else its "
-              "count; on a band, every class of place together")
+              f"a point with its 95% interval and a verdict where a group has at least {_JUDGED} scored answers, "
+              "else its count; on a band, every class of place together")
     width = right - left
     height = y - bottom
     ax = _canvas(fig, left, bottom, width, height)
@@ -296,7 +297,8 @@ def _groups(fig, src: Sources, left: float, right: float, top: float, bottom: fl
                                    zorder=1))
             _interval(ax, [x(max(float(row["lineage_low"]), 0.5)), x(float(row["lineage_high"]))], yy)
             D.mark(ax, x(float(row["share"])), yy, "idtrack", True, 3.0)
-            _t(ax, c_kn, yy, src.words("{valc:" + key + "}%", bare=""), ha="right", va="center_baseline")
+            _t(ax, c_kn, yy, src.words("{valk:" + key + "} of {valn:" + key + "}", bare=""), ha="right",
+               va="center_baseline")
     except (sources.Awaited, IndexError, KeyError) as e:
         D.awaiting(ax, getattr(e, "what", str(e)), frame=False)
         return
@@ -368,11 +370,14 @@ def _groups_row(ax, src: Sources, x, yy: float, pitch: float, band: tuple[float,
 def _walked(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """The human retired ids, across a change of assembly, that the gene history leaves without a successor and for
     which a plain walk of Ensembl's transcript events names one: what the walk names (left column), whether the call
-    answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks."""
+    answers them or is silent (middle) and what its answers are (right), as ribbons between three stacks. The title
+    counts the call's answers first: how many of the ids it answers, and of them those exactly the old sequence's
+    gene and those on another gene."""
     y = _head(fig, "b", src.words(
-        "walked plainly, Ensembl’s transcript events name the gene of the old sequence for "
-        f"{{aftk:{_T2}walk_right{_H}}} of {{aftn:{_T2}walk_right{_H}}} human IDs; IDTrack answers "
-        f"{{aftk:{_T2}walk_idtrack_answers{_H}}} of them"), left, right, top,
+        f"IDTrack answers {{aftk:{_T2}walk_idtrack_answers{_H}}} of {{aftn:{_T2}walk_idtrack_answers{_H}}} human IDs "
+        "that only Ensembl’s transcript events carry on, naming exactly the old sequence’s gene for "
+        f"{{aftk:{_T2}idtrack_answered_exact{_H}}} and another gene for {{aftk:{_T2}idtrack_answered_elsewhere{_H}}}"),
+        left, right, top,
         "human IDs retired across a change of assembly for which the gene history records no successor and "
         "Ensembl’s transcript events name one")
     width, height = right - left, y - bottom - 0.02

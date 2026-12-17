@@ -7,7 +7,7 @@ Four panels on one sheet:
 - a, building a graph (`build`): for each organism, the time of the first build from Ensembl's tables and of a build
   with the derived tables stored, the peak memory of each, and the size of the graph file;
 - b, loading a graph and asking it (`use`): for each organism, the time to load the graph file, the memory resident
-  after the load, and the time of one conversion (its median, its 99th percentile and the slowest);
+  after the load, and the time of one conversion (its median, its 99th percentile and the slowest, a cap);
 - c, one call on a whole gene list (`call`): the seconds of one call on the whole gene list of a release, against
   the strings in the list, for every pair of releases of the recounted libraries, converted by gene id without
   inferred links, by gene id in the default call and by name; one call on a whole list given no release; the pair
@@ -202,8 +202,10 @@ def _bars(fig, left: float, bottom: float, width: float, height: float, items, l
 def _spread(fig, left: float, bottom: float, width: float, height: float, rows) -> None:
     """The column of one conversion in panel b, on a logarithmic axis of milliseconds (the slowest conversion lies
     three orders above the median): for each organism a line from its median to its slowest conversion, a dot at
-    the median, a tick at the 99th percentile and a bar across the slowest. The marks stand on the paper: a track
-    is the ground of a bar from zero, and this axis has no zero."""
+    the median, a tick at the 99th percentile and a cap across the slowest. The marks stand on the paper: a track
+    is the ground of a bar from zero, and this axis has no zero. A tick stands at every power of ten; the first is
+    labelled, and so is one second, which the title's words "over a second" or "under a second" are read against
+    (the last tick too where a tick stands between it and one second)."""
     ax = place(fig, left, bottom, width, height)
     n = len(rows)
     lo = min(r["median_ms"] for r in rows) / 1.8
@@ -215,8 +217,12 @@ def _spread(fig, left: float, bottom: float, width: float, height: float, rows) 
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", left=False, labelleft=False)
     ticks = [10.0 ** k for k in range(math.ceil(math.log10(lo)), round(math.log10(hi)) + 1)]
+    second = ticks.index(1000.0) if 1000.0 in ticks else None
+    shown = {0} | ({second} if second is not None else set())
+    if second is None or len(ticks) - 1 - second > 1:
+        shown.add(len(ticks) - 1)
     ax.set_xticks(ticks)
-    ax.set_xticklabels([(f"{t / 1000:g} s" if t >= 1000 else f"{t:g} ms") if k in (0, len(ticks) - 1) else ""
+    ax.set_xticklabels([(f"{t / 1000:g} s" if t >= 1000 else f"{t:g} ms") if k in shown else ""
                         for k, t in enumerate(ticks)])
     ax.tick_params(axis="x", pad=1.5)
     ax.set_xlabel("one conversion\n(log scale)", labelpad=1.5, linespacing=1.05)
@@ -239,15 +245,16 @@ def _names(fig, left: float, bottom: float, height: float, names) -> None:
 
 
 def build(fig, src: Sources, top: float, left: float, right: float, rows) -> float:
-    """Panel a's heading: building a graph. The title's words are chosen from the times: the organisms whose first
-    build takes an hour or more are named, and the rest take "under an hour". The note says which bar is which
-    build. Returns the height under it."""
+    """Panel a's heading: building a graph, once for each organism, and releasing it (IDTrack's versions list the
+    graphs released with them, which a user fetches rather than builds). The title's words are chosen from the
+    times: the organisms whose first build takes an hour or more are named, and the rest take "under an hour". The
+    note says which bar is which build. Returns the height under it."""
     long_ = [r["organism"] for r in rows if r["first"] >= 1.0]
     if long_ and len(long_) < len(rows):
         named = " and ".join(long_) if len(long_) <= 2 else ", ".join(long_[:-1]) + " and " + long_[-1]
-        title = f"a graph is built once: hours for {named}, under an hour for the others"
+        title = f"a graph is built once and released: hours for {named}, under an hour for the others"
     else:
-        title = "a graph is built once for each organism"
+        title = "a graph is built once for each organism and released"
     return _heading(fig, "a", title, left, right, top,
                     "black, the first build, from Ensembl’s tables on disk; grey, a build with the derived "
                     "tables stored")
@@ -267,7 +274,7 @@ def use(fig, src: Sources, top: float, left: float, right: float, rows) -> float
     else:
         title = "loading a graph and asking it"
     return _heading(fig, "b", title, left, right, top,
-                    "one conversion: dot, the median; tick, the 99th percentile; bar, the slowest")
+                    "one conversion: dot, the median; tick, the 99th percentile; cap, the slowest")
 
 
 def organisms_band(fig, src: Sources, top: float, bottom: float) -> None:

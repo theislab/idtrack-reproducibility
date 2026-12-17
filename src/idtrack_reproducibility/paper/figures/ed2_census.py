@@ -168,7 +168,7 @@ def read(fig, src: Sources, top: float, bottom: float) -> None:
              ("open", nd["lists"], src.words("{survey.not_dated_lists} not dated")))
     if sum(n for _, n, _ in parts) != of:
         raise ValueError("the census's lists read do not add up: whole, partial, GRCh37's and not dated")
-    _text(ax, x0, y2 + bar + 0.06, src.words("the {survey.not_dated_of_lists} gene lists parsed from them"),
+    _text(ax, x0, y2 + bar + 0.06, src.words("the {survey.not_dated_of_lists} gene lists examined"),
           color=style.INK)
     x = x0
     for how, n, _ in parts:
@@ -274,7 +274,7 @@ _NARROW = _Columns(_LEFT + _INDENT, _LEFT + 0.78, (_LEFT + 0.84, _LEFT + 1.22), 
 def _age_rows(fig, rows: list[dict], top: float, bottom: float, c: _Columns, *, every: float,
               heads: tuple[str, str, str] | None = None, ticks: tuple[int, ...] = (0, 48, 96)) -> tuple:
     """The rows of an age panel from `top` to `bottom`: each row's label (and its grey sub-label in a column of its
-    own, at the panel's left edge), its series as a dot on a logarithmic count (filled, or open), its cumulative
+    own, at the panel's left edge), its series as a dot on a logarithmic count (black, or grey), its cumulative
     share (where the columns have one) and its age as the median (a tick) with its 95 % interval (a thick black
     line) and a grey line from the tenth to the ninetieth percentile; `every`, the median of every dated series, a
     dashed hairline. `heads` are the words over the three columns; `ticks` the months the age axis names. Returns
@@ -303,8 +303,7 @@ def _age_rows(fig, rows: list[dict], top: float, bottom: float, c: _Columns, *, 
                         va="center", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
         sa.plot(sa.get_xlim(), [yc, yc], color=style.HAIRLINE, linewidth=0.4, zorder=1)
         sa.plot([max(r["series"], _SERIES_AXIS[0])], [yc], marker="o", markersize=3.4, linestyle="none", zorder=3,
-                markerfacecolor=style.INK if filled else style.PAPER, markeredgecolor=style.INK,
-                markeredgewidth=0.0 if filled else 0.6, clip_on=False)
+                markerfacecolor=style.INK if filled else style.MUTED, markeredgecolor="none", clip_on=False)
         if ca is not None:
             ca.add_patch(Rectangle((0, yc - 0.3), 1, 0.6, facecolor=style.LANE, edgecolor="none", zorder=1))
             ca.add_patch(Rectangle((0, yc - 0.3), r["cumulative"], 0.6, facecolor=style.MUTED, edgecolor="none",
@@ -351,20 +350,20 @@ def _forest(summary: dict) -> dict:
 
 
 def _age_key(fig, src: Sources, bottom: float) -> None:
-    """The marks of an age (panels d to g), keyed on one line the width of the sheet whose foot is `bottom`: the
-    median's tick, the thick black line of its 95 % interval, the grey line from the tenth to the ninetieth
-    percentile, and the dashed line of every dated series' median."""
+    """The marks of an age at the first public date (panels d to g), keyed on one line the width of the sheet whose foot
+    is `bottom`: the median's tick, the thick black line of its 95 % interval, the grey line from the tenth to the
+    ninetieth percentile, and the dashed line of every dated series' median."""
     tall = style.LEAD["small"]
     ax = blank(fig, 0.0, bottom, style.WIDTH, tall, xlim=(0, style.WIDTH), ylim=(0, tall))
     y = tall / 2
     x = _LEFT + _INDENT
-    t = _text(ax, x, y, "age in d to g:")
+    t = _text(ax, x, y, "age at the public date, d to g:")
     x += _width(ax, t) + 0.1
     ax.plot([x, x], [y - 0.04, y + 0.04], color=style.INK, linewidth=0.9)
     t = _text(ax, x + 0.05, y, "median", color=style.INK)
     x += 0.05 + _width(ax, t) + 0.14
     ax.plot([x, x + 0.16], [y, y], color=style.INK, linewidth=2.2, solid_capstyle="butt")
-    t = _text(ax, x + 0.21, y, "its 95% interval", color=style.INK)
+    t = _text(ax, x + 0.21, y, "95% CI", color=style.INK)
     x += 0.21 + _width(ax, t) + 0.14
     ax.plot([x, x + 0.16], [y, y], color=style.MUTED, linewidth=1.0, solid_capstyle="butt")
     t = _text(ax, x + 0.21, y, "10th to 90th percentile", color=style.INK)
@@ -381,7 +380,8 @@ def organisms(fig, src: Sources, top: float, bottom: float) -> None:
     every = src.json(K.CENSUS, "age", "all", "median")
     y = _title(fig, "d", "lists are years old in every organism", _LEFT, top, _MID - 0.1)
     rows = [dict(label=words, series=by[key]["n"], **_forest(by[key])) for key, words in _ORGANISMS if key in by]
-    _age_rows(fig, rows, y - 0.16, bottom + 0.17, _NARROW, every=every, heads=("series", "", "age"), ticks=(0, 96))
+    _age_rows(fig, rows, y - 0.16, bottom + 0.17, _NARROW, every=every, heads=("series", "", "age, months"),
+              ticks=(0, 96))
 
 
 def _vendor_release(name: str, organism: str) -> int | None:
@@ -408,9 +408,9 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
     table of deposits' names holds): each with the name its deposits give it most often, its organism and release,
     the series that carry it, the share of dated series that it and the references above it cover, and the age of
     the series whose dated list it is; a reference the table of deposits' names (`front.packaged_references.top`,
-    the largest by series) does not hold is not drawn. A reference's mark is filled, and its name in black, where
-    its deposits name it most often as the 10x Genomics reference of its own organism and release (the census's
-    arbiter's rule); open, and in grey, otherwise."""
+    the largest by series) does not hold is not drawn. A reference's dot and its name are black where its deposits
+    name it most often as the 10x Genomics reference of its own organism and release (the census's arbiter's rule),
+    and grey otherwise (never the open circle, which marks IDTrack given no release)."""
     cover = src.json(K.CENSUS, "coverage")
     named = src.json(K.CENSUS, "front", "packaged_references", "top")
     ages: dict[str, list[int]] = {}
@@ -420,8 +420,8 @@ def references(fig, src: Sources, top: float, bottom: float) -> None:
     y = _title(fig, "e", src.words("{valc:survey.packaged_share}% of dated series carry one of "
                                    "{survey.packaged_references} shared references",
                                    bare="the shared references, by the series that carry them"), _MID, top, _RIGHT,
-               "the largest, in the order they cover the series; filled: named most often\nas its "
-               "release’s 10x Genomics reference; a name twice: 2 gene sets")
+               "the largest, by the series they cover; black: named most often as its\n"
+               "release’s 10x Genomics reference; a name repeated: distinct gene sets")
     rows = []
     for ref in cover["top"]:
         same = [p for p in named if p["organism"] == ref["organism"] and p["band"] == ref["band"]
@@ -463,7 +463,8 @@ def vendor(fig, src: Sources, top: float, bottom: float) -> None:
                  series=lag["at_older_vendor"]["k"], **_forest(lag["age_at_older"])),
             dict(label=src.words("no 10x reference ({aft:after.survey.vendor_lag.not_vendor})"),
                  series=lag["not_vendor"]["k"], **_forest(lag["age_not_vendor"]))]
-    _age_rows(fig, rows, y - 0.05, bottom + 0.17, _PLAIN, every=src.json(K.CENSUS, "age", "all", "median"))
+    _age_rows(fig, rows, y - 0.05, bottom + 0.17, _PLAIN, every=src.json(K.CENSUS, "age", "all", "median"),
+              heads=("series (log)", "", "age, months"))
 
 
 # ---- g, h: a second archive and bulk series --------------------------------------------------------------------
@@ -473,11 +474,14 @@ def collections(fig, src: Sources, top: float, bottom: float, left: float, right
     """The census, a second archive's own single-cell studies and a seeded sample of bulk series, each with its number
     of series or studies: the share that states the release by the census's fixed patterns (with its interval) and
     the age of the dated lists at the first public date (the median with its interval and the tenth to ninetieth
-    percentile; not measured for the second archive)."""
+    percentile; not measured for the second archive). Under the title, the census's share with its entries examined
+    by hand (the share Figure 2c draws), so that the share by fixed patterns is not read for it."""
     census = src.json(K.CENSUS)
     ae, bulk = census["arrayexpress"], census["bulk"]
     states = census["front"]["statements"]["states_release"]["all"]
-    y = _title(fig, "g", "few series state the release in each of 3 collections", left, top, right)
+    y = _title(fig, "g", "few series state the release in each of 3 collections", left, top, right,
+               src.words("the census: {aft:after.survey.unstated_entries.universe.states_release} with its entries "
+                         "examined by hand"))
     rows = [("GEO, single-cell", src.words("the census, {survey.universe}", bare="the census"), states,
              census["age"]["all"]),
             ("ArrayExpress", f"{D.count(ae['stated']['n'])} single-cell", ae["stated"], None),

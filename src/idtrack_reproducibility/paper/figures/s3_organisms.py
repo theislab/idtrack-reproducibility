@@ -12,6 +12,8 @@ beside one call is read on the same held-out units, docs/fold.md, "Which half ea
   carries them (`beyond`).
 
 Panel a's key names the marks of panels a and b; panel c's key names its own four, and panel d's its three fills.
+Panel c draws its marks, and its key's, in orange, the colour of genes put on another gene or in a wrong row on
+every sheet (Figure 5b).
 
 Panels a and b read IDTrack's margins pair by pair (`facts_<label>_joins_margin_sealed.tsv`: one call and every
 other route on the same genes of each pair) with the release dates of the record's table of events; panels c and d
@@ -53,15 +55,12 @@ GENES = "protein_coding"
 
 # The keys, as the record's tables name them: (route, words, kind of mark, dated, bold). The marks are Figure 3b's:
 # the join by symbol the usual route's open diamond, the join by gene id the open triangle of a join by gene id,
-# IDTrack a filled circle (it reads each list from its older release); the symbol after an updater, a usual route
-# too, the open diamond with a dot (`UPDATED_MARK`).
+# IDTrack a filled circle (it reads each list from its older release); the symbol after an updater, another route
+# named in the panel, the filled triangle (`draw.TRIANGLE`).
 SYMBOL = ("symbol", "a join by name", "usual", False, False)
-UPDATED = ("upd_limma", "by name, updated with limma", "updated", False, False)
+UPDATED = ("upd_limma", "by name, updated with limma", "other", True, False)
 GENE_ID = ("id", "a join by gene ID", "other", False, False)
 CALL = ("idtrack", "IDTrack", "idtrack", True, True)
-UPDATED_MARK = "updated"
-"""The mark of the symbol after an updater: the usual route's open diamond with a dot at its centre, so that it is
-told from the plain join by symbol by its form as well as by its place."""
 
 STEP = 3
 """Panels a and b pool the pairs of releases in bins of this many years apart."""
@@ -89,10 +88,10 @@ def _heading(fig, letter: str, title: str, left: float, right: float, top: float
                      top, indent=INDENT)
 
 
-def _key(fig, left: float, right: float, top: float, entries) -> float:
+def _key(fig, left: float, right: float, top: float, entries, color: str | None = None) -> float:
     """A key in lines from (`left`, `top`) inches, a new line where the next entry would pass `right`: each entry a
-    route's mark (or a swatch of a bar's fill, for an entry whose kind is a fill of `_part`) and its words, bold for
-    IDTrack. Returns the height under its last line."""
+    route's mark (in `color` where given, else its grey; or a swatch of a bar's fill, for an entry whose kind is a
+    fill of `_part`) and its words, bold for IDTrack. Returns the height under its last line."""
     pitch = style.LEAD["small"] + 0.012
     lines, line, at = [], [], left
     for _, words, kind, dated, bold in entries:
@@ -108,22 +107,13 @@ def _key(fig, left: float, right: float, top: float, entries) -> float:
     for k, line in enumerate(lines):
         y = top - (k + 0.5) * pitch
         for at, words, kind, dated, bold in line:
-            if kind == UPDATED_MARK:
-                _updated(ax, at + 0.035, y, 3.2)
-            elif kind in style.MARKS:
-                D.mark(ax, at + 0.035, y, kind, dated, 3.2)
+            if kind in style.MARKS:
+                D.mark(ax, at + 0.035, y, kind, dated, 3.2, color=color)
             else:
                 _part(ax, at, y - 0.028, 0.075, 0.056, kind)
             ax.text(at + 0.1, y, words, fontsize=style.SIZE["small"], ha="left", va="center_baseline",
                     color=style.INK, fontweight="bold" if bold else "normal")
     return top - tall
-
-
-def _updated(ax, x: float, y: float, size: float) -> None:
-    """The mark of the symbol after an updater (`UPDATED_MARK`) at (x, y)."""
-    D.mark(ax, x, y, "usual", False, size)
-    ax.plot([x], [y], marker="o", markersize=size * 0.3, linestyle="none", color=style.ROUTE_GREY["usual"],
-            markeredgewidth=0.0, zorder=7, clip_on=False)
 
 
 def _part(ax, x: float, y: float, width: float, height: float, rests: str, z: float = 2) -> None:
@@ -267,8 +257,9 @@ def _joins(src: Sources, organism: str, changed: bool) -> dict[str, dict[str, st
 
 def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """Panel c: for each organism one row in each of two plots (within one assembly; across a change of it, its
-    head with the glyph of a change of assembly), each key's mark at the share of genes it puts in a wrong row. An
-    organism for which the updater has no table carries the words in its row instead of the updater's mark."""
+    head with the glyph of a change of assembly), each key's mark at the share of genes it puts in a wrong row, in
+    orange (`style.HARM`), as the key draws it. An organism for which the updater has no table carries the words in
+    its row instead of the updater's mark."""
     keys = (SYMBOL, UPDATED, GENE_ID, CALL)
     try:
         table = {(o, c): _joins(src, o, c) for o, _ in ORGANISMS for c in (False, True)}
@@ -286,7 +277,7 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     title = ("a join by name puts genes in a wrong row; an updated name puts more there, IDTrack fewer" if holds
              else "genes in a wrong row, by key")
     y = _heading(fig, "c", title, left, right, top)
-    y = _key(fig, left + INDENT, right, y - 0.03, keys)
+    y = _key(fig, left + INDENT, right, y - 0.03, keys, color=style.HARM)
     gap = 0.12
     width = (right - 0.04 - left - NAMES - gap) / 2
     plot_top, plot_bottom = y - 0.33, bottom + 0.34
@@ -318,10 +309,7 @@ def wrong(fig, src: Sources, top: float, bottom: float, left: float, right: floa
             most = max(v for v, _ in values)
             ax.plot([0, most], [k, k], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
             for v, (_, _, kind, dated, _) in values:
-                if kind == UPDATED_MARK:
-                    _updated(ax, v, k, 3.3)
-                else:
-                    D.mark(ax, v, k, kind, dated, 3.3 if kind == "usual" else 3.0)
+                D.mark(ax, v, k, kind, dated, 3.3 if kind == "usual" else 3.0, color=style.HARM)
             if absent == [UPDATED]:  # no table of the updater for this organism: said in its row, not left a gap
                 ax.annotate("no limma table", (most, k), xytext=(6, 0), textcoords="offset points", ha="left",
                             va="center_baseline", fontsize=style.SIZE["small"], color=style.SECONDARY,

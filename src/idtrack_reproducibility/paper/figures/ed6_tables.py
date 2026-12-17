@@ -18,6 +18,7 @@ every number printed is a stated key or a row of the table of analyses made afte
 """
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -58,12 +59,6 @@ BREAKDOWN = f"{SEALED}/mutations/breakdown_sealed.tsv"
 
 
 # ---- reading ---------------------------------------------------------------------------------------------------
-
-
-def _raw(src: Sources, key: str):
-    """A registered key's raw number (None where it is not registered)."""
-    value = src.values.values.get(key)
-    return value.raw if value is not None else None
 
 
 def _central(src: Sources, key: str) -> float | None:
@@ -419,7 +414,9 @@ PROTEOME_ROUTES = (("first gene name", "usual", "name_exact", False),
 def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: float) -> None:
     """The proteomes' held-out protein groups, pooled over the deposits: per route the share not read right, from
     zero, and in orange beneath the share on another gene; at the right IDTrack less each route, in points, on rows
-    right and on another gene (the stated paired keys). The title's number stands only where it is above zero."""
+    right and on another gene (the stated paired keys). The axis ends at its last labelled tick, the first ten
+    percent at or beyond every route's interval, so that no track runs past its scale. The title's number stands
+    only where it is above zero."""
     key = "crossmodal.paired.proteomes.name_exact.right"
     gain = _central(src, key)
     if gain is not None and gain > 0:
@@ -442,10 +439,12 @@ def proteomes(fig, src: Sources, top: float, bottom: float, left: float, right: 
                            harm_text=" " if mine else src.words(f"{{valc:{keys[1]}}}")))
     plot_top = y - 0.31
     ax = place(fig, left + 1.08, bottom + 0.3, right - left - 1.08 - 0.66, plot_top - bottom - 0.3)
-    D.rows(ax, items, limits=(0, 0.25), ticks=(0, 0.1, 0.2), label_width=76,
+    reach = max((1 - float(r["right_low"]) for r in got.values()), default=0.2)
+    end = max(1, math.ceil(round(10 * reach, 9))) / 10
+    D.rows(ax, items, limits=(0, end), ticks=[k / 10 for k in range(round(10 * end) + 1)], label_width=76,
            columns={"value": (24, "right"), "harm": (46, "another\ngene")})
     ax.set_xlabel("not right; orange: on another gene", labelpad=1.5)
-    ax.annotate("IDTrack minus it, points", (0.25, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
+    ax.annotate("IDTrack minus it, points", (end, ax.get_ylim()[1]), xytext=(46, 15), textcoords="offset points",
                 ha="right", va="bottom", fontsize=style.SIZE["small"], color=style.SECONDARY, annotation_clip=False)
 
 

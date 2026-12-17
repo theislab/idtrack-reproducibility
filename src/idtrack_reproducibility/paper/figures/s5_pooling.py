@@ -153,7 +153,7 @@ def _jitter(i: int, spread: float) -> float:
 def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """Rows of routes: the genes each loses from every pair's shared space (a dot per pair, the mean with its
     interval), the mean printed, the genes lost over all the datasets pooled printed beside it, and the rows joined to
-    two genes per pair (orange)."""
+    two genes per pair (orange), on an axis labelled at 0, 1, 10 and 100; IDTrack's numbers in bold."""
     table = src.table(PAIRS)
     lost = {r: src.after(f"after.integration.pairs.{r}.lost") for r, *_ in ROUTES}
     wrong = {r: src.after(f"after.integration.pairs.{r}.wrong") for r, *_ in ROUTES}
@@ -185,7 +185,8 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     for axis in (ax, wx):
         axis.set_ylim(0, n)
     _counts_axis(ax, 30000, (0, 1, 10, 100, 1000, 10000), "genes lost, per pair", ("0", "1", "", "100", "", "10,000"))
-    _counts_axis(wx, 1500, (0, 1, 10, 100), "keys on 2 genes, per pair", ("0", "", "10", "100"))
+    _counts_axis(wx, 1500, (0, 1, 10, 100), "keys on 2 genes, per pair", ("0", "1", "10", "100"))
+    wx.get_xticklabels()[0].set_horizontalalignment("right")  # the short axis: 0 ends at its tick, clear of 1
     canvas = blank(fig, 0, rows_bottom, style.WIDTH, rows_top - rows_bottom, xlim=(0, style.WIDTH), ylim=(0, n))
 
     for i, (route, kind, dated, words) in enumerate(ROUTES):
@@ -215,7 +216,7 @@ def pairs(fig, src: Sources, left: float, right: float, top: float, bottom: floa
         _text(canvas, mean_at, yc, src.words(f"{{aft:after.integration.pairs.{route}.lost}}"), "tick", ha="right",
               fontweight="bold" if bold else "normal")
         _text(canvas, pooled_at, yc, src.words(f"{{aftk:after.integration.all_twelve.{route}.lost}}"), "tick",
-              ha="right")
+              ha="right", fontweight="bold" if bold else "normal")
         _text(canvas, w_mean, yc, src.words(f"{{aft:after.integration.pairs.{route}.wrong}}"), "tick", ha="right",
               fontweight="bold" if bold else "normal")
     pooled_n = src.words("{aftn:after.integration.all_twelve.name.molecules_right}")
@@ -236,10 +237,10 @@ the join by name, about a hundred times higher, on the upper part across the axi
 
 
 def growing(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """The pool step by step for the three routes: the genes lost as each dataset joins in the order of release, from
-    2 datasets, the first pool, on an axis broken between the join by name and the other two, so that where the
-    harmonizer passes the join by gene id is seen; under the axis the number of datasets pooled and, in brackets,
-    the release of the datasets added. The title's numbers are rows of the table of analyses made after the
+    """The pool step by step for the three routes: the genes lost as each dataset joins in the order of release, from 2
+    datasets, the first pool, on an axis broken between the join by name and the other two, so that where the harmonizer
+    passes the join by gene id is seen; under the axis the number of datasets pooled (every second labelled) and, in
+    brackets, the release of the datasets added. The title's numbers are rows of the table of analyses made after the
     opening: the genes the first pool loses by name, and the step from which the harmonizer loses the fewest."""
     space = src.table(SPACE, order="release")
     order = sorted({(int(r["k"]), r["added"], int(r["added_release"])) for r in space})
@@ -271,7 +272,8 @@ def growing(fig, src: Sources, left: float, right: float, top: float, bottom: fl
         style.quiet(ax)
     high.set_xticks([])
     high.spines["bottom"].set_visible(False)
-    low.set_xticks(ks)
+    low.set_xticks(ks)  # a tick at every pool, a label at every second, so that two-digit labels stand apart
+    low.set_xticklabels([str(k) if k % 2 == 0 else "" for k in ks])
     low.set_ylim(0, LOW_TOP)
     low.set_yticks([0, 50, 100])
     high.set_ylim(lo_name - 400, lo_name + 1200)

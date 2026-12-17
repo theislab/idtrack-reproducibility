@@ -3,12 +3,14 @@ the test that judges it. It carries what Figure 6d summarizes, what the sequence
 Ensembl's gene history names, and the organisms on which nothing was developed, next to the controls that decide
 whether each is assessed.
 
-- a, recorded successors that include the gene of the old sequence, by Ensembl's score of the link, through a change
-  of assembly and within one, in every organism (`score`);
+- a, recorded successors that include the gene of the old sequence, by Ensembl's score of the link, across
+  assemblies and within one, in every organism, the title's range over the organisms on which the rules were
+  developed (`score`);
 - b, the record's two tiers: what each names, the events of transcripts and translations walked plainly, and how
   often what they name is the gene of the old sequence (`tiers`);
-- c, the two criteria of the test: the retired ids with no recorded successor, and the controls' sensitivity
-  and specificity for every pair of releases, with the least of each fixed beforehand (`controls`);
+- c, the criteria of the test: the retired ids with no recorded successor, and the controls' sensitivity and
+  specificity for every pair of releases, with the least of each fixed beforehand, and the verdict on all of them
+  (`controls`);
 - d, the control that decided each organism whose controls did not pass (`missed`);
 - e, where the record ends through a change of assembly that Ensembl's chain files join: the gene at the old gene's
   place compared with IDTrack, on held-out lineages (`chain`);
@@ -261,7 +263,9 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     successors include the gene of the old sequence, scored 0.9 or more (a thick blue bar) and below 0.9 (a thin blue
     bar under it), each with its interval over lineages, through a change of assembly and within one; a cell of fewer
     than thirty lineages is a dotted track; an organism with no such ids has no track, and one whose retired ids
-    have recorded successors (the gene history's, panel b's table) but none scored by sequence says so."""
+    have recorded successors (the gene history's, panel b's table) but none scored by sequence says so. The title
+    names the organisms its range is over, as panel b's does; the columns' heads are one line each, so that the rows
+    stand level with panel b's under a title of as many lines."""
     try:
         rows = {(r["organism"], r["scope"], r["decile"]): r for r in src.table(CALIBRATION, scope=("across", "within"),
                                                                                 decile=(HIGH, LOW))}
@@ -274,19 +278,19 @@ def score(fig, src: Sources, left: float, right: float, top: float, bottom: floa
             if f"sequence.high_right_{w}" in src.values.values}
     if len(high) == len(DEVELOPED):
         lo, hi = min(high, key=high.get), max(high, key=high.get)
-        title = src.words(f"successors scored 0.9 or more include the old sequence’s gene for "
-                          f"{{sequence.high_right_{lo}}} ({lo}) to {{sequence.high_right_{hi}}} ({hi}) of IDs across "
-                          "assemblies")
+        title = src.words(f"across assemblies, in the {len(DEVELOPED)} organisms on which the rules were developed, "
+                          f"successors scored 0.9 or more include the old sequence’s gene for "
+                          f"{{sequence.high_right_{lo}}} ({lo}) to {{sequence.high_right_{hi}}} ({hi}) of IDs")
     else:
         title = "recorded successors that include the gene of the old sequence, by Ensembl’s score of the link"
-    y = _head(fig, "a", title, left, right, top)
-    width, height = right - left, min(y, under) - bottom
+    _head(fig, "a", title, left, right, top)
+    width, height = right - left, under - bottom  # the rows level with panel b's, under a title of as many lines
     ax = _canvas(fig, left, bottom, width, height)
-    label, blocks = 0.66, ((0.72, 1.44, "across", "through a change\nof assembly"), (1.58, 2.30, "within", "within one\nassembly"))
+    label, blocks = 0.66, ((0.72, 1.44, "across", "across assemblies"), (1.58, 2.30, "within", "within one assembly"))
     pitch, gap = PITCH, 0.035
     head = height - 0.09
     for x0, x1, _, words in blocks:
-        _t(ax, (x0 + x1) / 2, head, words, color=style.SECONDARY, ha="center")
+        _t(ax, (x0 + x1) / 2, head - 0.045, words, color=style.SECONDARY, ha="center", va="center_baseline")
     rows_ = _organism_rows(head - 0.1, pitch, gap)
     _labels(ax, rows_, label)
     _groups_ruled(ax, rows_, pitch, gap, 0.05, width - 0.05)
@@ -380,12 +384,13 @@ def tiers(fig, src: Sources, left: float, right: float, top: float, bottom: floa
 
 
 def controls(fig, src: Sources, top: float, bottom: float) -> None:
-    """The two criteria, organism by organism: the retired ids with no recorded successor on a logarithmic axis with
-    the least number fixed beforehand (gate 0 of the experiment's tables); the controls' sensitivity on their own
-    gene and specificity against the hard negatives, one grey mark per pair of releases and the lowest in black, with
-    the least of each fixed beforehand (gate 1); the lowest values and the verdict for the organisms on which nothing
-    was developed. Each dashed line is named by its number, read from the experiment's constants (`GATES`). The stub
-    of the sensitivity's axis at zero is drawn only for an organism with a control below the axis's first tick."""
+    """The criteria, organism by organism: the retired ids with no recorded successor on a logarithmic axis with the
+    least number fixed beforehand (gate 0 of the experiment's tables); the controls' sensitivity on their own gene and
+    specificity against the hard negatives, one grey mark per pair of releases and the lowest in black, with the least
+    of each fixed beforehand (gate 1); the lowest values and the verdict for the organisms on which nothing was
+    developed, under the head "all criteria" (the three dashed lines). Each dashed line is named by its number, read
+    from the experiment's constants (`GATES`). The stub of the sensitivity's axis at zero is drawn only for an organism
+    with a control below the axis's first tick."""
     left, right = EDGE, W
     try:
         ctl = src.table(CONTROLS)
@@ -430,7 +435,7 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
     _t(ax, sv, head - 0.09, "lowest", color=style.SECONDARY, ha="right")
     _t(ax, (p0 + p1) / 2, head, "specificity: hard negatives", color=style.SECONDARY, ha="center")
     _t(ax, pv, head - 0.09, "lowest", color=style.SECONDARY, ha="right")
-    _t(ax, cv, head, "both criteria", color=style.SECONDARY)
+    _t(ax, cv, head, "all criteria", color=style.SECONDARY)
     rows_ = _organism_rows(head - 0.14, pitch, gap)
     judged = {o for _, o in FURTHER} | {APART[1]}
     _labels(ax, rows_, label)
@@ -479,7 +484,8 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
 def missed(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
     """For each organism on which nothing was developed whose controls did not pass: the pair of releases of its
     lowest control, that control's sensitivity, and the group of genes with the most controls whose own gene the
-    test does not name there, drawn as the share of those controls (ink) among all of them (grey); for an
+    test does not name there, drawn as the share of those controls (ink) among all of them (grey), under the head
+    "missed: the largest group" (the count is of the controls missed, not of the group's controls); for an
     organism whose lowest control names no gene of the later release at all, what the test could not read
     (rows of the table of analyses made after the held-out half was opened)."""
     try:
@@ -503,7 +509,7 @@ def missed(fig, src: Sources, left: float, right: float, top: float, bottom: flo
     head = height - 0.08
     _t(ax, x_pair, head, "releases", color=style.SECONDARY)
     _t(ax, x_sens, head, "sensitivity", color=style.SECONDARY, ha="right")
-    _t(ax, b0, head, "missed most", color=style.SECONDARY)
+    _t(ax, b0, head, "missed: the largest group", color=style.SECONDARY)
     ax.plot([x_org, width - 0.02], [head - 0.06] * 2, color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
     yy = head - 0.06 - 0.085
     for word, org in failing:
@@ -620,9 +626,9 @@ def named(fig, src: Sources, left: float, right: float, top: float, bottom: floa
     except sources.Awaited as e:
         D.awaiting(ax, e.what, frame=False)
         return
-    label, long, value = 0.62, 0.33, 0.26
+    label, long, value = 0.62, 0.30, 0.25  # the middle column's values end clear of the last column's words
     columns = ((0.68, "across", "include", "include the\nright gene", "sequence.contains_across_{}_share", None),
-               (1.33, "across", "every", "all are the\nright gene", "sequence.only_across_{}_share", None))
+               (1.30, "across", "every", "all are the\nright gene", "sequence.only_across_{}_share", None))
     within = width - 0.02  # the right edge of the column of values within one assembly
     h1 = height - 0.03
     h2 = h1 - 1.5 * style.LEAD[NOTE] - 0.03  # the centre of the two lines of a column's head

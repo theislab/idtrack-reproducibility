@@ -421,20 +421,20 @@ in turn up to their own share (their grey) and Ensembl's record for what IDTrack
 
 
 def changed(fig, src: Sources, top: float, bottom: float) -> None:
-    """Panel d: the held-out lines of changed symbols of every kind (the authorities’, NCBI’s, others’), each route’s
-    share right as a bar from zero with its number (rows of the table of analyses made after the opening), filled by
-    what its answers rest on, and the files in turn then IDTrack less the files in turn, paired, in points: the part
-    of the last bar in the blue of Ensembl's record. The title says the files then IDTrack are right for the most
-    only where its share is the largest and its paired interval over the files lies above zero."""
+    """Panel d: the held-out lines of changed human symbols of every kind (the authorities’, NCBI’s, others’), each
+    route’s share right as a bar from zero with its number (rows of the table of analyses made after the opening),
+    filled by what its answers rest on, and the files in turn then IDTrack less the files in turn, paired, in points:
+    the part of the last bar in the blue of Ensembl's record. The title says the files then IDTrack are right for the
+    most only where its share is the largest and its paired interval over the files lies above zero."""
     shares = {name: src.after(f"after.authority_record.changed.{name}_right").value for name, *_ in CHANGED}
     if shares["files_then_idtrack"] < shares["files"]:
         raise ValueError("the files in turn, then IDTrack, are right for fewer than the files in turn")
     over = src.after("after.authority_record.changed.files_then_idtrack_minus_files")
     most = max(shares, key=shares.get) == "files_then_idtrack" and over.low is not None and over.low > 0
     lines = "{aftn:after.authority_record.changed.idtrack_right}"
-    title = (f"of all {lines} changed symbols, the files in turn, then IDTrack where they give no gene, are right for "
-             "the most: {aft:after.authority_record.changed.files_then_idtrack_right}"
-             if most else f"all {lines} changed symbols, by route")
+    title = (f"of all {lines} changed human symbols, the files in turn, then IDTrack where they give no gene, are "
+             "right for the most: {aft:after.authority_record.changed.files_then_idtrack_right}"
+             if most else f"all {lines} changed human symbols, by route")
     y = _heading(fig, "d", src.words(title), top,
                  "blue: answers that rest on Ensembl’s record")
     h = y - bottom

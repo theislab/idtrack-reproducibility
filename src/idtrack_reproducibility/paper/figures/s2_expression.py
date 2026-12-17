@@ -50,14 +50,17 @@ SEALED = "results/experiments/sealed/expression_twice/score/idtrack-{label}/rate
 INSTRUMENT = "results/experiments/expression_twice/score/instrument.tsv"
 ROUTES = (("sym", "usual", False, "by name", None),
           ("id", "other", False, "by gene ID", None),
-          ("recipe", "careful", True, "sources tried in turn", "gene ID, else the updated name"),
+          ("recipe", "other", True, "sources tried in turn", "gene ID, else the updated name"),
           ("walk_tiers", "careful", True, D.TIERS[0], None),
           ("idtrack", "idtrack", True, "IDTrack", None))
 """The routes (the experiment's names): the join by name (the usual route), by gene id without its version, the two
 sources tried in turn (the gene id, else the name after HGNC's updater), Ensembl's gene history and the successor by
 transcripts walked from the earlier table's release, and IDTrack given both releases. Each is (route, kind of mark,
 whether it is given the table's release, words, a second line). The rows of the table of analyses name them
-`right.<route>`. After its first naming in panel a, the walk of both tiers is named by `AFTER`."""
+`right.<route>`. After its first naming in panel a, the walk of both tiers is named by `AFTER`. The filled square
+is the walk of both tiers alone, the careful route of the paper's joins (Fig. 3); the sources tried in turn, beside
+it, take the filled triangle (`draw.TRIANGLE`: another route, named in the panel), here and in Fig. 3e, which draws
+its marks from these routes."""
 AFTER = {"walk_tiers": f"{D.TIERS[1]}, by hand"}
 """A route's name in panels b and c, once panel a has named it in full."""
 KINDS = (("absent", "ID dropped"), ("renamed", "renamed"), ("new_version", "a new version"),
