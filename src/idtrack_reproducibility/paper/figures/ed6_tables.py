@@ -256,7 +256,7 @@ def tables(fig, src: Sources, top: float, bottom: float) -> None:
         title = "across nine kinds of table, IDTrack against the sources tried in turn, table by table"
     y = D.heading(fig, "a", title, LEFT, top)
     y = D.note(fig, src.words(f"dashed: the margin, {{scorecard.margin_points}} points behind; dotted: one point, "
-                              f"within it {{aftk:{one}}} tables; black: ahead, or behind or inconclusive; grey: "
+                              f"within it {{aftk:{one}}} tables; black: ahead, or behind or inconclusive; gray: "
                               f"within;\nvalues: the {{aftk:{below}}} whose interval lies below zero; axis: points, "
                               f"IDTrack minus the careful route, compressed {FOLD:g} times beyond its breaks"),
                LEFT + 0.16, y - 0.012, "note")

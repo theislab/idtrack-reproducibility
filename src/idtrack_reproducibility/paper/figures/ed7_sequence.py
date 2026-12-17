@@ -414,7 +414,7 @@ def controls(fig, src: Sources, top: float, bottom: float) -> None:
              + (f"the sensitivity of the test on its controls falls below {D.percent(sens_bar, 0)} in "
                 f"{_listed(below)}" if below else "the test’s controls pass in every organism"))
     y = _head(fig, "c", title, left, right, top,
-              "one grey mark per pair of releases, the lowest in black; dashed: the criteria, fixed beforehand")
+              "one gray mark per pair of releases, the lowest in black; dashed: the criteria, fixed beforehand")
     height = y - bottom
     ax = _canvas(fig, 0.0, bottom, W, height)
     label = 0.84

@@ -350,7 +350,7 @@ def contradictions(fig, src: Sources, top: float, bottom: float, left: float, ri
     vendor = vendor_releases(src.repository)
     y = _title(fig, "c", "contradicted lists gather at the releases of 10x Genomics references", left, top, right, src.words(
         "{survey.contradicted_series} of {survey.contradicted_stated} stated releases; tick: the list’s range;\n"
-        "filled: a 10x reference named; grey lines: their releases"))
+        "filled: a 10x reference named; gray lines: their releases"))
     side_w = 0.42
     ax_left, foot = left + 0.5, bottom + 0.3
     h = y - 0.06 - foot

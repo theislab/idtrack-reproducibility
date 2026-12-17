@@ -256,7 +256,7 @@ def build(fig, src: Sources, top: float, left: float, right: float, rows) -> flo
     else:
         title = "a graph is built once for each organism and released"
     return _heading(fig, "a", title, left, right, top,
-                    "black, the first build, from Ensembl’s tables on disk; grey, a build with the derived "
+                    "black, the first build, from Ensembl’s tables on disk; gray, a build with the derived "
                     "tables stored")
 
 

@@ -521,7 +521,7 @@ def _rebuilt(fig, src: Sources, left: float, right: float, top: float, bottom: f
         bare="rebuilt from the gene models of two releases alone, the successions recorded in the last 10 human "
              "steps are found again"), left, right, top,
         "each step: the retired human IDs the gene history carries on (blue; logarithmic axis) and "
-        "those found again from the two releases’ gene models (grey)")
+        "those found again from the two releases’ gene models (gray)")
     width, height = right - left, y - bottom
     ax = blank(fig, left + 0.34, bottom + 0.27, width - 0.38, height - 0.27 - 0.17)
     try:

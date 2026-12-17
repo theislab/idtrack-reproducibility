@@ -185,7 +185,7 @@ def _hues(fig, top: float) -> float:
     and its knots) and in a panel of data (what fills a bar). Under blue and under green, on a line of their own, the
     link that IDTrack derives from Ensembl's record (the successor by transcripts) and the link it infers, each as a
     drawing draws it and as it fills a bar. Returns the panel's foot."""
-    y = D.heading(fig, "b", "4 hues, each with one meaning; everything else is grey", LEFT, top)
+    y = D.heading(fig, "b", "4 hues, each with one meaning; everything else is gray", LEFT, top)
     pitch = 0.15
     lines = 7  # the blue and the green rows take two each
     height = 0.14 + lines * pitch
@@ -198,12 +198,12 @@ def _hues(fig, top: float) -> float:
             ("green", style.EXTERNAL, "a name or another database’s ID"),
             ("orange", style.EVENT, "another gene"),
             ("magenta", style.HANDOFF, "a change of genome assembly"),
-            ("greys", style.SECONDARY, "the routes, the tracks, the words"))
+            ("grays", style.SECONDARY, "the routes, the tracks, the words"))
     line = 0
     for word, colour, meaning in rows:
         yc = height - 0.14 - (line + 0.5) * pitch
         line += 2 if word in ("blue", "green") else 1
-        if word == "greys":
+        if word == "grays":
             for j, g in enumerate((style.INK, style.SECONDARY, style.MUTED, style.LANE)):
                 ax.add_patch(Rectangle((INDENT + j * 0.042, yc - 0.03), 0.036, 0.06, facecolor=g, edgecolor="none"))
         else:
