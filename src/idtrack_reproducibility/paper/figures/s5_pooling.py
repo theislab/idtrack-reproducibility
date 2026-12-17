@@ -9,7 +9,7 @@ cell-type marker.
 - b, the pool as it grows: the datasets added one at a time in the order of their release, and the genes a join by
   name, a join by gene id and IDTrack's harmonizer lose from the genes shared so far, on an axis broken between
   the join by name and the other two (`growing`; Figure 7c draws the pairs by the releases between their datasets);
-- c, the downstream classifier: for each dataset held out in turn, the share of its cells a classifier trained on the
+- c, the downstream classifier: for each dataset left out in turn, the share of its cells a classifier trained on the
   others labels as their authors did, and that share in the harmonizer's space less in the join by name's
   (`classifier`);
 - d, one deposit of names alone joined to the gene list of a portal: its cell-type markers, a row per cell type in
@@ -53,7 +53,7 @@ PAIRS = "results/experiments/integration/scored_{label}/pairs.tsv"
 SPACE = "results/experiments/integration/scored_{label}/space.tsv"
 """The pool step by step: the genes each route loses as each dataset joins, in the order of the datasets' releases."""
 UNMAPPED = 0.05
-"""Panel c: a held-out dataset labeled right by name less often than this has labels the shared classes do not take
+"""Panel c: a left-out dataset labeled right by name less often than this has labels the shared classes do not take
 in (its bar is empty), and the bar says so in words."""
 DOWNSTREAM = "results/experiments/integration/scored_{label}/downstream.tsv"
 DATASETS = "results/experiments/integration/derived/datasets/datasets.tsv"
@@ -319,21 +319,21 @@ def growing(fig, src: Sources, left: float, right: float, top: float, bottom: fl
 
 
 def classifier(fig, src: Sources, left: float, right: float, top: float, bottom: float) -> None:
-    """For each dataset held out in turn: the share of its cells labeled as their authors did in the join by name's
+    """For each dataset left out in turn: the share of its cells labeled as their authors did in the join by name's
     space (a bar), and that share in the harmonizer's space less in the join by name's, in points (a dot per seed,
-    the mean as a mark); under them the mean over the held-out datasets with its interval, printed. A dataset whose
+    the mean as a mark); under them the mean over the left-out datasets with its interval, printed. A dataset whose
     cells the join by name's space labels right under `UNMAPPED` of the time is one whose authors' labels the shared
     classes do not take in: its empty bar says so in words, for the legend to explain."""
     row = "after.integration.classifier_harmonizer_minus_name"
     y = _heading(fig, "c", src.words(
-        "each dataset held out in turn, a classifier labels its cells alike after the harmonizer and after a join "
+        "each dataset left out in turn, a classifier labels its cells alike after the harmonizer and after a join "
         "by name: {aft:" + row + "} points"), left, right, top,
         "bar, cells labeled as their authors did, by name; dots, 3 seeds")
     runs = src.table(DOWNSTREAM)
     release = {r["series"]: int(r["release"]) for r in src.table(DATASETS)}
     held = sorted({r["held_out"] for r in runs}, key=lambda s: (release[s], s))
     if len(held) != src.after(row).n:
-        raise ValueError("the held-out datasets drawn are not those the table of analyses states")
+        raise ValueError("the left-out datasets drawn are not those the table of analyses states")
 
     def score(dataset: str, route: str, seed: str | None = None) -> list[float]:
         return [float(r["score"]) for r in runs if r["held_out"] == dataset and r["route"] == route
@@ -363,7 +363,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
     diff.set_xticklabels(["−4", "0", "4", "8"])
     diff.set_xlabel("harmonizer minus\nname, points", labelpad=2)
     diff.plot([0, 0], [0, n], color=style.HAIRLINE, linewidth=style.LINE, zorder=1)
-    _text(canvas, 0, n + 0.15, "held out", "small", style.SECONDARY, va="bottom")
+    _text(canvas, 0, n + 0.15, "left out", "small", style.SECONDARY, va="bottom")
     _text(canvas, names_w - 0.04, n + 0.15, "release", "small", style.SECONDARY, va="bottom", ha="right")
     for i, dataset in enumerate(held):
         yc = n - i - 0.5
@@ -381,7 +381,7 @@ def classifier(fig, src: Sources, left: float, right: float, top: float, bottom:
             diff.plot([v], [yc + (j - 1) * 0.18], marker="o", markersize=1.8, linestyle="none",
                       markerfacecolor=style.MUTED, markeredgecolor="none", zorder=3)
         D.mark(diff, sum(per_seed) / len(per_seed), yc, "idtrack", True, 3.4)
-    # the mean over the held-out datasets, with its interval
+    # the mean over the left-out datasets, with its interval
     mean = src.after(row)
     yc = 0.55
     diff.plot([0, 0], [0, 0.0], color=style.HAIRLINE)
