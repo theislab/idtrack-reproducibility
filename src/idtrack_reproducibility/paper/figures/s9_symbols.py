@@ -179,8 +179,8 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
     gene as numbers under their marks, and the table less IDTrack, paired, in points: for human the stated margin
     taken apart into ties that include the authority’s gene, no answer and another gene net (rows of the table of
     analyses made after the opening), for mouse its paired difference as a mark. The title gives IDTrack's share in
-    both organisms, and says that about half of the margin is ties only where the human interval lies above zero and
-    the ties make two fifths to three fifths of it. The routes' marks are keyed here for the sheet."""
+    both organisms, and says that in human about half of the margin is ties only where the human interval lies above
+    zero and the ties make two fifths to three fifths of it. The routes' marks are keyed here for the sheet."""
     points = [100.0 * v for v in src.values.values["authority_record.committee_margin_points"].raw[:3]]
     ties = src.after("after.authority_record.committee_margin.ties").value
     rows = {(organism, route): _row(src, organism, "committee_knows", "all", route)
@@ -190,7 +190,7 @@ def margin(fig, src: Sources, top: float, bottom: float) -> None:
                       "of changed symbols their authority knows",
                       bare="changed symbols their authority knows: IDTrack beside the authority’s own table")
     if points[1] > 0 and 0.4 <= ties / points[0] <= 0.6:
-        title += "; about half of the gap to the authority’s table is ties that include its gene"
+        title += "; in human, about half the gap to the authority’s table is ties that include its gene"
     y = _heading(fig, "a", title + "", top)
     h = y - bottom
     ax = blank(fig, 0.0, bottom, style.WIDTH, h, xlim=(0, style.WIDTH), ylim=(0, h))
