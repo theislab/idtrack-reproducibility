@@ -1,4 +1,4 @@
-"""Extended Data Figure 9: the evidence group by group, drawn whole: every group of the held-out answers that the
+"""Extended Data Figure 10: the evidence group by group, drawn whole: every group of the held-out answers that the
 call gives by its two kinds of evidence where Ensembl's gene history records no successor, each with the standard
 that judges it and its verdict at the threshold fixed beforehand, every class of place pooled on a band, and the
 human answers that the sequence of the old gene judges; Ensembl's transcript events walked plainly next to the call

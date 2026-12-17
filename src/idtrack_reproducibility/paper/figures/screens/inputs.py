@@ -1,4 +1,4 @@
-"""The two lists that Extended Data Figure 10d joins in the web app, written beside this file.
+"""The two lists that Extended Data Figure 11d joins in the web app, written beside this file.
 
 `renamed_older.tsv` and `renamed_newer.tsv`: the renamed genes among the largest fold differences of Figure 1a (the
 two samples of the series the paper opens on, `experiments.survey.case`), one line per gene in the order of its first

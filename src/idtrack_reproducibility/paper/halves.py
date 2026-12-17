@@ -21,7 +21,7 @@ unit, whose estimate and bounds the step left empty, gives its units alone, as t
 
 `write` writes the table into this repository (`FILE`); before the fold is opened the sealed twins are awaited and
 only the open half is filled. The manuscript's table and the paper's keys `halves.*` read that file; the panel is
-`figures.ed11_halves`.
+`figures.ed12_halves`.
 """
 from __future__ import annotations
 

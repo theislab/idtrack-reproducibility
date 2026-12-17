@@ -1,4 +1,4 @@
-"""Extended Data Figure 11 of the paper: the two halves side by side. Every share or difference that the paper states
+"""Extended Data Figure 12 of the paper: the two halves side by side. Every share or difference that the paper states
 and that has at least `values.SMALL` judged units in both halves, on the open half against the held-out half, read
 from the table of the halves (`paper.halves`, `halves.FILE`, in this repository; `panels.halves_records`). The points
 and the ordered differences are the forms of `panels.halves_scatter` and `panels.halves_differences`.

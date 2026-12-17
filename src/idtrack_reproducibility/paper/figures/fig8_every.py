@@ -20,7 +20,7 @@ itself from the whole list) and open where it was given none (the printed scorec
 careful route's square is always filled and the usual route's diamond always open, each keyed in the words of
 `draw.CALLED`; a route beside the careful route that was not fixed beforehand is the filled triangle, named where it
 stands (`draw.TRIANGLE`). The marks are named once, in panel a's key. The two halves side by side are Extended Data
-Figure 11's. The design's words (a situation, its careful route, a task's unit) are printed as Extended Data Tables 1
+Figure 12's. The design's words (a situation, its careful route, a task's unit) are printed as Extended Data Tables 1
 and 2 print them (`paper.words.printed`).
 
 Every printed number is a stated key, a row of the table of analyses made after the opening, or, for panel b's

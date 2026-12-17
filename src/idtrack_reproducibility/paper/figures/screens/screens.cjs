@@ -1,6 +1,6 @@
-// The parts of the web app's pages that Extended Data Figure 10 shows, and the answer of its HTTP API that the
+// The parts of the web app's pages that Extended Data Figure 11 shows, and the answer of its HTTP API that the
 // figure prints, made from an instance of the web app at the version the figure names, serving IDTrack's released
-// human graph (docs/paper.md, Extended Data Figure 10).
+// human graph (docs/paper.md, Extended Data Figure 11).
 //
 // Each part is cut from the page as it stands (nothing on the page is hidden or restyled): a fresh light browser
 // context, the page laid out at the part's width in CSS pixels (`layout`), a device scale factor of 2, the mouse

@@ -10,7 +10,7 @@ Ensembl's record and one from an inferred link, are judged by the sequence of th
 - c, where only Ensembl's transcript events carry a retired id on: the events walked plainly beside IDTrack, judged
   by sequence, the block of the ids IDTrack answers first, the share right (partial credit for ties) and the ids
   named exactly right under separate headings, and the ids whose old sequence lies in no gene (`plain_walk`, which
-  Extended Data Figure 9c draws with every block);
+  Extended Data Figure 10c draws with every block);
 - d, where the record ends: what IDTrack names, judged by sequence, in three groups that each name their own
   denominator (the old sequence in one gene, the inferred answers, the old sequence in no gene), its right answers
   split into the successor by transcripts (by transcripts that kept their IDs) and inferred links; under the human
@@ -21,7 +21,7 @@ Ensembl's record and one from an inferred link, are judged by the sequence of th
   (`service`).
 
 The sheet is one argument in two parts: what an answer shows (a, b), and how right each kind of evidence is (c to e).
-The evidence group by group at the threshold fixed beforehand is Extended Data Figure 9a; the shares over lineages
+The evidence group by group at the threshold fixed beforehand is Extended Data Figure 10a; the shares over lineages
 of the routes of panel e are Extended Data Figure 8b and Figure 8b; the organisms on which nothing was developed
 are Extended Data Figure 7g (`ed7_sequence.further`), beside the controls that decide whether an organism is
 judged. The sheet is set in the sizes of print (`style.printed`): nothing under 6.5 pt, a panel's title 8 pt.
@@ -74,7 +74,7 @@ HUMAN = ".homo_sapiens"
 WALK_BLOCKS = (("where IDTrack answers", "answered"), ("every ID, answered or not", "lines"),
                ("where the successor by transcripts decides", "holder"), ("where its answer is the walk’s", "equal"))
 """The blocks of the plain walk beside IDTrack (`plain_walk`): the words of each and the word of its rows, the ids
-IDTrack answers first. Figure 6c draws the first two, Extended Data Figure 9c all four."""
+IDTrack answers first. Figure 6c draws the first two, Extended Data Figure 10c all four."""
 OPEN = {"silent": {"facecolor": style.PAPER, "edgecolor": style.INK, "linewidth": 0.6, "linestyle": (0, (1.6, 1.1))}}
 """The open box of a count of ids given no answer (a dashed edge in ink)."""
 

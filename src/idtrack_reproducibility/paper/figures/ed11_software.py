@@ -1,10 +1,10 @@
-"""Extended Data Figure 10 of the paper: IDTrack in Python and in the browser. What a user gets from the package and
+"""Extended Data Figure 11 of the paper: IDTrack in Python and in the browser. What a user gets from the package and
 from the web app, shown as they are: lines of Python and what they printed, as run; parts of the web app's pages,
 as the browser drew them; a call of its HTTP API and the start of its answer. Every number on the sheet is the
 software's output, shown as such; no panel's title carries one.
 
 Everything the sheet draws is read from the files beside this module, in `screens/`, made by the scripts there at
-the release the paper describes (docs/paper.md, Extended Data Figure 10): `python.json` (the lines and their output,
+the release the paper describes (docs/paper.md, Extended Data Figure 11): `python.json` (the lines and their output,
 `screens/python.py`), `api.json` (the API's answer, `screens/screens.cjs`), `screens.json` and the PNG files (the
 parts of the pages and the versions of the web app, `screens/screens.cjs`), `renamed_older.tsv` and
 `renamed_newer.tsv` (the lists the join pastes, `screens/inputs.py`).

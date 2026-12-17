@@ -1,4 +1,4 @@
-"""The lines of Python that Extended Data Figure 10a prints, run, and their output as printed: `python.json`.
+"""The lines of Python that Extended Data Figure 11a prints, run, and their output as printed: `python.json`.
 
 The lines (`CODE`) open IDTrack's released human graph, read the older sample of Figure 1 (the first sample of
 `experiments.survey.case`) from its 10x feature file as deposited, convert its names to HGNC symbols with the release
