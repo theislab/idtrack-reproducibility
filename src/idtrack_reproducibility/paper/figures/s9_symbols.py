@@ -350,8 +350,8 @@ def classes(fig, src: Sources, top: float, bottom: float) -> None:
     is no gene (a class of at least `LEAST` lines in the organism), each route’s share answered with a gene. The
     title gives IDTrack's share on the names the authority does not know."""
     human = {c: float(_row(src, "homo_sapiens", t, g, CALL)["right"]) for t, g, c in CLASSES}
-    title = src.words("IDTrack is right for {valc:authority_record.one_database_idtrack_share}% of changed symbols "
-                      "unknown to the authority", bare="by class of symbol")
+    title = src.words("IDTrack is right for {valc:authority_record.one_database_idtrack_share}% of changed human "
+                      "symbols unknown to the authority", bare="by class of symbol")
     y = _heading(fig, "c", title, top,
                  "in brackets, the source of the standard; right, the symbols whose standard is no gene")
     h = y - bottom

@@ -225,7 +225,7 @@ def years(fig, src: Sources, top: float, bottom: float, left: float, right: floa
     year's interval, and the route's share over every year as a dashed line, its value beside the strip (the stated
     key where one holds it, else the experiment's table that the line is drawn from); under the strips the names of
     each year, to scale."""
-    y = _title(fig, "b", "IDTrack matches names of every year alike; HGNC’s table, fewer each year", left, right,
+    y = _title(fig, "b", "IDTrack matches names of every year alike; HGNC’s table, fewer over time", left, right,
                top)
     label_w, tick_w, value_w = 0.96, 0.28, 0.38
     x0 = left + label_w + tick_w

@@ -61,11 +61,11 @@ FLOOR = 5.0
 """The smallest type (pt) a part of a page may print at."""
 
 TITLES = {
-    "a": "In Python, one call dates a list by its own names and converts every row",
-    "b": "In the browser, each answer comes with its path through Ensembl’s releases",
-    "c": "Each answer states which statement decided it and which ones agree",
-    "d": "Two lists joined, each read\nat its own release",
-    "e": "The HTTP API gives any program\nthe same answers",
+    "a": "in Python, one call dates a list by its own names and converts every row",
+    "b": "in the browser, each answer comes with its path through Ensembl’s releases",
+    "c": "each answer states which statement decided it and which ones agree",
+    "d": "two lists joined, each read\nat its own release",
+    "e": "the HTTP API gives any program\nthe same answers",
 }
 """The panels' titles: what a user gets (no number)."""
 

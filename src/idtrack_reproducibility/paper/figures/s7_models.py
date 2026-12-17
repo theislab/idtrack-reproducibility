@@ -195,8 +195,9 @@ def weights(fig, src: Sources, top: float) -> float:
         "the features that CELLxGENE Discover’s names lack carry a median "
         "{uc_models.classifier_median_weight_share} of the weight of CellTypist’s {uc_models.classifier_models} "
         "human models, up to {uc_models.classifier_max_weight_share}"), LEFT, RIGHT, top, src.words(
-        "the default model lacks {uc_models.classifier_absent} of its {uc_models.classifier_genes} genes, "
-        "{uc_models.classifier_weight_share} of its weight; {uc_models.classifier_clone_based} have clone-based names"))
+        "the portal’s names lack {uc_models.classifier_absent} of the default model’s {uc_models.classifier_genes} "
+        "genes, {uc_models.classifier_weight_share} of its weight; {uc_models.classifier_clone_based} have clone-based "
+        "names"))
     models = {organism: sorted(src.table(MODELS, organism=organism), key=lambda r: -float(r["absent_weight_share"]))
               for organism, _ in ORGANISMS}
     n = sum(len(m) for m in models.values())
