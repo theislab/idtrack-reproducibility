@@ -120,6 +120,10 @@ SHORT = {
 }
 """Each task's name on the sheet, by the key of its call (`design.TASK_ROUTES`): the thing joined or matched, in a
 few words; Extended Data Table 2 gives the task in full."""
+CAREFUL_SAID = {"uc_lists.unread_idtrack_share": "both tiers"}
+"""The words printed before a task's careful route where it walks otherwise than the careful route of the same items
+elsewhere: the count tables' file is walked here through both tiers, where panel b's careful route of the count
+tables walks the gene history alone (Figure 3f and panel b draw this walk as the filled triangle)."""
 GROUPS = {"through time": "through time", "across databases and data types": "across\ndatabases and\ndata types",
           "frozen and pooled lists": "fixed and\npooled lists"}
 """The groups of the tasks (`design.TASKS`) as set beside their first rows, broken to the column's width."""
@@ -209,12 +213,14 @@ def _population(way) -> str:
 def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
     """Panel a: under the drawn key of the three routes, per task one row on a logarithmic axis of what each route
     misses: the usual route (an open diamond), the careful route (a grey square) and IDTrack (a black circle, filled
-    or open by how its call was made, `TASK_DATED`), joined by a line; at the right the task's n in its unit. No sum
+    or open by how its call was made, `TASK_DATED`), the marks counted on the task's n joined by a line; at the right
+    the task's n in its unit. No sum
     and no mean over tasks. The title says that wherever a usual route exists IDTrack misses less than half as many
     items, computed from the rows: in every task that has the usual route's mark IDTrack misses under `RECOVERS` of
     what that route misses, and the panel is not drawn where a row breaks it. A route counted on another population
-    than the task's n (`Way.own_n`: the careful routes of the first two tasks) has that population printed before
-    the row's first mark. The task without a usual route sets IDTrack against a published tool, drawn with the
+    than the task's n (`Way.own_n`: the careful routes of the first two tasks) stands off the line, that population
+    printed before the row's first mark; a careful route that walks otherwise than the same items' route elsewhere
+    has its words printed before its mark (`CAREFUL_SAID`). The task without a usual route sets IDTrack against a published tool, drawn with the
     careful route's square and named there (`PUBLISHED_TOOL`). Where the square and the circle of a row would hide
     each other they stand over and under the row's line; a share of zero stands apart at the left, past a break that
     is clear of its mark. The groups' names stand in a column of their own beside their first rows."""
@@ -263,8 +269,11 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
         ax.text(foot - 0.09, yc, SHORT.get(task.call.key, task.label), fontsize=style.SIZE["tick"], ha="right",
                 va="center_baseline", color=style.INK)
         placed = [at(v) for v in shares.values() if v is not None]
-        if len(placed) > 1:
-            ax.plot([min(placed), max(placed)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
+        # the line joins only the marks counted on the task's n: a route counted on another population stands apart
+        joined = [at(v) for name, v in shares.items()
+                  if v is not None and not (name != "call" and getattr(task, name).own_n)]
+        if len(joined) > 1:
+            ax.plot([min(joined), max(joined)], [yc, yc], color=style.SECONDARY, linewidth=style.THREAD["focus"],
                     zorder=2, solid_capstyle="butt")
         if any(v is not None and v <= 0 for v in shares.values()):
             D.break_mark(ax, gap, yc, rise=0.028)
@@ -279,6 +288,10 @@ def tasks(fig, src: Sources, top: float, bottom: float, left: float) -> None:
             if said:
                 ax.text(min(placed) - 0.08, yc, said, fontsize=style.SIZE["note"], ha="right", va="center_baseline",
                         color=style.SECONDARY, bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
+        elif task.call.key in CAREFUL_SAID and shares["careful"] is not None:
+            ax.text(at(shares["careful"]) - 0.08, yc, CAREFUL_SAID[task.call.key], fontsize=style.SIZE["note"],
+                    ha="right", va="center_baseline", color=style.SECONDARY,
+                    bbox={"facecolor": style.PAPER, "edgecolor": "none", "pad": 0.4})
         # where the careful route's square and IDTrack's circle would hide each other, the square stands a little
         # over the row's line and the circle a little under it
         both = shares["careful"] is not None and shares["call"] is not None
