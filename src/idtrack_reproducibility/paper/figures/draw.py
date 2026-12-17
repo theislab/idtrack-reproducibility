@@ -106,8 +106,8 @@ or dated the whole list itself, open where it was given none. A sheet whose key 
 prints the words after the comma."""
 TRIANGLE = {False: "a join by gene ID", True: "another route, named in the panel"}
 """The two forms of the triangle (`style.MARKS["other"]`), by whether it is filled: they are keyed apart and never
-exchanged. A route that is neither is drawn with the mark of its kind (a source or sources tried in turn: the careful
-route's square; exact matching or an updater: the usual route's diamond)."""
+exchanged. A panel's usual route takes the diamond and the careful route that its experiment fixed beforehand the
+square; any other route drawn beside them, an updater or sources tried in turn included, takes the filled triangle."""
 TIERS = ("a walk of both tiers by hand", "both tiers")
 """What a sheet calls the careful walk of both tiers of Ensembl's record: in full where the sheet first names it, and
 after that by the two words."""

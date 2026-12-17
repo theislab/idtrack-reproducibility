@@ -41,7 +41,7 @@ from idtrack_reproducibility.paper.figures import panels as P
 from idtrack_reproducibility.paper.figures.panels import Sources, framed
 
 __all__ = ["DRAWN", "EVERY", "HEADLINE", "HEIGHT", "STEPS", "card", "dating_profile", "draw", "elsewhere", "graph",
-           "idea", "joined", "lanes_key", "pages", "plain_axis", "problem", "ranking", "repaired", "steps"]
+           "idea", "joined", "pages", "plain_axis", "problem", "ranking", "repaired", "steps"]
 
 HEIGHT = 6.31
 """The sheet's height in inches; the width is the text's (`style.WIDTH`)."""
@@ -336,10 +336,9 @@ def problem(fig, src: Sources, top: float) -> float:
 
 # ---- b: the idea ------------------------------------------------------------------------------------------------
 
-GEOMETRY = {"foot": 0.03, "key": 0.26, "band": 0.118, "band_tall": 0.1, "inner": 0.05, "gap": 0.085, "over": 0.075,
+GEOMETRY = {"foot": 0.03, "band": 0.118, "band_tall": 0.1, "inner": 0.05, "gap": 0.085, "over": 0.075,
             "strip": 0.105, "strip_gap": 0.04, "labels": 0.3, "names": 0.13}
-"""The drawing's measures (inches), from its foot up: the room under the lowest lane, and of the two lines of key
-under it where the drawing has one (`graph`, `key`); how high over its lane the band of a name lies and how tall it
+"""The drawing's measures (inches), from its foot up: the room under the lowest lane; how high over its lane the band of a name lies and how tall it
 is; the room between a lane and the band of a second lane under it; the room between two groups of lanes; the room
 between the highest band and the lowest dating strip; the height of a list's dating strip and the room between the
 two lists'; the room of the axis's labels (the releases named, the years) between the upper strip and the axis's
@@ -429,16 +428,15 @@ def dating_profile(ax, at: P.Columns, releases: list[int], missing: list[int], b
                                    facecolor=style.INK if r in ink else style.MUTED))
 
 
-def _heights(c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> dict:
+def _heights(c: dict, drawn: tuple[str, ...] = DRAWN) -> dict:
     """The drawing's heights from its foot up (`GEOMETRY`): the height of the lane of each group of `drawn` and of
     the identifier of another database under them (the two lanes of one name on two genes one under the other), the
-    top of the lanes, the bases of the two lists' dating strips, the axis's rule and the drawing's whole height.
-    With `key`, the lines of the key lie under the lowest lane."""
+    top of the lanes, the bases of the two lists' dating strips, the axis's rule and the drawing's whole height."""
     g = GEOMETRY
     over = g["band"] + g["band_tall"] / 2  # from a lane to the top of the band over it
     kinds = [grp["kind"] for grp in c["groups"] if grp["kind"] in drawn] + ["crossing"]
     lanes: dict = {}
-    top = g["foot"] + (g["key"] if key else 0.0)
+    top = g["foot"]
     for kind in reversed(kinds):
         y = top + (g["gap"] if lanes else 0.0) + 0.03
         if kind == "two_genes":
@@ -510,59 +508,6 @@ def _derived_bend(ax, x0: float, y0: float, x1: float, y1: float, z: float = 4.3
     D.bend(ax, x0, y0, x1, y1, z=z + 0.05, color=style.SUCCESSOR["facecolor"], width=thick - 2 * edge)
 
 
-def lanes_key(ax, x: float, y: float, right: float) -> None:
-    """The key of the lanes' marks, from (x, y) on lines `style.LEAD["small"]` apart, broken where an entry would
-    pass `right`: each mark drawn as the lanes draw it, then its words."""
-    def band(at: float) -> float:
-        D.tinted(ax, at, y_ - 0.045, 0.2, 0.09, "external", "a name or another database’s ID", z=3)
-        D.knot(ax, "inferred", at + 0.1, y_, size=4.8, z=8)
-        return 0.2
-
-    def record(at: float) -> float:
-        D.ribbon(ax, [at, at + 0.2], [y_, y_], "record", "path", z=4)
-        return 0.2
-
-    def version(at: float) -> float:
-        D.ribbon(ax, [at, at + 0.12], [y_, y_], "record", "path", z=4)
-        D.knot(ax, "version", at + 0.06, y_, size=6.6, z=7)
-        return 0.12
-
-    def ends(at: float) -> float:
-        D.ribbon(ax, [at, at + 0.12], [y_, y_], "record", "path", z=4)
-        D.knot(ax, "retirement", at + 0.12, y_, size=7.0, z=7)
-        return 0.13
-
-    def inferred(at: float) -> float:
-        D.ribbon(ax, [at + 0.03, at + 0.21], [y_, y_], "inferred", "path", z=5)
-        for end in (at + 0.03, at + 0.21):
-            D.knot(ax, "inferred", end, y_, size=4.8, z=8)
-        return 0.24
-
-    def gene(at: float) -> float:
-        D.knot(ax, "answer", at + 0.03, y_, size=6.4, z=7)
-        return 0.06
-
-    def tie(at: float) -> float:
-        _tie(ax, at + 0.035, y_)
-        return 0.07
-
-    def none(at: float) -> float:
-        D.knot(ax, "none", at + 0.035, y_, size=6.4, z=7)
-        return 0.07
-
-    items = ((band, "a name or another database’s ID, read at its list’s date"), (record, "Ensembl’s record"),
-             (version, "a new version"), (ends, "the ID ends"), (inferred, "an inferred link"), (gene, "a gene"),
-             (tie, "a tie"), (none, "no gene"))
-    at, y_ = x, y
-    for mark, words in items:
-        long = D.measure(ax.figure, words, "small") + 0.32
-        if at > x and at + long > right:
-            at, y_ = x, y_ - style.LEAD["small"] - 0.015
-        wide = mark(at)
-        said = _t(ax, at + wide + 0.045, y_, words, color=style.INK)
-        at += wide + 0.045 + D.text_width(said) + 0.15
-
-
 def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
     """The first answer as a card with its lower left corner at (x, y): the gene of the target release, with its
     release, its year and its gene id; under a rule the evidence of the answer, drawn as the lanes draw it (the name
@@ -594,7 +539,7 @@ def card(ax, c: dict, x: float, y: float, width: float, height: float) -> None:
         _t(ax, lx + 0.24, yy, words, color=style.INK)
 
 
-def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> None:
+def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN) -> None:
     """The idea as one drawing, on a blank axis in inches: a plain axis of Ensembl's releases (`plain_axis`) with the
     releases of the two lists drawn out of it and named, and the target release; under it the two lists dating
     themselves (`dating_profile`, each on its own logarithmic scale); under that the lanes of the gene ids followed,
@@ -609,8 +554,7 @@ def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> Non
     release for the name's band and comes down on the lane of the gene that carries the name there; an id that ends
     without a successor has no gene; an identifier of another database is read at the last release that attaches
     it. The four numerals stand on the things the line over the drawing names (`steps`); the card's lines of
-    evidence key the lanes' two hues and the tick of a new version, and with `key` every mark of the lanes is named
-    in two lines at the drawing's foot (`lanes_key`)."""
+    evidence key the lanes' two hues and the tick of a new version."""
     g = GEOMETRY
     page = c["page"]
     older, newer = page["lists"]
@@ -621,7 +565,7 @@ def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> Non
     groups = [grp for grp in c["groups"] if grp["kind"] in drawn]
     if c["groups"][0]["kind"] != "two_names" or len(groups) != len(drawn):
         raise ValueError("the stored cases do not hold the rows the drawing follows, the opening row first")
-    h = _heights(c, drawn, key)
+    h = _heights(c, drawn)
     rule = h["rule"]
     shelf = (first, last)
     lanes = h["lanes"]
@@ -756,14 +700,12 @@ def graph(ax, c: dict, drawn: tuple[str, ...] = DRAWN, key: bool = False) -> Non
         ax.plot([x, x], [min(read_ys[k]), h["strips"][k]], color=style.SECONDARY, linewidth=style.LINE,
                 dashes=(1.0, 1.6), zorder=1.6)
 
-    # ---- the card of the first answer, into which its lane runs; the key, where the drawing has one
+    # ---- the card of the first answer, into which its lane runs
     bottom = lead_y - 0.2
     top = h["strips"][0] + g["strip"] + 0.2
     card(ax, c, ANSWERS, bottom, RIGHT - 0.01 - ANSWERS, top - bottom)
     _arrow(ax, x_end + 0.05, lead_y, ANSWERS - 0.008, lead_y)
     D.numeral(ax, RIGHT - 0.01 - 0.1, top - 0.1, 4)
-    if key:
-        lanes_key(ax, EDGE, g["foot"] + style.LEAD["small"] + 0.07, RIGHT)
 
 
 def steps(fig, left: float, top: float, words: tuple[str, ...] = STEPS) -> float:

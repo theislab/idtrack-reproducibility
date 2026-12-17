@@ -71,11 +71,11 @@ PRINTED = (
 """(the design's phrase, the phrase printed), each replaced wherever it stands as whole words; a phrase with an
 apostrophe is written with the plain one, and matches the typographic one too."""
 
-UNITS = {"retired": "IDs"}
+UNITS = {"retired": "IDs", "committee": "units"}
 """The unit of a row's identical answers (`design.SCORECARD_PRINTED`, `concordance`: the comparison's name and the
 design's word for its unit), by the comparison's name, where the paper counts it otherwise than `printed` prints the
-design's word: a line of retired gene IDs is one ID, queried from one release (a line of symbols stays a question, a
-symbol at a date)."""
+design's word: a line of retired gene IDs is one ID, queried from one release, and a line of symbols is a unit, a
+symbol at a date, as Extended Data Table 1's note defines it."""
 
 VERDICTS = {"between": "inconclusive"}
 """A verdict of the scorecard (`design.SCORECARD`, `verdicts`) as the paper prints it, where its word differs from the

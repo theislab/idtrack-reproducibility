@@ -270,7 +270,7 @@ def stated_against_dated(fig, records: Sequence[Mapping], vendor: Sequence[int],
         if hi > lo and ranges:
             ax.plot([xs, xs], [lo, hi], color=style.INK, linewidth=0.6, zorder=3)
         ax.plot([xs], [hi], marker="o", markersize=series_mark(len(series), biggest, scale), linestyle="none",
-                zorder=4, markerfacecolor=style.MUTED if named else style.PAPER, markeredgecolor=style.INK,
+                zorder=4, markerfacecolor=style.SECONDARY if named else style.PAPER, markeredgecolor=style.INK,
                 markeredgewidth=0.35)
     return ax, biggest
 

@@ -20,7 +20,7 @@ Six panels on one sheet:
   route): on the stated lists of human and mouse that every tool answered, the lists whose answer includes the stated
   release, at most two releases wide and at any width, for genevintage and for IDTrack's own dating;
 - f, the lists that data are joined to (`in_use`): each list as its range of releases, one row a list in order of
-  date, the best known named beside their rows, and on the row of a list whose makers publish a release that release
+  date, the best known named beside their rows, and on the row of a list whose developers publish a release that release
   as an open box.
 
 Each panel is a function that takes the figure, the sources and the panel's place, so that the composition (`draw`)
@@ -351,7 +351,7 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     `NAMED` gives, in room that no other row, name or line takes, with a short leader only where a name does not
     stand level with its row and close to it (the first row's name stands over it). The vocabulary whose
     identifiers fit no single release is drawn at its best range and at the release that, with it, holds nearly all
-    its ids, joined by a hairline. On the row of a list whose makers publish its release (or pin a version from
+    its ids, joined by a hairline. On the row of a list whose developers publish its release (or pin a version from
     which it follows, or name an assembly) that release is an open box, as Extended Data Figure 3 draws it list by
     list (`ed3_dating.published`). Under the title one line of key: the box, with the count of the boxes that lie in
     their rows' ranges."""
@@ -362,8 +362,8 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
     key = blank(fig, left + INDENT, y - kh, kw, kh, xlim=(0, kw), ylim=(0, kh))
     key.add_patch(Rectangle((0.02, kh / 2 - 0.028), 0.08, 0.056, facecolor="none", edgecolor=style.INK,
                             linewidth=0.5))
-    _text(key, 0.14, kh / 2, src.words("makers’ release: in the range for {fig1.dating.holds} of "
-                                       "{fig1.dating.checked}", bare="the makers’ release"), color=style.INK)
+    _text(key, 0.14, kh / 2, src.words("developers’ release: in the range for {fig1.dating.holds} of "
+                                       "{fig1.dating.checked}", bare="the developers’ release"), color=style.INK)
     y -= kh
     table = [r for r in src.table(K.TABLE, reads=("years_from_target", "cls", "dated_range", "name", "stated",
                                                   "stated_in_range"), status="read") if r["dated_range"]]
@@ -399,7 +399,7 @@ def in_use(fig, src: Sources, top: float, bottom: float, left: float, right: flo
             D.span(ax, scale, second, second, here, color=color, weight=1.0)
             ax.plot([hi, scale.x(second) - 0.17], [here, here], color=color, linewidth=0.3, zorder=3)
             hi = scale.x(second) + 0.17
-        if r["stated_in_range"] in ("yes", "no"):  # the release its makers publish: an open box on its row
+        if r["stated_in_range"] in ("yes", "no"):  # the release its developers publish: an open box on its row
             for group in runs(stated_releases(r["stated"], first)[0]):
                 xa, xb = scale.x(group[0]) - 0.4, scale.x(group[-1]) + 0.4
                 ax.add_patch(Rectangle((xa, here - 0.3), xb - xa, 0.6, facecolor="none", edgecolor=style.INK,
