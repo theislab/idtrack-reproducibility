@@ -225,7 +225,8 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     in the paper's vocabulary (`words.printed`), and its numbers by the functions of `numbers` (a row's cell of
     `idtrack`, `careful` and `difference`); a row the design does not print in words keeps the scorecard's own. The
     rows stand in groups by what judges them
-    (`design.JUDGE_WORDS`, each group opened by a row across the table with its words), in the order of the scorecard
+    (`design.JUDGE_WORDS`, each group opened by a row across the table with its words, kept on the page of the group's
+    first row: `tables.KEEP`), in the order of the scorecard
     within a group; the rows without a verdict at the margin come last, and after them, under no heading, a row the
     design does not print in words. Under each kind's row, a row across the table
     (`tables.SPAN`) names its careful route and its population, and where stored its answers compared item by item
@@ -239,7 +240,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
     scored set was fixed after its rates had been read carries `SET_MARK`, a kind whose halves differ in period
     `PERIOD_MARK`. A difference whose interval rounds to nothing at two decimals (`NOTHING`) prints, in place of its
     interval, the share of identical answers."""
-    from idtrack_reproducibility.paper.tables import SPAN, latex_text
+    from idtrack_reproducibility.paper.tables import KEEP, SPAN, latex_text
     from idtrack_reproducibility.paper.tasks import latex_words, made_cell
     from idtrack_reproducibility.paper.words import printed as paper_words
     from idtrack_reproducibility.paper.words import verdict as paper_verdict
@@ -254,13 +255,13 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         p = words.get(r.get("idtrack_key", ""))
         g = _group(r, p)
         if g != group and g is not None:
-            out.append({SPAN: f"\\textit{{{latex_text(paper_words(design.JUDGE_WORDS[g])).capitalize()}}}"})
+            out.append({SPAN: f"\\textit{{{latex_text(paper_words(design.JUDGE_WORDS[g])).capitalize()}}}", KEEP: True})
             group = g
         cells = {name: numbers[name](r) for name in ("idtrack", "careful", "difference")}
         own = {name: cells[name].split(" (")[0] for name in ("idtrack", "careful")}  # the kind's shares alone
         if p is None:
             out.append({"kind": latex_text(r["kind"]), "call": "--", **cells,
-                        "verdict": latex_text(paper_verdict(r["verdict"]))})
+                        "verdict": latex_text(paper_verdict(r["verdict"])), KEEP: bool(r["comparator"])})
             if r["comparator"]:
                 out.append({SPAN: f"\\emph{{careful route:}} {latex_text(r['comparator'])}"})
             continue
@@ -273,7 +274,7 @@ def printed(rows: list[dict[str, str]], numbers: dict[str, Any]) -> list[dict[st
         out.append({"kind": latex_text(paper_words(p["kind"])) + (SET_MARK if p.get("set_after_rates") else "")
                     + (PERIOD_MARK if p.get("period") else ""),
                     "call": made_cell(p["call"], p.get("recorded", False)), **cells,
-                    "verdict": latex_text(paper_verdict(r["verdict"]))})
+                    "verdict": latex_text(paper_verdict(r["verdict"])), KEEP: True})
         out.append({SPAN: f"\\emph{{careful route:}} {careful}; \\emph{{population:}} "
                           f"{latex_words(p['population'])}{extra}"})
         if p.get("files"):

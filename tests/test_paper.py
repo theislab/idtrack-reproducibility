@@ -1213,7 +1213,8 @@ def test_the_scorecard_s_table_prints_the_design_s_words_and_the_rows_under_a_ki
     (card, crows), (tasks, trows) = N.tables(tmp_path)
     rows = card.rows(crows)
     assert len(rows) == 6 and rows[0].startswith("\\idtspan{\\textit{Judged by a database's own record}")
-    assert rows[1].startswith("NCBI gene IDs & no release & ") and rows[1].endswith("& ahead \\\\")
+    assert rows[0].endswith("} \\\\*")  # a group's heading stays on the page of its first row
+    assert rows[1].startswith("NCBI gene IDs & no release & ") and rows[1].endswith("& ahead \\\\*")  # and its note
     assert rows[2].startswith("\\idtspan{\\emph{careful route:} the table of the ID's release") and \
         "\\emph{population:} gene IDs an earlier Ensembl release" in rows[2] and rows[2].endswith("} \\\\")
     assert "\\emph{identical answers:} \\aftk{after.scorecard.concordance.ncbi.identical}" in rows[2]
@@ -1246,7 +1247,7 @@ def test_the_scorecard_prints_a_verdict_in_the_paper_s_words(tmp_path):
     (tmp_path / SC.FILE).write_text("\t".join(SC.COLUMNS) + "\n" + "\t".join(row[c] for c in SC.COLUMNS) + "\n")
     (card, crows), _ = N.tables(tmp_path)
     printed = card.rows(crows)
-    assert printed[1].endswith("($-$3.0 to 1.0) & inconclusive \\\\"), printed[1]
+    assert printed[1].endswith("($-$3.0 to 1.0) & inconclusive \\\\*"), printed[1]  # kept with its note
 
 
 def test_the_scorecard_s_lettered_notes_stand_in_the_order_of_its_rows():

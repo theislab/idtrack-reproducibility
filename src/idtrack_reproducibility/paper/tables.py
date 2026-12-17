@@ -17,11 +17,15 @@ from typing import Any
 
 from idtrack_reproducibility.paper.values import KEY, Format, Source, sha256
 
-__all__ = ["SPAN", "Column", "Table", "check_index", "latex_text", "write_index"]
+__all__ = ["KEEP", "SPAN", "Column", "Table", "check_index", "latex_text", "write_index"]
 
 SPAN = "_span"
 """A record that holds this field is a row of its own across the table: `\\idtspan{<its LaTeX>}`, a macro the
 manuscript defines beside the table (its width and indent are the page's)."""
+
+KEEP = "_keep"
+"""A record that holds this field, true, stays on the page of the row after it: its row ends in `\\\\*`, where a long
+table does not break, as a heading of a group of rows and a row whose note follows do."""
 
 _SPECIAL = {"\\": "\\textbackslash{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_", "{": "\\{",
             "}": "\\}", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}"}
@@ -63,9 +67,10 @@ class Table:
             raise ValueError(f"{self.name!r} is not a table's name (lower-case words joined by underscores)")
 
     def rows(self, records: Iterable[Mapping[str, Any]]) -> list[str]:
-        """The rows' LaTeX, one per record; a record with the field `SPAN` is a row across the table."""
-        return [f"\\idtspan{{{r[SPAN]}}} \\\\" if SPAN in r
-                else " & ".join(c.cell(r) for c in self.columns) + r" \\" for r in records]
+        """The rows' LaTeX, one per record; a record with the field `SPAN` is a row across the table, and one with
+        `KEEP` stays on the page of the row after it."""
+        return [(f"\\idtspan{{{r[SPAN]}}}" if SPAN in r else " & ".join(c.cell(r) for c in self.columns))
+                + (r" \\*" if r.get(KEEP) else r" \\") for r in records]
 
     def write(self, records: Iterable[Mapping[str, Any]], folder: str | os.PathLike, base: Path) -> dict[str, Any]:
         """Write the rows into `folder/<name>.tex`; return the table's entry of `tables.json` (`write_index`)."""
